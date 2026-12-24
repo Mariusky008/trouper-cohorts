@@ -4,16 +4,17 @@
  * 🌇 UNE PAGE QUI VIT (`docs/univers/album.md` § 10, maquette https://claude.ai/artifact/AtEB8yaM65N1eZU5aFwqaP, écrans 1, 2
  * et 12 à 14) : son Mini-moi assis dans le décor de son rôle, sa bulle au-dessus de la tête ; et « Qui joue ton rôle ? ».
  */
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { ROLES_MINI, costume, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini } from "../ecrans";
+import type { Effet } from "@/lib/direct/mini-gestes";
 import { RushDuGeste } from "../gestes";
 
-/** 😆 Un geste filmé, joué une fois par lui (0) ou par celui d’à côté (1). */
-export type GesteJoue = { id: string; clip: string; parleur: 0 | 1; image: string; fini: () => void };
+/** 😆 Un geste filmé, joué une fois par lui (0) ou par celui d’à côté (1) ; `effet` : ce que l’autre reçoit, au même moment. */
+export type GesteJoue = { id: string; clip: string; parleur: 0 | 1; image: string; effet?: { quoi: Effet; clip: string; image: string }; fini: () => void };
 
 /** Ses fesses sont aux 71 centièmes de son image assise ; ses jambes pendent sur la suite. */
 const ASSISE = 0.71;
@@ -30,15 +31,45 @@ function Decor({ role }: { role: RoleMini }) {
   );
 }
 
+type Part = { cle: string; clip: string; image: string; miroir: boolean; coup?: { effet: Effet; part: "agit" | "subit"; relais: EventTarget }; fini: () => void };
 /** Son image assise, et son geste par-dessus, le temps qu'il le joue. */
-function AvecGeste({ geste, hauteur, children }: { geste?: GesteJoue; hauteur: number; children: ReactNode }) {
+function AvecGeste({ geste, hauteur, children }: { geste?: Part; hauteur: number; children: ReactNode }) {
   const [pret, setPret] = useState("");
+  const [passe, setPasse] = useState("");
+  const [touche, setTouche] = useState("");
+  const revient = geste && passe === geste.cle;
+  const { cle, coup } = geste ?? {};
+  const splatch = coup?.effet === "recoit" && coup.part === "subit" ? coup.relais : null;
+  useEffect(() => {
+    if (!splatch || !cle) return;
+    let t = 0;
+    const parti = () => (t = window.setTimeout(() => setTouche(cle), 160));
+    splatch.addEventListener("parti", parti);
+    return () => {
+      window.clearTimeout(t);
+      splatch.removeEventListener("parti", parti);
+    };
+  }, [splatch, cle]);
   if (!geste) return <>{children}</>;
   return (
-    <span className={pret === geste.id ? "pm-joue la" : "pm-joue"} data-joue-un-geste={geste.id}>
+    <span className={`pm-joue${pret === cle && !revient ? " la" : ""}${revient ? ` revient ${coup?.effet === "tombe" && coup.part === "subit" ? "remonte" : ""}` : ""}${coup?.part === "agit" ? " devant" : ""}`} data-joue-un-geste={cle}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={geste.image} alt="" style={{ height: hauteur }} />
-      <RushDuGeste key={geste.id} src={geste.clip} hauteur={hauteur} pret={() => setPret(geste.id)} fini={geste.fini} />
+      {revient ? null : (
+        <RushDuGeste
+          key={cle}
+          src={geste.clip}
+          hauteur={hauteur}
+          miroir={geste.miroir}
+          coup={coup}
+          pret={() => setPret(geste.cle)}
+          fini={() => {
+            setPasse(geste.cle);
+            geste.fini();
+          }}
+        />
+      )}
+      {touche === cle && !revient ? <b className="pm-splatch">Splatch !</b> : null}
     </span>
   );
 }
@@ -72,6 +103,22 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
       {voix ? [0, 1, 2, 3, 4].map((k) => <i key={k} />) : dit}
     </div>
   ) : null;
+  // (à deux : c'est fini quand les deux ont fini ; `relais` les accorde)
+  const id = geste?.id ?? "";
+  const duo = useMemo(() => ({ id, relais: new EventTarget(), finis: new Set<number>() }), [id]);
+  const joue = (place: 0 | 1): Part | undefined => {
+    if (!geste) return undefined;
+    const effet = geste.effet?.clip ? geste.effet : null;
+    const sien = geste.parleur === place;
+    if (!sien && !effet) return undefined;
+    const fini = () => {
+      duo.finis.add(place);
+      if (!effet) geste.fini();
+      // (le temps qu'il remonte sur son nuage)
+      else if (duo.finis.size === 2) window.setTimeout(geste.fini, 700);
+    };
+    return { cle: `${id}-${place}`, clip: sien ? geste.clip : effet!.clip, image: sien ? geste.image : effet!.image, miroir: geste.parleur === 1 && Boolean(geste.effet), coup: effet ? { effet: effet.quoi, part: sien ? "agit" : "subit", relais: duo.relais } : undefined, fini };
+  };
   const parle = voix ? !parleur : dit !== dite && !parleur;
   const pend = -Math.round(hauteur * (1 - ASSISE));
   return (
@@ -91,7 +138,7 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
           <div className="lui">
             {parleur ? null : bulle}
             <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
-              <AvecGeste geste={geste?.parleur === 0 ? geste : undefined} hauteur={hauteur}>
+              <AvecGeste geste={joue(0)} hauteur={hauteur}>
                 <Vivant image={image} alt={alt} vie={cache ? undefined : vie} parle={parle} hauteur={hauteur} />
               </AvecGeste>
             </div>
@@ -99,7 +146,7 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
           {voisin ? (
             <div className={voisin.ombre ? "pm-voisin ombre" : "pm-voisin"} data-voisin={voisin.ombre ? "place-libre" : "la"}>
               {parleur ? bulle : null}
-              <AvecGeste geste={geste?.parleur === 1 ? geste : undefined} hauteur={hauteur * 0.94}>
+              <AvecGeste geste={joue(1)} hauteur={hauteur * 0.94}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={voisin.image} alt={voisin.ombre ? "Une place libre, à côté" : "Son ami, assis à côté"} style={{ height: hauteur * 0.94 }} />
               </AvecGeste>

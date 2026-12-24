@@ -451,7 +451,7 @@ https://claude.ai/artifact/DiVCiVv1QZ7PGt3dJ2HoFo.
 | Lot | Gestes | État |
 |---|---|---|
 | 1 | le petit visage, la bibliothèque, changer de Mini-moi, le rire de chacun | codé, en essai |
-| 2 | Démon : la tomate, pousser du nuage ; ce que l'autre reçoit ; « Plus de gestes ici » | à faire |
+| 2 | Démon : la tomate, pousser du nuage ; ce que l'autre reçoit ; « Plus de gestes ici » | codé, en essai |
 | 3 | Héros : attraper la tomate, le vol à deux ; Showman : projecteur, confettis ; Détective : la loupe | à faire |
 
 - **Filmé une seule fois**, la première fois qu'il sert (≈ 0,076 $, 3 s, 360p, fond vert, ≈ 20 s de fabrication), puis gardé pour toujours,
@@ -465,5 +465,12 @@ https://claude.ai/artifact/DiVCiVv1QZ7PGt3dJ2HoFo.
 - **L'essai** : `GESTES_OUVERTS` = « essai » dans `mini-gestes.ts`. Seuls les Mini-moi ouverts une fois avec `/m/<jeton>?gestes=1` ont le petit
   visage, deux en tout (les deux bouts d'une conversation). « tous » : seulement après son essai et son accord.
 
+**À deux (lot 2)** : deux vidéos, le geste (chez qui le fait) et ce que l'autre reçoit (`recoit`, `tombe`, gardées chez lui, avec SON
+Mini-moi). Tout se tourne avec l'autre à droite ; sur l'autre téléphone les deux se retournent. Jamais deux vidéos ne tombent au même
+instant : le téléphone regarde les images et passe la main quand la tomate sort de l'une (`RushDuGeste`). La tomate et la poussée demandent
+un Mini-moi **prêté** (sinon la demande part toute seule) ; l'âge des deux compte comme pour les photos (§ 17). « Plus de gestes ici » (···) :
+il n'en voit plus aucun avec cet ami, qui n'en sait rien.
+
 Pas encore : réagir avec un ami sans compte. Code : `src/app/m/gestes.tsx`, `mini-gestes.ts` (les consignes), `mini-gestes-serveur.ts` (les
-prises, les plafonds). Essai : `mini-gestes.mjs`.
+prises, les plafonds). Essais : `mini-gestes.mjs`, `mini-tomate.mjs`
+(`ESSAI_RUSHES=<dossier>` : avec de vraies vidéos).

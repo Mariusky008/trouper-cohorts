@@ -2,14 +2,15 @@
  * 😆 SES GESTES FILMÉS, CÔTÉ SERVEUR (`docs/univers/album.md` § 18). Tout se lit dans les noms des fichiers de `mini/<id>/gestes/`, jamais
  * dans son carnet (que d'autres écrivent au même moment) :
  *   · `<rôle>-<geste>-1.json`, `-2.json` : une prise réservée, posée sans jamais écraser (deux touchers n'en paient qu'une) ;
+ *   (`<geste>` : aussi ce qu'il reçoit, `recoit`, `tombe`, filmé quand un ami lui fait le coup)
  *   · `<rôle>-<geste>.json` : la commande en cours ; `<rôle>-<geste>.mp4` : le geste, pour toujours.
  * Chaque vidéo payée laisse aussi une ligne dans `mini/_gestes/<essai ou jour>/` : le plafond se compte là.
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { ESSAYEURS, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, VIDEOS_ESSAI, VIDEOS_PAR_JOUR, gesteMini, type Geste, type MesGestes } from "./mini-gestes";
-import type { Carnet, RoleMini } from "./mini-clikme";
+import { CONSIGNES, ESSAYEURS, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, VIDEOS_ESSAI, VIDEOS_PAR_JOUR, type MesGestes, type Rush } from "./mini-gestes";
+import { TRIO, type Carnet, type RoleMini } from "./mini-clikme";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { MARGE_AILES } from "./photo-commentee";
 import { commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
@@ -20,7 +21,7 @@ const TOURNAGE_MAX = 15 * 60_000;
 /** (réservée, mais jamais partie chez Google : la fonction s'est arrêtée entre les deux) */
 const COMMANDE_MAX = 2 * 60_000;
 const chez = (id: string) => `${dossier(id)}/gestes`;
-const nomDe = (role: RoleMini, geste: Geste) => `${role}-${geste}`;
+const nomDe = (role: RoleMini, geste: Rush) => `${role}-${geste}`;
 const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
 
 /** Posé une seule fois : `false`, il y était déjà. */
@@ -32,6 +33,8 @@ async function poserUneFois(supabase: Supabase, chemin: string, o: unknown): Pro
 // ─── à qui c'est ouvert ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const gestesOuverts = (c: Pick<Carnet, "essaiGestes">) => GESTES_OUVERTS === "tous" || (GESTES_OUVERTS === "essai" && c.essaiGestes === true);
+/** 💛 Offert par un avis, il rit seulement ; un seul achat (ou un code), ou le trio entier, et tout est à lui. */
+export const toutFaire = (c: Pick<Carnet, "achats" | "roles">) => Boolean(c.achats?.length) || Object.values(c.roles).some((r) => r?.par === "achat") || TRIO.every((r) => c.roles[r]);
 /** 🧪 `/m/<jeton>?gestes=1` : l'essai du propriétaire ; les places sont comptées. */
 export async function essayerGestes(supabase: Supabase, c: Carnet): Promise<Carnet> {
   if (GESTES_OUVERTS !== "essai" || c.essaiGestes) return c;
@@ -53,9 +56,9 @@ function tiroir(supabase: Supabase, id: string, nom: string): ReturnType<typeof 
   return { lister: () => d.lister(), lire: (n) => d.lire(vrai(n)), ecrire: (n, o, t) => d.ecrire(vrai(n), o, t), effacer: (n) => d.effacer(vrai(n)) };
 }
 
-/** 🎬 Ce geste n'a jamais été filmé : on le commande (≈ 0,076 $). Déjà fait, en cours, raté deux fois, ou plafond atteint : rien. */
-export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini, geste: Geste): Promise<void> {
-  if (!gestesOuverts(c) || !c.roles[role]) return;
+/** 🎬 Ce geste n'a jamais été filmé : on le commande (≈ 0,076 $). Déjà fait, en cours, raté deux fois, ou plafond atteint : rien. Qui en a le droit s'est décidé avant (`reagir`). */
+export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini, geste: Rush): Promise<void> {
+  if (GESTES_OUVERTS === "non" || !c.roles[role]) return;
   const nom = nomDe(role, geste);
   const noms = await depotDans(supabase, chez(c.id)).lister();
   if (noms.includes(`${nom}.mp4`) || noms.includes(`${nom}.json`)) return;
@@ -72,7 +75,7 @@ export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini,
   const ligne = `${c.id}-${le.replace(/\D/g, "")}-${prise}`;
   const r = await (async () => {
     if (!(await d.ecrire("video.json", enJson({ id: "", le }), "application/json")) || !(await poserUneFois(supabase, `${compte}/${ligne}`, { le }))) return { erreur: "le stockage refuse" };
-    return commanderUneVideoGoogle(`${STYLE_VERT} ${JEU_DU_GESTE}\nAction: ${gesteMini(geste)!.consigne(role)}`, await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
+    return commanderUneVideoGoogle(`${geste === "rire" ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
   })().catch((e) => ({ erreur: e instanceof Error ? e.message : String(e) }));
   if ("erreur" in r) {
     console.warn("[mini] geste refusé", r.erreur);
@@ -112,7 +115,7 @@ export function clipsDe(supabase: Supabase, id: string) {
     .lister()
     .catch(() => [] as string[]);
   const vus = new Map<string, Promise<{ clip: string; attend: boolean }>>();
-  return (role: RoleMini, geste: Geste, depuis: string) => {
+  return (role: RoleMini, geste: Rush, depuis: string) => {
     const nom = nomDe(role, geste);
     const deja = vus.get(nom);
     if (deja) return deja;

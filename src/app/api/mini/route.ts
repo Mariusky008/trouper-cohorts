@@ -15,7 +15,7 @@
  * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `suite-lettre` {cle}, `continuer-lettre` {cle, texte}, `proposer-amis` {cle}, `signaler-lettre` (toutes : {lettre}).
  * (📎 § 17, `mini-pieces-serveur.ts`) `piece` {piece}, `ou-deposer` {type} (une vidéo, avant de l'envoyer), `retirer-piece` {message} : à un ami
  * {ami}, à un ami sans compte {id}, ou par lui {lettre, cle} ; `signaler-ami` {ami}.
- * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role} ; `essayer-gestes` (le propriétaire).
+ * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role} ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis ; les deux autres du trio suivent.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
@@ -23,7 +23,7 @@ import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
-import { demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
+import { demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
 import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
@@ -194,8 +194,13 @@ export async function POST(request: Request) {
       const r = await reagir(supabase, moi, p?.ami, { geste: p?.geste, role: p?.role });
       if ("erreur" in r) return non(r.erreur, r.statut);
       // (la première fois, ce geste se filme pendant que sa réaction est déjà partie)
-      after(() => filmerGeste(supabase, moi, r.role, r.geste).catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))));
+      const { autre } = r;
+      const films = () => [filmerGeste(supabase, moi, r.role, r.geste), ...(autre ? [filmerGeste(supabase, autre.carnet, autre.role, autre.effet)] : [])];
+      after(() => Promise.all(films().map((x) => x.catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))))));
       return NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "gestes-ici") {
+      const r = await gestesIci(supabase, c, p?.ami, p?.oui === true);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "essayer-gestes") {
       c = await essayerGestes(supabase, c);
     } else if (action === "ou-deposer") {

@@ -5,10 +5,11 @@
  * s'ouvre au-dessus du petit visage (ses Mini-moi, puis ce que chacun sait faire), le geste joué dans le décor de la conversation, et la
  * réaction posée sur le message.
  */
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { boiteVisible, detourer } from "@/lib/direct/detourage-vert";
 import { deQui, roleMini, type FilPublic, type MessagePublic, type RoleMini } from "@/lib/direct/mini-clikme";
-import { GESTES, gesteMini, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
+import { GESTES, gesteMini, saitFaire, type DroitCoups, type Effet, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
+import { Trace } from "./ecrans";
 import { Tete } from "./messagerie";
 
 type UnGeste = Extract<MessagePublic, { quoi: "geste" }>;
@@ -26,41 +27,109 @@ function dessiner(c: HTMLCanvasElement, v: HTMLVideoElement) {
 /** (dans la page, mais invisible : sinon Safari ne la lit pas) */
 const Source = ({ video, src }: { video: RefObject<HTMLVideoElement | null>; src: string }) => <video ref={video} src={src} muted playsInline preload="auto" crossOrigin="anonymous" aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />;
 
-/** 🎬 Il fait son geste, une fois, pile à la place de son image assise (`hauteur`) ; elle revient quand il a fini. */
-export function RushDuGeste({ src: adresse, hauteur, pret, fini }: { src: string; hauteur: number; pret: () => void; fini: () => void }) {
+/** 🍅 À deux : l'un agit, l'autre subit. Chacun a sa vidéo ; `relais` les accorde (voir `RushDuGeste`). */
+export type Coup = { effet: Effet; part: "agit" | "subit"; relais: EventTarget };
+const rouge = (d: Uint8ClampedArray, k: number) => d[k + 3] > 100 && d[k] > 120 && d[k + 1] < d[k] * 0.45 && d[k + 2] < d[k] * 0.45;
+/** Combien de points comptent entre deux colonnes (de 0 à 1) : rouges (la tomate), ou lui. */
+function compter({ data, width, height }: ImageData, de: number, a: number, quoi: "rouge" | "lui"): number {
+  let n = 0;
+  for (let y = 0; y < height; y += 2) for (let x = Math.floor(de * width); x < a * width; x += 2) if (quoi === "lui" ? data[(y * width + x) * 4 + 3] > 100 : rouge(data, (y * width + x) * 4)) n++;
+  return (n * 4) / (width * height);
+}
+/** La tomate est passée chez l'autre : on ne la montre pas deux fois. */
+function sansTomate(c: HTMLCanvasElement, im: ImageData) {
+  const { data, width, height } = im;
+  for (let y = 0; y < height; y++) for (let x = Math.floor(0.7 * width); x < width; x++) if (rouge(data, (y * width + x) * 4)) data[(y * width + x) * 4 + 3] = 0;
+  c.getContext("2d")!.putImageData(im, 0, 0);
+}
+
+/**
+ * 🎬 Il fait son geste, une fois, pile à la place de son image assise (`hauteur`) ; elle revient quand il a fini. `miroir` : tout est
+ * tourné avec l'autre à droite, on retourne la vidéo quand il est à gauche.
+ *
+ * À deux, aucune vidéo ne tombe pile au même moment : celui qui subit avance, caché, jusqu'à l'instant où ça lui arrive (la tomate entre
+ * dans son image) et attend là ; l'autre commence, et dès que sa tomate s'en va, ou que ses bras se tendent, il lui passe la main.
+ */
+export function RushDuGeste({ src: adresse, hauteur, miroir, coup, pret, fini }: { src: string; hauteur: number; miroir?: boolean; coup?: Coup; pret: () => void; fini: () => void }) {
   // (l'adresse signée peut changer d'une relecture à l'autre : il ne recommence pas)
   const [src] = useState(adresse);
   const toile = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const suite = useRef({ pret, fini });
+  const suite = useRef({ pret, fini, coup });
   useEffect(() => {
-    suite.current = { pret, fini };
+    suite.current = { pret, fini, coup };
   });
   useEffect(() => {
-    const [c, v] = [toile.current, video.current];
+    const [c, v, duo] = [toile.current, video.current, suite.current.coup];
     if (!c || !v) return;
+    const { effet, part, relais } = duo ?? {};
     let image = 0;
     let vu = false;
+    let montre = false;
+    /** celui qui subit est en place ; le coup est parti (`parti` : à quelle heure) */
+    let arme = false;
+    let parti = 0;
+    let base = 0;
+    let bord = 1;
     const fin = () => suite.current.fini();
+    const jouer = () => void v.play().catch(() => undefined);
+    const montrer = () => {
+      if (montre) return;
+      montre = true;
+      c.style.opacity = "1";
+      suite.current.pret();
+    };
+    const dire = (x: "arme" | "parti") => relais?.dispatchEvent(new Event(x));
+    const enPlace = () => {
+      if (arme) return;
+      arme = true;
+      if (part === "agit") jouer();
+    };
+    const part2 = () => {
+      if (parti) return;
+      parti = performance.now();
+      if (part !== "subit") return;
+      montrer();
+      jouer();
+    };
     const peindre = () => {
       image = requestAnimationFrame(peindre);
       if (v.readyState < 2) return;
       const im = dessiner(c, v);
-      if (!im || vu) return;
-      // (sa première image, c'est son image assise : elle donne sa taille et sa place)
-      const b = boiteVisible(im.data, c.width, c.height);
-      if (!b) return;
-      vu = true;
-      const k = hauteur / (b.bas - b.haut);
-      Object.assign(c.style, { width: `${c.width * k}px`, height: `${c.height * k}px`, left: `calc(50% - ${((b.g + b.d) / 2) * k}px)`, top: `${-b.haut * k}px`, opacity: "1" });
-      suite.current.pret();
+      if (!im) return;
+      if (!vu) {
+        // (sa première image, c'est son image assise : elle donne sa taille et sa place)
+        const b = boiteVisible(im.data, c.width, c.height);
+        if (!b) return;
+        vu = true;
+        const k = hauteur / (b.bas - b.haut);
+        const milieu = ((b.g + b.d) / 2) * k;
+        Object.assign(c.style, { width: `${c.width * k}px`, height: `${c.height * k}px`, left: `calc(50% - ${milieu}px)`, top: `${-b.haut * k}px`, transformOrigin: `${milieu}px 50%`, transform: miroir ? "scaleX(-1)" : "" });
+        bord = Math.min(0.96, b.d / c.width + 0.07);
+        base = effet === "tombe" ? compter(im, bord, 1, "lui") : part === "agit" ? compter(im, 0.8, 1, "rouge") : compter(im, 0, 0.12, "rouge");
+        if (part !== "subit") montrer();
+      }
+      if (part === "subit" && !arme) {
+        if (effet === "tombe" ? v.currentTime < 0.45 : v.currentTime < 1.2 && compter(im, 0, 0.12, "rouge") < base + 0.001) return;
+        arme = true;
+        v.pause();
+        // (la tomate n'est jamais venue : au moins, il est touché vite)
+        if (effet === "recoit" && v.currentTime >= 1.2) v.currentTime = 0.4;
+        dire("arme");
+      } else if (part === "agit") {
+        const lance = effet === "tombe" ? v.currentTime > 0.5 && compter(im, bord, 1, "lui") > base + 0.0015 : v.currentTime > 0.7 && compter(im, 0.8, 1, "rouge") > base + 0.0015;
+        if (!parti && arme && (lance || v.currentTime > (effet === "tombe" ? 1.4 : 2))) dire("parti");
+        if (parti && effet === "recoit" && performance.now() - parti < 600) sansTomate(c, im);
+      }
     };
     v.addEventListener("ended", fin);
     v.addEventListener("error", fin);
+    relais?.addEventListener("arme", enPlace);
+    relais?.addEventListener("parti", part2);
     // (un réseau trop lent, un téléphone qui refuse de lire : on n'attend pas pour toujours)
-    const garde = window.setTimeout(() => !vu && fin(), 12_000);
-    const garde2 = window.setTimeout(fin, 20_000);
-    v.play().catch(() => undefined);
+    const garde = window.setTimeout(() => (vu ? part === "agit" && enPlace() : fin()), 12_000);
+    const garde2 = window.setTimeout(fin, 24_000);
+    if (part !== "agit") jouer();
     peindre();
     return () => {
       cancelAnimationFrame(image);
@@ -68,18 +137,20 @@ export function RushDuGeste({ src: adresse, hauteur, pret, fini }: { src: string
       window.clearTimeout(garde2);
       v.removeEventListener("ended", fin);
       v.removeEventListener("error", fin);
+      relais?.removeEventListener("arme", enPlace);
+      relais?.removeEventListener("parti", part2);
     };
-  }, [hauteur]);
+  }, [hauteur, miroir]);
   return (
     <>
-      <canvas ref={toile} style={{ position: "absolute", maxWidth: "none", opacity: 0, pointerEvents: "none" }} data-rush-geste />
+      <canvas ref={toile} className={coup?.effet === "tombe" && coup.part === "subit" ? "tombe" : undefined} style={{ position: "absolute", maxWidth: "none", opacity: 0, pointerEvents: "none" }} data-rush-geste={coup?.part ?? "seul"} />
       <Source video={video} src={src} />
     </>
   );
 }
 
 /** Son visage au plus fort du geste ; pas encore filmé, son visage de tous les jours. */
-function Vignette({ clip, image }: { clip: string; image: string }) {
+function Vignette({ clip, image, children }: { clip: string; image: string; children?: ReactNode }) {
   const [src] = useState(clip);
   const [la, setLa] = useState(false);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -116,12 +187,13 @@ function Vignette({ clip, image }: { clip: string; image: string }) {
           <Source video={video} src={src} />
         </>
       ) : null}
+      {children ? <i>{children}</i> : null}
     </span>
   );
 }
 
 /** 📚 Au-dessus du petit visage : ses Mini-moi, puis les gestes de celui qui joue. */
-export function Bibliotheque({ roles, role, gestes, changer, faire }: { roles: { cle: RoleMini; image: string }[]; role: RoleMini; gestes: NonNullable<MesGestes>; changer: (r: RoleMini) => void; faire: (g: Geste) => void }) {
+export function Bibliotheque({ roles, role, gestes, coups, changer, faire }: { coups: DroitCoups; roles: { cle: RoleMini; image: string }[]; role: RoleMini; gestes: NonNullable<MesGestes>; changer: (r: RoleMini) => void; faire: (g: Geste) => void }) {
   const image = roles.find((r) => r.cle === role)?.image ?? "";
   return (
     <div className="pm-tiroir pm-gestes" role="group" aria-label="Réagir" data-bibliotheque>
@@ -135,11 +207,13 @@ export function Bibliotheque({ roles, role, gestes, changer, faire }: { roles: {
         </div>
       ) : null}
       <div className="quoi">
-        {GESTES.map((g) => {
+        {GESTES.filter((g) => saitFaire(role, g.cle) && (g.cle === "rire" || coups !== "non")).map((g) => {
           const clip = gestes.find((x) => x.role === role && x.geste === g.cle)?.clip ?? "";
           return (
             <button key={g.cle} type="button" onClick={() => faire(g.cle)} data-geste={g.cle}>
-              <Vignette key={`${role} ${clip ? "clip" : ""}`} clip={clip} image={image} />
+              <Vignette key={`${role} ${clip ? "clip" : ""}`} clip={clip} image={image}>
+                {g.cle === "rire" ? null : <Trace t={g.cle} taille={21} />}
+              </Vignette>
               {g.nom}
             </button>
           );
@@ -158,6 +232,8 @@ export function useGestes(fil: FilPublic | null, nom: string) {
   /** ceux d'avant (vus déjà), et ceux qui viennent de se jouer */
   const [vus, setVus] = useState<ReadonlySet<string> | null>(null);
   const [revoir, setRevoir] = useState("");
+  /** (chaque lecture est la sienne : le même geste se rejoue depuis le début) */
+  const [tour, setTour] = useState(0);
   // (à la première lecture : seuls ceux qui sont arrivés depuis se jouent)
   if (fil && !vus) setVus(new Set(gestes.filter((m) => !m.neuf).map((m) => m.id)));
   const aVenir = gestes.filter((m) => vus && !vus.has(m.id) && (m.clip || m.attend));
@@ -165,6 +241,7 @@ export function useGestes(fil: FilPublic | null, nom: string) {
   const attend = aVenir.find((m) => !m.clip && m.moi);
   const fini = () => {
     setRevoir("");
+    setTour((x) => x + 1);
     if (joue) setVus((x) => new Set([...(x ?? []), joue.id]));
   };
   const pastille = (m: UnGeste, seul = false) => {
@@ -177,6 +254,7 @@ export function useGestes(fil: FilPublic | null, nom: string) {
   };
   return {
     joue,
+    tour,
     fini,
     vite: gestes.some((m) => m.attend),
     /** ce qu'il dit pendant qu'on le filme */

@@ -521,7 +521,7 @@ export function UneReponse({ x, decider, retour, moi, appel, ...ecran }: Commun 
   );
 }
 
-export function Conversation({ c, a, moi, appel, retour, voir, preter, meVenger, quitter, signaler, ...ecran }: Commun & { c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; quitter: () => void; signaler: () => void }) {
+export function Conversation({ c, a, moi, appel, retour, voir, preter, meVenger, payer, quitter, signaler, ...ecran }: Commun & { /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; quitter: () => void; signaler: () => void }) {
   const [fil, setFil] = useState<FilPublic | null>(null);
   const relire = useCallback(() => appel("fil", { ami: a.id }).then((j) => j?.fil && setFil(j.fil)), [appel, a.id]);
   const gestes = useGestes(fil, a.prenom);
@@ -618,27 +618,31 @@ export function Conversation({ c, a, moi, appel, retour, voir, preter, meVenger,
       dessus={pieces.dessus}
       voix={pieces.voix}
       dit={gestes.dit || (mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
-      geste={joue ? { id: joue.id, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, fini: gestes.fini } : undefined}
-      voisin={joue && !joue.moi ? { image: joue.image } : pret ? { image: pret.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
+      geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, fini: gestes.fini } : undefined}
+      voisin={joue && !joue.moi ? { image: joue.image } : joue?.effet?.image ? { image: joue.effet.image } : pret ? { image: pret.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
       nom={a.prenom}
       tete={<Tete image={a.prets[0]?.image} taille={42} />}
       retour={retour}
       choix={[
+        ...(fil && (mesGestes || fil.sansGestes || fil.messages.some((m) => m.quoi === "geste")) ? [{ nom: fil.sansGestes ? "Remettre les gestes" : "Plus de gestes ici", cle: "gestes", faire: () => void appel("gestes-ici", { ami: a.id, oui: fil.sansGestes }).then(recu) }] : []),
         { nom: "Signaler", cle: "signaler", rouge: true, faire: () => window.confirm(`Signaler ${a.prenom} ? On relira ses messages, et vous ne serez plus amis.`) && signaler() },
         { nom: "Ne plus être amis", cle: "quitter", rouge: true, faire: () => window.confirm(`Ne plus être ami avec ${a.prenom} ? Vos messages et vos surprises disparaissent.`) && quitter() },
       ]}
       suivre={fil?.messages.length}
       bas={
         <div className="pm-bas">
-          <Barre label={`Écris à ${a.prenom}`} max={MOT_MAX} envoyer={async (texte) => recu(await appel("mot", { ami: a.id, texte }))} {...pieces.barre} gestes={mesGestes ? (fermer) => (
+          <Barre label={`Écris à ${a.prenom}`} max={MOT_MAX} envoyer={async (texte) => recu(await appel("mot", { ami: a.id, texte }))} {...pieces.barre} gestes={mesGestes && !fil?.sansGestes ? (fermer) => (
             <Bibliotheque
               roles={c.roles}
               role={moi.role}
               gestes={mesGestes}
+              coups={fil?.coups ?? "non"}
               changer={(role) => void appel("role", { role })}
               faire={(geste) => {
                 fermer();
-                void appel("reagir", { ami: a.id, geste, role: moi.role }).then(recu);
+                if (geste !== "rire" && fil?.coups === "age") pieces.barre.demanderAge();
+                else if (geste !== "rire" && fil?.coups === "payer") payer();
+                else void appel("reagir", { ami: a.id, geste, role: moi.role }).then(recu);
               }}
             />
           ) : undefined} />

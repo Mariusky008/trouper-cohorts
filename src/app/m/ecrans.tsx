@@ -361,12 +361,23 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-gestes .qui [aria-pressed=true] .pm-rond{box-shadow:0 0 0 2px #2a1d38,0 0 0 3.500px #fff}
 .pm-gestes .quoi button{flex-direction:column;gap:6px;padding:0;min-width:64px;font-size:14px;background:none!important}
 .pm-vignette{position:relative;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#ffffff14;transition:transform .12s}
-.pm-vignette canvas{width:100%;height:100%}
+.pm-gestes .pm-vignette{overflow:visible}
+.pm-vignette canvas{width:100%;height:100%;border-radius:50%}
+.pm-vignette>i{position:absolute;right:-7px;bottom:-5px;width:28px;height:28px;border-radius:50%;background:#2a1d38;color:#fff;display:flex;align-items:center;justify-content:center}
 .pm-gestes .quoi button:active .pm-vignette{transform:scale(.88)}
 @media (hover:hover){.pm-gestes .qui button:hover{opacity:1;background:none}.pm-gestes .quoi button:hover .pm-vignette{background:#ffffff29;transform:scale(1.06)}}
 .pm-joue{position:relative;display:block}
 .pm-joue>img{display:block;max-width:none}
 .pm-joue.la>img{opacity:0}
+.pm-joue.devant,.pm-duo>.lui:has(.devant){z-index:2}
+.pm-voisin:has(.devant){z-index:3}
+.pm-joue.revient>img{animation:pm-revient .3s ease-out}
+.pm-joue.remonte>img{animation:pm-remonte .7s cubic-bezier(.2,.8,.4,1)}
+.pm-joue canvas.tombe{mask:linear-gradient(#000 84%,#0000),linear-gradient(90deg,#000 80%,#0000);mask-composite:intersect;-webkit-mask:linear-gradient(#000 84%,#0000),linear-gradient(90deg,#000 80%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
+@keyframes pm-revient{from{opacity:.2;transform:scale(.95)}}
+@keyframes pm-remonte{0%{opacity:0;transform:translateY(70%)}25%{opacity:1}75%{transform:translateY(-6%)}}
+.pm-splatch{position:absolute!important;left:50%!important;right:auto!important;top:-14px!important;z-index:4;font:400 34px/1 var(--pm-bd),sans-serif!important;color:#fff;-webkit-text-stroke:5px #b3121f;paint-order:stroke fill;text-shadow:none!important;white-space:nowrap;animation:pm-splatch .9s ease-out both}
+@keyframes pm-splatch{from{opacity:0;transform:translateX(-50%) rotate(-8deg) scale(.4)}18%{opacity:1;transform:translateX(-50%) rotate(-8deg) scale(1.15)}30%,75%{opacity:1;transform:translateX(-50%) rotate(-8deg)}to{opacity:0;transform:translateX(-50%) rotate(-8deg)}}
 .pm-avec{position:relative;align-self:flex-start;max-width:82%;display:flex;flex-direction:column;margin-bottom:12px}
 .pm-avec.moi{align-self:flex-end}
 .pm-avec>.pm-mot{max-width:100%}
@@ -375,6 +386,7 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-reaction:after{content:"";position:absolute;inset:-6px}
 .pm-reaction .pm-rond{border:2px solid #fff;background:#3a2850}
 .pm-reaction+.pm-reaction{right:26px}
+.pm-avec.moi .pm-reaction+.pm-reaction{right:auto;left:26px}
 .pm-reaction.seul{position:relative;right:auto;bottom:auto;align-self:flex-start}
 .pm-reaction.seul.moi{align-self:flex-end}
 .pm-barre .plus{background:#ffffff26}
@@ -530,6 +542,8 @@ const TRACES = {
   retour: "M15 5l-7 7 7 7",
   messages: "M12 4c5 0 8.5 2.9 8.5 6.700S17 17.4 12 17.400c-.8 0-1.6-.1-2.3-.2L5.5 20.500l.8-4.500C4.6 14.8 3.5 13 3.5 10.7 3.5 6.9 7 4 12 4zM8.5 10.800h.01M12 10.800h.01M15.5 10.800h.01",
   crayon: "M4 20l1-4.500L16.5 4l3.5 3.500L8.5 19z",
+  tomate: "M12 7.200c-1.600-1-7.500-1-7.500 5.300 0 4.500 3.400 7.700 7.500 7.700s7.500-3.200 7.500-7.700c0-6.300-5.900-6.300-7.500-5.300zM12 7.200c0-1.700.6-3 2-3.900M12 7.200c-1.200-1.600-2.700-2-4.300-1.800M12 7.200c1.200-1 2.700-1.200 4.300-.6",
+  pousse: "M4 5v14M8 12h12M14.500 6.500L20 12l-5.500 5.500",
   visage: "M12 21.2a9.2 9.2 0 1 0 0-18.4 9.2 9.2 0 0 0 0 18.4zM8 14.2c1 1.7 2.4 2.5 4 2.5s3-.8 4-2.5M8.800 9.600v.3M15.200 9.600v.3",
   points: "M5 12h.01M12 12h.01M19 12h.01",
   monte: "M12 19V5M5.5 11.500L12 5l6.5 6.5",
