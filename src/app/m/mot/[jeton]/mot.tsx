@@ -6,13 +6,14 @@
  * le même lien la rouvre. À côté du Mini-moi, une place libre : la sienne.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { costume, deQui, type CarnetPublic } from "@/lib/direct/mini-clikme";
 import { REPONSE_MAX, type LettrePublique, type SuitePublique } from "@/lib/direct/mini-lettres";
 import { SceneMoi } from "../../[jeton]/moi-vivant";
 import { appelMini } from "../../appel";
 import { DateNaissance } from "../../date-naissance";
 import { DEVENIR_AMIS, EcranMini, garderIci, lireIci, miniDuTelephone } from "../../ecrans";
+import { usePieces, type Depot } from "../../pieces";
 import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../../messagerie";
 
 const cleDe = (jeton: string) => `clikme-mot-${jeton}`;
@@ -74,7 +75,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
   const agir = async (action: string, plus: Record<string, unknown>, mot = "") => {
     setErreur("");
     setAttente(mot);
-    const r = await appelMini<{ cle: string; adulte: boolean; suite: SuitePublique }>({ action, lettre: jeton, ...plus });
+    const r = await appelMini<{ cle: string; adulte: boolean; suite: SuitePublique; depot: Depot }>({ action, lettre: jeton, ...plus });
     setAttente("");
     if (r.erreur !== undefined && r.statut !== 403) setErreur(r.erreur);
     return r;
@@ -86,9 +87,30 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     if (!r.cle) return;
     garderIci(cleDe(jeton), r.cle);
     setCle(r.cle);
-    setSuite({ texte: f.texte, lue: false, amis: false, propose: false, mots: [] });
+    setSuite({ texte: f.texte, lue: false, amis: false, propose: false, mots: [], fichiers: "non" });
     setVue("suite");
   };
+
+  const recu = (r: Awaited<ReturnType<typeof agir>>) => {
+    if (r.erreur !== undefined) return false;
+    if (r.suite) setSuite(r.suite);
+    return true;
+  };
+  const pieces = usePieces({
+    moi: sien ? { role: "normal", image: sien } : null,
+    lui: x ? { role: x.role, image: x.image } : null,
+    gauche: "lui",
+    nom: x?.prenom ?? "",
+    fichiers: suite?.fichiers ?? "non",
+    // (ses scènes à lui viennent une fois amis, avec son Mini-moi)
+    jouer: false,
+    envoyer: async (piece) => recu(await agir("piece", { cle, piece })),
+    ouDeposer: async (type) => {
+      const r = await agir("ou-deposer", { cle, type });
+      return r.erreur === undefined ? (r.depot ?? null) : null;
+    },
+    retirer: async (message) => recu(await agir("retirer-piece", { cle, message })),
+  });
 
   if (!x || (x.etat === "fermee" && vue === "scene"))
     return (
@@ -114,7 +136,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     );
 
   const lue = Boolean(suite?.lue);
-  const dernier = suite?.mots.filter((m) => !m.moi).at(-1);
+  const dernier = suite?.mots.filter((m) => !m.moi && m.texte).at(-1);
   const signaler: Choix = { nom: "Signaler", cle: "signaler", rouge: true, faire: () => void agir("signaler-lettre", {}, "Un instant…").then((r) => r.erreur === undefined && setVue("signalee")) };
   const effacer: Choix = {
     nom: "Effacer mes messages",
@@ -191,12 +213,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         <Barre
           label={`Écris à ${x.prenom}`}
           max={REPONSE_MAX}
-          envoyer={async (texte) => {
-            const r = await agir("continuer-lettre", { cle, texte });
-            if (r.erreur !== undefined) return false;
-            if (r.suite) setSuite(r.suite);
-            return true;
-          }}
+          envoyer={async (texte) => recu(await agir("continuer-lettre", { cle, texte }))}
+          {...pieces.barre}
         />
       </div>
     ) : (
@@ -221,18 +239,24 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       retour={vue === "qui" ? () => setVue("scene") : vue === "adulte" ? () => setVue("qui") : undefined}
       choix={vue === "suite" ? (suite?.amis ? [] : [effacer, signaler]) : [signaler]}
       suivre={`${vue} ${suite?.mots.length ?? 0}`}
-      attente={attente}
-      erreur={erreur}
+      attente={attente || pieces.attente}
+      erreur={erreur || pieces.erreur}
+      dessus={pieces.dessus}
+      voix={pieces.voix}
       bas={bas}
     >
       <div style={{ display: "contents" }} data-vue={vue === "suite" ? (suite?.amis ? "amis" : lue ? "conversation" : "partie") : vue}>
         {vue === "suite" ? <Bulle moi={false}>{x.phrase}</Bulle> : null}
         {(vue === "suite" ? suite?.texte : f.texte) ? <Bulle moi>{vue === "suite" ? suite!.texte : f.texte}</Bulle> : null}
-        {suite?.mots.map((m) => (
-          <Bulle key={m.id} moi={m.moi}>
-            {m.texte}
-          </Bulle>
-        ))}
+        {suite?.mots.map((m) =>
+          m.piece ? (
+            <Fragment key={m.id}>{pieces.une(m.id, m.moi, m.piece.quoi === "joue" && !m.moi && sien ? { ...m.piece, images: [m.piece.images[0], sien] } : m.piece)}</Fragment>
+          ) : (
+            <Bulle key={m.id} moi={m.moi}>
+              {m.texte}
+            </Bulle>
+          ),
+        )}
         {vue === "suite" && suite?.texte && !lue && !suite.amis ? (
           <small className="pm-etat">Envoyé</small>
         ) : null}

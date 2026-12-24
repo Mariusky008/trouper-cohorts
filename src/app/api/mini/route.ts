@@ -13,6 +13,8 @@
  * `profil` {prenom, ville, tel}.
  * (💌 § 12, `mini-lettres-serveur.ts`) `dire-age` {naissance} ; `lettre` {phrase, role, image} ; `reponse` {id, quoi} ; `mot-lettre` {id, texte}.
  * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `suite-lettre` {cle}, `continuer-lettre` {cle, texte}, `proposer-amis` {cle}, `signaler-lettre` (toutes : {lettre}).
+ * (📎 § 17, `mini-pieces-serveur.ts`) `piece` {piece}, `ou-deposer` {type} (une vidéo, avant de l'envoyer), `retirer-piece` {message} : à un ami
+ * {ami}, à un ami sans compte {id}, ou par lui {lettre, cle} ; `signaler-ami` {ami}.
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis ; les deux autres du trio suivent.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
@@ -20,14 +22,14 @@ import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
-import { demanderRole, ecrireMot, envoyerScene, envoyerSurprise, filPublic, preter, quitterAmi, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
+import { demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, preter, quitterAmi, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
 import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
-import { deciderReponse, direAge, effacerReponse, envoyerLettre, continuerLettre, ecrireDansLaLettre, lettrePublique, proposerAmis, repondreLettre, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
+import { deciderReponse, direAge, effacerReponse, envoyerLettre, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { codeBon, utiliserCode } from "@/lib/direct/mini-codes-serveur";
@@ -89,8 +91,16 @@ export async function POST(request: Request) {
       return suite ? NextResponse.json({ ok: true, suite }) : non("Cette conversation n’est plus là.", 410);
     }
     if (action === "continuer-lettre") {
-      const r = await continuerLettre(supabase, p?.lettre, p?.cle, p?.texte);
+      const r = await continuerLettre(supabase, p?.lettre, p?.cle, { texte: p?.texte });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, suite: r.suite });
+    }
+    if (p?.lettre && (action === "piece" || action === "retirer-piece")) {
+      const r = action === "piece" ? await continuerLettre(supabase, p.lettre, p.cle, { piece: p.piece }) : await retirerParLAmi(supabase, p.lettre, p.cle, p.message);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, suite: r.suite });
+    }
+    if (p?.lettre && action === "ou-deposer") {
+      const r = await deposerParLAmi(supabase, p.lettre, p.cle, p.type);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, depot: r.depot });
     }
     if (action === "proposer-amis") {
       const r = await proposerAmis(supabase, p?.lettre, p?.cle, jeton);
@@ -177,6 +187,17 @@ export async function POST(request: Request) {
     } else if (action === "fil" || action === "mot") {
       const r = action === "mot" ? await ecrireMot(supabase, c, p?.ami, p?.texte) : await filPublic(supabase, c, p?.ami);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "ou-deposer") {
+      const r = p?.ami ? await deposerChezAmi(supabase, c, p.ami, p.type) : await deposerDansLaLettre(supabase, c, p?.id, p?.type);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, depot: r.depot });
+    } else if (p?.ami && (action === "piece" || action === "retirer-piece")) {
+      const r = action === "piece" ? await envoyerPiece(supabase, c, p.ami, p.piece) : await retirerPiece(supabase, c, p.ami, p.message);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "piece" || action === "retirer-piece") {
+      const r = action === "piece" ? await pieceDansLaLettre(supabase, c, p?.id, p?.piece) : await retirerDeLaLettre(supabase, c, p?.id, p?.message);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+    } else if (action === "signaler-ami") {
+      c = await signalerAmi(supabase, c, p?.ami);
     } else if (action === "surprise") {
       const r = await envoyerSurprise(supabase, c, { place: p?.place, textes: p?.textes, role: p?.role, amis: p?.amis, image: p?.image });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, surprise: r.jeton });

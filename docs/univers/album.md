@@ -408,3 +408,35 @@ tard »). Un e-mail dit qui a écrit, jamais quoi, et un seul tant qu'il n'est p
 
 Code : `src/app/m/messagerie.tsx` (l'écran d'une conversation, partagé par les trois), `amis.tsx`, `mot/[jeton]/mot.tsx`, `mini-lettres-serveur.ts`
 (la suite : `<empreinte>-elle.json` et `-lui.json`). Essais : `mini-lettres.mjs`, `mini-messages.mjs`, `mini-amis.mjs`.
+
+## 17. Photos, vidéos, voix et scènes dans la conversation (24 décembre 2026)
+
+Le propriétaire : « la possibilité de faire une scène directement depuis la messagerie, qui s'intégrerait parfaitement au décor de la
+messagerie comme un film ; et d'envoyer des images, vidéos, etc. » Page jouable validée à 14 h 59 (« ok ça me va »). Rien ne coûte : 0 $ d'IA.
+
+| Où | Ce qu'on voit |
+|---|---|
+| Le « + », à gauche du champ | un petit menu en verre, trois lignes : « Photo, vidéo », « Jouer une scène », « X dans ma photo » (entre amis ; « Faire parler X » n’était pas clair) |
+| Une photo, une vidéo | prise dans le téléphone, en grand, son Mini-moi assis devant ; un toucher les enlève |
+| Le micro, à droite du champ | sa vraie voix, 30 s au plus ; à l'écoute, c'est son Mini-moi qui parle. Dès qu'on écrit, le micro devient « envoyer » |
+| Jouer une scène | trois répliques (elle, lui, elle), le ciel (jour, nuit, orage), « Jouer » : le film se joue dans le décor de la conversation, puis « Envoyer » |
+| Chez l'ami | « Une scène à regarder » ; il touche, le film se joue chez lui |
+
+**Dans une scène, l'ami est une ombre** tant qu'il n'a pas prêté son Mini-moi ; il peut dire oui d'un toucher (« jouer dedans »). Il peut
+retirer une scène où on le fait parler, comme toute photo, vidéo ou voix : elle disparaît des deux côtés, et le fichier avec.
+
+**Les protections** (elles s'ajoutent au § 6.2) :
+
+- jamais de photo, de vidéo ni de voix entre un adulte et un mineur : le « + » ne les propose pas, le serveur les refuse ;
+- pas d'âge connu, pas de fichier : on le demande d'abord ; ce qui est déjà arrivé reste fermé jusque-là ;
+- avec un ami sans compte, rien avant que sa première réponse ait été lue et acceptée ;
+- le lieu et l'appareil écrits dans une photo ou une vidéo sont enlevés (sur le téléphone, et encore par le serveur pour les photos) ;
+- les répliques passent les mêmes filtres que les messages ; un fichier est vérifié sur ses octets, pas sur son nom ;
+- 40 envois par jour et par personne ; vidéo : 60 s et 50 Mo au plus ;
+- « Signaler » garde une copie pour `/admin/humain/signales`, et ferme la conversation.
+
+Les vidéos vont directement du téléphone au stockage (adresse signée), sans passer par Vercel. Les réactions jouées (la tomate, « Me venger »)
+ne sont pas ici : leur bouton rond viendra entre le champ et le micro, une fois leur maquette validée.
+
+Code : `src/app/m/pieces.tsx` (le tiroir, le film, en grand), `preparer.ts` (réduire, enlever le lieu, enregistrer), `mini-pieces.ts` et
+`mini-pieces-serveur.ts`. Essai : `mini-pieces.mjs`.

@@ -30,10 +30,16 @@ export default async function PageSignales() {
       {!tous ? <p>La liste ne s’ouvre pas pour le moment. Recharge la page.</p> : tous.length ? null : <p data-aucun>Rien à relire.</p>}
       {tous?.map((x) => (
         <section key={x.id} style={{ border: "1px solid #ddd", borderRadius: 12, padding: "12px 14px", marginBottom: 10 }} data-signale={x.quoi}>
-          <strong style={{ fontSize: 18, overflowWrap: "anywhere" }}>« {x.texte} »</strong>
-          <br />
+          {x.texte ? <strong style={{ fontSize: 18, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>« {x.texte} »</strong> : null}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "8px 0" }}>
+            {x.adresses.map((a, k) => {
+              const ext = x.fichiers?.[k]?.split(".").at(-1);
+              // eslint-disable-next-line @next/next/no-img-element
+              return ext === "jpg" ? <img key={a} src={a} alt="La photo signalée" style={{ height: 180, borderRadius: 8 }} data-fichier /> : ext === "wav" ? <audio key={a} src={a} controls data-fichier /> : <video key={a} src={a} controls preload="metadata" style={{ height: 180, borderRadius: 8 }} data-fichier />;
+            })}
+          </div>
           <small style={{ color: "#555" }}>
-            {x.quoi === "lettre" ? `Dit par le Mini-moi envoyé par ${x.prenom}` : `Réponse de ${x.prenom}`} · {quand(x.le)} · auteur {x.auteur.slice(0, 12)}
+            {x.quoi === "lettre" ? `Dit par le Mini-moi envoyé par ${x.prenom}` : x.quoi === "ami" ? `Messages de ${x.prenom}, un ami` : `Réponse de ${x.prenom}`} · {quand(x.le)} · auteur {x.auteur.slice(0, 12)}
           </small>
           <form action={classer} style={{ marginTop: 10 }}>
             <input type="hidden" name="id" value={x.id} />

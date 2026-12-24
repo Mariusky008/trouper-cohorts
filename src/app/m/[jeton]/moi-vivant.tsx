@@ -44,17 +44,23 @@ function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: strin
 }
 
 /** La scène : le décor, un titre, sa bulle, et lui, assis au bord. `cache` : un costume encore fermé, sans son visage. */
-export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, children }: { /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
+export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, children }: { /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
   // (il parle le temps de lire sa bulle)
   const [dite, setDite] = useState("");
   useEffect(() => {
     const t = window.setTimeout(() => setDite(dit), Math.min(6000, 1400 + dit.length * 45));
     return () => window.clearTimeout(t);
   }, [dit]);
+  const bulle = dit || voix ? (
+    <div key={voix ? "voix" : dit} className={`${dit.length > 90 ? "pm-bulle longue" : "pm-bulle"}${voix ? " voix" : ""}`} data-bulle data-parleur={parleur ?? 0}>
+      {voix ? [0, 1, 2, 3, 4].map((k) => <i key={k} />) : dit}
+    </div>
+  ) : null;
+  const parle = voix ? !parleur : dit !== dite && !parleur;
   const pend = -Math.round(hauteur * (1 - ASSISE));
   return (
     <section className="pm-bord decor">
-      <Decor role={role} />
+      {fond ?? <Decor role={role} />}
       {/* (le devant du muret : ses jambes pendent devant la pierre, pas dans le vide) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {role === "ange" ? null : <img className="pm-muret" src={decorDe(role).muret} alt="" />}
@@ -65,17 +71,16 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
           // eslint-disable-next-line @next/next/no-img-element
           <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * (voisin ? 1.9 : 1.36), bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * 0.62) }} />
         ) : null}
-        <div className="pm-duo">
+        <div className={parleur === undefined ? "pm-duo" : "pm-duo fixe"}>
           <div className="lui">
-            <div key={dit} className={dit.length > 90 ? "pm-bulle longue" : "pm-bulle"} data-bulle>
-              {dit}
-            </div>
+            {parleur ? null : bulle}
             <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
-              <Vivant image={image} alt={alt} vie={cache ? undefined : vie} parle={dit !== dite} hauteur={hauteur} />
+              <Vivant image={image} alt={alt} vie={cache ? undefined : vie} parle={parle} hauteur={hauteur} />
             </div>
           </div>
           {voisin ? (
             <div className={voisin.ombre ? "pm-voisin ombre" : "pm-voisin"} data-voisin={voisin.ombre ? "place-libre" : "la"}>
+              {parleur ? bulle : null}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={voisin.image} alt={voisin.ombre ? "Une place libre, à côté" : "Son ami, assis à côté"} style={{ height: hauteur * 0.94 }} />
               {voisin.ombre ? <b aria-hidden="true">?</b> : null}
