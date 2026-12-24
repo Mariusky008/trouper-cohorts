@@ -44,7 +44,7 @@ function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: strin
 }
 
 /** La scène : le décor, un titre, sa bulle, et lui, assis au bord. `cache` : un costume encore fermé, sans son visage. */
-export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, children }: { role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
+export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, children }: { /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
   // (il parle le temps de lire sa bulle)
   const [dite, setDite] = useState("");
   useEffect(() => {
@@ -61,15 +61,26 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
       {titre}
       <div className="pm-pousse" />
       <div className={role === "ange" ? "pm-pose vogue" : "pm-pose"} style={{ marginBottom: pend }}>
-        <div key={dit} className={dit.length > 90 ? "pm-bulle longue" : "pm-bulle"} data-bulle>
-          {dit}
-        </div>
         {role === "ange" ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * 1.36, bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * 0.62) }} />
+          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * (voisin ? 1.9 : 1.36), bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * 0.62) }} />
         ) : null}
-        <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
-          <Vivant image={image} alt={alt} vie={cache ? undefined : vie} parle={dit !== dite} hauteur={hauteur} />
+        <div className="pm-duo">
+          <div className="lui">
+            <div key={dit} className={dit.length > 90 ? "pm-bulle longue" : "pm-bulle"} data-bulle>
+              {dit}
+            </div>
+            <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
+              <Vivant image={image} alt={alt} vie={cache ? undefined : vie} parle={dit !== dite} hauteur={hauteur} />
+            </div>
+          </div>
+          {voisin ? (
+            <div className={voisin.ombre ? "pm-voisin ombre" : "pm-voisin"} data-voisin={voisin.ombre ? "place-libre" : "la"}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={voisin.image} alt={voisin.ombre ? "Une place libre, à côté" : "Son ami, assis à côté"} style={{ height: hauteur * 0.94 }} />
+              {voisin.ombre ? <b aria-hidden="true">?</b> : null}
+            </div>
+          ) : null}
         </div>
       </div>
       {children}

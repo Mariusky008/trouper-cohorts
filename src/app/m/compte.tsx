@@ -10,7 +10,7 @@ import { appelMini } from "./appel";
 import { EcranMini, garderSurLeTelephone } from "./ecrans";
 
 /** L'e-mail, puis les six chiffres. `envoyer` et `valider` rendent `true` quand c'est bon. */
-function EmailEtCode({ depart, mot, envoyer, valider }: { depart: string; /** sous les six chiffres */ mot: string; envoyer: (email: string) => Promise<boolean>; valider: (email: string, code: string) => Promise<boolean> }) {
+export function EmailEtCode({ depart, mot, bouton = "Recevoir mon code", envoyer, valider }: { depart: string; /** sous les six chiffres */ mot: string; bouton?: string; envoyer: (email: string) => Promise<boolean>; valider: (email: string, code: string) => Promise<boolean> }) {
   const [email, setEmail] = useState(depart);
   const [code, setCode] = useState<string | null>(null);
   return (
@@ -29,7 +29,7 @@ function EmailEtCode({ depart, mot, envoyer, valider }: { depart: string; /** so
             <input className="pm-champ" type="email" inputMode="email" autoComplete="email" required maxLength={180} value={email} onChange={(e) => setEmail(e.target.value)} data-email />
           </label>
           <button type="submit" className="pm-btn pm-jaune" style={{ marginTop: 14 }} disabled={!email.trim()} data-envoyer-code>
-            Recevoir mon code
+            {bouton}
           </button>
         </>
       ) : (

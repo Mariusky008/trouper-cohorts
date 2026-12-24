@@ -10,13 +10,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type VideoDuJour, ROLES_MINI, costume, chezQui, estRoleMini, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
+import { appelMini } from "../appel";
 import { AVEC_MES_AMIS, partagerLien } from "../partage";
-import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
+import { Cadenas, DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderIci, garderSurLeTelephone, lireIci } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
 import { ChoisirQuiJoue, SceneMoi } from "./moi-vivant";
 import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
-import { Conversation, LaSurprise, Messages, UneReponse, Preter, RangeeAmis, SurprisePartie, UnAmi } from "./amis";
+import { Conversation, LaSurprise, MesConversations, Messages, aLire, UneReponse, Preter, RangeeAmis, SurprisePartie, UnAmi } from "./amis";
 import { IlEstAToi, JeReviens, Payer, TroisFacons } from "./ouvrir";
 import { Naissance } from "./naissance";
 import { Inviter, MonBillet, OuvrirUnCadenas } from "./places";
@@ -132,6 +133,19 @@ export function Petit({ jeton }: { jeton: string }) {
       AVEC_MES_AMIS.current = null;
     };
   }, [mesAmis, appel]);
+  /** 🤝 Il vient de naître depuis une conversation : il propose à cet ami d'être amis ici (`mot.tsx`). */
+  const ne = Boolean(c?.roles.length);
+  useEffect(() => {
+    const garde = ne ? lireIci(DEVENIR_AMIS) : "";
+    if (!garde) return;
+    garderIci(DEVENIR_AMIS, "");
+    try {
+      const { lettre, cle } = JSON.parse(garde) as { lettre: string; cle: string };
+      void appelMini({ jeton, action: "proposer-amis", lettre, cle });
+    } catch {
+      /* (rien de lisible : tant pis) */
+    }
+  }, [ne, jeton]);
   const lu = useRef(false);
   useEffect(() => {
     if (lu.current) return;
@@ -155,6 +169,8 @@ export function Petit({ jeton }: { jeton: string }) {
       if (suite) window.history.replaceState(null, "", window.location.pathname);
       // (🐣 son tout premier : `naissance.tsx` s'en occupe)
       if (!j.carnet.roles.length) return;
+      // (📮 depuis l'e-mail « Léo t'a écrit »)
+      if (suite === "#messages") setOnglet("messages");
       const role = suite.startsWith("#ouvrir-") ? suite.slice(8) : "";
       if (estRoleMini(role) && j.carnet.droits.includes(role)) void fabriquer(role);
       else if (j.carnet.droitsMouvement.some((m) => m === role)) void apprendre(role as MouvementMini);
@@ -301,26 +317,80 @@ export function Petit({ jeton }: { jeton: string }) {
   const ouvrirFil = (a: AmiPublic) => void (a.surprise ? voirSurprise(a.surprise) : a.vue ? voirSurprise(a.vue).then(() => appel("fil", { ami: a.id })) : ouvrir({ quoi: "fil", id: a.id }));
   /** (en sortant d'une conversation : les pastilles à jour) */
   const versMessages = () => {
+    setEcrire(false);
     setOnglet("messages");
     ouvrir(null);
     void appel("etat");
   };
+  const nouveaux = aLire(c);
+  const nav = (
+    <nav className="pm-nav" aria-label="Menu">
+      {(
+        [
+          ["jouer", "Jouer"],
+          ["messages", "Messages"],
+          ["moi", "Moi"],
+        ] as const
+      ).map(([cle, nom]) => (
+        <button
+          key={cle}
+          type="button"
+          aria-current={onglet === cle ? "page" : undefined}
+          onClick={() => {
+            ouvrir(null);
+            setOnglet(cle);
+            setNeuf("");
+            setEcrire(false);
+            // (💌 une réponse a pu arriver)
+            if (cle === "messages") void appel("etat");
+          }}
+          data-onglet-mini={cle}
+        >
+          {cle === "moi" ? (
+            <span className="pm-rond">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={moi.image} alt="" />
+            </span>
+          ) : (
+            <Trace t={cle} taille={26} />
+          )}
+          {cle === "messages" && nouveaux ? (
+            <i className="pm-pastille" aria-label={`${nouveaux} à voir`} style={{ fontStyle: "normal" }} data-pastille>
+              {nouveaux}
+            </i>
+          ) : null}
+          <span>{nom}</span>
+        </button>
+      ))}
+    </nav>
+  );
+
+  /** 💬 Ses conversations : la page, et le côté gauche de chacune sur un ordinateur. */
+  const liste = (actif: string, ici = false) => (
+    <MesConversations
+      c={c}
+      actif={actif}
+      ici={ici}
+      ouvrir={ouvrirFil}
+      voirReponse={(id) => ouvrir({ quoi: "reponse", id })}
+      voirDemande={(id) => ouvrir({ quoi: "demande", id })}
+      ecrire={() => {
+        ouvrir(null);
+        setOnglet("messages");
+        setEcrire(true);
+      }}
+    />
+  );
+  const deMessages = { moi: { role: moi.cle, image: moi.image, vie }, appel, erreur, attente, nav, cote: liste(ouvert && "id" in ouvert ? (ouvert.id ?? "") : "") };
   const reponse = ouvert?.quoi === "reponse" ? c.lettres.reponses.find((r) => r.id === ouvert.id) : undefined;
   if (reponse)
     return (
       <UneReponse
+        key={reponse.id}
+        {...deMessages}
         x={reponse}
-        role={moi.cle}
-        image={moi.image}
-        vie={vie}
-        attente={attente}
-        erreur={erreur}
-        retour={() => ouvrir(null)}
-        encore={() => {
-          setEcrire(true);
-          ouvrir(null);
-        }}
-        decider={(quoi) => void appel("reponse", { id: reponse.id, quoi }, "Un instant…").then((j) => j && quoi !== "lire" && ouvrir(null))}
+        retour={versMessages}
+        decider={(quoi) => void appel("reponse", { id: reponse.id, quoi }, "Un instant…").then((j) => j && quoi !== "lire" && versMessages())}
       />
     );
   const demande = ouvert?.quoi === "demande" ? c.demandes.find((d) => d.id === ouvert.id) : undefined;
@@ -391,7 +461,7 @@ export function Petit({ jeton }: { jeton: string }) {
     );
   if (ami && ouvert?.quoi === "fil")
     return (
-      <Conversation key={ami.id} c={c} a={ami} appel={appel} attente={attente} erreur={erreur} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} />
+      <Conversation key={ami.id} {...deMessages} c={c} a={ami} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} />
     );
   if (ouvert?.quoi === "faire") return <QueFaire avecUnAmi={avecUnAmi} mouvement={() => toucherMouvement(c.droitsMouvement[0] ?? "dos")} c={c} retour={() => ouvrir(null)} onIdee={(idee) => ouvrir({ quoi: "scene", depart: { idee }, no: 0 })} />;
   if (ouvert?.quoi === "scene")
@@ -416,43 +486,7 @@ export function Petit({ jeton }: { jeton: string }) {
       />
     );
 
-  const nouveaux = c.amis.reduce((n, a) => n + a.nouveaux, 0) + c.demandes.filter((d) => d.etat === "attente").length + c.lettres.reponses.filter((r) => r.texte === null).length;
-  const nav = (
-    <nav className="pm-nav" aria-label="Menu">
-      {(
-        [
-          ["jouer", "Jouer"],
-          ["messages", "Messages"],
-          ["moi", "Moi"],
-        ] as const
-      ).map(([cle, nom]) => (
-        <button
-          key={cle}
-          type="button"
-          aria-current={onglet === cle ? "page" : undefined}
-          onClick={() => {
-            setOnglet(cle);
-            setNeuf("");
-            setEcrire(false);
-            setErreur("");
-            // (💌 une réponse a pu arriver)
-            if (cle === "messages") void appel("etat");
-          }}
-          data-onglet-mini={cle}
-        >
-          <Trace t={cle} />
-          {cle === "messages" && nouveaux ? (
-            <i className="pm-pastille" aria-label={`${nouveaux} à voir`} style={{ fontStyle: "normal" }} data-pastille>
-              {nouveaux}
-            </i>
-          ) : null}
-          <span>{nom}</span>
-        </button>
-      ))}
-    </nav>
-  );
-
-  if (onglet === "messages") return <Messages c={c} image={moi.image} vie={vie} nav={nav} appel={appel} erreur={erreur} attente={attente} ecrire={ecrire} setEcrire={setEcrire} voirReponse={(id) => ouvrir({ quoi: "reponse", id })} ouvrir={ouvrirFil} voirDemande={(id) => ouvrir({ quoi: "demande", id })} surprendre={avecUnAmi} inviter={c.commerce ? inviter : undefined} />;
+  if (onglet === "messages") return <Messages {...deMessages} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);

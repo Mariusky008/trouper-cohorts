@@ -1,10 +1,12 @@
 /**
  * 💌 LA RÉPONSE D'UN AMI, SANS COMPTE, CÔTÉ SERVEUR (`docs/univers/album.md` § 12, protections du § 6.2). La forme : `mini-lettres.ts`.
  *
- * Un lien par envoi, une seule réponse, une semaine. L'ami dit son mois de naissance : on n'en garde que « 18 ans ou plus », ou
+ * Un lien par envoi, un seul ami, une semaine pour répondre. L'ami dit son mois de naissance : on n'en garde que « 18 ans ou plus », ou
  * pas. Rien n'arrive chez l'autre sans qu'il accepte. Rangé dans le seau privé :
  *   · `mini/_lettres/<empreinte du jeton>.json` et `.jpg` : ce que dit son Mini-moi, et l'image que montre le lien ;
  *   · `mini/_lettres/<empreinte>-reponse.json` : la réponse (le premier arrivé l'écrit) ;
+ *   · `mini/_lettres/<empreinte>-lui.json` et `-elle.json` : la suite de leur conversation (chacun n'écrit que dans le sien : deux
+ *     messages au même instant ne s'effacent pas) ;
  *   · `mini/<id>/lettres.json` : celles qu'il a envoyées, ce qu'il en a fait, ceux qu'il a bloqués ;
  *   · `mini/_signalements/<id>.json` : ce que le propriétaire doit relire (`/admin/humain/signales`).
  */
@@ -14,11 +16,11 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { signaler as signalerPanne } from "@/lib/signaler";
 import { SITE_URL } from "@/lib/site-url";
 import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson, signer } from "./ma-figurine-serveur";
-import { devenirAmis } from "./mini-amis-serveur";
+import { devenirAmis, reprendreLesMots } from "./mini-amis-serveur";
 import { ditOuLeTrouver } from "./mini-album";
 import { JETON_MINI, estRoleMini, prenomMini, type Carnet, type RoleMini } from "./mini-clikme";
 import { carnetDuLien, dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE_MAX, REPONSE_JOURS, REPONSE_MAX, ageDuMois, type Decision, type DroitLettres, type LettrePublique, type LettresPubliques } from "./mini-lettres";
+import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE_MAX, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
 import { motInterdit } from "./mots-interdits";
 import { joindreAilleurs } from "./salons-ouverts";
 import { court } from "./serie-pro-semaine";
@@ -27,8 +29,10 @@ type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
 type Lettre = { version: 1; de: string; prenom: string; role: RoleMini; phrase: string; le: string; /** celui qui l'envoie a dit avoir 18 ans */ majeur: boolean; fermee?: boolean };
 /** `ferme` : partie nulle part (moins de 15 ans, ou bloqué) ; `efface` : son auteur ou celui qui la reçoit l'a retirée. */
-type Reponse = { le: string; texte: string; prenom: string; majeur: boolean; appareil: string; carnet?: string; /** il propose d’être amis */ ami?: boolean; cle: string; ferme?: boolean; efface?: boolean };
-type Envoyee = { e: string; le: string; phrase: string; role: RoleMini; lue?: boolean };
+type Reponse = { le: string; texte: string; prenom: string; majeur: boolean; appareil: string; carnet?: string; /** il propose d’être amis */ ami?: boolean; cle: string; ferme?: boolean; efface?: boolean; /** ils sont devenus amis : la suite est dans leur conversation */ amis?: boolean };
+type Mot = { id: string; texte: string; le: string };
+type Cote = "elle" | "lui";
+type Envoyee = { e: string; le: string; phrase: string; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string };
 type MesLettres = { envoyees: Envoyee[]; /** appareils et petits ClikMe qu'il ne veut plus lire */ bloques: string[] };
 type Signalement = { id: string; le: string; quoi: "reponse" | "lettre"; texte: string; prenom: string; /** qui l'a écrit, qui l'a signalé */ auteur: string; par: string };
 
@@ -36,6 +40,9 @@ const LETTRES = "mini/_lettres";
 const SIGNALEMENTS = "mini/_signalements";
 const LETTRES_PAR_JOUR = 20;
 const REPONSES_PAR_JOUR = 20;
+/** (chacun, dans une même conversation) */
+const MOTS_PAR_JOUR = 100;
+const MOTS_MAX = 200;
 const JOUR = 86_400_000;
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const hache = (quoi: string, v: string) => createHash("sha256").update(`clikme-${quoi}:${v}`).digest("hex");
@@ -51,6 +58,22 @@ const lireReponse = async (supabase: Supabase, e: string): Promise<Reponse | nul
   const x = await lireJson<Reponse>(supabase, `${LETTRES}/${e}-reponse.json`);
   return x.le ? (x as Reponse) : null;
 };
+const lireMots = async (supabase: Supabase, e: string, cote: Cote): Promise<Mot[]> => (await lireJson<{ mots: Mot[] }>(supabase, `${LETTRES}/${e}-${cote}.json`)).mots ?? [];
+/** Les deux côtés remis dans l'ordre, vus par l'un des deux. */
+const laSuite = async (supabase: Supabase, e: string, moi: Cote): Promise<MotLettre[]> => {
+  const [elle, lui] = await Promise.all([lireMots(supabase, e, "elle"), lireMots(supabase, e, "lui")]);
+  return [...elle.map((m) => ({ ...m, moi: moi === "elle" })), ...lui.map((m) => ({ ...m, moi: moi === "lui" }))].sort((a, b) => a.le.localeCompare(b.le));
+};
+const ajouterMot = async (supabase: Supabase, e: string, cote: Cote, v: unknown): Promise<{ ok: true } | Refus> => {
+  const texte = court(v, REPONSE_MAX);
+  if (!texte) return { erreur: "Écris un mot.", statut: 400 };
+  const non = refus(texte);
+  if (non) return { erreur: non, statut: 400 };
+  const mots = await lireMots(supabase, e, cote);
+  if (mots.filter((m) => !vieille(m.le, 1)).length >= MOTS_PAR_JOUR) return { erreur: "Vous avez beaucoup parlé ! La suite demain.", statut: 429 };
+  await ecrire(supabase, `${LETTRES}/${e}-${cote}.json`, { mots: [...mots, { id: nouvelId(10), texte, le: new Date().toISOString() }].slice(-MOTS_MAX) });
+  return { ok: true };
+};
 const lireMiennes = async (supabase: Supabase, id: string): Promise<MesLettres> => ({ envoyees: [], bloques: [], ...(await lireJson<MesLettres>(supabase, cheminMiennes(id))) });
 /** Avant d'y écrire : là mais illisible, ou le stockage ne répond pas, on s'arrête plutôt que d'oublier ceux qu'il a bloqués. */
 const lireAvantDEcrire = async (supabase: Supabase, id: string): Promise<MesLettres> => {
@@ -65,7 +88,7 @@ const ecrire = async (supabase: Supabase, chemin: string, x: unknown) => {
   if (!(await ecrireJson(supabase, chemin, x))) throw new Error("lettre refusée par le stockage");
 };
 const detruire = async (supabase: Supabase, e: string) => {
-  for (const nom of [`${e}-reponse.json`, `${e}.jpg`, `${e}.json`]) await depotDans(supabase, LETTRES).effacer(nom);
+  for (const nom of [`${e}-lui.json`, `${e}-elle.json`, `${e}-reponse.json`, `${e}.jpg`, `${e}.json`]) await depotDans(supabase, LETTRES).effacer(nom);
 };
 /** Ce qui ne part pas, dans un sens comme dans l'autre. */
 const refus = (t: string): string => {
@@ -115,7 +138,7 @@ export async function envoyerLettre(supabase: Supabase, c: Carnet, o: { phrase: 
     if (vieille(x.le, LETTRE_JOURS) && !(await lireReponse(supabase, x.e))) await detruire(supabase, x.e);
     else gardees.push(x);
   }
-  await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: [...gardees, { e, le, phrase, role }] });
+  await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: [...gardees, { e, le, phrase, role, jeton }] });
   return { jeton };
 }
 /** 📬 Les réponses qui l'attendent, et celles qu'il a acceptées, la plus récente d'abord. */
@@ -125,34 +148,52 @@ export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<L
   const reponses = await Promise.all(
     envoyees.slice(-60).map(async (x) => {
       const r = await lireReponse(supabase, x.e);
-      if (!r || r.ferme || r.efface || (!x.lue && vieille(r.le, REPONSE_JOURS))) return null;
-      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)) };
+      if (!r || r.ferme || r.efface || r.amis || (!x.lue && vieille(r.le, REPONSE_JOURS))) return null;
+      const mots = x.lue ? await laSuite(supabase, x.e, "elle") : [];
+      const dernier = mots.at(-1)?.le ?? r.le;
+      if (x.lue && vieille(dernier, SILENCE_JOURS)) return null;
+      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots, nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "" };
     }),
   );
-  return { droit: droit(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => b.le.localeCompare(a.le)) };
+  return { droit: droit(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => (b.mots.at(-1)?.le ?? b.le).localeCompare(a.mots.at(-1)?.le ?? a.le)) };
 }
 /** ✅ Il la lit ; ou elle s'efface, et, s'il le veut, son auteur est bloqué (il n'en sait rien), ou signalé. */
 export async function deciderReponse(supabase: Supabase, c: Carnet, id: unknown, quoi: unknown): Promise<{ ok: true; carnet?: Carnet } | Refus> {
   const miennes = await lireAvantDEcrire(supabase, c.id);
   const x = miennes.envoyees.find((y) => y.e === id);
   const r = x ? await lireReponse(supabase, x.e) : null;
-  if (!x || !r || r.ferme || r.efface) return { erreur: "Cette réponse n’est plus là.", statut: 410 };
+  if (!x || !r || r.ferme || r.efface || r.amis) return { erreur: "Cette réponse n’est plus là.", statut: 410 };
   if (!DECISIONS.some((d) => d === quoi)) return { erreur: "Que veux-tu en faire ?", statut: 400 };
   const decision = quoi as Decision;
   if (decision === "lire") {
-    await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: miennes.envoyees.map((y) => (y === x ? { ...y, lue: true } : y)) });
+    // (ouvrir la conversation, c'est l'avoir lue)
+    await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: miennes.envoyees.map((y) => (y === x ? { ...y, lue: true, vu: new Date().toISOString() } : y)) });
     return { ok: true };
   }
   if (decision === "amis") {
     // (chacun l'a voulu : lui en le proposant, elle après avoir lu sa réponse)
     if (!x.lue || !r.ami || !r.carnet || r.carnet === c.id) return { erreur: "Ce n’est pas encore possible.", statut: 409 };
-    return { ok: true, carnet: await devenirAmis(supabase, c, r.carnet) };
+    const autre = r.carnet;
+    const suite = await laSuite(supabase, x.e, "elle");
+    const carnet = await devenirAmis(supabase, c, autre);
+    if (!carnet.amis?.some((a) => a.id === autre)) return { erreur: "Ton ami n’est plus là.", statut: 410 };
+    await reprendreLesMots(supabase, c.id, autre, [{ de: c.id, le: x.le, texte: x.phrase }, { de: autre, le: r.le, texte: r.texte }, ...suite.map((m) => ({ de: m.moi ? c.id : autre, le: m.le, texte: m.texte }))]);
+    await ecrire(supabase, `${LETTRES}/${x.e}-reponse.json`, { ...r, texte: "", amis: true } satisfies Reponse);
+    for (const cote of ["elle", "lui"]) await depotDans(supabase, LETTRES).effacer(`${x.e}-${cote}.json`);
+    return { ok: true, carnet };
   }
-  if (decision === "signaler") await garderSignalement(supabase, { quoi: "reponse", texte: r.texte, prenom: r.prenom, auteur: r.carnet ?? r.appareil, par: c.id });
+  if (decision === "signaler") await garderSignalement(supabase, { quoi: "reponse", texte: [r.texte, ...(await lireMots(supabase, x.e, "lui")).map((m) => m.texte)].join("\n").slice(-4000), prenom: r.prenom, auteur: r.carnet ?? r.appareil, par: c.id });
   const bloques = decision === "effacer" ? miennes.bloques : [...new Set([...miennes.bloques, r.appareil, ...(r.carnet ? [r.carnet] : [])])];
   await ecrire(supabase, cheminMiennes(c.id), { envoyees: miennes.envoyees.filter((y) => y !== x), bloques });
   await detruire(supabase, x.e);
   return { ok: true };
+}
+/** ✍️ Il continue la conversation. */
+export async function ecrireDansLaLettre(supabase: Supabase, c: Carnet, id: unknown, texte: unknown): Promise<{ ok: true } | Refus> {
+  const x = (await lireMiennes(supabase, c.id)).envoyees.find((y) => y.e === id);
+  const r = x ? await lireReponse(supabase, x.e) : null;
+  if (!x?.lue || !r || r.ferme || r.efface || r.amis) return { erreur: "Cette conversation n’est plus là.", statut: 410 };
+  return ajouterMot(supabase, x.e, "elle", texte);
 }
 /** 🗑️ « Tout effacer » : ses envois et leurs réponses (`lettres.json` part avec son dossier). */
 export async function oublierLettres(supabase: Supabase, c: Carnet): Promise<void> {
@@ -163,7 +204,14 @@ export async function oublierLettres(supabase: Supabase, c: Carnet): Promise<voi
 
 const ouverte = async (supabase: Supabase, jeton: string) => {
   const x = LETTRES_OUVERTES && JETON_MINI.test(jeton) ? await lireLettre(supabase, empreinte(jeton)) : null;
-  return x && !x.fermee && !vieille(x.le, LETTRE_JOURS) ? x : null;
+  if (!x || x.fermee) return null;
+  // (on y a répondu : le lien reste leur conversation)
+  return !vieille(x.le, LETTRE_JOURS) || (await enCours(supabase, empreinte(jeton))) ? x : null;
+};
+const enCours = async (supabase: Supabase, e: string): Promise<boolean> => {
+  const r = await lireReponse(supabase, e);
+  if (!r || r.ferme || r.efface) return false;
+  return !vieille((await laSuite(supabase, e, "lui")).at(-1)?.le ?? r.le, SILENCE_JOURS);
 };
 const PLUS_LA = { erreur: "Ce lien a déjà servi, ou il n’est plus là.", statut: 410 };
 export async function lettrePublique(supabase: Supabase, jeton: unknown): Promise<LettrePublique | null> {
@@ -214,7 +262,36 @@ export async function repondreLettre(supabase: Supabase, jeton: unknown, o: { te
     throw new Error(error.message);
   }
   await ecrireJson(supabase, compteur, { n: n + 1 });
+  if (!ferme) await onTEcrit(supabase, x.de, prenom);
   return age < AGE_LETTRES ? { erreur: `Répondre ici, c’est à partir de ${AGE_LETTRES} ans.`, statut: 403 } : { cle };
+}
+/** 🔑 Sa réponse à lui, avec sa clé. */
+const laSienne = async (supabase: Supabase, jeton: unknown, cle: unknown): Promise<{ e: string; x: Lettre; r: Reponse } | null> => {
+  const x = await ouverte(supabase, s(jeton));
+  const e = empreinte(s(jeton));
+  const r = x ? await lireReponse(supabase, e) : null;
+  return x && r && !r.efface && r.cle === hache("reponse", s(cle)) ? { e, x, r } : null;
+};
+const aEteLue = async (supabase: Supabase, de: string, e: string) => (await lireMiennes(supabase, de)).envoyees.find((y) => y.e === e);
+/** 💬 Leur conversation, vue par l'ami. (Bloqué ou trop jeune : rien ne le lui dit, elle n'est simplement jamais lue.) */
+export async function suiteLettre(supabase: Supabase, jeton: unknown, cle: unknown): Promise<SuitePublique | null> {
+  const la = await laSienne(supabase, jeton, cle);
+  if (!la) return null;
+  const { e, x, r } = la;
+  const lue = !r.ferme && !r.amis && Boolean((await aEteLue(supabase, x.de, e))?.lue);
+  return { texte: r.texte, lue, amis: Boolean(r.amis), propose: Boolean(r.ami), mots: lue ? await laSuite(supabase, e, "lui") : [] };
+}
+/** ✍️ L'ami continue : seulement quand l'autre a accepté de le lire. */
+export async function continuerLettre(supabase: Supabase, jeton: unknown, cle: unknown, texte: unknown): Promise<{ suite: SuitePublique } | Refus> {
+  const la = await laSienne(supabase, jeton, cle);
+  const envoyee = la ? await aEteLue(supabase, la.x.de, la.e) : undefined;
+  if (!la || la.r.ferme || la.r.amis || !envoyee?.lue) return { erreur: "Cette conversation n’est plus là.", statut: 410 };
+  const avant = (await lireMots(supabase, la.e, "lui")).at(-1);
+  const r = await ajouterMot(supabase, la.e, "lui", texte);
+  if ("erreur" in r) return r;
+  // (un seul e-mail tant qu'il n'est pas venu lire)
+  if (!avant || avant.le <= (envoyee.vu ?? "")) await onTEcrit(supabase, la.x.de, la.r.prenom);
+  return { suite: (await suiteLettre(supabase, jeton, cle))! };
 }
 /** 🗑️ Il reprend ce qu'il a écrit (lu ou pas). */
 export async function effacerReponse(supabase: Supabase, jeton: unknown, cle: unknown): Promise<void> {
@@ -223,6 +300,7 @@ export async function effacerReponse(supabase: Supabase, jeton: unknown, cle: un
   const r = await lireReponse(supabase, e);
   if (!r || r.cle !== hache("reponse", s(cle))) return;
   await ecrire(supabase, `${LETTRES}/${e}-reponse.json`, { ...r, texte: "", prenom: "", efface: true } satisfies Reponse);
+  for (const cote of ["elle", "lui"]) await depotDans(supabase, LETTRES).effacer(`${e}-${cote}.json`);
 }
 /** 🤝 Il a son Mini-moi, et propose d'être amis : l'autre décidera, une fois sa réponse lue. */
 export async function proposerAmis(supabase: Supabase, jeton: unknown, cle: unknown, mini: unknown): Promise<{ ok: true } | Refus> {
@@ -230,7 +308,7 @@ export async function proposerAmis(supabase: Supabase, jeton: unknown, cle: unkn
   const e = empreinte(s(jeton));
   const r = JETON_MINI.test(s(jeton)) ? await lireReponse(supabase, e) : null;
   if (!c || !r || r.cle !== hache("reponse", s(cle))) return PLUS_LA;
-  if (!r.efface && !r.ferme) await ecrire(supabase, `${LETTRES}/${e}-reponse.json`, { ...r, carnet: c.id, ami: true } satisfies Reponse);
+  if (!r.efface && !r.ferme && !r.amis) await ecrire(supabase, `${LETTRES}/${e}-reponse.json`, { ...r, carnet: c.id, ami: true } satisfies Reponse);
   return { ok: true };
 }
 /** 🚩 L'ami signale ce que dit ce Mini-moi : le lien se ferme, le propriétaire le relit. */
@@ -249,13 +327,27 @@ async function garderSignalement(supabase: Supabase, x: Omit<Signalement, "id" |
   await ecrire(supabase, `${SIGNALEMENTS}/${id}.json`, { id, le, ...x } satisfies Signalement);
   await prevenir().catch((e) => signalerPanne("petit ClikMe · signalement", e));
 }
+const DE_CLIKME = () => s(process.env.RESEND_FROM || "Popey Academy <contact@popey.academy>");
+/** 📮 « Léo t'a écrit » : s'il a donné son e-mail. Ni le message, ni son lien à lui (son téléphone le garde). */
+async function onTEcrit(supabase: Supabase, id: string, prenom: string): Promise<void> {
+  try {
+    const to = (await lireCarnet(supabase, id))?.email;
+    const key = s(process.env.RESEND_API_KEY);
+    if (!to || !key) return;
+    const { Resend } = await import("resend");
+    const { error } = await new Resend(key).emails.send({ from: DE_CLIKME(), to, subject: `${prenom} t’a écrit sur ClikMe`, text: `${prenom} a écrit à ton Mini-moi.\n\nPour lire et répondre : ${SITE_URL}/m#messages\n\nSur un autre téléphone, retrouve d’abord ton Mini-moi : ${SITE_URL}/m/retrouver` });
+    if (error) throw new Error(error.message);
+  } catch (e) {
+    signalerPanne("petit ClikMe · e-mail « on t’a écrit »", e);
+  }
+}
 /** (sans le contenu : il se lit dans l'admin) */
 async function prevenir(): Promise<void> {
   const to = s(process.env.SITE_NOTIFY_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL);
   const key = s(process.env.RESEND_API_KEY);
   if (!to || !key) return console.warn("[mini] signalement gardé, e-mail non envoyé : réglage absent");
   const { Resend } = await import("resend");
-  const { error } = await new Resend(key).emails.send({ from: s(process.env.RESEND_FROM || "Popey Academy <contact@popey.academy>"), to, subject: "🚩 Un message signalé sur ClikMe", text: `Quelqu'un a signalé un message d'un Mini-moi. À relire : ${SITE_URL}/admin/humain/signales` });
+  const { error } = await new Resend(key).emails.send({ from: DE_CLIKME(), to, subject: "🚩 Un message signalé sur ClikMe", text: `Quelqu'un a signalé un message d'un Mini-moi. À relire : ${SITE_URL}/admin/humain/signales` });
   if (error) throw new Error(error.message);
 }
 export async function lesSignalements(supabase: Supabase): Promise<Signalement[]> {

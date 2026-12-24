@@ -3,7 +3,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { MARQUE } from "@/lib/marque";
-import { deQui, miniAllumee } from "@/lib/direct/mini-clikme";
+import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { lettrePublique } from "@/lib/direct/mini-lettres-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { UnMot } from "./mot";
@@ -15,7 +15,7 @@ type Props = { params: Promise<{ jeton: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { jeton } = await params;
   const x = miniAllumee() ? await lettrePublique(createAdminClient(), jeton).catch(() => null) : null;
-  const titre = x ? `Le Mini-moi ${deQui(x.prenom)} est chez toi` : `Mon Mini-moi — ${MARQUE}`;
+  const titre = x ? `${x.prenom} t’a écrit` : `Mon Mini-moi — ${MARQUE}`;
   const description = x ? "Touche pour lui répondre." : "";
   return {
     title: { absolute: titre },
