@@ -8,6 +8,7 @@ import { prenomAvis } from "./serie-pro-avis";
 import { consigneAutreTenue, consigneSelfieEnTenue } from "./serie-pro";
 import { court } from "./serie-pro-semaine";
 import type { AlbumPublic } from "./mini-album";
+import type { GestePublic, MesGestes } from "./mini-gestes";
 import type { LettresPubliques } from "./mini-lettres";
 import type { VieMini, ViePublique } from "./mini-vivant";
 
@@ -177,6 +178,8 @@ export type Carnet = {
   naissances?: number;
   /** 📒 (AL1) il essaie l'album avant tout le monde (`/m/<jeton>?album=1`) */
   essaiAlbum?: boolean;
+  /** 😆 il essaie les réactions avant tout le monde (`/m/<jeton>?gestes=1`) */
+  essaiGestes?: boolean;
   /** 🫁 ses Mini-moi filmés, pour vivre dans « Moi » */
   vivants?: Partial<Record<RoleMini, VieMini>>;
   /** 🔑 (AL2) son e-mail, prouvé par un code : il retrouve son petit ClikMe avec */
@@ -207,7 +210,7 @@ export type AmiPublic = {
   vue: string | null;
 };
 export type SurprisePublique = { jeton: string; /** qui me la fait (vide : c'est la mienne) */ de: string; ami: string; pour: { prenom: string; vue: boolean }[]; le: string; visible: boolean; image: string; texte: string };
-export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: PiecePublique });
+export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: PiecePublique } | ({ quoi: "geste" } & GestePublic));
 export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[]; fichiers: DroitFichiers };
 
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
@@ -287,6 +290,8 @@ export type CarnetPublic = {
   /** 🧪 (l'essai) le bouton « Donne-lui vie » */
   filmable: boolean;
   seFilme: boolean;
+  /** 😆 ses gestes filmés ; `null` : pas de réactions pour lui */
+  gestes: MesGestes;
   /** 🔑 (AL2) son compte : lui seul le voit */
   compte: { email: string; tel: string };
   amis: AmiPublic[];
