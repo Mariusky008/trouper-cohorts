@@ -44,7 +44,7 @@ export async function naitre(supabase: Supabase, c: Carnet, selfie: Buffer | nul
   if (!role) return { erreur: "Il n’est pas encore payé.", statut: 402 };
   if (!selfie) return { erreur: "Il manque ton selfie.", statut: 400 };
   if (c.enCours && Date.now() - Date.parse(c.enCours.le) < 4 * 60_000) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
-  if ((c.naissances ?? 0) >= NAISSANCES_MAX) return { erreur: "Il ne veut pas sortir. Réponds à l’e-mail de ton achat, on s’en occupe.", statut: 429 };
+  if ((c.naissances ?? 0) >= NAISSANCES_MAX) return { erreur: c.achats?.some((a) => a.centimes) ? "Il ne veut pas sortir. Réponds à l’e-mail de ton achat, on s’en occupe." : "Il ne veut pas sortir. Préviens la personne qui t’a donné ton code.", statut: 429 };
   await ecrireCarnet(supabase, { ...c, naissances: (c.naissances ?? 0) + 1, enCours: { role, le: new Date().toISOString() } });
   const im = await (role === "normal" ? miniMoiDepuisSelfie(selfie, tenueClient(), consigneDepuisSelfie({ metierCommerce: "", metier: "" })) : miniMoiDepuisSelfie(selfie, tenueDuRole(role), consigneSelfieRole(role))).catch(() => ({ erreur: "moteur" }));
   const frais = (await lireCarnet(supabase, c.id)) ?? c;

@@ -3,7 +3,7 @@
  * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
- * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement.
+ * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
  * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`, `videos-du-jour`.
@@ -12,7 +12,7 @@
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
  * `profil` {prenom, ville, tel}.
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis.
- * Sans petit ClikMe : `commencer` {role, prenom, ville} (il s'ouvre, encore vide, au moment de payer) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
+ * Sans petit ClikMe : `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,6 +27,7 @@ import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, pr
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
+import { codeBon, utiliserCode } from "@/lib/direct/mini-codes-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
@@ -51,8 +52,16 @@ export async function POST(request: Request) {
     }
     if (action === "commencer") {
       const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      // (🎁 un mauvais code n'ouvre rien)
+      const bon = p?.code ? await codeBon(supabase, p.code, ip) : null;
+      if (bon && "erreur" in bon) return non(bon.erreur, bon.statut);
       const r = await ouvrirSansAvis(supabase, { role: p?.role, prenom: p?.prenom, ville: p?.ville, ip });
-      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mini: r.jeton });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      if (bon) {
+        const offert = await utiliserCode(supabase, r.carnet, { code: bon.code, role: r.carnet.role, ip });
+        if ("erreur" in offert) return non(offert.erreur, offert.statut);
+      }
+      return NextResponse.json({ ok: true, mini: r.jeton });
     }
     if (action === "retrouver-code") {
       // (🤫 la réponse part avant la recherche : ni ses mots ni sa vitesse ne disent si cet e-mail est connu)
@@ -113,6 +122,11 @@ export async function POST(request: Request) {
     } else if (action === "acheter") {
       const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
+    } else if (action === "utiliser-code") {
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      const r = await utiliserCode(supabase, c, { code: p?.code, role: p?.role, ip });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
     } else if (action === "preter") {
       const r = await preter(supabase, c, p?.role, p?.oui === true);
       if ("erreur" in r) return non(r.erreur, r.statut);

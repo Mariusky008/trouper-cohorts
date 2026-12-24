@@ -1,0 +1,45 @@
+"use client";
+
+import { useState } from "react";
+import { useFormStatus } from "react-dom";
+
+const rose = { minHeight: 44, padding: "0 16px", borderRadius: 10, border: 0, background: "#c2185b", color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer" } as const;
+
+/** (le bouton s'éteint pendant qu'il travaille : deux touchers ne font pas deux lots de codes) */
+export function Creer() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} style={{ ...rose, gridColumn: "1 / -1", minHeight: 48, opacity: pending ? 0.6 : 1 }} data-creer-codes>
+      {pending ? "Un instant…" : "Créer"}
+    </button>
+  );
+}
+
+/** Le message prêt à envoyer : son lien a déjà le code dedans. */
+export function Envoyer({ code }: { code: string }) {
+  const [copie, setCopie] = useState(false);
+  const texte = `Je t’offre ton Mini-moi sur ClikMe : https://www.clikme.fr/m?code=${code}\nTon code, valable une seule fois : ${code}`;
+  return (
+    <>
+      <a href={`https://wa.me/?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" style={{ ...rose, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-whatsapp>
+        Envoyer par WhatsApp
+      </a>
+      <button
+        type="button"
+        onClick={() =>
+          void navigator.clipboard.writeText(texte).then(
+            () => {
+              setCopie(true);
+              window.setTimeout(() => setCopie(false), 2000);
+            },
+            () => window.prompt("Copie ce message :", texte),
+          )
+        }
+        style={{ ...rose, background: "#fff", color: "#c2185b", border: "1px solid #c2185b" }}
+        data-copier
+      >
+        {copie ? "Copié" : "Copier"}
+      </button>
+    </>
+  );
+}

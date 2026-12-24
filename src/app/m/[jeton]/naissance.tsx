@@ -52,6 +52,16 @@ export function Naissance({ c, jeton, ne, effacer }: { c: CarnetPublic; jeton: s
         premier
         attente={attente}
         erreur={erreur}
+        offrir={(code) => {
+          setErreur("");
+          setAttente("On regarde ton code…");
+          void appelMini<{ carnet: CarnetPublic }>({ jeton, action: "utiliser-code", role, code }).then((r) => {
+            setAttente("");
+            if (r.erreur !== undefined || !r.carnet) return setErreur(r.erreur ?? "Ça n’a pas marché. Réessaie.");
+            // (il est à lui : la fabrication part toute seule)
+            ne(r.carnet);
+          });
+        }}
         acheter={(_, accord) => {
           setErreur("");
           setAttente("On ouvre le paiement…");
@@ -70,7 +80,7 @@ export function Naissance({ c, jeton, ne, effacer }: { c: CarnetPublic; jeton: s
   return (
     <EcranMini attente={attente} erreur={erreur}>
       <SurLeSocle src={costume(role)} nom="" dit="Il me manque ta tête !" hauteur={172} boite={256} />
-      <h1 style={{ marginTop: 14 }}>C’est payé, merci !</h1>
+      <h1 style={{ marginTop: 14 }}>Plus que ta tête !</h1>
       <MonSelfie selfie={selfie} choisi={setSelfie} rate={setErreur} />
       <div className="pm-pousse" />
       <button type="button" className="pm-btn" disabled={!selfie} onClick={() => void fabriquer(selfie)} data-naitre>

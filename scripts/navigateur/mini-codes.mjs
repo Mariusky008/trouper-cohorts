@@ -1,0 +1,98 @@
+// 🎁 LES CODES GRATUITS (`docs/univers/mini-clikme.md` § 3.9), contre le faux Supabase et ses faux moteurs.
+//
+// Le propriétaire crée des codes dans son admin et les envoie. Aurélia ouvre son lien : 0 €, son Mini-moi se fabrique sans passer
+// par le paiement. La garde : un code ne sert qu'une fois, même à deux au même instant ; un mauvais code n'ouvre rien ; un code
+// supprimé ne marche plus ; vingt essais ratés par jour au plus ; personne d'autre que lui ne voit ses codes.
+import { BASE, D, lancer } from "./commun.mjs";
+import { FAUX, ia, mini, poster, selfie, vrai } from "./mini-commun.mjs";
+
+const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
+const ADMIN = "00000000-0000-4000-8000-0000000ad001";
+await fetch(`${FAUX}/rest/v1/admins`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([{ user_id: ADMIN }]) });
+const session = { access_token: "faux-admin", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "faux", user: { id: ADMIN, aud: "authenticated", role: "authenticated", email: "admin@example.invalid", app_metadata: {}, user_metadata: {} } };
+
+const b = await lancer();
+const erreurs = [];
+const page = async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+  const p = await ctx.newPage();
+  p.on("pageerror", (x) => erreurs.push(String(x)));
+  return { ctx, p };
+};
+const vue = async (p, nom) => {
+  await p.waitForTimeout(150);
+  vrai((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, `${nom} : rien ne déborde`);
+  await p.screenshot({ path: `${D}/codes-${nom}.png`, fullPage: true });
+};
+
+// ─── chez le propriétaire ───
+const { ctx, p: a } = await page();
+vrai(!(await (await fetch(`${BASE}/admin/humain/codes`, { redirect: "manual" })).text()).includes("data-creer-codes"), "personne d'autre ne voit ses codes");
+await ctx.addCookies([{ name: "sb-127-auth-token", value: `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`, url: BASE }]);
+await a.goto(`${BASE}/admin/humain/codes`, { waitUntil: "networkidle" });
+await a.fill("[data-pour]", "Aurélia");
+await a.fill("[data-combien]", "4");
+await a.click("[data-creer-codes]");
+await a.waitForSelector("[data-libres='4']");
+await vue(a, "1-admin");
+const codes = await a.locator("[data-libre]").evaluateAll((x) => x.map((y) => y.dataset.libre));
+vrai(codes.length === 4 && codes.every((c) => /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)), "quatre codes, faciles à recopier");
+vrai(decodeURIComponent(await a.getAttribute("[data-whatsapp]", "href")).includes(`/m?code=${codes[0]}`), "le message porte le lien et le code");
+await a.click(`[data-libre="${codes[3]}"] [data-annuler]`);
+await a.waitForSelector("[data-libres='3']");
+
+// ─── Aurélia ouvre son lien ───
+const { p } = await page();
+let n = await images();
+await p.goto(`${BASE}/m?code=${codes[0]}`, { waitUntil: "networkidle" });
+await p.click("[data-creer-le-mien]");
+await p.click("[data-role-mini=heros]");
+await p.click("[data-mettre-ma-tete]");
+await p.setInputFiles("[data-fichier-selfie]", { name: "moi.jpg", mimeType: "image/jpeg", buffer: selfie });
+await p.fill("[data-mon-prenom]", "Aurélia");
+await p.fill("[data-ma-ville]", "Bordeaux");
+await p.click("[data-vers-payer]");
+vrai((await p.inputValue("[data-mon-code]")) === codes[0] && (await p.textContent("[data-prix]")).includes("0,00 €") && !(await p.locator("[data-renonce]").count()), "son code est déjà là : 0 €, rien à cocher");
+await vue(p, "2-offert");
+await p.fill("[data-mon-code]", "");
+vrai((await p.isDisabled("[data-payer]")) && (await p.textContent("[data-payer]")).includes("2,99 €"), "sans code : 2,99 €, comme avant");
+await vue(p, "3-sans-code");
+await p.fill("[data-mon-code]", "abcd-efgh");
+await p.click("[data-payer]");
+await p.waitForFunction(() => document.body.innerText.includes("Ce code ne marche pas"));
+vrai(!(await p.evaluate(() => localStorage.getItem("clikme-mini"))) && (await images()) === n, "un mauvais code n'ouvre rien");
+await p.fill("[data-mon-code]", codes[0].toLowerCase().replace("-", " "));
+await p.click("[data-payer]");
+await p.waitForSelector("[data-il-est-a-toi=heros]", { timeout: 60_000 });
+vrai((await images()) === n + 1 && !(await ia()).some((x) => x.startsWith("STRIPE")), "son Mini-moi est né, sans passer par le paiement");
+const J = await p.evaluate(() => localStorage.getItem("clikme-mini"));
+
+// ─── une seule fois ───
+const nouveau = (code) => poster("/api/mini", { action: "commencer", role: "normal", prenom: "Fabiano", ville: "Dax", code });
+vrai((await nouveau(codes[0])).statut === 404, "un code qui a servi ne marche plus");
+vrai((await nouveau(codes[3])).statut === 404, "un code supprimé non plus");
+const ensemble = await Promise.all([1, 2, 3, 4].map(() => nouveau(codes[1])));
+vrai(ensemble.filter((x) => x.statut === 200).length === 1, "quatre personnes au même instant : une seule l'a");
+vrai((await mini(J, "utiliser-code", { role: "heros", code: codes[2] })).statut === 409, "un Mini-moi déjà à elle ne gâche pas le code");
+
+// ─── un autre Mini-moi, avec un autre code ───
+await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
+await p.click("[data-coffre=ange]");
+await p.click("[data-comment-l-ouvrir]");
+await p.click("[data-facon=achat]");
+n = await images();
+await p.fill("[data-mon-code]", codes[2]);
+await vue(p, "4-un-autre");
+await p.click("[data-payer]");
+await p.waitForSelector("[data-il-est-a-toi=ange]", { timeout: 60_000 });
+vrai((await images()) === n + 1, "un code ouvre aussi un autre Mini-moi");
+
+// ─── il voit lesquels ont servi ───
+await a.reload({ waitUntil: "networkidle" });
+vrai((await a.getAttribute("[data-libres]", "data-libres")) === "0" && (await a.getAttribute("[data-servis]", "data-servis")) === "3" && (await a.textContent(`[data-servi="${codes[0]}"]`)).includes("Aurélia (Bordeaux)"), "il voit qui s'est servi de quel code");
+await vue(a, "5-admin-servis");
+for (let i = 0; i < 20; i++) await nouveau("ABCDEFGH");
+vrai((await nouveau("ABCDEFGH")).statut === 429, "trop d'essais ratés : on s'arrête là pour aujourd'hui");
+await b.close();
+vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
+console.log("🎁 Les codes gratuits : tout est bon.");
