@@ -8,7 +8,7 @@
  *
  * Rangé dans le seau privé :
  *   · `mini/_fils/<a>-<b>.json` : ce que se disent deux amis (leurs mots, leurs surprises, ce qu'ils se demandent) ;
- *     une scène envoyée y est à côté (`<a>-<b>-<n>.jpg`) ;
+ *     une scène envoyée y est à côté (`<a>-<b>-<n>.jpg`), une photo, une vidéo, une voix aussi (`<a>-<b>-p-<n>`, § 17 de l'album) ;
  *   · `mini/_surprises/<empreinte du jeton>.json`, `.jpg`, `-flou.jpg` : une surprise, et l'image cachée que montre son lien.
  */
 import { createHash, randomBytes } from "node:crypto";
@@ -16,13 +16,16 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
+import { ageDuMois } from "./mini-lettres";
+import { nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
+import { PIECES_PAR_JOUR, droitFichiers, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
 import { court } from "./serie-pro-semaine";
 import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" });
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece });
 type Fil = { messages: Message[]; /** jusqu'où chacun a lu */ lu: Record<string, string> };
 type Surprise = {
   version: 1;
@@ -61,6 +64,12 @@ const ecrire = async (supabase: Supabase, d: string, nom: string, o: unknown) =>
   if (!(await depotDans(supabase, d).ecrire(nom, Buffer.from(JSON.stringify(o)), "application/json"))) throw new Error("message refusé par le stockage");
 };
 const lireFil = async (supabase: Supabase, a: string, b: string): Promise<Fil> => (await lireJson<Fil>(supabase, FILS, nomDuFil(a, b))) ?? { messages: [], lu: {} };
+const baseDesPieces = (a: string, b: string) => `${FILS}/${nomDuFil(a, b).replace(".json", "")}-p-`;
+/** Un message qui s'en va emporte son fichier. */
+const effacerMessage = async (supabase: Supabase, m: Message) => {
+  if (m.quoi === "scene") await depotDans(supabase, FILS).effacer(m.image);
+  if (m.quoi === "piece") await effacerPiece(supabase, m.piece);
+};
 const lireSurprise = (supabase: Supabase, jeton: string) => (JETON_MINI.test(jeton) ? lireJson<Surprise>(supabase, SURPRISES, `${empreinte(jeton)}.json`) : Promise.resolve(null));
 type SansDate<T> = T extends unknown ? Omit<T, "id" | "de" | "le"> : never;
 async function dire(supabase: Supabase, de: string, a: string, m: SansDate<Message>): Promise<void> {
@@ -68,14 +77,14 @@ async function dire(supabase: Supabase, de: string, a: string, m: SansDate<Messa
   const f = await lireFil(supabase, de, a);
   const le = new Date().toISOString();
   const messages = [...f.messages, { id: nouvelId(10), de, le, ...m }];
-  for (const x of messages.slice(0, -MESSAGES_MAX)) if (x.quoi === "scene") await depotDans(supabase, FILS).effacer(x.image);
+  for (const x of messages.slice(0, -MESSAGES_MAX)) await effacerMessage(supabase, x);
   await ecrire(supabase, FILS, nomDuFil(de, a), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [de]: le } });
 }
 
 /** 📬 Ce qu'ils s'étaient dit par un lien, avant d'être amis : leur conversation commence avec. */
-export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string }[]): Promise<void> {
+export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece }[]): Promise<void> {
   const f = await lireFil(supabase, a, b);
-  const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, quoi: "mot" as const, texte: m.texte })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
+  const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, ...(m.piece ? { quoi: "piece" as const, piece: m.piece } : { quoi: "mot" as const, texte: m.texte }) })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
   await ecrire(supabase, FILS, nomDuFil(a, b), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [a]: new Date().toISOString() } });
 }
 
@@ -103,7 +112,7 @@ export async function quitterAmi(supabase: Supabase, c: Carnet, id: unknown): Pr
   const f = await lireFil(supabase, c.id, a.id);
   for (const m of f.messages) {
     if (m.quoi === "surprise") await detruireSurprise(supabase, m.surprise);
-    if (m.quoi === "scene") await depotDans(supabase, FILS).effacer(m.image);
+    await effacerMessage(supabase, m);
   }
   await depotDans(supabase, FILS)
     .effacer(nomDuFil(c.id, a.id))
@@ -166,7 +175,7 @@ export async function amisPublics(supabase: Supabase, c: Carnet): Promise<AmiPub
         prenom: x.prenom,
         prets,
         fermes: (Object.keys(x.roles) as RoleMini[]).filter((r) => !x.pretes?.includes(r)),
-        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
+        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
         nouveaux: nouveaux.length + vues.length,
         surprise,
         vue: vues.at(-1) ?? null,
@@ -192,16 +201,64 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
   if (!a) return { erreur: "Ton ami n’est plus là.", statut: 404 };
   const f = await lireFil(supabase, c.id, a.id);
   if (f.messages.length) await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, lu: { ...f.lu, [c.id]: new Date().toISOString() } });
+  const autre = await lireCarnet(supabase, a.id);
+  const fichiers = droitsEntre(c, autre);
+  const [mienne, sienne] = await Promise.all([c, autre].map(async (x) => (x ? ((await imagesPretees(supabase, x))[0]?.image ?? "") : "")));
   const messages = await Promise.all(
     f.messages.slice(-60).map(async (m): Promise<MessagePublic> => {
       const base = { id: m.id, moi: m.de === c.id, le: m.le };
       if (m.quoi === "surprise") return { ...base, quoi: "surprise", surprise: await surprisePublique(supabase, m.surprise, c) };
       if (m.quoi === "scene") return { ...base, quoi: "scene", image: await signer(supabase, `${FILS}/${m.image}`, 86_400).catch(() => "") };
+      if (m.quoi === "piece") return { ...base, quoi: "piece", piece: await piecePublique(supabase, m.piece, { mienne: base.moi, fichiers, auteur: m.de, face: base.moi ? sienne : mienne }) };
       if (m.quoi === "demande") return { ...base, quoi: "demande", role: m.role };
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
   );
-  return { fil: { ami: a.id, prenom: a.prenom, messages } };
+  return { fil: { ami: a.id, prenom: a.prenom, messages, fichiers } };
+}
+const droitsEntre = (c: Carnet, autre: Carnet | null): DroitFichiers => droitFichiers(ageDuMois(c.naissance), ageDuMois(autre?.naissance));
+const PLUS_LA = { erreur: "Ton ami n’est plus là.", statut: 404 };
+/** 📤 Où déposer sa vidéo, avant de l'envoyer à son ami. */
+export async function deposerChezAmi(supabase: Supabase, c: Carnet, ami: unknown, type: unknown) {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return PLUS_LA;
+  if (droitsEntre(c, await lireCarnet(supabase, a.id)) !== "oui") return { erreur: "Ici, seulement des mots et des scènes.", statut: 403 };
+  return ouDeposer(supabase, baseDesPieces(c.id, a.id), type);
+}
+/** 📎 Une photo, une vidéo, sa voix ou une scène, à son ami. */
+export async function envoyerPiece(supabase: Supabase, c: Carnet, ami: unknown, piece: unknown): Promise<Resultat<{ fil: FilPublic }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return PLUS_LA;
+  const jour = new Date().toISOString().slice(0, 10);
+  if ((await lireFil(supabase, c.id, a.id)).messages.filter((m) => m.quoi === "piece" && m.de === c.id && m.le.startsWith(jour)).length >= PIECES_PAR_JOUR) return { erreur: "Vous avez beaucoup partagé ! La suite demain.", statut: 429 };
+  const r = await recevoirPiece(supabase, { base: baseDesPieces(c.id, a.id), piece, carnet: c, fichiers: droitsEntre(c, await lireCarnet(supabase, a.id)), mots: (t) => (motInterdit(t) ? "Pas ce mot-là. Trouve mieux !" : "") });
+  if ("erreur" in r) return r;
+  await dire(supabase, c.id, a.id, { quoi: "piece", piece: r.piece });
+  return filPublic(supabase, c, a.id);
+}
+/** 🙈 L'un des deux la retire : elle disparaît pour les deux. */
+export async function retirerPiece(supabase: Supabase, c: Carnet, ami: unknown, message: unknown): Promise<Resultat<{ fil: FilPublic }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return PLUS_LA;
+  const f = await lireFil(supabase, c.id, a.id);
+  const m = f.messages.find((x) => x.id === message);
+  if (m?.quoi === "piece" || m?.quoi === "scene") {
+    await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, messages: f.messages.filter((x) => x !== m) });
+    await effacerMessage(supabase, m);
+  }
+  return filPublic(supabase, c, a.id);
+}
+/** 🚩 Ce que son ami lui a envoyé, pour le signaler : ses mots, et les fichiers à garder pour les relire. */
+export async function ceQuIlADit(supabase: Supabase, c: Carnet, ami: unknown): Promise<{ id: string; prenom: string; texte: string; fichiers: string[] } | null> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return null;
+  const siens = (await lireFil(supabase, c.id, a.id)).messages.filter((m) => m.de === a.id);
+  return {
+    id: a.id,
+    prenom: a.prenom,
+    texte: siens.map((m) => (m.quoi === "mot" ? m.texte : m.quoi === "piece" && m.piece.quoi === "joue" ? m.piece.textes.join(" / ") : "")).filter(Boolean).join("\n"),
+    fichiers: siens.flatMap((m) => (m.quoi === "scene" ? [`${FILS}/${m.image}`] : m.quoi === "piece" && "fichier" in m.piece ? [m.piece.fichier] : [])),
+  };
 }
 /** ✍️ Un mot à son ami. */
 export async function ecrireMot(supabase: Supabase, c: Carnet, ami: unknown, texte: unknown): Promise<Resultat<{ fil: FilPublic }>> {

@@ -9,7 +9,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RoleMini } from "@/lib/direct/mini-clikme";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { SceneMoi } from "./[jeton]/moi-vivant";
-import { EcranMini, Trace } from "./ecrans";
+import { EcranMini, Trace, type NomDeTrace } from "./ecrans";
+import { leSon } from "./film";
+import { enWav } from "./preparer";
+import { VOCAL_MAX_S } from "@/lib/direct/mini-pieces";
 
 /** Sa tête dans un rond ; sans Mini-moi qu'on puisse montrer, une silhouette. */
 export function Tete({ image, taille = 48 }: { image?: string; taille?: number }) {
@@ -71,7 +74,7 @@ function Points({ choix }: { choix: Choix[] }) {
 }
 
 /** Une conversation : `bas` reste en bas de l'écran, les bulles défilent au-dessus. */
-export function EcranFil({ role, image, alt, vie, dit, voisin, grand, nom, sous, tete, retour, choix, bas, cote, nav, attente, erreur, suivre, children }: { role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; voisin?: { image: string; ombre?: boolean }; /** rien n'est encore dit : son Mini-moi en grand */ grand?: boolean; nom: string; sous?: string; tete: ReactNode; retour?: () => void; choix: Choix[]; bas?: ReactNode; cote?: ReactNode; nav?: ReactNode; attente?: string; erreur?: string; /** change à chaque nouveau message : on descend le voir */ suivre?: string | number; children?: ReactNode }) {
+export function EcranFil({ role, image, alt, vie, dit, voisin, grand, nom, sous, tete, retour, choix, bas, cote, nav, attente, erreur, suivre, dessus, voix, children }: { /** ce qui s'ouvre par-dessus (`pieces.tsx`) */ dessus?: ReactNode; /** une voix s'écoute : qui parle (0 : à gauche) */ voix?: 0 | 1 | null; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; voisin?: { image: string; ombre?: boolean }; /** rien n'est encore dit : son Mini-moi en grand */ grand?: boolean; nom: string; sous?: string; tete: ReactNode; retour?: () => void; choix: Choix[]; bas?: ReactNode; cote?: ReactNode; nav?: ReactNode; attente?: string; erreur?: string; /** change à chaque nouveau message : on descend le voir */ suivre?: string | number; children?: ReactNode }) {
   const defile = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     // (le clavier du téléphone s'ouvre : le dernier mot reste visible)
@@ -89,6 +92,7 @@ export function EcranFil({ role, image, alt, vie, dit, voisin, grand, nom, sous,
       nav={nav}
       retour={retour}
       attente={attente}
+      dessus={dessus}
       titre={
         <div className="pm-qui-parle" style={retour ? undefined : { marginLeft: -36 }}>
           {tete}
@@ -100,7 +104,7 @@ export function EcranFil({ role, image, alt, vie, dit, voisin, grand, nom, sous,
       }
       droite={<Points choix={choix} />}
     >
-      <SceneMoi role={role} image={image} alt={alt} vie={vie} dit={dit} hauteur={grand ? 290 : 184} voisin={voisin} />
+      <SceneMoi role={role} image={image} alt={alt} vie={vie} dit={dit} hauteur={grand ? 290 : 184} voisin={voisin} {...(typeof voix === "number" ? { voix: true, parleur: voix } : {})} />
       {grand ? null : (
         <div className="pm-defile" ref={defile} data-defile>
           {children}
@@ -116,28 +120,163 @@ export function EcranFil({ role, image, alt, vie, dit, voisin, grand, nom, sous,
   );
 }
 
-/** De quoi écrire. `envoyer` rend `true` quand c'est parti : le champ se vide. */
-export function Barre({ label, max, envoyer, garde }: { label: string; max: number; envoyer: (texte: string) => Promise<boolean> | boolean; /** ce qu'il avait déjà écrit */ garde?: string }) {
+/** Une chose du « + » : un bouton, ou un fichier à choisir. */
+export type Tiroir = { cle: string; nom: string; trace: NomDeTrace; couleur: string } & ({ faire: () => void; fichier?: undefined } | { fichier: (f: File) => void; faire?: undefined });
+function LeTiroir({ choses, fermer }: { choses: Tiroir[]; fermer: () => void }) {
+  return (
+    <div className="pm-tiroir pm-verre" data-tiroir>
+      {choses.map((x) => {
+        const dedans = (
+          <>
+            <i style={{ background: x.couleur }}>
+              <Trace t={x.trace} taille={28} />
+            </i>
+            {x.nom}
+          </>
+        );
+        return x.fichier ? (
+          <label key={x.cle} data-chose={x.cle}>
+            {dedans}
+            <input
+              type="file"
+              accept="image/*,video/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                x.fichier(f);
+                fermer();
+              }}
+              data-fichier
+            />
+          </label>
+        ) : (
+          <button
+            key={x.cle}
+            type="button"
+            onClick={() => {
+              fermer();
+              x.faire();
+            }}
+            data-chose={x.cle}
+          >
+            {dedans}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 🎙️ Sa vraie voix : un toucher pour commencer, la flèche pour l'envoyer, la croix pour l'oublier. */
+function useVoix(dire: (m: string) => void) {
+  const [depuis, setDepuis] = useState<number | null>(null);
+  const la = useRef<{ appareil: MediaRecorder; fini: Promise<Blob>; micro: MediaStream } | null>(null);
+  const couper = () => {
+    const x = la.current;
+    if (x && x.appareil.state !== "inactive") x.appareil.stop();
+    x?.micro.getTracks().forEach((t) => t.stop());
+  };
+  useEffect(() => couper, []);
+  useEffect(() => {
+    if (depuis === null) return;
+    // (au bout du temps, le micro se ferme ; elle attend d'être envoyée)
+    const t = window.setInterval(() => setDepuis((s) => (s === null ? s : Math.min(VOCAL_MAX_S, s + 1))), 1000);
+    if (depuis >= VOCAL_MAX_S) couper();
+    return () => window.clearInterval(t);
+  }, [depuis]);
+  return {
+    depuis,
+    commencer: async () => {
+      dire("");
+      leSon();
+      const micro = await navigator.mediaDevices?.getUserMedia({ audio: true }).catch(() => null);
+      if (!micro) return dire("Ton micro est fermé. Ouvre-le dans les réglages.");
+      const appareil = new MediaRecorder(micro);
+      const morceaux: Blob[] = [];
+      appareil.ondataavailable = (e) => void morceaux.push(e.data);
+      const fini = new Promise<Blob>((ok) => (appareil.onstop = () => ok(new Blob(morceaux, { type: appareil.mimeType }))));
+      la.current = { appareil, fini, micro };
+      appareil.start();
+      setDepuis(0);
+    },
+    oublier: () => {
+      couper();
+      setDepuis(null);
+    },
+    /** `null` : on n'a rien entendu */
+    prendre: async (): Promise<string | null> => {
+      couper();
+      const son = await la.current?.fini
+        .then((b) => b.arrayBuffer())
+        .then((o) => leSon().decodeAudioData(o))
+        .catch(() => null);
+      setDepuis(null);
+      if (son && son.duration > 0.6) return enWav(son);
+      dire("Trop court. Recommence.");
+      return null;
+    },
+  };
+}
+
+/** De quoi écrire. `envoyer` rend `true` quand c'est parti : le champ se vide. `tiroir` : ce que cache le « + » ; `vocal` : le micro quand rien n'est écrit. */
+export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demanderAge, dire }: { label: string; max: number; envoyer: (texte: string) => Promise<boolean> | boolean; /** ce qu'il avait déjà écrit */ garde?: string; tiroir?: Tiroir[]; /** `age` : il doit d'abord dire le sien */ vocal?: ((donnees: string) => Promise<boolean>) | "age"; demanderAge?: () => void; dire?: (m: string) => void }) {
   const [texte, setTexte] = useState(garde ?? "");
   const [part, setPart] = useState(false);
+  const [ouvert, setOuvert] = useState(false);
+  const voix = useVoix(dire ?? (() => undefined));
+  const parle = voix.depuis !== null;
+  const micro = Boolean(vocal) && !texte.trim() && !parle;
+  const envoyerVoix = async () => {
+    setPart(true);
+    const donnees = await voix.prendre();
+    if (donnees && typeof vocal === "function") await vocal(donnees);
+    setPart(false);
+  };
   return (
-    <form
-      className="pm-barre pm-verre"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!texte.trim() || part) return;
-        setPart(true);
-        void Promise.resolve(envoyer(texte.trim())).then((ok) => {
-          setPart(false);
-          if (ok) setTexte("");
-        });
-      }}
-    >
-      <input value={texte} maxLength={max} onChange={(e) => setTexte(e.target.value)} placeholder={label} aria-label={label} enterKeyHint="send" autoComplete="off" data-mot />
-      <button type="submit" disabled={!texte.trim() || part} aria-label="Envoyer" data-envoyer-mot>
-        <Trace t="monte" />
-      </button>
-    </form>
+    <>
+      {ouvert ? <LeTiroir choses={tiroir} fermer={() => setOuvert(false)} /> : null}
+      <form
+        className={`pm-barre pm-verre${tiroir.length || parle ? " avec-plus" : ""}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (part) return;
+          if (parle) return void envoyerVoix();
+          if (!texte.trim()) return;
+          setPart(true);
+          void Promise.resolve(envoyer(texte.trim())).then((ok) => {
+            setPart(false);
+            if (ok) setTexte("");
+          });
+        }}
+      >
+        {parle ? (
+          <button type="button" className="plus" onClick={voix.oublier} aria-label="Oublier ma voix" data-oublier-voix>
+            <Trace t="croix" />
+          </button>
+        ) : tiroir.length ? (
+          <button type="button" className={ouvert ? "plus ouvert" : "plus"} onClick={() => setOuvert(!ouvert)} aria-label={ouvert ? "Refermer" : "Ajouter"} aria-expanded={ouvert} data-plus>
+            <Trace t="plus" />
+          </button>
+        ) : null}
+        {parle ? (
+          <span className="parle" role="status" data-voix-depuis={voix.depuis}>
+            <i />
+            {voix.depuis! >= VOCAL_MAX_S ? "C’est tout bon, envoie-la" : `Je t’écoute… 0:${String(voix.depuis).padStart(2, "0")}`}
+          </span>
+        ) : (
+          <input value={texte} maxLength={max} onChange={(e) => setTexte(e.target.value)} onFocus={() => setOuvert(false)} placeholder={label} aria-label={label} enterKeyHint="send" autoComplete="off" data-mot />
+        )}
+        {micro ? (
+          <button type="button" disabled={part} onClick={() => (vocal === "age" ? demanderAge?.() : void voix.commencer())} aria-label="Le dire avec ma voix" data-micro>
+            <Trace t="micro" />
+          </button>
+        ) : (
+          <button type="submit" disabled={(!texte.trim() && !parle) || part} aria-label="Envoyer" data-envoyer-mot>
+            <Trace t="monte" />
+          </button>
+        )}
+      </form>
+    </>
   );
 }
 export const Bulle = ({ moi, children }: { moi: boolean; children: ReactNode }) => <p className={`pm-mot${moi ? " moi" : ""}`}>{children}</p>;

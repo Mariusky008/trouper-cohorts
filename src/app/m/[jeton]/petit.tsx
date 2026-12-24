@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type VideoDuJour, ROLES_MINI, costume, chezQui, estRoleMini, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
 import { appelMini } from "../appel";
+import type { Depot } from "../pieces";
 import { AVEC_MES_AMIS, partagerLien } from "../partage";
 import { Cadenas, DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderIci, garderSurLeTelephone, lireIci } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
@@ -47,7 +48,7 @@ export function Petit({ jeton }: { jeton: string }) {
       if (mot) setAttente(mot);
       try {
         const r = await fetch("/api/mini", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, action, ...plus }) });
-        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; url?: string; fil?: FilPublic; surprise?: string; lettre?: string; histoire?: string; autre?: string; vue?: SurprisePublique; videos?: VideoDuJour[]; error?: string };
+        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; url?: string; fil?: FilPublic; surprise?: string; depot?: Depot; lettre?: string; histoire?: string; autre?: string; vue?: SurprisePublique; videos?: VideoDuJour[]; error?: string };
         if (r.status === 404) {
           setC(null);
           return null;
@@ -461,7 +462,7 @@ export function Petit({ jeton }: { jeton: string }) {
     );
   if (ami && ouvert?.quoi === "fil")
     return (
-      <Conversation key={ami.id} {...deMessages} c={c} a={ami} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} />
+      <Conversation key={ami.id} {...deMessages} c={c} a={ami} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
     );
   if (ouvert?.quoi === "faire") return <QueFaire avecUnAmi={avecUnAmi} mouvement={() => toucherMouvement(c.droitsMouvement[0] ?? "dos")} c={c} retour={() => ouvrir(null)} onIdee={(idee) => ouvrir({ quoi: "scene", depart: { idee }, no: 0 })} />;
   if (ouvert?.quoi === "scene")

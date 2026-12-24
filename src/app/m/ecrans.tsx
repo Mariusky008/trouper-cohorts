@@ -332,6 +332,85 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-voisin b{position:absolute;left:0;right:0;top:13%;text-align:center;font:800 44px/1 var(--pm-texte),sans-serif;text-shadow:0 0 10px #3a2050,0 0 3px #3a2050}
 .pm-cote-liste{display:none}
 .pm-cote-liste.ici{display:flex;flex-direction:column;flex:1;gap:16px}
+.pm-tiroir{display:flex;border-radius:26px;padding:18px 8px 16px;background:#1d1229f0;animation:pm-monte .2s ease-out}
+.pm-tiroir button,.pm-tiroir label{position:relative;flex:1;min-width:0;border:0;padding:0 4px;background:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:9px;font:800 15px/1.15 var(--pm-texte),sans-serif;text-align:center}
+.pm-tiroir i{width:58px;height:58px;border-radius:50%;border:2px solid #111;box-shadow:0 3px 0 #111;color:#1c1026;display:flex;align-items:center;justify-content:center}
+.pm-tiroir input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.pm-tiroir label:focus-within{outline:3px solid #ffd23f;outline-offset:2px;border-radius:16px}
+.pm-barre.avec-plus{padding-left:5px}
+.pm-barre .plus{background:#ffffff26}
+.pm-barre .plus.ouvert{background:#ffe27a;color:#1c1026}
+.pm-barre .plus.ouvert svg{transform:rotate(45deg)}
+.pm-barre .parle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+.pm-barre .parle i{width:12px;height:12px;border-radius:50%;background:#ff4f6d;animation:pm-bat 1s ease-in-out infinite;flex:none}
+button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
+.pm-piece{position:relative;align-self:flex-start;width:220px;height:165px;border:0;padding:0;border-radius:20px 20px 20px 5px;overflow:hidden;cursor:pointer;background:#21132d center/cover}
+.pm-piece.moi{align-self:flex-end;border-radius:20px 20px 5px 20px}
+.pm-piece>img,.pm-piece>video{width:100%;height:100%;object-fit:cover;display:block}
+.pm-piece>i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:linear-gradient(180deg,#e8278a,#c41468);color:#fff;display:flex;align-items:center;justify-content:center;z-index:3}
+.pm-piece>i svg{fill:currentColor}
+.pm-piece.film{border:solid #0b0610;border-width:14px 0;height:158px}
+.pm-piece.film>img{position:absolute;bottom:-34px;width:auto;height:136px;max-width:none;object-fit:contain;transform:translateX(-50%)}
+.pm-piece.film>img:nth-of-type(1){left:34%}
+.pm-piece.film>img:nth-of-type(2){left:67%;height:128px}
+.pm-piece .ombre{filter:brightness(0) invert(1) opacity(.5)}
+.pm-piece.nuit:before,.pm-piece.orage:before{content:"";position:absolute;inset:0;background:#1a1450a6}
+.pm-vocal{align-self:flex-start;display:flex;align-items:center;gap:10px;width:246px;max-width:100%;background:#fff;color:#1c1026;border-radius:26px 26px 26px 5px;padding:6px 12px 6px 6px}
+.pm-vocal.moi{align-self:flex-end;background:#ffe27a;border-radius:26px 26px 5px 26px}
+.pm-vocal button{width:44px;height:44px;border:0;border-radius:50%;background:#d0156f;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.pm-vocal button svg{fill:currentColor}
+.pm-vocal .oter{width:28px;background:none;color:#5d4a6d;margin-right:-6px}
+.pm-vocal small{font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.pm-vocal .ondes{flex:1;height:28px;display:flex;align-items:center;gap:2px;min-width:0}
+.pm-vocal .ondes i{flex:1;border-radius:9px;background:#1c102680}
+.pm-vocal.joue .ondes i{background:#d0156f;animation:pm-bat .7s ease-in-out infinite}
+.pm-vocal.joue .ondes i:nth-child(odd){animation-delay:-.35s}
+.pm-bulle.voix{display:flex;align-items:center;justify-content:center;gap:4px;height:42px;width:74px}
+.pm-bulle.voix i{width:6px;height:22px;border-radius:9px;background:#111;animation:pm-onde .7s ease-in-out infinite}
+.pm-bulle.voix i:nth-child(even){animation-delay:-.35s}
+.pm-duo.fixe .pm-bulle{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin:0 0 16px;max-width:226px}
+.pm-dessus{position:fixed;inset:0;z-index:20;background:#0b0610;display:flex;flex-direction:column;--pm-titre:var(--pm-texte);overflow:hidden}
+.pm-dessus.film{padding:calc(72px + env(safe-area-inset-top)) 0 0}
+.pm-au-bord{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;padding-bottom:var(--sous)}
+.pm-au-bord .pm-bord{flex:1;min-height:0;margin:0}
+.pm-au-bord .pm-decor{bottom:0}
+.pm-au-bord .pm-photo{bottom:calc(-1*var(--sous))}
+.pm-au-bord .pm-decor.ciel{bottom:calc(-1*var(--sous));-webkit-mask-image:none;mask-image:none}
+.pm-au-bord .pm-decor img,.pm-au-bord .pm-decor video{width:100%;height:100%;aspect-ratio:auto}
+.pm-au-bord .pm-muret{height:max(var(--sous),150px);aspect-ratio:auto;object-fit:cover;object-position:50% 0}
+.pm-au-bord:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .4s}
+.pm-au-bord.nuit:before{opacity:1;background:radial-gradient(1.5px 1.5px at 20% 30%,#fff,#0000),radial-gradient(1.5px 1.5px at 70% 18%,#fff,#0000),radial-gradient(1px 1px at 45% 55%,#fff,#0000),radial-gradient(1.5px 1.5px at 85% 65%,#fff,#0000),linear-gradient(#0b1450d9,#2a1f6aa6);background-size:170px 150px,170px 150px,170px 150px,170px 150px,100% 100%}
+.pm-au-bord.orage:before{opacity:1;background:linear-gradient(#101a34d0,#2b355690)}
+.pm-au-bord.nuit .pm-vivant,.pm-au-bord.nuit .pm-voisin>img,.pm-au-bord.nuit .pm-nuage{filter:brightness(.74) saturate(.8)!important}
+.pm-au-bord.orage .pm-vivant,.pm-au-bord.orage .pm-voisin>img,.pm-au-bord.orage .pm-nuage{filter:brightness(.8) saturate(.75)!important}
+.pm-au-bord .pm-voisin.ombre>img{filter:brightness(0) invert(1) opacity(.45) drop-shadow(0 0 7px #fff)!important}
+.pm-au-bord .lune{position:absolute;z-index:2;right:46px;top:64px;width:64px;height:64px;border-radius:50%;background:#fff6d8;box-shadow:0 0 40px 12px #fff1c466}
+.pm-au-bord .pluie{position:absolute;z-index:2;inset:-200px -60px;pointer-events:none;background:url(data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22200%22%20height=%22200%22%3E%3Cpath%20d=%22M68%2077l-4%2016M192%20101l-4%2020M47%2023l-4%2016M13%20102l-4%2022M82%2015l-4%2016M141%20137l-4%2020M78%2044l-4%2016M75%2054l-4%2016M172%2066l-4%2020M57%2042l-4%2020M82%20160l-4%2022M103%2022l-4%2022M94%20171l-4%2020M137%2063l-4%2016M71%20121l-4%2020M30%20140l-4%2020M9%2074l-4%2022M188%2079l-4%2022M57%20105l-4%2020M161%2073l-4%2020%22%20stroke=%22%23dfe8ff%22%20stroke-opacity=%22.5%22%20stroke-width=%221.3%22/%3E%3C/svg%3E);animation:pm-pluie .55s linear infinite}
+.pm-fin{position:relative;z-index:5;flex:none;min-height:calc(132px + env(safe-area-inset-bottom));padding:14px 18px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:4px}
+.pm-fin.sur{position:absolute;left:0;right:0;bottom:0;min-height:0}
+.pm-fin .pm-btn{max-width:440px}
+.pm-fin .pm-lien{margin:0}
+.pm-fermer,.pm-oter{position:absolute;z-index:6;top:calc(12px + env(safe-area-inset-top));border:0;border-radius:999px;background:#160d1fb8;color:#fff;cursor:pointer;height:46px;display:flex;align-items:center;justify-content:center}
+.pm-fermer{right:12px;width:46px}
+.pm-fermer.gauche{right:auto;left:12px}
+.pm-oter{right:12px;padding:0 18px;font:800 15px var(--pm-texte),sans-serif}
+.pm-dessus.film .pm-oter{right:auto;left:12px}
+.pm-dessus>.pm-feuille{margin:-22px 0 0;max-height:72dvh;overflow-y:auto}
+.pm-dessus.voile{background:#160d1fd9;justify-content:flex-end}
+.pm-replique{display:flex;align-items:center;gap:10px}
+.pm-replique.autre{flex-direction:row-reverse}
+.pm-replique input{flex:1;min-width:0;height:50px;border:0;border-radius:16px;background:#ffe27a;color:#1c1026;padding:0 14px;font:700 17px var(--pm-texte),sans-serif}
+.pm-replique.autre input{background:#fff}
+.pm-replique input::placeholder{color:#1c102694;opacity:1}
+.pm-replique .pm-rond{border:2px solid #ffe6a8}
+.pm-toucher{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.pm-photo{position:absolute;inset:0;background:#0b0610;overflow:hidden}
+.pm-photo img,.pm-photo video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pm-photo .flou{object-fit:cover;filter:blur(24px) brightness(.6);transform:scale(1.15)}
+@keyframes pm-monte{from{transform:translateY(16px);opacity:0}}
+@keyframes pm-bat{50%{opacity:.35}}
+@keyframes pm-onde{50%{transform:scaleY(.4)}}
+@keyframes pm-pluie{to{transform:translate(-40px,200px)}}
 @keyframes pm-vogue{50%{transform:translateY(-7px)}}
 @keyframes pm-respire{50%{transform:scale(1.008,1.018)}}
 @keyframes pm-arrive{from{transform:translateY(-40px) scale(1.08);opacity:0}}
@@ -392,6 +471,9 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 @media (max-width:374px){.pm-nav button{padding:0 9px;font-size:14px}.pm-nav button[aria-current=page]{padding:0 12px}}
 @media (max-width:899px) and (max-height:720px){.moi .pm-bord{min-height:250px}.moi .pm-pose{zoom:.72}.pm.pm .moi .pm-sous-lui{margin-top:54px}}
 @media (min-width:900px) and (max-height:780px){.pm-c.moi .pm-pose{zoom:1.25}}
+@media (min-width:900px){.pm-dessus .pm-pose{zoom:1.35}.pm-dessus>.pm-feuille{align-self:center;width:min(520px,100%);border-radius:28px;margin-bottom:24px}.pm-dessus.voile{justify-content:center}.pm-dessus.voile>.pm-feuille{margin:0}.pm-piece{width:260px;height:195px}.pm-piece.film{height:180px}}
+@media (max-height:700px){.pm-dessus .pm-pose{zoom:.8}}
+@media (prefers-reduced-motion:reduce){.pm-au-bord .pluie,.pm-tiroir,.pm-barre .parle i,.pm-vocal .ondes i,.pm-bulle.voix i{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.pm-pop,.pm-histoire.neuf,.pm-pose.vogue,.pm-vivant>.respire{animation:none}.pm-decor video{display:none}.pm-inter i,.pm-jauge i{transition:none}}
 `;
 
@@ -413,9 +495,14 @@ const TRACES = {
   whatsapp: "M4 20l1.3-4A8.2 8.2 0 1 1 8.3 19zM9 8.500c0 4 2.7 6.5 6.3 6.700l1-1.9-2.3-1.2-1 1c-1.2-.5-2-1.3-2.5-2.500l1-1-1.1-2.200z",
   envoi: "M21 3L10 14M21 3l-7 18-4-7-7-4z",
   plus: "M12 5v14M5 12h14",
+  croix: "M6 6l12 12M18 6L6 18",
+  stop: "M7 7h10v10H7z",
+  image: "M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 3-3 5 5M9 9h.01",
+  parle: "M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12",
   moins: "M5 12h14",
   euro: "M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9",
 } as const;
+export type NomDeTrace = keyof typeof TRACES;
 export function Trace({ t, taille = 26 }: { t: keyof typeof TRACES; taille?: number }) {
   return (
     <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -429,7 +516,7 @@ export const Cadenas = () => (
   </span>
 );
 
-export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, decor, tchat, cote, children }: { /** « Messages » : la liste, ou une conversation (`grand` : le Mini-moi en grand, rien de dit encore) ; `seul` : sans la liste à gauche */ tchat?: string; /** sur un ordinateur, la liste reste à gauche */ cote?: ReactNode;  titre?: ReactNode; retour?: () => void; /** un bouton en haut à droite */ droite?: ReactNode; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; /** la page « Moi » : le décor de ce rôle, flou, derrière tout l'écran */ decor?: RoleMini; attente?: string; erreur?: string; children: ReactNode }) {
+export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, decor, tchat, cote, dessus, children }: { /** ce qui s'ouvre par-dessus tout l'écran */ dessus?: ReactNode; /** « Messages » : la liste, ou une conversation (`grand` : le Mini-moi en grand, rien de dit encore) ; `seul` : sans la liste à gauche */ tchat?: string; /** sur un ordinateur, la liste reste à gauche */ cote?: ReactNode;  titre?: ReactNode; retour?: () => void; /** un bouton en haut à droite */ droite?: ReactNode; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; /** la page « Moi » : le décor de ce rôle, flou, derrière tout l'écran */ decor?: RoleMini; attente?: string; erreur?: string; children: ReactNode }) {
   return (
     <div className={`pm ${baloo.variable} ${bangers.variable} ${nunito.variable}`} style={decor ? ({ "--lueur": decorDe(decor).lueur } as CSSProperties) : undefined}>
       <style>{STYLES}</style>
@@ -461,6 +548,7 @@ export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, 
         ) : null}
       </main>
       {nav}
+      {dessus}
       <ChoixPartage />
     </div>
   );
