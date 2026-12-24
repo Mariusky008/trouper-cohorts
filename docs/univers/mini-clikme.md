@@ -96,6 +96,12 @@ Le Mini-moi n'est offert que par l'avis chez un pro. Par clikme.fr, le premier c
 
 Sans commerçant : pas de place à garder pour un ami (il faut un comptoir). Un avis chez un pro ouvre tout.
 
+### 3.9 Les codes gratuits (24 décembre 2026)
+
+Le propriétaire crée ses codes dans `/admin/humain/codes`, les envoie (WhatsApp ou copier : le lien `/m?code=…` a le code dedans)
+et voit lesquels ont servi. Un code offre **un** Mini-moi (ou un mouvement) à 2,99 €, **une seule fois** ; pas le lot à 9,90 €.
+On le tape sur l'écran de paiement (« J'ai un code ») : 0 €, sans Stripe, ni âge ni délai à accepter. `mini-codes-serveur.ts`.
+
 ## 4. La technique
 
 - **Interrupteur** : `MINI_OUVERT` (`mini-clikme.ts`), allumé le 23 décembre 2026 sur le oui du propriétaire, pour son

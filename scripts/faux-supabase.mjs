@@ -652,7 +652,10 @@ async function stockage(req, res, url) {
     return repondre(res, 200, prefixes.map((name) => ({ name })));
   }
   if (req.method === "POST" || req.method === "PUT") {
-    fichiers.set(p, { type: req.headers["content-type"] || "application/octet-stream", octets: await corps(req), cree: maintenant() });
+    // (comme le vrai : sans « upsert », un fichier déjà là n'est jamais écrasé)
+    const octets = await corps(req);
+    if (req.method === "POST" && req.headers["x-upsert"] === "false" && fichiers.has(p)) return repondre(res, 400, { statusCode: "409", error: "Duplicate", message: "The resource already exists" });
+    fichiers.set(p, { type: req.headers["content-type"] || "application/octet-stream", octets, cree: maintenant() });
     return repondre(res, 200, { Key: p, Id: randomUUID() });
   }
   return repondre(res, 404, { message: "inconnu" });

@@ -12,7 +12,7 @@ import { ChoixRole, EcranMini, SurLeSocle, garderSurLeTelephone, miniDuTelephone
 import { Payer, acheterLePremier } from "./[jeton]/ouvrir";
 import { MonSelfie, garderSelfie } from "./selfie";
 
-export function Entree({ vente }: { vente: boolean }) {
+export function Entree({ vente, code }: { vente: boolean; code: string }) {
   const [vue, setVue] = useState<"attente" | "accueil" | "role" | "selfie" | "payer">("attente");
   const [role, setRole] = useState<RoleMini>("normal");
   const [selfie, setSelfie] = useState("");
@@ -39,9 +39,23 @@ export function Entree({ vente }: { vente: boolean }) {
         c={{ roles: [], droits: [], role }}
         role={role}
         premier
+        code={code}
         attente={attente}
         erreur={erreur}
         retour={() => aller("selfie")}
+        offrir={(x) => {
+          setErreur("");
+          setAttente("On regarde ton code…");
+          void appelMini<{ mini: string }>({ action: "commencer", role, ...f, code: x }).then((r) => {
+            if (r.erreur === undefined && r.mini) {
+              garderSurLeTelephone(r.mini);
+              garderSelfie(selfie);
+              return window.location.assign(`/m/${r.mini}`);
+            }
+            setAttente("");
+            setErreur(r.erreur ?? "Ça n’a pas marché. Réessaie.");
+          });
+        }}
         acheter={(_, accord) => {
           setErreur("");
           setAttente("On ouvre le paiement…");
@@ -101,9 +115,9 @@ export function Entree({ vente }: { vente: boolean }) {
     <EcranMini>
       <SurLeSocle src={costume("demon")} nom="Un Mini-moi qui attend sa tête" dit="Il me manque ta tête !" hauteur={236} boite={356} />
       <h1 style={{ marginTop: 18 }}>Ton Mini-moi entre en scène</h1>
-      <p className="pm-sous">Un selfie suffit. Il est offert chez les commerçants ClikMe, quand tu laisses ton avis.</p>
+      <p className="pm-sous">{code ? "On te l’offre. Un selfie suffit." : "Un selfie suffit. Il est offert chez les commerçants ClikMe, quand tu laisses ton avis."}</p>
       <div className="pm-pousse" />
-      {vente ? (
+      {vente || code ? (
         <button type="button" className="pm-btn" onClick={() => aller("role")} data-creer-le-mien>
           Créer mon Mini-moi
         </button>

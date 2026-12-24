@@ -244,6 +244,11 @@ export function Petit({ jeton }: { jeton: string }) {
         attente={attente}
         erreur={erreur}
         retour={() => ouvrir({ quoi: "facons", role: ouvert.role })}
+        offrir={(code) =>
+          void appel("utiliser-code", { role: ouvert.role, code }, "On regarde ton code…").then((j) => {
+            if (j) void (mouvementMini(ouvert.role) ? apprendre(ouvert.role as MouvementMini) : fabriquer(ouvert.role as RoleMini));
+          })
+        }
         acheter={(tous, accord) =>
           void appel("acheter", { role: ouvert.role, tous, renonce: true, accord }, "On ouvre le paiement…").then((j) => {
             if (j?.url) window.location.assign(j.url);

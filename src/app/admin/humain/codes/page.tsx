@@ -1,0 +1,95 @@
+// 🎁 LES CODES GRATUITS (`docs/univers/mini-clikme.md` § 3.9) : le propriétaire en crée, les envoie, et voit lesquels ont servi.
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { isCurrentUserAdmin } from "@/lib/admin-guard";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { mouvementMini, roleMini, type RoleMini } from "@/lib/direct/mini-clikme";
+import { CODES_PAR_FOIS, annulerCode, creerCodes, lesCodes } from "@/lib/direct/mini-codes-serveur";
+import { Creer, Envoyer } from "./envoyer";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Les codes gratuits — ClikMe" };
+
+async function creer(f: FormData) {
+  "use server";
+  if (!(await isCurrentUserAdmin())) return;
+  await creerCodes(createAdminClient(), Number(f.get("combien")), String(f.get("pour") ?? ""));
+  revalidatePath("/admin/humain/codes");
+}
+async function annuler(f: FormData) {
+  "use server";
+  if (!(await isCurrentUserAdmin())) return;
+  await annulerCode(createAdminClient(), f.get("code"));
+  revalidatePath("/admin/humain/codes");
+}
+
+const quand = (le: string) => new Date(le).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const nomDe = (quoi = "") => mouvementMini(quoi)?.nom ?? roleMini(quoi as RoleMini)?.nom ?? "un Mini-moi";
+const champ = { display: "block", width: "100%", minHeight: 46, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid #bbb", fontSize: 16, background: "#fff", color: "#1d1d1f", boxSizing: "border-box" } as const;
+
+export default async function PageCodes() {
+  if (!(await isCurrentUserAdmin())) redirect("/admin");
+  const codes = await lesCodes(createAdminClient()).catch(() => null);
+  const libres = codes?.filter((c) => !c.pris) ?? [];
+  const servis = codes?.filter((c) => c.pris) ?? [];
+  return (
+    <main style={{ maxWidth: 640, margin: "0 auto", padding: "20px 14px 60px", fontFamily: "system-ui, sans-serif", color: "#1d1d1f" }}>
+      <p style={{ margin: 0 }}>
+        <Link href="/admin/humain">← Admin</Link>
+      </p>
+      <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🎁 Les codes gratuits</h1>
+      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Un code offre un Mini-moi, une seule fois.</p>
+      <form action={creer} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 90px", gap: 10, marginBottom: 26 }}>
+        <label>
+          Pour qui ? (facultatif)
+          <input name="pour" maxLength={60} style={champ} data-pour />
+        </label>
+        <label>
+          Combien ?
+          <input name="combien" type="number" min={1} max={CODES_PAR_FOIS} defaultValue={1} style={champ} data-combien />
+        </label>
+        <Creer />
+      </form>
+      {!codes && <p>La liste ne s’ouvre pas pour le moment. Recharge la page.</p>}
+      {codes && (
+        <h2 style={{ fontSize: 19, margin: "0 0 10px" }} data-libres={libres.length}>
+          À donner : {libres.length}
+        </h2>
+      )}
+      {libres.map((c) => (
+        <section key={c.code} style={{ border: "1px solid #ddd", borderRadius: 12, padding: "12px 14px", marginBottom: 10 }} data-libre={c.code}>
+          <strong style={{ fontSize: 22, letterSpacing: 1 }}>{c.code}</strong>
+          <br />
+          <small style={{ color: "#555" }}>
+            {c.pour ? `Pour ${c.pour} · ` : ""}créé le {quand(c.le)}
+          </small>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+            <Envoyer code={c.code} />
+            <form action={annuler}>
+              <input type="hidden" name="code" value={c.code} />
+              <button type="submit" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid #bbb", background: "#fff", color: "#555", cursor: "pointer" }} data-annuler>
+                Supprimer
+              </button>
+            </form>
+          </div>
+        </section>
+      ))}
+      {servis.length > 0 && (
+        <h2 style={{ fontSize: 19, margin: "26px 0 10px" }} data-servis={servis.length}>
+          Déjà utilisés : {servis.length}
+        </h2>
+      )}
+      {servis.map((c) => (
+        <p key={c.code} style={{ margin: 0, padding: "10px 0", borderBottom: "1px solid #eee", lineHeight: 1.5 }} data-servi={c.code}>
+          <strong>{c.code}</strong>
+          {c.pour ? ` · pour ${c.pour}` : ""}
+          <br />
+          <small style={{ color: "#555" }}>
+            {c.pris?.prenom} ({c.pris?.ville}), {nomDe(c.pris?.quoi)}, le {quand(c.pris?.le ?? c.le)}
+          </small>
+        </p>
+      ))}
+    </main>
+  );
+}

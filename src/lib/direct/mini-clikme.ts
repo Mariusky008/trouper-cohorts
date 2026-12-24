@@ -201,7 +201,9 @@ export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: 
 export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[] };
 
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
-/** 💳 Payés, pas encore ouverts. */
+/** 🎁 Un code gratuit, tel qu'on le lit : « ABCD-EFGH ». */
+export const codeLisible = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
+/** 💳 Payés (ou offerts par un code), pas encore ouverts. */
 export const droitsDe = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => [...new Set((c.achats ?? []).flatMap((a) => a.roles))].filter((r) => !c.roles[r]);
 /** 🚶 (MC7) Les mouvements payés, pas encore ouverts ; et ceux qu'il peut encore ouvrir. */
 export const droitsMouvement = (c: Pick<Carnet, "mouvements" | "achats">): MouvementMini[] => [...new Set((c.achats ?? []).flatMap((a) => (a.mouvement ? [a.mouvement] : [])))].filter((m) => !c.mouvements?.[m]);

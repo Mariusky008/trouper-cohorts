@@ -90,40 +90,51 @@ export async function acheterLePremier(jeton: string, role: RoleMini, accord: "m
 }
 
 /** `premier` : son tout premier Mini-moi, sans avis chez un pro (un seul à la fois). */
-export function Payer({ c, role, premier, retour, acheter, attente, erreur, children }: { c: Pick<CarnetPublic, "roles" | "role" | "droits">; role: Cible; premier?: boolean; children?: ReactNode; retour?: () => void; acheter: (tous: boolean, accord: "majeur" | "parent") => void; attente: string; erreur: string }) {
+export function Payer({ c, role, premier, code: recu = "", retour, acheter, offrir, attente, erreur, children }: { c: Pick<CarnetPublic, "roles" | "role" | "droits">; role: Cible; premier?: boolean; /** 🎁 (le code déjà dans son lien) */ code?: string; offrir: (code: string) => void; children?: ReactNode; retour?: () => void; acheter: (tous: boolean, accord: "majeur" | "parent") => void; attente: string; erreur: string }) {
   const fermes = ROLES_MINI.filter((r) => !c.roles.some((x) => x.cle === r.cle) && !c.droits.includes(r.cle)).length;
   const [tous, setTous] = useState(false);
   const [renonce, setRenonce] = useState(false);
   const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
+  const [code, setCode] = useState(recu);
+  // (🎁 un code : un seul Mini-moi, rien à payer, donc ni âge ni délai à accepter)
+  const offert = Boolean(code.trim());
   const prix = [{ tous: false, nom: nomCible(role), centimes: PRIX_MINI_CENTIMES }, ...(!premier && !mouvementMini(role) && tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes]}`, centimes: PRIX_TOUS_CENTIMES }] : [])];
   return (
     <EcranMini retour={retour} attente={attente} erreur={erreur}>
       <SurLeSocle src={imageCible(c, role)} nom={nomCible(role)} dit={premier ? "Il me manque ta tête !" : "Tu ne le regretteras pas."} hauteur={172} boite={256} />
       <h1 style={{ marginTop: 14 }}>À toi pour toujours</h1>
-      <p className="pm-sous">Payé une fois, sans abonnement</p>
+      <p className="pm-sous">{offert ? "Offert avec ton code" : "Payé une fois, sans abonnement"}</p>
       <div className="pm-facons">
-        {prix.map((p) => (
-          <button key={p.nom} type="button" className="pm-prix" aria-pressed={tous === p.tous} onClick={() => setTous(p.tous)} data-prix={p.centimes}>
+        {(offert ? prix.slice(0, 1) : prix).map((p) => (
+          <button key={p.nom} type="button" className="pm-prix" aria-pressed={offert || tous === p.tous} onClick={() => setTous(p.tous)} data-prix={p.centimes}>
             <span>{p.nom}</span>
-            <span>{enEuros(p.centimes)}</span>
+            <span>
+              {offert ? <s style={{ opacity: 0.6, marginRight: 10 }}>{enEuros(p.centimes)}</s> : null}
+              {enEuros(offert ? 0 : p.centimes)}
+            </span>
           </button>
         ))}
       </div>
-      <div className="pm-deux" role="group" aria-label="Ton âge" style={{ marginTop: 16 }}>
-        <button type="button" aria-pressed={accord === "majeur"} onClick={() => setAccord("majeur")} data-accord="majeur">
-          J’ai 18 ans ou plus
-        </button>
-        <button type="button" aria-pressed={accord === "parent"} onClick={() => setAccord("parent")} data-accord="parent">
-          Un parent est d’accord
-        </button>
-      </div>
-      <label className="pm-case">
-        <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce />
-        <span>Je le veux tout de suite : je perds donc mon délai de 14 jours pour changer d’avis.</span>
-      </label>
+      <input className="pm-champ" style={{ marginTop: 14, textAlign: "center" }} value={code} maxLength={20} placeholder="J’ai un code" aria-label="Mon code" autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setCode(e.target.value.toUpperCase())} data-mon-code />
+      {offert ? null : (
+        <>
+          <div className="pm-deux" role="group" aria-label="Ton âge" style={{ marginTop: 16 }}>
+            <button type="button" aria-pressed={accord === "majeur"} onClick={() => setAccord("majeur")} data-accord="majeur">
+              J’ai 18 ans ou plus
+            </button>
+            <button type="button" aria-pressed={accord === "parent"} onClick={() => setAccord("parent")} data-accord="parent">
+              Un parent est d’accord
+            </button>
+          </div>
+          <label className="pm-case">
+            <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce />
+            <span>Je le veux tout de suite : je perds donc mon délai de 14 jours pour changer d’avis.</span>
+          </label>
+        </>
+      )}
       <div className="pm-pousse" />
-      <button type="button" className="pm-btn" disabled={!renonce || !accord} onClick={() => accord && acheter(tous, accord)} data-payer>
-        Payer {enEuros(tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES)}
+      <button type="button" className="pm-btn" disabled={!offert && (!renonce || !accord)} onClick={() => (offert ? offrir(code) : accord && acheter(tous, accord))} data-payer>
+        {offert ? "L’avoir gratuitement" : `Payer ${enEuros(tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES)}`}
       </button>
       {children}
     </EcranMini>
