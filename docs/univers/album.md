@@ -105,7 +105,7 @@ en direct, le compte par e-mail.
 
 ## 5. La technique
 
-- **Interrupteur** `ALBUM_OUVERT`, dans `mini-album.ts`, éteint jusqu'à l'essai du propriétaire. Éteint,
+- **Interrupteur** `ALBUM_OUVERT`, dans `mini-album.ts`, allumé le 24 décembre 2026 (§ 11). Éteint,
   Moi et Messages restent ceux d'aujourd'hui.
 - **Adresses** : `/m/moi/<jeton public>` (l'album vu par les autres), `/m/retrouver` (e-mail et code). Le jeton public est tiré
   au sort, rangé par son empreinte comme les autres. Pas d'adresse au prénom (`clikme.fr/kilian`) au début : deux Kilian se
@@ -235,9 +235,9 @@ Un lot, une PR, un essai (`scripts/navigateur/mini-album-*.mjs`, sur le faux Sup
 
 | Lot | Contenu | Écrans | Ce qu'on peut essayer | État |
 |---|---|---|---|---|
-| **AL1** | Moi devient l'album : les questions de mon Mini-moi, répondre, coller, qui peut le voir, les niveaux, « Mes scènes » dessous | 1 à 3 | remplir son album | codé le 23 décembre 2026, éteint ; `/m/<jeton>?album=1` l'essaie |
-| **AL2** | Mon compte : e-mail, code, retrouver son Mini-moi ; les réglages déménagent | 8 | changer de téléphone | codé le 23 décembre 2026, éteint avec l'album |
-| **Moi vivant** | Les six décors, assis sur le muret, « Changer », les cartes en verre, les deux rushes assis (§ 10) | 1, 2, 12 à 14 | changer de Mini-moi | codé le 23 décembre 2026, éteint avec l'album ; les rushes attendent un oui |
+| **AL1** | Moi devient l'album : les questions de mon Mini-moi, répondre, coller, qui peut le voir, les niveaux, « Mes scènes » dessous | 1 à 3 | remplir son album | codé le 23 décembre 2026, allumé le 24 ; `/m/<jeton>?album=1` l'essaie |
+| **AL2** | Mon compte : e-mail, code, retrouver son Mini-moi ; les réglages déménagent | 8 | changer de téléphone | codé le 23 décembre 2026, allumé le 24 |
+| **Moi vivant** | Les six décors, assis sur le muret, « Changer », les cartes en verre, les deux rushes assis (§ 10) | 1, 2, 12 à 14 | changer de Mini-moi | codé le 23 décembre 2026, allumé le 24 avec l'album ; les rushes attendent un oui |
 | **AL3** | Le lien public, l'album vu par un autre, sa question arrive chez moi (sans IA), accepter ou refuser, l'âge et les protections des 15-17 ans (§ 6.2), bloquer, signaler | 4, 5 | un ami demande, je réponds, il voit | à faire |
 | **AL4** | La conversation : les deux au bord, les messages passés, un fichier par personne, « Moi » ou « Mini-moi », photo, voix | 6, 7 | se parler | à faire |
 | **AL5** | Le Mini-moi répond tout seul : le modèle, les plafonds, « Je l'appelle ! », « Et toi ? » | 5, 6 | poser dix questions d'affilée | à faire |
@@ -313,3 +313,21 @@ Deux rushes assis muets de 3 s, en 360p sur fond vert : « il écoute » et « i
   un nouvel accord du propriétaire. Tout le reste marche sans lui, pour 0 $.
 - Un nouvel avis avec un nouveau selfie remplace son Mini-moi du même rôle, et ses rushes (ils montraient l'ancien).
 - « M'asseoir à côté » (la visite) vient avec le lien public (AL3), après l'avis du juriste sur les 15-17 ans.
+
+## 11. Une page dit toujours quoi faire (24 décembre 2026)
+
+Le propriétaire, après son essai d'un Mini-moi créé sur clikme.fr, sans commerçant ni ami : « aucun CTA ; on sait pas quoi faire
+en fait sur cette page Messages » ; « Il attend ta réponse : qui attend ma réponse ? on comprend pas ». Et « ok » pour ouvrir
+« Moi » et « Messages » à tout le monde. Règle : **un gros bouton par page, même sans personne et sans souvenir.**
+
+- **« Moi »** (`album.tsx`) : `ALBUM_OUVERT = true`. Son Mini-moi dit la question lui-même, dans sa bulle ; dessous, « Lui répondre ».
+  « Ceux qui ont mon lien » reste caché tant que ce lien n'existe pas. « Donne-lui vie » (la vidéo payante) n'apparaît qu'après
+  `?album=1`.
+- **« Messages »** (`amis.tsx`, `EnvoyerAUnAmi`) : sans ami, on choisit une phrase (ou la sienne), le Mini-moi la dit, « Envoyer à un
+  ami ». L'image (`carte-du-mot.ts`) est dessinée sur le téléphone et part par sa feuille de partage : rien n'arrive chez nous,
+  l'ami répond dans WhatsApp. Avec des amis : leurs conversations, « Surprendre un ami », « Écrire à quelqu'un d'autre ».
+- **Sur un ordinateur** (dès 900 px) : la scène à gauche sur toute la hauteur, le reste à droite (`.pm-c.moi`, `ecrans.tsx`).
+- **La réponse d'un ami dans l'appli, sans compte** : à venir, avec les protections du § 6.2. Le propriétaire dit que le juriste a
+  validé (24 décembre).
+
+Essais : `mini-album.mjs`, `mini-messages.mjs`, `mini-vivant.mjs`.

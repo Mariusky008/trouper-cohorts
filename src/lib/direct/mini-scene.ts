@@ -13,7 +13,7 @@ export const LARGE = 1080;
 export const HAUTE = 1350;
 /** Le bord bas de la photo quand il est assis dessus. */
 export const BORD = 1120;
-const ASSISE = 0.71;
+export const ASSISE = 0.71;
 
 /** Une image de Mini-moi, et où est le milieu de sa tête (0 : tout à gauche, 1 : tout à droite). */
 export type Silhouette = { img: HTMLImageElement | HTMLCanvasElement; tete: number };
@@ -113,7 +113,7 @@ function lignes(g: CanvasRenderingContext2D, texte: string, large: number): stri
   }
   return ligne ? [...sortie, ligne] : sortie;
 }
-function couvrir(g: CanvasRenderingContext2D, img: HTMLImageElement | HTMLVideoElement, b: Boite) {
+export function couvrir(g: CanvasRenderingContext2D, img: HTMLImageElement | HTMLVideoElement, b: Boite) {
   const [L0, H0] = img instanceof HTMLVideoElement ? [img.videoWidth, img.videoHeight] : [img.naturalWidth, img.naturalHeight];
   if (!L0 || !H0) return;
   const k = Math.max(b.l / L0, b.h / H0);
@@ -121,7 +121,7 @@ function couvrir(g: CanvasRenderingContext2D, img: HTMLImageElement | HTMLVideoE
   g.drawImage(img, (L0 - l) / 2, (H0 - h) / 2, l, h, b.x, b.y, b.l, b.h);
 }
 /** 💬 La bulle : sa pointe touche presque la tête (`pointe`) ; elle reste dans l'image. Rend sa boîte. */
-function bulle(g: CanvasRenderingContext2D, L: Lettres, texte: string, pointe: { x: number; y: number }, large: number, bords: [number, number], fond = "#fff"): Boite | null {
+export function bulle(g: CanvasRenderingContext2D, L: Lettres, texte: string, pointe: { x: number; y: number }, large: number, bords: [number, number], fond = "#fff"): Boite | null {
   if (!texte.trim()) return null;
   g.font = `400 50px ${L.bd}`;
   const mots = lignes(g, texte, large - 56);

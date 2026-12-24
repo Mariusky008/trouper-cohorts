@@ -103,10 +103,11 @@ await sansDeborder("(15) Jouer");
 await p.click("[data-onglet-mini=moi]");
 await p.waitForSelector("[data-souvenir]");
 vrai((await p.textContent("[data-nb-souvenirs]")).trim() === "1 souvenir", "(44) son premier souvenir : son avis");
-vrai((await p.getAttribute("[data-regle-figurant]", "aria-checked")) === "true" && (await p.textContent("[data-regle-figurant]")).includes("Bordeaux"), "(41) les commerçants de Bordeaux peuvent lui demander");
-vrai((await p.textContent("body")).includes("Né chez Kilian, le "), "(44) « Né chez Kilian »");
+vrai((await p.textContent("body")).includes("né chez Kilian le "), "(44) « Né chez Kilian »");
 await sansDeborder("(44) Moi");
 await p.screenshot({ path: `${D}/mini-7-moi.png`, fullPage: true });
+await p.click("[data-mon-compte]");
+vrai((await p.getAttribute("[data-regle-figurant]", "aria-checked")) === "true" && (await p.textContent("[data-regle-figurant]")).includes("Bordeaux"), "(41) les commerçants de Bordeaux peuvent lui demander");
 await p.click("[data-regle-figurant]");
 await p.waitForSelector("[data-regle-figurant][aria-checked=false]");
 vrai((await mini(jeton, "etat")).carnet.figurant === false, "(41) il change d'avis d'un geste");
@@ -154,6 +155,7 @@ vrai(c && c.roles.length === 2, "un avis effacé : son petit ClikMe, né de l'au
 // ─── tout effacer ───
 await p.reload({ waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=moi]");
+await p.click("[data-mon-compte]");
 p.once("dialog", (x) => void x.accept());
 await p.click("[data-effacer-mini]");
 await p.getByText("Ce lien n’est plus valable.").waitFor({ timeout: 20_000 });

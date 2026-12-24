@@ -125,13 +125,12 @@ export function Petit({ jeton }: { jeton: string }) {
   useEffect(() => {
     if (lu.current) return;
     lu.current = true;
-    // (📒 `?album=1` : l'album, avant tout le monde)
+    // (📒 `?album=1` : l'essai du propriétaire, avec « Donne-lui vie »)
     const essai = new URLSearchParams(window.location.search).get("album") === "1";
     if (essai) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     void appel("etat").then((j) => {
       if (!j?.carnet) return;
-      if (essai && !j.carnet.album) void appel("essayer-album").then((k) => k && setOnglet("moi"));
-      else if (essai) setOnglet("moi");
+      if (essai) void appel("essayer-album").then((k) => k && setOnglet("moi"));
       garderSurLeTelephone(jeton);
       // (il arrive de chez le pro : ses trois places d'abord)
       if (window.location.hash === "#inviter" && !j.carnet.billet?.dort) {
@@ -420,7 +419,7 @@ export function Petit({ jeton }: { jeton: string }) {
     </nav>
   );
 
-  if (onglet === "messages") return <Messages c={c} nav={nav} ouvrir={ouvrirFil} voirDemande={(id) => ouvrir({ quoi: "demande", id })} surprendre={avecUnAmi} inviter={c.commerce ? inviter : undefined} />;
+  if (onglet === "messages") return <Messages c={c} image={moi.image} vie={vie} nav={nav} ouvrir={ouvrirFil} voirDemande={(id) => ouvrir({ quoi: "demande", id })} surprendre={avecUnAmi} inviter={c.commerce ? inviter : undefined} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);

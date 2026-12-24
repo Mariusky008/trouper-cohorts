@@ -2,10 +2,11 @@
 
 /**
  * 📒 « MOI », L'ALBUM (lot AL1, `docs/univers/album.md`, maquette https://claude.ai/artifact/AtEB8yaM65N1eZU5aFwqaP, écrans 1 à 3) :
- * son Mini-moi assis dans son décor (`moi-vivant.tsx`), la question qui attend, ses histoires en cartes, des cases à remplir.
+ * son Mini-moi assis dans son décor (`moi-vivant.tsx`), la question qu’il pose (sa
+ * bulle) et le gros bouton pour lui répondre, ses histoires en cartes, des cases à remplir.
  */
 import { useState, type ReactNode } from "react";
-import type { CarnetPublic, RoleMini } from "@/lib/direct/mini-clikme";
+import { deQui, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { HISTOIRE_MAX, PUBLICS_HISTOIRE, niveauDe, type AlbumPublic, type Histoire, type PublicHistoire } from "@/lib/direct/mini-album";
 import { EcranMini, Trace } from "../ecrans";
@@ -42,12 +43,12 @@ export function Album({ c, a, image, vie, nav, neuf, erreur, attente, monCompte,
     }
   });
   const n = a.histoires.length;
+  const prenom = c.prenom.charAt(0).toUpperCase() + c.prenom.slice(1);
   const niveau = niveauDe(n);
   const lue = a.histoires.find((h) => h.id === lu);
   // (toujours au moins une case à remplir, et des rangées entières)
-  const pleines = n + (a.demande ? 1 : 0);
-  const vides = Math.max(4, Math.ceil((pleines + 1) / 2) * 2) - pleines;
-  const dit = lue ? lue.texte : neuf ? "Et une de plus !" : a.demande ? "J’ai une question pour toi !" : n ? "Demain, je te repose une question." : "Raconte-moi tout !";
+  const vides = n % 2 ? 1 : 2;
+  const dit = lue ? lue.texte : neuf ? "Et une de plus !" : a.demande ? a.demande.texte : n ? "Demain, je te repose une question." : "Raconte-moi tout !";
   return (
     <EcranMini
       nav={nav}
@@ -61,7 +62,7 @@ export function Album({ c, a, image, vie, nav, neuf, erreur, attente, monCompte,
         </button>
       }
     >
-      <SceneMoi role={c.role} image={image} vie={vie} dit={dit} hauteur={196} titre={<h1>L’album de {c.prenom}</h1>}>
+      <SceneMoi role={c.role} image={image} vie={vie} dit={dit} hauteur={196} titre={<h1>{n || !a.demande ? `L’album ${deQui(prenom)}` : "Ton Mini-moi veut te connaître"}</h1>}>
         <button type="button" className="pm-change-role" onClick={quiJoue} data-qui-joue>
           <i className="pm-rond">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -75,11 +76,14 @@ export function Album({ c, a, image, vie, nav, neuf, erreur, attente, monCompte,
           </button>
         ) : null}
       </SceneMoi>
-      <div className="pm-al-tete">
+      {a.demande ? (
+        <button type="button" className="pm-btn pm-sous-lui" onClick={repondre} data-demande-mini={a.demande.cle}>
+          {dit === a.demande.texte ? "Lui répondre" : "Sa question suivante"}
+        </button>
+      ) : null}
+      <div className={a.demande ? "pm-al-tete" : "pm-al-tete pm-sous-lui"}>
         <h2 data-nb-histoires>
-          {n}
-          <br />
-          {n > 1 ? "histoires" : "histoire"}
+          {n} {n > 1 ? "histoires" : "histoire"}
         </h2>
         {lue ? (
           <button type="button" onClick={() => changer(lue)} data-changer-histoire>
@@ -92,18 +96,6 @@ export function Album({ c, a, image, vie, nav, neuf, erreur, attente, monCompte,
         )}
       </div>
       <div className="pm-cases">
-        {a.demande ? (
-          <button type="button" className="pm-demande" onClick={repondre} data-demande-mini={a.demande.cle}>
-            <span>
-              <i className="pm-rond grand">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={image} alt="" />
-              </i>
-              <i className="pm-lueur" />
-            </span>
-            <b>Il attend ta réponse</b>
-          </button>
-        ) : null}
         {a.histoires.map((h) => (
           <Carte
             key={h.id}
@@ -172,7 +164,7 @@ export function Raconter({ de, role, image, vie, retour, coller, passer, jeter, 
           if (texte.trim()) coller({ texte, public: qui });
         }}
       >
-        <textarea className="pm-champ" style={{ height: 116, padding: "12px 14px", marginTop: 76, resize: "none", flex: "none" }} value={texte} maxLength={HISTOIRE_MAX} onChange={(e) => setTexte(e.target.value)} placeholder="Ne raconte que ce que tu veux bien qu’il répète." aria-label="Ton histoire" data-texte-histoire />
+        <textarea className="pm-champ pm-sous-lui" style={{ height: 116, padding: "12px 14px", resize: "none", flex: "none" }} value={texte} maxLength={HISTOIRE_MAX} onChange={(e) => setTexte(e.target.value)} placeholder="Ne raconte que ce que tu veux bien qu’il répète." aria-label="Ton histoire" data-texte-histoire />
         {erreur ? (
           <p role="alert" style={{ color: "#ffb0cf", margin: "8px 0 0", textAlign: "center", flex: "none" }}>
             {erreur}
@@ -181,8 +173,9 @@ export function Raconter({ de, role, image, vie, retour, coller, passer, jeter, 
         <p className="pm-l" id="pm-qui" style={{ textAlign: "center", marginBottom: 6 }}>
           Qui peut le voir ?
         </p>
+        {/* (« Ceux qui ont mon lien » : quand ce lien existera, AL3) */}
         <div className="pm-publics" role="group" aria-labelledby="pm-qui">
-          {PUBLICS_HISTOIRE.map((p) => (
+          {PUBLICS_HISTOIRE.filter((p) => p.cle !== "lien" || de.public === "lien").map((p) => (
             <button key={p.cle} type="button" aria-pressed={qui === p.cle} onClick={() => setQui(p.cle)} data-public={p.cle}>
               {p.nom}
             </button>

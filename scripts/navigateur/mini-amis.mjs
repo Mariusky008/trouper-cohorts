@@ -65,6 +65,7 @@ await a.waitForFunction(() => document.body.innerText.includes("Tu le prêtes"))
 await vue(a, "3-la-demande");
 await a.goto(`${BASE}/m/${AURELIA}`, { waitUntil: "networkidle" });
 await a.click("[data-onglet-mini=moi]");
+await a.click("[data-mon-compte]");
 await a.click("[data-preter-les-miens]");
 vrai((await a.getAttribute("[data-preter=ange]", "aria-checked")) === "true" && (await a.getAttribute("[data-preter=heros]", "aria-checked")) === "false", "(41) son Ange est prêté, pas son Héros");
 await vue(a, "4-preter");
