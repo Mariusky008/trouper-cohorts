@@ -3,8 +3,9 @@
 // Le propriétaire crée des codes dans son admin et les envoie. Aurélia ouvre son lien : 0 €, son Mini-moi se fabrique sans passer
 // par le paiement. La garde : un code ne sert qu'une fois, même à deux au même instant ; un mauvais code n'ouvre rien ; un code
 // supprimé ne marche plus ; vingt essais ratés par jour au plus ; personne d'autre que lui ne voit ses codes.
+import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ia, mini, poster, selfie, vrai } from "./mini-commun.mjs";
+import { FAUX, ia, mini, poserCarnet, poster, selfie, vrai } from "./mini-commun.mjs";
 
 const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
 const ADMIN = "00000000-0000-4000-8000-0000000ad001";
@@ -47,8 +48,6 @@ const { p } = await page();
 let n = await images();
 await p.goto(`${BASE}/m?code=${codes[0]}`, { waitUntil: "networkidle" });
 await p.click("[data-creer-le-mien]");
-await p.click("[data-role-mini=heros]");
-await p.click("[data-mettre-ma-tete]");
 await p.setInputFiles("[data-fichier-selfie]", { name: "moi.jpg", mimeType: "image/jpeg", buffer: selfie });
 await p.fill("[data-mon-prenom]", "Aurélia");
 await p.fill("[data-ma-ville]", "Bordeaux");
@@ -73,8 +72,8 @@ await p.fill("[data-mon-code]", message);
 vrai((await p.inputValue("[data-mon-code]")) === codes[0], "tout le message collé : le code y est retrouvé");
 await p.waitForSelector("[data-prix] s");
 await p.click("[data-payer]");
-await p.waitForSelector("[data-il-est-a-toi=heros]", { timeout: 60_000 });
-vrai((await images()) === n + 1 && !(await ia()).some((x) => x.startsWith("STRIPE")), "son Mini-moi est né, sans passer par le paiement");
+await p.waitForSelector("[data-trio-complet]", { timeout: 60_000 });
+vrai((await images()) === n + 3 && !(await ia()).some((x) => x.startsWith("STRIPE")), "son trio est né, sans passer par le paiement");
 const J = await p.evaluate(() => localStorage.getItem("clikme-mini"));
 
 // ─── une seule fois ───
@@ -83,11 +82,11 @@ vrai((await nouveau(codes[0])).statut === 404, "un code qui a servi ne marche pl
 vrai((await nouveau(codes[3])).statut === 404, "un code supprimé non plus");
 const ensemble = await Promise.all([1, 2, 3, 4].map(() => nouveau(codes[1])));
 vrai(ensemble.filter((x) => x.statut === 200).length === 1, "quatre personnes au même instant : une seule l'a");
-vrai((await mini(J, "utiliser-code", { role: "heros", code: codes[2] })).statut === 409, "un Mini-moi déjà à elle ne gâche pas le code");
+vrai((await mini(J, "utiliser-code", { role: "ange", code: codes[2] })).statut === 409, "un Mini-moi déjà à elle ne gâche pas le code");
 
 // ─── un autre Mini-moi, avec un autre code ───
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
-await p.click("[data-coffre=ange]");
+await p.click("[data-coffre=heros]");
 await p.click("[data-comment-l-ouvrir]");
 await p.click("[data-facon=achat]");
 n = await images();
@@ -95,13 +94,27 @@ await p.fill("[data-mon-code]", codes[2]);
 await p.waitForSelector("[data-prix] s");
 await vue(p, "4-un-autre");
 await p.click("[data-payer]");
-await p.waitForSelector("[data-il-est-a-toi=ange]", { timeout: 60_000 });
+await p.waitForSelector("[data-il-est-a-toi=heros]", { timeout: 60_000 });
 vrai((await images()) === n + 1, "un code ouvre aussi un autre Mini-moi");
 
 // ─── il voit lesquels ont servi ───
 await a.reload({ waitUntil: "networkidle" });
-vrai((await a.getAttribute("[data-libres]", "data-libres")) === "0" && (await a.getAttribute("[data-servis]", "data-servis")) === "3" && (await a.textContent(`[data-servi="${codes[0]}"]`)).includes("Aurélia (Bordeaux)"), "il voit qui s'est servi de quel code");
+vrai((await a.getAttribute("[data-libres]", "data-libres")) === "0" && (await a.getAttribute("[data-servis]", "data-servis")) === "3" && (await a.textContent(`[data-servi="${codes[0]}"]`)).includes("Aurélia (Bordeaux), Toi, ton Ange et ton Démon"), "il voit qui s'est servi de quel code");
 await vue(a, "5-admin-servis");
+
+// ─── ceux d'avant le trio : combien, combien ça coûterait, puis il le leur offre ───
+const AVANT = "essai-mini-avant-0123456789abcde";
+await poserCarnet(AVANT, { id: "abababababab", prenom: "Jade", ville: "Dax", role: "normal", naissances: 1, roles: { normal: { le: new Date().toISOString(), par: "achat" } }, achats: [{ commande: "x", roles: ["normal"], centimes: 299, le: new Date().toISOString() }] }, { normal: fs.readFileSync("public/mini/costumes/normal.webp") });
+await a.reload({ waitUntil: "networkidle" });
+// (Fabiano a un code servi, pas encore de selfie : son trio est déjà à lui, il ne compte pas)
+vrai((await a.getAttribute("[data-trios]", "data-trios")) === "1" && (await a.textContent("[data-trios]")).includes("2 images, soit environ 0,10 $"), "une personne d'avant : deux images, 0,10 $, rien de dépensé");
+await vue(a, "6-admin-trio");
+n = await images();
+await a.click("[data-offrir-trios]");
+await a.waitForFunction(() => !document.querySelector("[data-trios]"));
+vrai((await mini(AVANT, "etat")).carnet.droits.join() === "ange,demon" && (await images()) === n, "offert : ils l'attendent, aucune image encore");
+await mini(AVANT, "ouvrir", { role: "demon" });
+vrai((await mini(AVANT, "etat")).carnet.roles.length === 3 && (await images()) === n + 2, "elle ouvre son Démon : son Ange sort avec");
 for (let i = 0; i < 20; i++) await nouveau("ABCDEFGH");
 vrai((await nouveau("ABCDEFGH")).statut === 429, "trop d'essais ratés : on s'arrête là pour aujourd'hui");
 await b.close();

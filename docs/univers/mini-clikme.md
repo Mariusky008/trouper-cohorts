@@ -76,20 +76,20 @@ Sans réponse, c'est non. Majeurs seulement. Pas de cachet.
 |---|---|---|
 | Un ami vient au comptoir | gratuit | toujours en premier, un cadenas par ami venu |
 | Je reviens au comptoir | gratuit | un cadenas par semaine au plus |
-| Tout de suite | **2,99 €** | un Mini-moi **ou** un mouvement ; **9,90 €** les cinq Mini-moi ; à vie |
+| Tout de suite | **2,99 €** | ce qui manque du trio (lui, son Ange, son Démon), **ou** un autre Mini-moi, **ou** un mouvement ; **9,90 €** tous ceux qui restent, quand il y gagne ; à vie |
 
 Prix TTC. Avant de payer : « J'ai 18 ans ou plus » ou « Un parent est d'accord », et une case obligatoire
 (il le veut tout de suite et perd son délai de 14 jours). Payé, un e-mail le confirme avant que rien se fabrique.
 
 ### 3.8 Arriver par clikme.fr, sans avis (23 décembre 2026)
 
-Le Mini-moi n'est offert que par l'avis chez un pro. Par clikme.fr, le premier coûte **2,99 €** (décidé par le propriétaire).
+Le Mini-moi n'est offert que par l'avis chez un pro. Par clikme.fr, le trio coûte **2,99 €** (décidé par le propriétaire, § 3.11).
 
 1. `/m` (`src/app/m/entree.tsx`) : ce téléphone a déjà un Mini-moi, il est chez lui. Sinon « Créer mon Mini-moi » ou « J'ai déjà
    un Mini-moi ».
-2. Son rôle, son selfie, son prénom et sa ville, puis le paiement (mêmes règles qu'un cadenas : âge, case, e-mail). Avant de
+2. Son selfie, son prénom et sa ville, puis le paiement (mêmes règles qu'un cadenas : âge, case, e-mail). Avant de
    payer, le selfie reste sur le téléphone.
-3. Payé, son Mini-moi se fabrique (`naissance.tsx`, `mini-naissance-serveur.ts`) : une image, puis le selfie est effacé. Raté, il
+3. Payé, son Mini-moi se fabrique (`naissance.tsx`, `mini-naissance-serveur.ts`) : une image, puis le selfie est effacé ; son Ange et son Démon suivent tout seuls. Raté, il
    recommence sans repayer (six fois au plus). Selfie perdu (payé dans un autre navigateur) : on le lui redemande.
 4. L'e-mail du paiement devient celui de son compte, s'il n'en garde pas déjà un autre : il se retrouve par un code.
 
@@ -98,7 +98,7 @@ Sans commerçant : pas de place à garder pour un ami (il faut un comptoir). Un 
 ### 3.9 Les codes gratuits (24 décembre 2026)
 
 Le propriétaire crée ses codes dans `/admin/humain/codes`, les envoie (WhatsApp ou copier : le lien `/m?code=…` a le code dedans)
-et voit lesquels ont servi. Un code offre **un** Mini-moi (ou un mouvement) à 2,99 €, **une seule fois** ; pas le lot à 9,90 €.
+et voit lesquels ont servi. Un code offre ce que 2,99 € achètent (le trio, un autre Mini-moi ou un mouvement), **une seule fois** ; pas le lot à 9,90 €.
 On le tape sur l'écran de paiement (« J'ai un code »), ou on y colle tout le message reçu : le code y est retrouvé. Vérifié, 0 €, sans Stripe, ni âge ni délai à accepter. `mini-codes-serveur.ts`.
 
 ### 3.10 Les aperçus des liens (24 décembre 2026)
@@ -113,6 +113,19 @@ ce qu'on y trouve. Rien n'est généré : les images existent déjà.
 - Le dessin : `src/lib/og/scene-partage.tsx` ; qui est assis : `partage-serveur.ts` ; les balises : `partage.ts` (`metaPartage`) ;
   l'image : `/api/mini/apercu`. Essai : `scripts/navigateur/mini-apercus.mjs`.
 - WhatsApp garde l'aperçu d'un message déjà envoyé : le nouveau se voit en renvoyant le lien.
+
+### 3.11 Le trio à 2,99 € (24 décembre 2026)
+
+Marius : « pour 2,99 euros […] offrir l'ange mais aussi le démon et le normal ». Un paiement (ou un code) ouvre **lui, son Ange et
+son Démon**, avec un seul selfie : trois images, ≈ 0,15 $.
+
+- **Par clikme.fr** : plus de rôle à choisir. Le premier naît du selfie ; les deux autres se font à partir de lui pendant qu'il le
+  découvre, même s'il ferme la page. Raté, le droit lui reste : il l'ouvre plus tard.
+- **Après un avis chez un pro** : un seul offert, au choix ; les deux autres ensemble pour 2,99 €.
+- **Héros, Détective, Showman, mouvements** : 2,99 € chacun.
+- **Ceux d'avant** : `/admin/humain/codes` dit combien n'ont pas leur trio et ce que coûteraient les images. Le propriétaire
+  appuie sur « Leur offrir » ; rien ne se fabrique avant que chacun les ouvre (`mini-trio-serveur.ts`).
+- Le code : `TRIO`, `lotDe`, `nomLot` (`mini-clikme.ts`), `fabriquerRoles` (`mini-places-serveur.ts`).
 
 ## 4. La technique
 

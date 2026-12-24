@@ -1,20 +1,21 @@
 "use client";
 
 /**
- * 🚪 L'ENTRÉE (`docs/univers/mini-clikme.md` § 3.8) : il a déjà un Mini-moi sur ce téléphone, il est chez lui. Sinon : qui il
- * veut être, son selfie, son prénom et sa ville, puis 2,99 €. Chez un pro, c'est l'avis qui l'offre : son QR a son propre chemin.
+ * 🚪 L'ENTRÉE (`docs/univers/mini-clikme.md` § 3.8) : il a déjà un Mini-moi sur ce téléphone, il est chez lui. Sinon : son
+ * selfie, son prénom et sa ville, puis 2,99 € pour le trio (lui, son Ange et son Démon). Chez un pro, c'est l'avis qui l'offre : son QR a son propre chemin.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { costume, roleMini, type RoleMini } from "@/lib/direct/mini-clikme";
 import { appelMini } from "./appel";
-import { ChoixRole, EcranMini, SurLeSocle, garderSurLeTelephone, miniDuTelephone } from "./ecrans";
+import { EcranMini, LeTrio, garderSurLeTelephone, miniDuTelephone } from "./ecrans";
 import { Payer, acheterLePremier } from "./[jeton]/ouvrir";
 import { MonSelfie, garderSelfie } from "./selfie";
 
+/** Le trio commence par lui : son Ange et son Démon se font à partir de lui. */
+const role = "normal";
+
 export function Entree({ vente, code }: { vente: boolean; code: string }) {
-  const [vue, setVue] = useState<"attente" | "accueil" | "role" | "selfie" | "payer">("attente");
-  const [role, setRole] = useState<RoleMini>("normal");
+  const [vue, setVue] = useState<"attente" | "accueil" | "selfie" | "payer">("attente");
   const [selfie, setSelfie] = useState("");
   const [f, setF] = useState({ prenom: "", ville: "" });
   const [attente, setAttente] = useState("");
@@ -32,7 +33,6 @@ export function Entree({ vente, code }: { vente: boolean; code: string }) {
   };
 
   if (vue === "attente") return <EcranMini>{null}</EcranMini>;
-  if (vue === "role") return <ChoixRole commerce="" role={role} onRole={setRole} suite={() => aller("selfie")} retour={() => aller("accueil")} />;
   if (vue === "payer")
     return (
       <Payer
@@ -80,8 +80,8 @@ export function Entree({ vente, code }: { vente: boolean; code: string }) {
   if (vue === "selfie") {
     const pret = Boolean(selfie && f.prenom.trim() && f.ville.trim());
     return (
-      <EcranMini retour={() => aller("role")} erreur={erreur}>
-        <h1>À toi, {roleMini(role).nom.replace(/^Mon /, "")}</h1>
+      <EcranMini retour={() => aller("accueil")} erreur={erreur}>
+        <h1>Un selfie, trois Mini-moi</h1>
         <MonSelfie selfie={selfie} choisi={setSelfie} rate={setErreur} />
         <form
           style={{ display: "contents" }}
@@ -102,7 +102,7 @@ export function Entree({ vente, code }: { vente: boolean; code: string }) {
           </div>
           <div className="pm-pousse" />
           <p className="pm-sous" style={{ fontSize: 14, margin: "0 0 10px" }}>
-            Mon selfie devient mon Mini-moi. On ne le garde pas.
+            Mon selfie devient mes Mini-moi. On ne le garde pas.
           </p>
           <button type="submit" className="pm-btn" disabled={!pret} data-vers-payer>
             Continuer
@@ -113,13 +113,13 @@ export function Entree({ vente, code }: { vente: boolean; code: string }) {
   }
   return (
     <EcranMini>
-      <SurLeSocle src={costume("demon")} nom="Un Mini-moi qui attend sa tête" dit="Il me manque ta tête !" hauteur={236} boite={356} />
-      <h1 style={{ marginTop: 18 }}>Ton Mini-moi entre en scène</h1>
-      <p className="pm-sous">{code ? "On te l’offre. Un selfie suffit." : "Un selfie suffit. Il est offert chez les commerçants ClikMe, quand tu laisses ton avis."}</p>
+      <LeTrio images={{}} dit="Il nous manque ta tête !" hauteur={230} />
+      <h1 style={{ marginTop: 18 }}>Toi, ton Ange et ton Démon</h1>
+      <p className="pm-sous">{code ? "On te les offre. Un selfie suffit." : "Un selfie suffit. Le premier est offert chez les commerçants ClikMe, quand tu laisses ton avis."}</p>
       <div className="pm-pousse" />
       {vente || code ? (
-        <button type="button" className="pm-btn" onClick={() => aller("role")} data-creer-le-mien>
-          Créer mon Mini-moi
+        <button type="button" className="pm-btn" onClick={() => aller("selfie")} data-creer-le-mien>
+          Créer mes Mini-moi
         </button>
       ) : null}
       <Link className="pm-btn b" style={{ marginTop: 10, textAlign: "center", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "center" }} href="/m/retrouver" data-jai-deja>

@@ -11,8 +11,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 type Props = { searchParams: Promise<{ code?: string | string[] }> };
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   return (await searchParams).code
-    ? metaPartage({ titre: "Un Mini-moi t’est offert", description: "Ton code est déjà dans le lien. Il ne manque que ton selfie.", image: "x=cadeau" })
-    : metaPartage({ titre: "Crée ton Mini-moi", description: "Un selfie, et il entre en scène.", image: "x=entree" });
+    ? metaPartage({ titre: "Un trio de Mini-moi t’est offert", description: "Ton code est déjà dans le lien. Il ne manque que ton selfie.", image: "x=cadeau" })
+    : metaPartage({ titre: "Crée ton Mini-moi", description: "Toi, ton Ange et ton Démon, avec un seul selfie.", image: "x=entree" });
 }
 
 export default async function Page({ searchParams }: Props) {

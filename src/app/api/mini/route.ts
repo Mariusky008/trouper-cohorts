@@ -13,7 +13,7 @@
  * `profil` {prenom, ville, tel}.
  * (💌 § 12, `mini-lettres-serveur.ts`) `dire-age` {naissance} ; `lettre` {phrase, role, image} ; `reponse` {id, quoi}.
  * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `proposer-amis` {cle}, `signaler-lettre` (toutes : {lettre}).
- * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis.
+ * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis ; les deux autres du trio suivent.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse, after } from "next/server";
@@ -25,7 +25,7 @@ import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
 import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
-import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
+import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
 import { deciderReponse, direAge, effacerReponse, envoyerLettre, lettrePublique, proposerAmis, repondreLettre, signalerLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
@@ -139,7 +139,10 @@ export async function POST(request: Request) {
     } else if (action === "naitre") {
       const r = await naitre(supabase, await rattraperAchats(supabase, c), p?.selfie ? photoDe(p.selfie) : null);
       if ("erreur" in r) return non(r.erreur, r.statut);
-      c = r.carnet;
+      const ne = r.carnet;
+      c = ne;
+      // (👼😈 son Ange et son Démon se font pendant qu'il découvre le premier, même s'il ferme la page ; ratés, ils l'attendent)
+      if (r.suite.length) after(() => fabriquerRoles(supabase, ne, r.suite, { par: "achat", jouer: false }).catch((e) => console.warn("[mini] trio", e instanceof Error ? e.message : String(e))));
     } else if (action === "ouvrir-mouvement") {
       const r = await ouvrirMouvement(supabase, c, p?.mouvement);
       if ("erreur" in r) return non(r.erreur, r.statut);

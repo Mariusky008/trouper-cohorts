@@ -89,6 +89,13 @@ export function Petit({ jeton }: { jeton: string }) {
     [appel],
   );
   const lireVideos = useCallback(() => appel("videos-du-jour").then((j) => j?.videos ?? []), [appel]);
+  /** 👼😈 Son Ange et son Démon se font pendant ce temps : son téléphone repasse voir. */
+  const trioArrive = Boolean(c?.seFabriquent.length);
+  useEffect(() => {
+    if (!trioArrive) return;
+    const t = window.setInterval(() => document.visibilityState === "visible" && void appel("etat"), 5_000);
+    return () => window.clearInterval(t);
+  }, [trioArrive, appel]);
   const enTournage = Boolean(c?.mouvements.some((m) => !m.pret));
   useEffect(() => {
     if (!enTournage) return;
@@ -576,7 +583,7 @@ export function Petit({ jeton }: { jeton: string }) {
   const vu = ferme ? roleMini(ferme) : sien;
   return (
     <EcranMini nav={nav} attente={attente} erreur={erreur} plein decor={vu.cle}>
-      <SceneMoi role={vu.cle} image={ferme ? costume(ferme) : moi.image} alt={vu.nom} vie={vie} cache={Boolean(ferme)} dit={ferme ? "Sors-moi de là !" : surpris ? "On m’a fait dire QUOI ?!" : sien.salut} hauteur={200} titre={<h1>Salut {c.prenom}, qui joue ?</h1>} />
+      <SceneMoi role={vu.cle} image={ferme ? costume(ferme) : moi.image} alt={vu.nom} vie={vie} cache={Boolean(ferme)} dit={ferme ? (c.seFabriquent.includes(ferme) ? "J’enfile mon costume !" : "Sors-moi de là !") : surpris ? "On m’a fait dire QUOI ?!" : sien.salut} hauteur={200} titre={<h1>Salut {c.prenom}, qui joue ?</h1>} />
       <div className="pm-deux pm-sous-lui" role="group" aria-label="Qui joue">
         {(
           [
@@ -608,7 +615,7 @@ export function Petit({ jeton }: { jeton: string }) {
               type="button"
               className={o ? "" : "ferme"}
               aria-pressed={vu.cle === r.cle}
-              aria-label={o ? r.nom : `${r.nom}, fermé`}
+              aria-label={o ? r.nom : `${r.nom}, ${c.seFabriquent.includes(r.cle) ? "il arrive" : "fermé"}`}
               onClick={() => {
                 setFerme(o ? null : r.cle);
                 if (o && r.cle !== c.role) void appel("role", { role: r.cle });
@@ -618,7 +625,7 @@ export function Petit({ jeton }: { jeton: string }) {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={o ? o.image : costume(r.cle)} alt="" />
-              {o ? null : <Cadenas />}
+              {o || c.seFabriquent.includes(r.cle) ? null : <Cadenas />}
             </button>
           );
         })}
@@ -655,7 +662,11 @@ export function Petit({ jeton }: { jeton: string }) {
         </button>
       ) : null}
       <div className="pm-pousse" />
-      {ferme && c.droits.includes(ferme) ? (
+      {ferme && c.seFabriquent.includes(ferme) ? (
+        <button type="button" className="pm-btn" disabled data-il-arrive>
+          Une petite minute…
+        </button>
+      ) : ferme && c.droits.includes(ferme) ? (
         <button type="button" className="pm-btn" style={{ background: "#ffd23f", color: "#1c1026" }} onClick={() => void fabriquer(ferme)} data-ouvrir-paye>
           L’ouvrir
         </button>
@@ -669,7 +680,7 @@ export function Petit({ jeton }: { jeton: string }) {
             L’ouvrir
           </button>
         )
-      ) : c.droits.length ? (
+      ) : c.droits.length && !c.seFabriquent.length ? (
         <button type="button" className="pm-btn" style={{ background: "#ffd23f", color: "#1c1026", marginBottom: 10 }} onClick={() => setFerme(c.droits[0])} data-droits>
           {c.droits.length > 1 ? `${c.droits.length} Mini-moi à ouvrir` : "Un Mini-moi à ouvrir"}
         </button>
