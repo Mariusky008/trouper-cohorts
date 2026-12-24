@@ -650,7 +650,7 @@ export function Petit({ jeton }: { jeton: string }) {
         <button type="button" className="pm-rappel" onClick={() => ouvrir({ quoi: "souvenir", id: rappel.id })} data-rappel>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {rappel.photo ? <img src={rappel.photo} alt="" /> : null}
-          <span>{ilYA(rappel.le)}, tu t’en souviens ?</span>
+          <span>{`Revoir ${rappel.scene ? "ta scène" : "ton avis"} d’${ilYA(rappel.le).replace(/^I/, "i")}`}</span>
         </button>
       ) : null}
       <div className="pm-pousse" />

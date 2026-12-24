@@ -45,7 +45,7 @@ const retour = () => p.getByRole("button", { name: "Retour" }).click();
 
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-rappel]");
-vrai((await p.textContent("[data-rappel]")).includes("Il y a une semaine"), "un souvenir ressort tout seul : « Il y a une semaine »");
+vrai((await p.textContent("[data-rappel]")).includes("d’il y a une semaine"), "un souvenir ressort tout seul, et dit ce que c'est");
 await vue("1-jouer");
 await p.click("[data-c-est-parti]");
 await p.waitForSelector("[data-idee]");
