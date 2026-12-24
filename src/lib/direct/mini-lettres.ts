@@ -1,6 +1,7 @@
 /**
  * 💌 LA RÉPONSE D'UN AMI, SANS COMPTE (`docs/univers/album.md` § 12) : ce que le téléphone et le serveur partagent.
- * Son Mini-moi part chez un ami avec un lien ; l'ami lui répond là, une fois ; lui, il accepte ou refuse avant de lire.
+ * Son Mini-moi part chez un ami avec un lien ; l'ami lui répond là ; lui, il accepte ou refuse avant de lire. Accepté, le même lien
+ * reste leur conversation (§ 16).
  */
 import type { RoleMini } from "./mini-clikme";
 
@@ -9,6 +10,8 @@ export const LETTRES_OUVERTES = true;
 /** Le lien s'éteint au bout d'une semaine ; une réponse jamais ouverte, au bout d'un mois. */
 export const LETTRE_JOURS = 7;
 export const REPONSE_JOURS = 30;
+/** Une conversation s'éteint après un mois de silence. */
+export const SILENCE_JOURS = 30;
 export const PHRASE_MAX = 90;
 export const REPONSE_MAX = 240;
 export const AGE_LETTRES = 15;
@@ -26,9 +29,13 @@ export function ageDuMois(v: unknown, maintenant = new Date()): number | null {
 
 /** Peut-on lui répondre ici ? `demander` : on ne connaît pas encore son âge. */
 export type DroitLettres = "demander" | "oui" | "non";
-export type ReponsePublique = { id: string; phrase: string; role: RoleMini; prenom: string; le: string; /** dit seulement à qui n'a pas dit avoir 18 ans */ majeur: boolean; /** `null` : pas encore acceptée */ texte: string | null; /** il a son Mini-moi, et propose d’être amis dans l’appli */ ami: boolean };
+/** Un mot de leur conversation, après la première réponse. `moi` : celui qui regarde l'a écrit. */
+export type MotLettre = { id: string; moi: boolean; texte: string; le: string };
+export type ReponsePublique = { id: string; phrase: string; role: RoleMini; prenom: string; le: string; /** dit seulement à qui n'a pas dit avoir 18 ans */ majeur: boolean; /** `null` : pas encore acceptée */ texte: string | null; /** il a son Mini-moi, et propose d’être amis dans l’appli */ ami: boolean; /** la suite, une fois acceptée */ mots: MotLettre[]; nouveaux: number; /** de quoi lui renvoyer son lien (il n'a pas l'appli) ; vide : on ne l'a pas gardé */ lien: string };
 export type LettresPubliques = { droit: DroitLettres; reponses: ReponsePublique[] };
 /** Ce que voit l'ami qui ouvre le lien. */
 export type LettrePublique = { prenom: string; role: RoleMini; image: string; phrase: string; etat: "ouverte" | "fermee" };
+/** Ce que voit l'ami qui a répondu, depuis son téléphone. `amis` : ils le sont devenus, ça continue dans « Messages ». */
+export type SuitePublique = { texte: string; lue: boolean; amis: boolean; propose: boolean; mots: MotLettre[] };
 export const DECISIONS = ["lire", "amis", "effacer", "bloquer", "signaler"] as const;
 export type Decision = (typeof DECISIONS)[number];

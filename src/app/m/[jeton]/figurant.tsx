@@ -7,21 +7,6 @@
 import type { DemandeFigurant } from "@/lib/direct/mini-clikme";
 import { EcranMini } from "../ecrans";
 
-export function LigneDemande({ d, ouvrir }: { d: DemandeFigurant; ouvrir: () => void }) {
-  return (
-    <button type="button" className={`pm-facon${d.etat === "attente" ? " premiere" : ""}`} onClick={ouvrir} data-demande-pro={d.id}>
-      <span className="pm-rond" style={{ width: 60, height: 60 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {d.photo ? <img src={d.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", margin: 0 }} /> : d.commerce.slice(0, 1).toUpperCase()}
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <b>{d.commerce}</b>
-        <small>{d.etat === "attente" ? "Te veut dans son épisode" : d.episode ? "Ton épisode est sorti" : "Tu joues dans son épisode"}</small>
-      </span>
-    </button>
-  );
-}
-
 export function UneDemande({ d, attente, erreur, retour, repondre }: { d: DemandeFigurant; attente: string; erreur: string; retour: () => void; repondre: (oui: boolean) => void }) {
   return (
     <EcranMini retour={retour} attente={attente} erreur={erreur}>

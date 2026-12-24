@@ -337,11 +337,11 @@ Le propriétaire confirme (« oui ») que le juriste a validé la réponse sans 
 
 **Le parcours** : « Envoyer à un ami » demande une fois le mois de naissance, puis partage un lien (`/m/mot/<jeton>`, l'image de ce que dit
 le Mini-moi en aperçu). L'ami ouvre : le Mini-moi est là, il lui répond, dit son prénom et son mois de naissance. Chez l'autre, une
-pastille sur « Messages » : « Lire sa réponse » ou « Refuser ». Lue, on peut lui répondre (un nouveau lien), l'effacer, bloquer, signaler.
+pastille sur « Messages » : « Lire » ou « Refuser ». Lue, le même lien devient leur conversation (§ 16) ; on peut l'effacer, bloquer, signaler.
 
 | Protection | Comment |
 |---|---|
-| Un inconnu ne peut pas s'incruster | un lien par envoi, une seule réponse, éteint après 7 jours ; rien ne se lit avant d'accepter |
+| Un inconnu ne peut pas s'incruster | un lien par envoi, un seul ami, éteint après 7 jours sans réponse ; rien ne se lit avant d'accepter |
 | Moins de 15 ans | celui qui envoie garde l'image seule (l'ami répond dans WhatsApp) ; l'ami trop jeune ferme le lien, rien n'est gardé |
 | Un adulte et un mineur | celui qui n'a pas dit avoir 18 ans voit « 18 ans ou plus » avant d'accepter ; l'ami mineur le voit avant d'envoyer ; l'adulte n'apprend rien |
 | L'âge | dit une fois, dans son carnet ; de l'ami on ne garde que « 18 ans ou plus » ou non. C'est une déclaration : on peut mentir |
@@ -351,7 +351,7 @@ pastille sur « Messages » : « Lire sa réponse » ou « Refuser ». Lue, on p
 | Effacer | l'ami, depuis le même téléphone ; « Tout effacer » emporte ses envois et leurs réponses ; une réponse jamais acceptée ne se voit plus après 30 jours |
 | Trop | 20 envois par jour et par Mini-moi, 20 réponses par jour et par adresse |
 
-Pas encore : prévenir par notification (l'ami touche « Prévenir sur WhatsApp »), le lien public de l'album, « M'asseoir à côté ».
+Pas encore : prévenir par notification (il y a l'e-mail, § 16), le lien public de l'album, « M'asseoir à côté ».
 
 Code : `mini-lettres.ts` (l'interrupteur `LETTRES_OUVERTES`), `mini-lettres-serveur.ts`, `src/app/m/mot/`, `amis.tsx`. Essai : `mini-lettres.mjs`.
 
@@ -379,3 +379,32 @@ Devenir amis à distance : celui qui répond à un lien (§ 12) et qui a son Min
 sa réponse. Jamais sans le oui des deux.
 
 Le rappel « Il y a une semaine » a quitté « Jouer » : ses scènes sont déjà dans « Moi ».
+
+## 16. Une vraie messagerie (24 décembre 2026)
+
+Le propriétaire, après l'avoir essayée sur son iPhone : « J'ai un truc à te dire » n'appelle aucune réponse ; « Voir mon Mini-moi » à quelqu'un
+qui n'en a pas ne veut rien dire ; « beaucoup d'écrans pour juste lire une réponse, je préférerais quelque chose qui fasse plus messagerie
+que tous ces gros boutons » ; la liste et le menu à affiner. « Par contre le design sur le nuage est super beau. » Maquette (même lien,
+rangée du haut) validée à 13 h 42. **Ce paragraphe l'emporte sur les § 11 et 12 pour ce qui est montré.**
+
+| Où | Ce qu'on voit |
+|---|---|
+| Nouveau message | il écrit sa phrase, son Mini-moi la dit dans sa bulle ; trois idées, de vraies questions ; « Envoyer à un ami » |
+| Chez l'ami | le Mini-moi en grand dit le message ; en bas, « Réponds à Jade » ; puis « Je lui dis que c'est qui ? » (prénom, mois de naissance) |
+| Sa réponse partie | une place libre à côté du Mini-moi : « Crée ton Mini-moi comme Jade ». Il a déjà le sien : il s'assoit là, « Devenir amis sur ClikMe » |
+| La conversation | mes mots en jaune à droite, les siens en blanc à gauche ; pas encore accepté : flouté, « Lire » / « Refuser » (le vrai texte n'est pas dans la page) ; effacer, bloquer, signaler derrière « ··· » |
+| La liste | une ligne par conversation : sa tête, son nom, le dernier mot, l'heure, un point rose s'il y a du nouveau ; « Écrire à un ami » |
+| Le menu | une pilule posée sur le décor : le clap, la bulle, la tête de son Mini-moi |
+| Sur un ordinateur | ses conversations à gauche, celle qu'on lit à droite, dans le même ciel |
+
+**La suite de la conversation.** Le lien reste ouvert tant qu'ils se parlent (30 jours de silence l'éteignent). L'ami la rouvre avec le même lien,
+sur le même téléphone (sa clé est dans son navigateur) ; il n'a pas l'appli, donc après un message on peut « Le lui envoyer sur WhatsApp ». Chaque
+message passe les mêmes filtres que le premier ; 100 par jour et par personne. S'ils deviennent amis, leurs mots passent dans leur fil d'amis.
+
+**L'e-mail.** Après son premier envoi : « On te prévient où quand on te répond ? » (le même e-mail et le même code que « Mon compte », ou « Plus
+tard »). Un e-mail dit qui a écrit, jamais quoi, et un seul tant qu'il n'est pas revenu lire.
+
+**Le Mini-moi créé depuis une conversation** : une fois né, il propose tout seul à cet ami d'être amis ; l'autre dit oui.
+
+Code : `src/app/m/messagerie.tsx` (l'écran d'une conversation, partagé par les trois), `amis.tsx`, `mot/[jeton]/mot.tsx`, `mini-lettres-serveur.ts`
+(la suite : `<empreinte>-elle.json` et `-lui.json`). Essais : `mini-lettres.mjs`, `mini-messages.mjs`, `mini-amis.mjs`.

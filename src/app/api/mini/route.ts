@@ -11,8 +11,8 @@
  * `donner-vie` (celui qui joue se filme, assis), `suivre-vies`.
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
  * `profil` {prenom, ville, tel}.
- * (💌 § 12, `mini-lettres-serveur.ts`) `dire-age` {naissance} ; `lettre` {phrase, role, image} ; `reponse` {id, quoi}.
- * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `proposer-amis` {cle}, `signaler-lettre` (toutes : {lettre}).
+ * (💌 § 12, `mini-lettres-serveur.ts`) `dire-age` {naissance} ; `lettre` {phrase, role, image} ; `reponse` {id, quoi} ; `mot-lettre` {id, texte}.
+ * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `suite-lettre` {cle}, `continuer-lettre` {cle, texte}, `proposer-amis` {cle}, `signaler-lettre` (toutes : {lettre}).
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
@@ -27,7 +27,7 @@ import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
-import { deciderReponse, direAge, effacerReponse, envoyerLettre, lettrePublique, proposerAmis, repondreLettre, signalerLettre } from "@/lib/direct/mini-lettres-serveur";
+import { deciderReponse, direAge, effacerReponse, envoyerLettre, continuerLettre, ecrireDansLaLettre, lettrePublique, proposerAmis, repondreLettre, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { codeBon, utiliserCode } from "@/lib/direct/mini-codes-serveur";
@@ -83,6 +83,14 @@ export async function POST(request: Request) {
     if (action === "effacer-reponse") {
       await effacerReponse(supabase, p?.lettre, p?.cle);
       return NextResponse.json({ ok: true });
+    }
+    if (action === "suite-lettre") {
+      const suite = await suiteLettre(supabase, p?.lettre, p?.cle);
+      return suite ? NextResponse.json({ ok: true, suite }) : non("Cette conversation n’est plus là.", 410);
+    }
+    if (action === "continuer-lettre") {
+      const r = await continuerLettre(supabase, p?.lettre, p?.cle, p?.texte);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, suite: r.suite });
     }
     if (action === "proposer-amis") {
       const r = await proposerAmis(supabase, p?.lettre, p?.cle, jeton);
@@ -205,6 +213,9 @@ export async function POST(request: Request) {
       const r = await deciderReponse(supabase, c, p?.id, p?.quoi);
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet ?? c;
+    } else if (action === "mot-lettre") {
+      const r = await ecrireDansLaLettre(supabase, c, p?.id, p?.texte);
+      if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "code") {
       const r = await demanderCode(supabase, p?.email);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true });

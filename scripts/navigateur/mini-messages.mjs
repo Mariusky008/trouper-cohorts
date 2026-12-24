@@ -1,8 +1,8 @@
 // 💌 LE PETIT CLIKME : « MESSAGES » SANS AUCUN AMI (`docs/univers/album.md` § 11), contre le faux Supabase (rien ne coûte).
 //
 // Jade a 12 ans et a créé son Mini-moi sur clikme.fr : ni commerçant, ni ami, et pas de réponse dans l'appli avant 15 ans (dès
-// 15 ans, c'est un lien : `mini-lettres.mjs`). « Messages » lui montre son Ange dans son ciel, trois phrases,
-// la sienne, et un gros bouton : l'image part par la feuille de partage de son téléphone (ou s'enregistre sur un ordinateur).
+// 15 ans, c'est un lien : `mini-lettres.mjs`). « Messages » lui montre son Ange dans son ciel, de quoi écrire,
+// trois idées, et un gros bouton : l'image part par la feuille de partage de son téléphone (ou s'enregistre sur un ordinateur).
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
 import { ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
@@ -27,7 +27,7 @@ const vue = async (nom, l = 390) => {
 const ouvrir = async () => {
   await p.goto(`${BASE}/m/${JADE}`, { waitUntil: "networkidle" });
   await p.click("[data-onglet-mini=messages]");
-  await p.waitForSelector("[data-envoyer-a-un-ami]:enabled", { timeout: 20_000 });
+  await p.waitForSelector("[data-ma-phrase]");
 };
 
 // ─── le téléphone : la feuille de partage ───
@@ -43,17 +43,17 @@ await page.addInitScript(() => {
   };
 });
 await ouvrir();
-vrai((await p.innerText("[data-bulle]")) === "Devine qui a des ailes !", "son Ange propose sa phrase, dans sa bulle");
+vrai((await p.innerText("[data-bulle]")) === "Je lui dis quoi ?" && (await p.locator("[data-envoyer-a-un-ami]").isDisabled()), "son Ange attend son message");
 const ou = await p.evaluate(() => {
-  const [bouton, menu, lui, titre] = ["[data-envoyer-a-un-ami]", ".pm-nav", "[data-au-bord]", ".pm-sous-lui"].map((s) => document.querySelector(s).getBoundingClientRect());
+  const [bouton, menu, lui, titre] = ["[data-envoyer-a-un-ami]", ".pm-nav", "[data-au-bord]", ".pm-message"].map((s) => document.querySelector(s).getBoundingClientRect());
   return { bouton: menu.top - bouton.bottom, jambes: titre.top - lui.bottom };
 });
 vrai(ou.bouton >= 0 && ou.jambes >= 0, `le gros bouton se voit sans défiler, ses jambes ne cachent rien (${JSON.stringify(ou)})`);
 await vue("1-personne");
-await p.click("[data-phrase='2']");
-vrai((await p.innerText("[data-bulle]")) === "Pose-moi une question !", "une autre phrase : il la dit aussitôt");
+await p.click("[data-idee-message='1']");
+vrai((await p.innerText("[data-bulle]")) === "Ta pire honte ?" && (await p.inputValue("[data-ma-phrase]")) === "Ta pire honte ?", "une idée : il la dit aussitôt");
 await p.fill("[data-ma-phrase]", "Tu viens courir dimanche ?");
-vrai((await p.innerText("[data-bulle]")) === "Tu viens courir dimanche ?" && !(await p.locator("[data-phrase][aria-pressed=true]").count()), "la sienne aussi");
+vrai((await p.innerText("[data-bulle]")) === "Tu viens courir dimanche ?" , "la sienne aussi");
 await p.waitForSelector("[data-envoyer-a-un-ami]:enabled");
 await p.click("[data-envoyer-a-un-ami]");
 await p.waitForSelector("[data-suite=partage]", { state: "attached" });
@@ -61,13 +61,15 @@ const carte = Buffer.from((await p.evaluate(() => window.__carte)).split(",")[1]
 const { width, height } = await (await import("sharp")).default(carte).metadata();
 vrai(width === 1080 && height === 1350, "l'image part : son Mini-moi, son décor, sa phrase");
 fs.writeFileSync(`${D}/messages-carte-ange.jpg`, carte);
-vrai((await p.innerText("[data-envoyer-a-un-ami]")) === "Envoyer à un autre ami", "partie : à qui d'autre ?");
+vrai(!(await p.locator("[data-previens]").count()), "avant 15 ans : rien ne lui répondra ici, on ne demande pas son e-mail");
 await vue("2-partie");
 
 // ─── les autres rôles, chacun sa phrase et son décor ───
 for (const role of ["normal", "demon", "heros", "detective", "showman"]) {
   await mini(JADE, "role", { role });
   await ouvrir();
+  await p.fill("[data-ma-phrase]", "On se voit quand ?");
+  await p.waitForSelector("[data-envoyer-a-un-ami]:enabled", { timeout: 20_000 });
   await p.click("[data-envoyer-a-un-ami]");
   await p.waitForFunction(() => window.__carte);
   fs.writeFileSync(`${D}/messages-carte-${role}.jpg`, Buffer.from((await p.evaluate(() => window.__carte)).split(",")[1], "base64"));
@@ -79,8 +81,10 @@ await mini(JADE, "role", { role: "ange" });
 await p.setViewportSize({ width: 1264, height: 830 });
 await ouvrir();
 await vue("3-ordinateur", 1264);
-const cote = await p.evaluate(() => document.querySelector("[data-phrase]").getBoundingClientRect().left - document.querySelector(".pm-bord").getBoundingClientRect().right);
-vrai(cote >= 20, "sur un ordinateur : la scène à gauche, les phrases à droite");
+const cote = await p.evaluate(() => document.querySelector("[data-ma-phrase]").getBoundingClientRect().left - document.querySelector(".pm-cote-liste").getBoundingClientRect().right);
+vrai(cote >= 20, "sur un ordinateur : ses conversations à gauche, son message à droite");
+await p.click("[data-idee-message='0']");
+await p.waitForSelector("[data-envoyer-a-un-ami]:enabled");
 await page.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
 await page.route(/whatsapp\.com|wa\.me/, (r) => r.fulfill({ body: "ok" }));
 await p.click("[data-envoyer-a-un-ami]");

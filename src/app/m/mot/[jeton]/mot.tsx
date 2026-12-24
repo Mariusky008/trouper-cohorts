@@ -1,68 +1,80 @@
 "use client";
 
 /**
- * 💌 L'AMI OUVRE LE LIEN (`docs/univers/album.md` § 12) : le Mini-moi est là, dans son décor, et dit sa phrase. Il lui répond, dit son
- * prénom et son mois de naissance, et c'est parti. Sans compte ; son téléphone garde de quoi effacer sa réponse.
+ * 💌 L'AMI OUVRE LE LIEN (`docs/univers/album.md` § 12 et § 16) : le Mini-moi est là, dans son décor, et dit son message. Il lui répond en
+ * bas, dit une fois son prénom et son mois de naissance, et c'est parti. Sans compte ; son téléphone garde la clé de la conversation :
+ * le même lien la rouvre. À côté du Mini-moi, une place libre : la sienne.
  */
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { deQui } from "@/lib/direct/mini-clikme";
-import { REPONSE_MAX, type LettrePublique } from "@/lib/direct/mini-lettres";
+import { useCallback, useEffect, useState } from "react";
+import { costume, deQui, type CarnetPublic } from "@/lib/direct/mini-clikme";
+import { REPONSE_MAX, type LettrePublique, type SuitePublique } from "@/lib/direct/mini-lettres";
 import { SceneMoi } from "../../[jeton]/moi-vivant";
 import { appelMini } from "../../appel";
 import { DateNaissance } from "../../date-naissance";
-import { EcranMini, miniDuTelephone } from "../../ecrans";
+import { DEVENIR_AMIS, EcranMini, garderIci, lireIci, miniDuTelephone } from "../../ecrans";
+import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../../messagerie";
 
 const cleDe = (jeton: string) => `clikme-mot-${jeton}`;
-const lire = (cle: string) => {
-  try {
-    return window.localStorage.getItem(cle) || "";
-  } catch {
-    return "";
-  }
-};
-const garder = (cle: string, v: string) => {
-  try {
-    if (v) window.localStorage.setItem(cle, v);
-    else window.localStorage.removeItem(cle);
-  } catch {
-    /* (sans mémoire : il ne pourra pas l'effacer d'ici) */
-  }
-};
 /** Ce téléphone, sans rien dire de lui : de quoi le bloquer. */
 const appareil = () => {
-  const deja = lire("clikme-appareil");
+  const deja = lireIci("clikme-appareil");
   if (deja) return deja;
   const neuf = crypto.randomUUID();
-  garder("clikme-appareil", neuf);
+  garderIci("clikme-appareil", neuf);
   return neuf;
 };
 
-type Vue = "scene" | "qui" | "partie" | "effacee" | "signalee" | "jeune";
+type Vue = "scene" | "qui" | "adulte" | "suite" | "effacee" | "signalee" | "jeune" | "finie";
+const FIN: Partial<Record<Vue, [titre: string, dit: string]>> = {
+  effacee: ["C’est effacé", "Oublié. Je n’ai rien vu."],
+  signalee: ["Merci, on regarde", "D’accord. Je m’en vais."],
+  jeune: ["Ici, c’est à partir de 15 ans", "Reviens me voir plus tard !"],
+  finie: ["Cette conversation est finie", "On s’est tout dit !"],
+};
 export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePublique | null }) {
   const [vue, setVue] = useState<Vue>("scene");
   const [cle, setCle] = useState("");
   const [aMini, setAMini] = useState("");
+  /** son Mini-moi à lui, s'il en a déjà un : il s'assoit à côté */
+  const [sien, setSien] = useState("");
   const [f, setF] = useState({ texte: "", prenom: "", naissance: "" });
-  const [amis, setAmis] = useState(false);
-  const [adulte, setAdulte] = useState(false);
+  const [suite, setSuite] = useState<SuitePublique | null>(null);
   const [attente, setAttente] = useState("");
   const [erreur, setErreur] = useState("");
+
+  const relire = useCallback(
+    async (avec: string) => {
+      const r = await appelMini<{ suite: SuitePublique }>({ action: "suite-lettre", lettre: jeton, cle: avec });
+      if (r.erreur === undefined) return void (r.suite && setSuite(r.suite));
+      if (r.statut === 410) setVue("finie");
+    },
+    [jeton],
+  );
   useEffect(() => {
     const t = window.setTimeout(() => {
-      const sienne = lire(cleDe(jeton));
-      setAMini(miniDuTelephone());
-      if (!sienne) return;
-      setCle(sienne);
-      setVue("partie");
+      const mini = miniDuTelephone();
+      setAMini(mini);
+      if (mini) void appelMini<{ carnet: CarnetPublic }>({ jeton: mini, action: "etat" }).then((r) => r.erreur === undefined && setSien((r.carnet?.roles.find((y) => y.cle === r.carnet?.role) ?? r.carnet?.roles[0])?.image ?? ""));
+      const gardee = lireIci(cleDe(jeton));
+      if (!gardee) return;
+      setCle(gardee);
+      setVue("suite");
+      void relire(gardee);
     }, 0);
     return () => window.clearTimeout(t);
-  }, [jeton]);
+  }, [jeton, relire]);
+  const suit = vue === "suite" && cle && !suite?.amis;
+  useEffect(() => {
+    if (!suit) return;
+    const t = window.setInterval(() => document.visibilityState === "visible" && void relire(cle), 15_000);
+    return () => window.clearInterval(t);
+  }, [suit, cle, relire]);
 
-  const agir = async (action: string, plus: Record<string, unknown>, mot: string) => {
+  const agir = async (action: string, plus: Record<string, unknown>, mot = "") => {
     setErreur("");
     setAttente(mot);
-    const r = await appelMini<{ cle: string; adulte: boolean }>({ action, lettre: jeton, ...plus });
+    const r = await appelMini<{ cle: string; adulte: boolean; suite: SuitePublique }>({ action, lettre: jeton, ...plus });
     setAttente("");
     if (r.erreur !== undefined && r.statut !== 403) setErreur(r.erreur);
     return r;
@@ -70,23 +82,14 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
   const envoyer = async (confirme = false) => {
     const r = await agir("repondre-lettre", { ...f, appareil: appareil(), jeton: miniDuTelephone(), confirme }, "Il emporte ta réponse…");
     if (r.erreur !== undefined) return void (r.statut === 403 && setVue("jeune"));
-    if (r.adulte) return setAdulte(true);
+    if (r.adulte) return setVue("adulte");
     if (!r.cle) return;
-    garder(cleDe(jeton), r.cle);
+    garderIci(cleDe(jeton), r.cle);
     setCle(r.cle);
-    setVue("partie");
-    window.scrollTo(0, 0);
+    setSuite({ texte: f.texte, lue: false, amis: false, propose: false, mots: [] });
+    setVue("suite");
   };
 
-  const leMien = aMini ? (
-    <a className="pm-btn" href={`/m/${aMini}`} data-chez-moi>
-      Voir mon Mini-moi
-    </a>
-  ) : (
-    <Link className="pm-btn" href="/m" data-creer-le-mien>
-      Créer mon Mini-moi
-    </Link>
-  );
   if (!x || (x.etat === "fermee" && vue === "scene"))
     return (
       <EcranMini plein decor="ange">
@@ -96,87 +99,155 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         <p className="pm-sous" style={{ marginBottom: 24 }}>
           Demande à ton ami de te renvoyer son Mini-moi.
         </p>
-        {leMien}
+        <CreerOuVoir aMini={aMini} />
+      </EcranMini>
+    );
+  const fin = FIN[vue];
+  if (fin)
+    return (
+      <EcranMini plein decor={x.role} erreur={erreur}>
+        <SceneMoi role={x.role} image={x.image} alt={`Le Mini-moi ${deQui(x.prenom)}, assis`} dit={fin[1]} hauteur={200} titre={<h1>{fin[0]}</h1>} />
+        <div className="pm-sous-lui" data-vue={vue}>
+          <CreerOuVoir aMini={aMini} />
+        </div>
       </EcranMini>
     );
 
-  const dit = { scene: x.phrase, qui: adulte ? "Attends, une seconde." : "Je lui dis que c’est de qui ?", partie: "Reçu ! Je lui apporte ta réponse.", effacee: "Oublié. Je n’ai rien vu.", signalee: "D’accord. Je m’en vais.", jeune: "Reviens me voir plus tard !" }[vue];
-  const titre = vue === "partie" ? "C’est parti !" : `Le Mini-moi ${deQui(x.prenom)}`;
+  const lue = Boolean(suite?.lue);
+  const dernier = suite?.mots.filter((m) => !m.moi).at(-1);
+  const signaler: Choix = { nom: "Signaler", cle: "signaler", rouge: true, faire: () => void agir("signaler-lettre", {}, "Un instant…").then((r) => r.erreur === undefined && setVue("signalee")) };
+  const effacer: Choix = {
+    nom: "Effacer mes messages",
+    cle: "effacer",
+    faire: () =>
+      void agir("effacer-reponse", { cle }, "On efface…").then((r) => {
+        if (r.erreur !== undefined) return;
+        garderIci(cleDe(jeton), "");
+        setVue("effacee");
+      }),
+  };
+  /** (il crée son Mini-moi : la demande d'ami l'attend de l'autre côté, `petit.tsx`) */
+  const creer = (
+    <Link className={lue ? "pm-pilule" : "pm-btn"} href="/m" onClick={() => garderIci(DEVENIR_AMIS, JSON.stringify({ lettre: jeton, cle }))} data-creer-le-mien>
+      Crée ton Mini-moi comme {x.prenom}
+    </Link>
+  );
+  const amis = (
+    <button type="button" className={lue ? "pm-pilule" : "pm-btn"} disabled={suite?.propose} onClick={() => void agir("proposer-amis", { cle, jeton: aMini }, "Un instant…").then((r) => r.erreur === undefined && setSuite((y) => y && { ...y, propose: true }))} data-proposer-amis>
+      {suite?.propose ? "C’est demandé" : "Devenir amis sur ClikMe"}
+    </button>
+  );
+  const bas =
+    vue === "scene" ? (
+      <div className="pm-bas">
+        <Barre
+          label={`Réponds à ${x.prenom}`}
+          max={REPONSE_MAX}
+          garde={f.texte}
+          envoyer={(texte) => {
+            setF({ ...f, texte });
+            setVue("qui");
+            return false;
+          }}
+        />
+      </div>
+    ) : vue === "qui" ? (
+      <form
+        className="pm-feuille pm-verre"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void envoyer();
+        }}
+      >
+        <h2>Je lui dis que c’est qui ?</h2>
+        <input className="pm-champ" value={f.prenom} maxLength={24} autoComplete="given-name" onChange={(e) => setF({ ...f, prenom: e.target.value })} placeholder="Ton prénom" aria-label="Ton prénom" data-mon-prenom />
+        <DateNaissance change={(naissance) => setF((y) => ({ ...y, naissance }))} />
+        <button type="submit" className="pm-btn" disabled={!f.prenom.trim() || !f.naissance} data-envoyer-reponse>
+          Envoyer
+        </button>
+        <p className="pm-sous" style={{ margin: 0, fontSize: 14 }}>
+          Ta date de naissance n’est montrée à personne.
+        </p>
+      </form>
+    ) : vue === "adulte" ? (
+      <div className="pm-feuille pm-verre" data-adulte>
+        <h2>{x.prenom} a 18 ans ou plus.</h2>
+        <button type="button" className="pm-btn" onClick={() => void envoyer(true)} data-envoyer-quand-meme>
+          On se connaît, envoyer
+        </button>
+        <button type="button" className="pm-btn b" onClick={() => window.location.assign("/m")} data-ne-pas-envoyer>
+          Ne rien envoyer
+        </button>
+      </div>
+    ) : suite?.amis ? (
+      <div className="pm-bas">
+        <a className="pm-btn" href={`/m/${aMini}#messages`} data-vers-messages>
+          Ouvrir mes messages
+        </a>
+      </div>
+    ) : lue ? (
+      <div className="pm-bas">
+        <div className="pm-pilules">{aMini ? amis : creer}</div>
+        <Barre
+          label={`Écris à ${x.prenom}`}
+          max={REPONSE_MAX}
+          envoyer={async (texte) => {
+            const r = await agir("continuer-lettre", { cle, texte });
+            if (r.erreur !== undefined) return false;
+            if (r.suite) setSuite(r.suite);
+            return true;
+          }}
+        />
+      </div>
+    ) : (
+      <div className="pm-bas">
+        {aMini ? amis : creer}
+        <p className="pm-sous" style={{ margin: 0 }}>
+          {aMini ? `${x.prenom} devra dire oui.` : "Et retrouvez-vous sur ClikMe."}
+        </p>
+      </div>
+    );
   return (
-    <EcranMini plein decor={x.role} attente={attente} erreur={erreur} retour={vue === "qui" ? () => (adulte ? setAdulte(false) : setVue("scene")) : undefined}>
-      <SceneMoi role={x.role} image={x.image} alt={`Le Mini-moi ${deQui(x.prenom)}, assis`} dit={dit} hauteur={vue === "qui" ? 130 : 200} titre={<h1>{titre}</h1>} />
-      {vue === "scene" ? (
-        <form
-          className="pm-sous-lui pm-reponse"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (f.texte.trim()) setVue("qui");
-          }}
-        >
-          <textarea className="pm-champ" value={f.texte} maxLength={REPONSE_MAX} rows={3} onChange={(e) => setF({ ...f, texte: e.target.value })} placeholder="Ta réponse" aria-label="Ta réponse" data-ma-reponse />
-          <button type="submit" className="pm-btn" disabled={!f.texte.trim()} data-lui-repondre>
-            Lui répondre
-          </button>
-          <button type="button" className="pm-lien" onClick={() => void agir("signaler-lettre", {}, "Un instant…").then((r) => r.erreur === undefined && setVue("signalee"))} data-signaler>
-            Signaler
-          </button>
-        </form>
-      ) : vue === "qui" && adulte ? (
-        <div className="pm-sous-lui pm-reponse" data-adulte>
-          <h2>{x.prenom} a 18 ans ou plus.</h2>
-          <button type="button" className="pm-btn" onClick={() => void envoyer(true)} data-envoyer-quand-meme>
-            On se connaît, envoyer
-          </button>
-          <button type="button" className="pm-btn b" onClick={() => window.location.assign("/m")} data-ne-pas-envoyer>
-            Ne rien envoyer
-          </button>
-        </div>
-      ) : vue === "qui" ? (
-        <form
-          className="pm-sous-lui pm-reponse"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void envoyer();
-          }}
-        >
-          <input className="pm-champ" value={f.prenom} maxLength={24} autoComplete="given-name" onChange={(e) => setF({ ...f, prenom: e.target.value })} placeholder="Ton prénom" aria-label="Ton prénom" data-mon-prenom />
-          <DateNaissance change={(naissance) => setF((y) => ({ ...y, naissance }))} />
-          <button type="submit" className="pm-btn" disabled={!f.prenom.trim() || !f.naissance} data-envoyer-reponse>
-            Envoyer ma réponse
-          </button>
-          <p className="pm-sous">On ne montre jamais ta date de naissance.</p>
-        </form>
-      ) : (
-        <div className="pm-sous-lui pm-reponse" data-vue={vue}>
-          {vue === "jeune" ? <p className="pm-sous">Répondre ici, c’est à partir de 15 ans.</p> : leMien}
-          {vue === "partie" ? (
-            <>
-              {aMini ? (
-                <button type="button" className="pm-btn b" disabled={amis} onClick={() => void agir("proposer-amis", { cle, jeton: aMini }, "Un instant…").then((r) => r.erreur === undefined && setAmis(true))} data-proposer-amis>
-                  {amis ? "C’est demandé" : `Devenir amis avec ${x.prenom}`}
-                </button>
-              ) : null}
-              <a className="pm-btn b" href={`https://wa.me/?text=${encodeURIComponent("J’ai répondu à ton Mini-moi ! Va voir dans tes Messages, sur clikme.fr.")}`} target="_blank" rel="noreferrer" data-le-prevenir>
-                Prévenir {x.prenom} sur WhatsApp
-              </a>
-              <button
-                type="button"
-                className="pm-lien"
-                onClick={() =>
-                  void agir("effacer-reponse", { cle }, "On l’efface…").then((r) => {
-                    if (r.erreur !== undefined) return;
-                    garder(cleDe(jeton), "");
-                    setVue("effacee");
-                  })
-                }
-                data-effacer-ma-reponse
-              >
-                Effacer ma réponse
-              </button>
-            </>
-          ) : null}
-        </div>
-      )}
-    </EcranMini>
+    <EcranFil
+      role={x.role}
+      image={x.image}
+      alt={`Le Mini-moi ${deQui(x.prenom)}, assis`}
+      dit={vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Et toi, tu es où ?"}
+      grand={vue === "scene"}
+      voisin={vue === "suite" ? (sien ? { image: sien } : { image: costume("normal"), ombre: true }) : undefined}
+      nom={x.prenom}
+      sous={vue !== "suite" ? "t’a écrit" : suite?.amis ? "Vous êtes amis" : undefined}
+      tete={<Tete image={x.image} taille={42} />}
+      retour={vue === "qui" ? () => setVue("scene") : vue === "adulte" ? () => setVue("qui") : undefined}
+      choix={vue === "suite" ? (suite?.amis ? [] : [effacer, signaler]) : [signaler]}
+      suivre={`${vue} ${suite?.mots.length ?? 0}`}
+      attente={attente}
+      erreur={erreur}
+      bas={bas}
+    >
+      <div style={{ display: "contents" }} data-vue={vue === "suite" ? (suite?.amis ? "amis" : lue ? "conversation" : "partie") : vue}>
+        {vue === "suite" ? <Bulle moi={false}>{x.phrase}</Bulle> : null}
+        {(vue === "suite" ? suite?.texte : f.texte) ? <Bulle moi>{vue === "suite" ? suite!.texte : f.texte}</Bulle> : null}
+        {suite?.mots.map((m) => (
+          <Bulle key={m.id} moi={m.moi}>
+            {m.texte}
+          </Bulle>
+        ))}
+        {vue === "suite" && suite?.texte && !lue && !suite.amis ? (
+          <small className="pm-etat">Envoyé</small>
+        ) : null}
+      </div>
+    </EcranFil>
+  );
+}
+function CreerOuVoir({ aMini }: { aMini: string }) {
+  return aMini ? (
+    <a className="pm-btn" href={`/m/${aMini}`} data-chez-moi>
+      Voir mon Mini-moi
+    </a>
+  ) : (
+    <Link className="pm-btn" href="/m" data-creer-le-mien>
+      Créer mon Mini-moi
+    </Link>
   );
 }
