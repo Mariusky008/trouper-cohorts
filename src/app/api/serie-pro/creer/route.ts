@@ -2,7 +2,7 @@
  * 🎬 CLIKME PRO — « CRÉER MA SÉRIE » depuis pro.clikme.fr (21 décembre 2026, maquette
  * https://claude.ai/artifact/WAAffWxUt1oh3Jt2gGsqju ; `docs/univers/clikme-pro.md` § 12.9).
  *
- * POST {nom, metier, ville} : trois questions, et c'est tout. On crée en silence sa page (sans fiche Google : rien n'est
+ * POST {nom, metier, ville, email?} : trois questions (et son e-mail, facultatif, pour retrouver son lien), et c'est tout. On crée en silence sa page (sans fiche Google : rien n'est
  * lu, rien n'est payé), son jeton pro de 12 caractères et sa série (le patron, son Ange, son Démon, le client fidèle). Il
  * part ensuite directement dans « Ma série », au selfie. Son lien privé (`pro.clikme.fr/<code>`) ouvre Ma série, pas le
  * comptoir (`metadata.serie_pro`).
@@ -19,6 +19,7 @@ import { nomPropre } from "@/lib/site-internet/nom-propre";
 import { serieProAllumee, texteCourt } from "@/lib/direct/serie-pro";
 import { commencerSerie } from "@/lib/direct/serie-pro-serveur";
 import { siteDuParrain } from "@/lib/direct/serie-pro-avis-serveur";
+import { emailPro } from "@/lib/direct/serie-pro-lien-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,8 @@ export async function POST(request: Request) {
   const nom = texteCourt(p?.nom, 60);
   const metier = texteCourt(p?.metier, 40);
   const ville = texteCourt(p?.ville, 60);
+  // 🔑 (24 décembre 2026, facultative) : son adresse, pour lui renvoyer son lien privé s'il le perd
+  const email = emailPro(p?.email);
   if (nom.length < 2 || metier.length < 2 || ville.length < 2) return non("Le nom de votre commerce, votre métier et votre ville.");
 
   const supabase = createAdminClient();
@@ -75,7 +78,7 @@ export async function POST(request: Request) {
       diagnostic: { source: "sans_fiche", places_found: false, sans_fiche: true, profil: resolveMetier(metier).profil, photos: [], reviews_top: [], horaires: [], phone: "", ran_at: maintenant },
       letter_status: "draft",
       pro_token: token,
-      metadata: { serie_pro: true, serie_pro_ip: ipHash, serie_pro_at: maintenant },
+      metadata: { serie_pro: true, serie_pro_ip: ipHash, serie_pro_at: maintenant, ...(email ? { serie_pro_email: email } : {}) },
     })
     .select("id")
     .single();

@@ -1336,6 +1336,7 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
             {copie ? "✓ Copié" : "Copier le lien"}
           </button>
         </div>
+        <EmailDuLien appel={appel} />
         <div className="lab">Le ton de ta série</div>
         <div className="puces">
           {TONS.map((t) => (
@@ -1431,6 +1432,52 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** 🔑 (24 décembre 2026) L'adresse où renvoyer son lien privé s'il le perd : la seule où il peut partir. */
+function EmailDuLien({ appel }: { appel: Commun["appel"] }) {
+  const [email, setEmail] = useState<string | null>(null);
+  const [saisie, setSaisie] = useState("");
+  const [change, setChange] = useState(false);
+  const lu = useRef(false);
+  useEffect(() => {
+    if (lu.current) return;
+    lu.current = true;
+    void appel("email").then((j) => {
+      const e = String((j as { email?: string } | null)?.email ?? "");
+      setEmail(e);
+      setSaisie(e);
+    });
+  }, [appel]);
+  if (email === null) return null;
+  const garder = async () => {
+    const j = (await appel("email", { email: saisie.trim() })) as { email?: string } | null;
+    if (!j) return;
+    setEmail(String(j.email ?? ""));
+    setChange(false);
+  };
+  return (
+    <div className="ligne" style={{ display: "block" }} data-email-lien>
+      {email && !change ? (
+        <>
+          <b>✉️ Lien perdu ? Il part à {email}</b>
+          <small style={{ display: "block", marginTop: 4 }}>Sur pro.clikme.fr, « J’ai déjà ma série » puis « M’envoyer mon lien ».</small>
+          <button type="button" className="btn gris petit" onClick={() => setChange(true)}>
+            Changer d’adresse
+          </button>
+        </>
+      ) : (
+        <>
+          <b>✉️ Ton e-mail, pour retrouver ce lien</b>
+          <small style={{ display: "block", marginTop: 4 }}>Si tu le perds, on te le renvoie ici, et seulement ici.</small>
+          <input className="champ" type="email" inputMode="email" autoComplete="email" value={saisie} onChange={(e) => setSaisie(e.target.value)} placeholder="ton@adresse.fr" style={{ marginTop: 8 }} data-email-saisie />
+          <button type="button" className="btn petit" disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(saisie.trim())} onClick={() => void garder()} data-email-garder>
+            Enregistrer
+          </button>
+        </>
+      )}
     </div>
   );
 }
