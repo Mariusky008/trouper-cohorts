@@ -6,7 +6,7 @@
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
-import { MOUVEMENTS_MINI, droitsMouvement, mouvementMini, type Carnet, type MouvementMini, type MouvementPublic } from "./mini-clikme";
+import { MOUVEMENTS_MINI, droitsMouvement, fabriqueEnCours, mouvementMini, type Carnet, type MouvementMini, type MouvementPublic } from "./mini-clikme";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { clesDe, placesDuCarnet } from "./mini-places-serveur";
 import { commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
@@ -45,7 +45,7 @@ export async function ouvrirMouvement(supabase: Supabase, c: Carnet, cle: unknow
   const paye = droitsMouvement(c).includes(m);
   const { cles, de } = clesDe(c, await placesDuCarnet(supabase, c));
   if (c.billet?.dort || (!paye && cles < 1)) return { erreur: "Il est encore fermé.", statut: 402 };
-  if (c.enCours && Date.now() - Date.parse(c.enCours.le) < 4 * 60_000) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
+  if (fabriqueEnCours(c)) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
   if ((c.tournages ?? 0) >= ESSAIS_MAX) return { erreur: "Il n’y arrive pas. Écris-nous, on s’en occupe.", statut: 429 };
   const role = c.role;
   const debut = new Date().toISOString();

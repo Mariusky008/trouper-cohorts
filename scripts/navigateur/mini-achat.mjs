@@ -80,6 +80,26 @@ vrai(!p.url().includes("#"), "l'adresse est propre : recharger ne refabrique rie
 const courriels = async () => (await (await fetch(`${FAUX}/__courriels`)).json()).filter((x) => x.subject === "Ton achat sur Clikme");
 const mail = (await courriels()).at(-1);
 vrai([mail?.to].flat().includes("payeur@essai.invalid") && mail.text.includes("2,99 €") && mail.text.includes("délai de 14 jours") && mail.text.includes("l’accord d’un parent") && !mail.text.includes(THOMAS), "la confirmation écrite est partie : le prix, les 14 jours, le parent, jamais son lien privé");
+
+// ─── (24 décembre 2026) après un avis : les deux autres du trio pour 2,99 € ───
+const ROSE = "essai-mini-rose-0123456789abcdef";
+await poserCarnet(ROSE, { id: "cccccccccccc", prenom: "Rose", ville: "Dax", role: "demon", roles: { demon: { le: jours(0), par: "avis" } }, commerces: chez(0) }, { demon: costume("demon") });
+await p.evaluate((j) => localStorage.setItem("clikme-mini", j), ROSE);
+await p.goto(`${BASE}/m/${ROSE}`, { waitUntil: "networkidle" });
+await p.click("[data-coffre=ange]");
+await p.click("[data-comment-l-ouvrir]");
+vrai((await p.textContent("[data-facon=achat]")).includes("Toi et ton Ange"), "après un avis : les deux autres ensemble");
+await vue("5b-les-deux-autres");
+await p.click("[data-facon=achat]");
+vrai((await p.textContent("[data-prix='299']")).includes("Toi et ton Ange"), "2,99 € les deux");
+await p.click("[data-renonce]");
+await p.click("[data-accord=majeur]");
+await vue("5c-payer-les-deux");
+n = await images();
+await p.click("[data-payer]");
+await p.waitForSelector("[data-trio-complet]", { timeout: 60_000 });
+vrai((await images()) === n + 2 && (await mini(ROSE, "etat")).carnet.roles.length === 3, "payé une fois : les deux sortent ensemble, deux images");
+await vue("5d-trio");
 const mails = (await courriels()).length;
 
 // ─── pas payé ; payé puis la page fermée ───

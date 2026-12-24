@@ -1,6 +1,7 @@
 /**
  * 🎁 LES CODES GRATUITS (le propriétaire, 24 décembre 2026, `docs/univers/mini-clikme.md` § 3.9) : il en crée dans son admin
- * (`/admin/humain/codes`) et les donne à qui il veut. Un code offre un Mini-moi (ou un mouvement) à 2,99 €, une seule fois.
+ * (`/admin/humain/codes`) et les donne à qui il veut. Un code offre ce que 2,99 € achètent (le trio, un autre
+ * Mini-moi ou un mouvement), une seule fois.
  *
  * Le code est un fichier de `mini/_codes/` ; celui qui s'en sert pose le même nom dans `mini/_codes-pris/`, sans jamais écraser :
  * deux personnes au même instant, une seule l'a. Annuler un code, c'est le prendre soi-même.
@@ -8,7 +9,7 @@
 import { createHash, randomInt } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { LETTRES_CODE, codeDansTexte, codeLisible, estRoleMini, mouvementMini, mouvementsFermes, rolesFermes, type Carnet } from "./mini-clikme";
+import { LETTRES_CODE, codeDansTexte, codeLisible, estRoleMini, lotDe, mouvementMini, mouvementsFermes, rolesFermes, type Carnet } from "./mini-clikme";
 import { ecrireCarnet } from "./mini-clikme-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -52,7 +53,7 @@ export async function codeBon(supabase: Supabase, v: unknown, ip: string): Promi
   return PAS_BON;
 }
 
-/** 🎁 Le code sert : ce Mini-moi (ou ce mouvement) est à lui, comme s'il l'avait payé. Il se fabrique quand il l'ouvre. */
+/** 🎁 Le code sert : le trio (ou un autre Mini-moi, un mouvement) est à lui, comme s'il l'avait payé. Il se fabrique quand il l'ouvre. */
 export async function utiliserCode(supabase: Supabase, c: Carnet, o: { code: unknown; role: unknown; ip: string }): Promise<Resultat<{ carnet: Carnet }>> {
   if (c.billet?.dort) return { erreur: "Ton Mini-moi doit d’abord se réveiller au comptoir.", statut: 409 };
   const mouvement = mouvementMini(o.role)?.cle;
@@ -60,8 +61,9 @@ export async function utiliserCode(supabase: Supabase, c: Carnet, o: { code: unk
   const bon = await codeBon(supabase, o.code, o.ip);
   if ("erreur" in bon) return bon;
   const le = new Date().toISOString();
-  if (!(await prendre(supabase, bon.code, { le, carnet: c.id, prenom: c.prenom, ville: c.ville, quoi: String(o.role) }))) return PAS_BON;
-  const carnet: Carnet = { ...c, achats: [...(c.achats ?? []), { commande: `code-${bon.code}`, roles: estRoleMini(o.role) ? [o.role] : [], ...(mouvement ? { mouvement } : {}), centimes: 0, le }] };
+  const roles = estRoleMini(o.role) ? lotDe(rolesFermes(c), o.role, !Object.keys(c.roles).length) : [];
+  if (!(await prendre(supabase, bon.code, { le, carnet: c.id, prenom: c.prenom, ville: c.ville, quoi: roles.join("+") || String(o.role) }))) return PAS_BON;
+  const carnet: Carnet = { ...c, achats: [...(c.achats ?? []), { commande: `code-${bon.code}`, roles, ...(mouvement ? { mouvement } : {}), centimes: 0, le }] };
   try {
     await ecrireCarnet(supabase, carnet);
   } catch (e) {

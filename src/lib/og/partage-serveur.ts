@@ -23,7 +23,7 @@ export const APERCUS_FIXES = ["accueil", "entree", "cadeau", "pro"] as const;
 export type ApercuFixe = (typeof APERCUS_FIXES)[number];
 export function apercuFixe(x: ApercuFixe): ScenePartage {
   if (x === "pro") return { decor: "showman", assis: lus(KILIAN), bulle: "On joue dans votre série !", parle: 1 };
-  if (x === "cadeau") return { decor: "showman", assis: lus([costume("ange"), costume("showman"), costume("demon")]), bulle: "Cadeau ! Il me manque ta tête", parle: 1 };
+  if (x === "cadeau") return { decor: "showman", assis: lus([costume("ange"), costume("normal"), costume("demon")]), bulle: "Cadeau ! Il nous manque ta tête", parle: 1 };
   return { decor: "normal", assis: lus([KILIAN[0], costume("normal"), KILIAN[1]]), bulle: "Il me manque ta tête !", parle: 1 };
 }
 

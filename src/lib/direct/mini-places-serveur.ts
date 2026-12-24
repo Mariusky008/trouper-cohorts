@@ -14,7 +14,7 @@ import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { JETON_MINI, PLACES_A_LA_FOIS, changementDeRole, consigneOuvrirRole, droitsDe, estRoleMini, mouvementsFermes, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique } from "./mini-clikme";
+import { JETON_MINI, PLACES_A_LA_FOIS, changementDeRole, consigneOuvrirRole, droitsDe, estRoleMini, TRIO, fabriqueEnCours, mouvementsFermes, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique, type RoleMini } from "./mini-clikme";
 import { devenirAmis } from "./mini-amis-serveur";
 import { rangerFigurant } from "./mini-figurant-serveur";
 import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMini } from "./mini-clikme-serveur";
@@ -272,30 +272,50 @@ export async function auComptoir(supabase: Supabase, c: Carnet, jeton: unknown):
 export async function ouvrirRole(supabase: Supabase, c: Carnet, role: unknown): Promise<Resultat<{ carnet: Carnet }>> {
   if (!estRoleMini(role)) return { erreur: "Quel Mini-moi ?", statut: 400 };
   if (c.roles[role]) return { carnet: c };
-  const paye = droitsDe(c).includes(role);
+  const droits = droitsDe(c);
+  const paye = droits.includes(role);
   const { cles, de } = clesDe(c, await placesDuCarnet(supabase, c));
   if (c.billet?.dort || (!paye && cles < 1)) return { erreur: "Il est encore fermé.", statut: 402 };
-  // (🐣 son tout premier part d'un selfie : `mini-naissance-serveur.ts`)
+  // (🐣 ses tout premiers partent d'un selfie : `mini-naissance-serveur.ts`)
   if (!Object.keys(c.roles).length) return { erreur: "Il manque ton selfie.", statut: 409 };
-  if (c.enCours && Date.now() - Date.parse(c.enCours.le) < 4 * 60_000) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
-  const depuis = c.roles.normal ? "normal" : (Object.keys(c.roles)[0] as Carnet["role"]);
+  if (fabriqueEnCours(c)) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
+  // (👼😈 payés ensemble, ils sortent ensemble)
+  const roles = paye && TRIO.includes(role) ? [role, ...droits.filter((r) => r !== role && TRIO.includes(r))] : [role];
+  await ecrireCarnet(supabase, { ...c, enCours: { role, roles, le: new Date().toISOString() } });
+  return fabriquerRoles(supabase, c, roles, { par: paye ? "achat" : de, jouer: true });
+}
+/** 🔨 Ces rôles, à partir d'un Mini-moi déjà à lui, en même temps ; `enCours` est déjà posé. `jouer` : le premier sorti devient celui qui joue. */
+export async function fabriquerRoles(supabase: Supabase, c: Carnet, roles: RoleMini[], o: { par: "achat" | "ami" | "retour"; jouer: boolean }): Promise<Resultat<{ carnet: Carnet }>> {
+  const depuis = c.roles.normal ? "normal" : (Object.keys(c.roles)[0] as RoleMini);
   const base = await depotDans(supabase, `${dossier(c.id)}/roles/${depuis}`)
     .lire("base.png")
     .catch(() => null);
-  if (!base) return { erreur: "Ton Mini-moi est introuvable.", statut: 404 };
-  await ecrireCarnet(supabase, { ...c, enCours: { role, le: new Date().toISOString() } });
-  const im = await miniMoiTransforme(base, changementDeRole(role), consigneOuvrirRole(role)).catch(() => ({ erreur: "moteur" }));
+  const sortis = base
+    ? (
+        await Promise.all(
+          roles.map(async (role) => {
+            try {
+              const im = await miniMoiTransforme(base, changementDeRole(role), consigneOuvrirRole(role));
+              if (!("erreur" in im)) {
+                await rangerDetoure(supabase, c.id, role, im);
+                return [role];
+              }
+              console.warn("[mini] rôle raté", role, im.erreur);
+            } catch (e) {
+              console.warn("[mini] rôle raté", role, e instanceof Error ? e.message : String(e));
+            }
+            return [];
+          }),
+        )
+      ).flat()
+    : [];
   // (une minute a passé : le carnet a pu changer entre-temps)
   const frais = (await lireCarnet(supabase, c.id)) ?? c;
-  if ("erreur" in im) {
-    console.warn("[mini] rôle raté", im.erreur);
-    await ecrireCarnet(supabase, { ...frais, enCours: null });
-    return { erreur: "Il n’est pas sorti cette fois. Ton cadenas est toujours là : réessaie.", statut: 502 };
-  }
-  await rangerDetoure(supabase, c.id, role, im);
-  const carnet: Carnet = { ...frais, enCours: null, role, roles: { ...frais.roles, [role]: { le: new Date().toISOString(), par: paye ? "achat" : de } } };
+  const le = new Date().toISOString();
+  const carnet: Carnet = { ...frais, enCours: null, ...(o.jouer && sortis.length ? { role: sortis[0] } : {}), roles: { ...frais.roles, ...Object.fromEntries(sortis.map((r) => [r, { le, par: o.par }])) } };
   await ecrireCarnet(supabase, carnet);
-  return { carnet };
+  if (!base) return { erreur: "Ton Mini-moi est introuvable.", statut: 404 };
+  return sortis.length ? { carnet } : { erreur: "Il n’est pas sorti cette fois. Ton cadenas est toujours là : réessaie.", statut: 502 };
 }
 
 // ─── effacer ; ce que voit le pro ────────────────────────────────────────────────────────────────────────────────────────

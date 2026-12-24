@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * 🐣 SON PREMIER MINI-MOI (`docs/univers/mini-clikme.md` § 3.8) : payé, il se fabrique tout seul avec le selfie resté sur le
+ * 🐣 SES PREMIERS MINI-MOI (`docs/univers/mini-clikme.md` § 3.8) : payé, il se fabrique tout seul avec le selfie resté sur le
  * téléphone ; si le selfie n'y est plus (payé dans un autre navigateur), on le lui redemande. Pas encore payé : le paiement.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { costume, type CarnetPublic } from "@/lib/direct/mini-clikme";
+import { costume, nomLot, type CarnetPublic } from "@/lib/direct/mini-clikme";
 import { appelMini } from "../appel";
-import { EcranMini, SurLeSocle } from "../ecrans";
+import { EcranMini, LeTrio, SurLeSocle } from "../ecrans";
 import { MonSelfie, garderSelfie, selfieGarde } from "../selfie";
 import { Payer, acheterLePremier } from "./ouvrir";
 
@@ -79,8 +79,9 @@ export function Naissance({ c, jeton, ne, effacer }: { c: CarnetPublic; jeton: s
     );
   return (
     <EcranMini attente={attente} erreur={erreur}>
-      <SurLeSocle src={costume(role)} nom="" dit="Il me manque ta tête !" hauteur={172} boite={256} />
+      {c.droits.length > 1 ? <LeTrio images={{}} dit="Il nous manque ta tête !" /> : <SurLeSocle src={costume(role)} nom="" dit="Il me manque ta tête !" hauteur={172} boite={256} />}
       <h1 style={{ marginTop: 14 }}>Plus que ta tête !</h1>
+      {c.droits.length > 1 ? <p className="pm-sous">{nomLot(c.droits)}</p> : null}
       <MonSelfie selfie={selfie} choisi={setSelfie} rate={setErreur} />
       <div className="pm-pousse" />
       <button type="button" className="pm-btn" disabled={!selfie} onClick={() => void fabriquer(selfie)} data-naitre>

@@ -1,14 +1,15 @@
 /**
- * 🐣 LE PREMIER MINI-MOI, SANS PASSER PAR UN COMMERÇANT (le propriétaire, 23 décembre 2026, `docs/univers/mini-clikme.md` § 3.8) :
- * qui arrive par clikme.fr le paie 2,99 €, comme un cadenas ; par l'avis chez un pro, il reste offert.
+ * 🐣 SES PREMIERS MINI-MOI, SANS PASSER PAR UN COMMERÇANT (le propriétaire, 23 décembre 2026, `docs/univers/mini-clikme.md` § 3.8) :
+ * qui arrive par clikme.fr paie 2,99 € le trio (lui, son Ange, son Démon) ; par l'avis chez un pro, il reste offert.
  *
  * Son petit ClikMe s'ouvre au moment de payer, sans aucun Mini-moi (`roles` vide). Payé, il se fabrique à partir du selfie,
- * qui est resté sur son téléphone jusque-là et qu'on ne garde pas. Raté, rien n'est perdu : il recommence.
+ * qui est resté sur son téléphone jusque-là et qu'on ne garde pas ;
+ * son Ange et son Démon se font ensuite à partir de lui, pendant qu'il le découvre. Raté, rien n'est perdu : il recommence.
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { createHash } from "node:crypto";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { consigneSelfieRole, droitsDe, estRoleMini, prenomMini, tenueDuRole, villeValide, type Carnet } from "./mini-clikme";
+import { TRIO, consigneSelfieRole, droitsDe, estRoleMini, fabriqueEnCours, prenomMini, tenueDuRole, villeValide, type Carnet, type RoleMini } from "./mini-clikme";
 import { ecrireCarnet, lireCarnet, nouveauLien, nouvelId } from "./mini-clikme-serveur";
 import { rangerDetoure } from "./mini-places-serveur";
 import { miniMoiDepuisSelfie, tenueClient } from "./serie-pro-mini-moi-serveur";
@@ -37,13 +38,13 @@ export async function ouvrirSansAvis(supabase: Supabase, o: { role: unknown; pre
   return { carnet, jeton: await nouveauLien(supabase, carnet.id) };
 }
 
-/** 🐣 Payé : son selfie devient son Mini-moi (une image). */
-export async function naitre(supabase: Supabase, c: Carnet, selfie: Buffer | null): Promise<Resultat<{ carnet: Carnet }>> {
-  if (Object.keys(c.roles).length) return { carnet: c };
+/** 🐣 Payé : son selfie devient son Mini-moi (une image). `suite` : ceux du trio qui restent à faire, `enCours` est déjà posé pour eux. */
+export async function naitre(supabase: Supabase, c: Carnet, selfie: Buffer | null): Promise<Resultat<{ carnet: Carnet; suite: RoleMini[] }>> {
+  if (Object.keys(c.roles).length) return { carnet: c, suite: [] };
   const role = droitsDe(c)[0];
   if (!role) return { erreur: "Il n’est pas encore payé.", statut: 402 };
   if (!selfie) return { erreur: "Il manque ton selfie.", statut: 400 };
-  if (c.enCours && Date.now() - Date.parse(c.enCours.le) < 4 * 60_000) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
+  if (fabriqueEnCours(c)) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
   if ((c.naissances ?? 0) >= NAISSANCES_MAX) return { erreur: c.achats?.some((a) => a.centimes) ? "Il ne veut pas sortir. Réponds à l’e-mail de ton achat, on s’en occupe." : "Il ne veut pas sortir. Préviens la personne qui t’a donné ton code.", statut: 429 };
   await ecrireCarnet(supabase, { ...c, naissances: (c.naissances ?? 0) + 1, enCours: { role, le: new Date().toISOString() } });
   const im = await (role === "normal" ? miniMoiDepuisSelfie(selfie, tenueClient(), consigneDepuisSelfie({ metierCommerce: "", metier: "" })) : miniMoiDepuisSelfie(selfie, tenueDuRole(role), consigneSelfieRole(role))).catch(() => ({ erreur: "moteur" }));
@@ -54,7 +55,10 @@ export async function naitre(supabase: Supabase, c: Carnet, selfie: Buffer | nul
     return { erreur: "Il n’est pas sorti cette fois. Reprends ton selfie, rien n’est perdu.", statut: 502 };
   }
   await rangerDetoure(supabase, c.id, role, im);
-  const carnet: Carnet = { ...frais, enCours: null, role, roles: { [role]: { le: new Date().toISOString(), par: "achat" } } };
+  const le = new Date().toISOString();
+  const ne: Carnet = { ...frais, enCours: null, role, roles: { [role]: { le, par: "achat" } } };
+  const suite = droitsDe(ne).filter((r) => TRIO.includes(r));
+  const carnet: Carnet = suite.length ? { ...ne, enCours: { role: suite[0], roles: suite, le } } : ne;
   await ecrireCarnet(supabase, carnet);
-  return { carnet };
+  return { carnet, suite };
 }
