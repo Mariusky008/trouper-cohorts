@@ -412,11 +412,19 @@ await p.click("[data-onglet-serie]");
 await p.click("[data-onglet-troupe]");
 await p.waitForSelector(".perso");
 vrai((await p.locator(".perso:not(.ajout)").count()) === 4, "Ma troupe : Lou, son Ange, son Démon, le client fidèle");
+{
+  // ☁️ (maquette du 24 décembre 2026) : on touche le Démon sur son nuage, sa fiche s'ouvre dessous
+  const demon = (await pro(L, "etat")).serie.personnages.find((x) => x.role === "demon");
+  await p.locator(`.onglet-ciel [data-nuage-de="${demon.id}"]`).dispatchEvent("click");
+  await p.waitForSelector(`[data-fiche-troupe="${demon.id}"]`);
+  vrai((await p.locator(".fiche-troupe .jauge-ligne").count()) === 4 && (await p.isVisible("[data-modifier-fiche]")), "☁️ Ma troupe : toucher le Démon sur son nuage ouvre sa fiche (jauges, voix, « Modifier sa fiche »)");
+}
 await p.screenshot({ path: `${D}/serie-pro-6-ma-troupe.png` });
 await ordi("serie-pro-6-ma-troupe");
 // la semaine, à l'écran
 await p.click("[data-creer]");
 await p.waitForSelector("[data-feuille-creer]");
+vrai((await p.locator(".carte-creer").count()) === 4 && (await p.isVisible(".onglet-ciel [data-parole]")), "☁️ Créer : quatre grandes cartes, et un Mini-moi qui parle dans le ciel");
 await p.screenshot({ path: `${D}/serie-pro-6b-creer.png` });
 await ordi("serie-pro-6b-creer");
 await p.click("[data-creer-semaine]");
@@ -463,6 +471,9 @@ vrai((await p.locator("[data-vignette]").count()) === 4 && (await p.textContent(
 await p.screenshot({ path: `${D}/serie-pro-11-ma-serie.png` });
 await ordi("serie-pro-11-ma-serie");
 await p.click("nav.barre button:has-text('Compte')");
+await p.waitForSelector(".compte-ciel [data-scene]");
+vrai((await p.locator(".compte-ciel [data-scene] .nuage-place").count()) === 1, "☁️ Compte : le patron seul sur son nuage");
+await ordi("serie-pro-6c-compte");
 vrai((await p.getAttribute("[data-credits]", "data-gratuits")) === "2" && (await p.textContent("[data-acheter-credits]")).includes("4,90"), "🎟️ Compte : 2 Refaire gratuits ce mois-ci, « Prendre 5 crédits · 4,90 € »");
 await p.click("[data-rappel-heure='18']");
 await p.waitForSelector("[data-agenda]");
