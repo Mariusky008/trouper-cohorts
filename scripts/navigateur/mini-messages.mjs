@@ -74,16 +74,28 @@ for (const role of ["normal", "demon", "heros", "detective", "showman"]) {
 }
 vrai(true, "les cinq autres : leur carte aussi");
 
-// ─── l'ordinateur : l'image s'enregistre, WhatsApp s'ouvre à côté ───
+// ─── l'ordinateur : notre fenêtre, WhatsApp d'abord ───
 await mini(JADE, "role", { role: "ange" });
 await p.setViewportSize({ width: 1264, height: 830 });
 await ouvrir();
 await vue("3-ordinateur", 1264);
 const cote = await p.evaluate(() => document.querySelector("[data-phrase]").getBoundingClientRect().left - document.querySelector(".pm-bord").getBoundingClientRect().right);
 vrai(cote >= 20, "sur un ordinateur : la scène à gauche, les phrases à droite");
-await Promise.all([p.waitForEvent("download"), p.click("[data-envoyer-a-un-ami]")]);
-await p.waitForSelector("[data-ouvrir-whatsapp]");
-vrai((await p.innerText("[data-suite]")).includes("enregistrée"), "l'image s'enregistre, et on dit quoi en faire");
+await page.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+await page.route(/whatsapp\.com|wa\.me/, (r) => r.fulfill({ body: "ok" }));
+await p.click("[data-envoyer-a-un-ami]");
+await p.waitForSelector("[data-choix-partage]");
+await vue("4-ordinateur-partage", 1264);
+const [wa] = await Promise.all([page.waitForEvent("page"), p.click("[data-par-whatsapp]")]);
+vrai(wa.url().startsWith("https://web.whatsapp.com"), "sur un ordinateur : « Envoyer sur WhatsApp » l'ouvre");
+await p.bringToFront();
+const copiee = await p.evaluate(async () => (await (await navigator.clipboard.read())[0].getType("image/png")).size);
+vrai(copiee > 50_000 && (await p.innerText("[data-partage-dit]")).includes("copiée"), "l'image est copiée, et on dit de la coller");
+await vue("5-ordinateur-copiee", 1264);
+const [charge] = await Promise.all([p.waitForEvent("download"), p.click("[data-enregistrer]")]);
+vrai(charge.suggestedFilename() === "mon-mini-moi.jpg", "ou elle s'enregistre");
+await p.keyboard.press("Escape");
+vrai(!(await p.locator("[data-choix-partage]").count()), "Échap la referme");
 vrai((await ia()).length === avant, "rien ne se fabrique : 0 $");
 vrai(erreurs.length === 0, `aucune erreur dans la page ${erreurs.join(" | ").slice(0, 300)}`);
 await b.close();

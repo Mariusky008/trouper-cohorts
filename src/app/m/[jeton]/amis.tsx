@@ -11,7 +11,7 @@ import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { carteDuMot } from "../carte-du-mot";
 import { DateNaissance } from "../date-naissance";
-import { partagerFichier, partagerImage } from "../toile";
+import { partagerFichier, partagerImage, partagerLien } from "../partage";
 import { LigneDemande } from "./figurant";
 import { SceneMoi } from "./moi-vivant";
 
@@ -275,7 +275,7 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
   const phrase = sienne.trim() || phrases[n];
   // (dessinée d'avance : la feuille de partage doit s'ouvrir dans la foulée du toucher)
   const [carte, setCarte] = useState<{ de: string; fichier: File } | null>(null);
-  const [suite, setSuite] = useState<"" | "partage" | "annule" | "enregistre" | "rate" | "prete" | "copie">("");
+  const [suite, setSuite] = useState<"" | "partage" | "annule" | "enregistre" | "rate" | "prete">("");
   /** le lien fait pour cette phrase, pas encore parti */
   const [lien, setLien] = useState<{ de: string; url: string } | null>(null);
   const [age, setAge] = useState(false);
@@ -296,7 +296,6 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
     };
   }, [de, role, image, phrase]);
   const prete = carte?.de === de;
-  const texteDuLien = (url: string) => `Mon Mini-moi a un truc à te dire : ${url}`;
   const envoyer = async () => {
     if (!prete) return;
     if (droit === "demander") return setAge(true);
@@ -308,18 +307,10 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
       url = `${window.location.origin}/m/mot/${j.lettre}`;
       setLien({ de, url });
     }
-    if (!navigator.share) {
-      await navigator.clipboard?.writeText(url).catch(() => undefined);
-      return setSuite("copie");
-    }
-    await navigator.share({ text: texteDuLien(url) }).then(
-      () => {
-        // (parti : le prochain ami aura son lien à lui)
-        setLien(null);
-        setSuite("partage");
-      },
-      (x: unknown) => setSuite((x as { name?: string })?.name === "NotAllowedError" ? "prete" : "annule"),
-    );
+    const x = await partagerLien("Mon Mini-moi a un truc à te dire :", url);
+    // (parti : le prochain ami aura son lien à lui)
+    if (x === "partage") setLien(null);
+    setSuite(x === "refuse" ? "prete" : x);
   };
   if (age && droit === "demander")
     return (
@@ -334,7 +325,7 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
         </div>
       </EcranMini>
     );
-  const mots: Partial<Record<typeof suite, string>> = { enregistre: "L’image est enregistrée. Glisse-la dans ta conversation.", rate: "L’image n’a pas pu se faire. Réessaie avec une autre phrase.", copie: "Le lien est copié. Colle-le dans ta conversation.", prete: "Il est prêt. Touche encore une fois." };
+  const mots: Partial<Record<typeof suite, string>> = { enregistre: "L’image est enregistrée. Glisse-la dans ta conversation.", rate: "L’image n’a pas pu se faire. Réessaie avec une autre phrase.", prete: "Il est prêt. Touche encore une fois." };
   return (
     <EcranMini nav={nav} plein decor={role} retour={retour} erreur={erreur} attente={attente}>
       <SceneMoi role={role} image={image} vie={vie} dit={phrase} hauteur={170} titre={<h1>{suite === "partage" ? "Ton Mini-moi est en route" : "Envoie-moi chez un ami"}</h1>} />
@@ -374,8 +365,8 @@ function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, r
       <p className="pm-sous" role="status" data-suite={suite}>
         {mots[suite] ?? (droit === "non" ? "Ton ami te répond dans WhatsApp." : "Sa réponse arrivera ici.")}
       </p>
-      {suite === "enregistre" || (suite === "copie" && lien) ? (
-        <a className="pm-btn b" style={{ marginTop: 10 }} href={suite === "copie" ? `https://wa.me/?text=${encodeURIComponent(texteDuLien(lien!.url))}` : "https://web.whatsapp.com/"} target="_blank" rel="noreferrer" onClick={() => setLien(null)} data-ouvrir-whatsapp>
+      {suite === "enregistre" ? (
+        <a className="pm-btn b" style={{ marginTop: 10 }} href="https://web.whatsapp.com/" target="_blank" rel="noreferrer" data-ouvrir-whatsapp>
           Ouvrir WhatsApp
         </a>
       ) : null}

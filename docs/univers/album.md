@@ -354,3 +354,17 @@ pastille sur « Messages » : « Lire sa réponse » ou « Refuser ». Lue, on p
 Pas encore : prévenir par notification (l'ami touche « Prévenir sur WhatsApp »), le lien public de l'album, « M'asseoir à côté ».
 
 Code : `mini-lettres.ts` (l'interrupteur `LETTRES_OUVERTES`), `mini-lettres-serveur.ts`, `src/app/m/mot/`, `amis.tsx`. Essai : `mini-lettres.mjs`.
+
+## 13. « Jouer » comme « Moi » (24 décembre 2026)
+
+Le propriétaire, sur « Jouer » : « la aussi la page n'est pas comme la page Moi, bien plus immersive », puis « oui » à la maquette
+(https://claude.ai/artifact/AtEB8yaM65N1eZU5aFwqaP, rangée du haut). Son Mini-moi est assis dans le décor de son rôle (`SceneMoi`) ; toucher
+un autre change le ciel, le volcan ou la ville, même s'il est encore fermé. « C'est parti » devient **« Créer ma scène »**. Sur un
+ordinateur : la scène à gauche, le choix à droite. Essai : `mini-jouer.mjs`.
+
+## 14. Partager depuis un ordinateur (24 décembre 2026)
+
+Le propriétaire, sur son Mac : « sur ordinateur j'ai pas le choix WhatsApp pour envoyer mes scènes », « ni mes messages d'ailleurs ». Le menu
+de partage du Mac ne le propose pas, et une page ne peut pas l'y ajouter. Dès 900 px, avec une souris, on montre donc notre fenêtre
+(`src/app/m/partage.tsx`), « Envoyer sur WhatsApp » d'abord : un lien s'ouvre tout écrit ; une image se copie et se colle ; un clip
+s'enregistre et se glisse (WhatsApp ne laisse pas une page y mettre un fichier). « Enregistrer » et « Autre appli » restent.

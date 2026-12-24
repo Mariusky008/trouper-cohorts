@@ -10,9 +10,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MOUVEMENTS_MINI, mouvementMini, type Cible, type MouvementMini, type VideoDuJour, ROLES_MINI, costume, chezQui, estRoleMini, roleMini, ilYA, souvenirDuJour, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
+import { partagerLien } from "../partage";
 import { Cadenas, EcranMini, SurLeSocle, Trace, garderSurLeTelephone } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
-import { ChoisirQuiJoue } from "./moi-vivant";
+import { ChoisirQuiJoue, SceneMoi } from "./moi-vivant";
 import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
 import { Conversation, LaSurprise, Messages, UneReponse, Preter, RangeeAmis, SurprisePartie, UnAmi } from "./amis";
@@ -448,12 +449,7 @@ export function Petit({ jeton }: { jeton: string }) {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);
     const envoyer = async () => {
-      const url = `${window.location.origin}/m/${jeton}`;
-      if (navigator.share) await navigator.share({ title: "Mon Mini-moi", url }).catch(() => undefined);
-      else {
-        await navigator.clipboard?.writeText(url).catch(() => undefined);
-        setErreur("Lien copié. Garde-le pour toi : il ouvre ton Mini-moi.");
-      }
+      await partagerLien("Mon Mini-moi, à garder pour moi :", `${window.location.origin}/m/${jeton}`);
     };
     const scenes = (
       <div className="pm-souvenirs">
@@ -570,13 +566,11 @@ export function Petit({ jeton }: { jeton: string }) {
   const surpris = c.amis.find((a) => a.surprise);
   const aVu = c.amis.find((a) => a.vue);
   const rappel = surpris || aVu || c.billet ? null : souvenirDuJour(c.souvenirs);
-  const bandeau = Boolean(rappel || surpris || aVu);
   const vu = ferme ? roleMini(ferme) : sien;
   return (
-    <EcranMini nav={nav} attente={attente} erreur={erreur}>
-      <h1>Salut {c.prenom}, qui joue ?</h1>
-      <SurLeSocle src={ferme ? costume(ferme) : moi.image} nom={vu.nom} dit={ferme ? "Sors-moi de là !" : surpris ? "On m’a fait dire QUOI ?!" : sien.salut} hauteur={bandeau ? 150 : 206} boite={bandeau ? 244 : 312} />
-      <div className="pm-deux" role="group" aria-label="Qui joue" style={{ margin: "18px 0 0" }}>
+    <EcranMini nav={nav} attente={attente} erreur={erreur} plein decor={vu.cle}>
+      <SceneMoi role={vu.cle} image={ferme ? costume(ferme) : moi.image} alt={vu.nom} vie={vie} cache={Boolean(ferme)} dit={ferme ? "Sors-moi de là !" : surpris ? "On m’a fait dire QUOI ?!" : sien.salut} hauteur={200} titre={<h1>Salut {c.prenom}, qui joue ?</h1>} />
+      <div className="pm-deux pm-sous-lui" role="group" aria-label="Qui joue">
         {(
           [
             ["miens", "Mes Mini-moi"],
@@ -597,7 +591,6 @@ export function Petit({ jeton }: { jeton: string }) {
           </button>
         ))}
       </div>
-      {voir === "amis" ? <div style={{ height: 8 }} /> : null}
       {voir === "amis" ? <RangeeAmis c={c} ouvrir={(id) => ouvrir({ quoi: "ami", id })} inviter={c.commerce ? inviter : undefined} /> : null}
       <div className="pm-coffre" hidden={voir === "amis"} style={voir === "amis" ? { display: "none" } : undefined}>
         {ROLES_MINI.map((r) => {
@@ -681,8 +674,8 @@ export function Petit({ jeton }: { jeton: string }) {
         </button>
       ) : null}
       {ferme ? null : (
-        <button type="button" className="pm-btn" onClick={() => ouvrir({ quoi: "faire" })} data-c-est-parti>
-          C’est parti
+        <button type="button" className="pm-btn pm-envoi" onClick={() => ouvrir({ quoi: "faire" })} data-c-est-parti>
+          Créer ma scène
         </button>
       )}
     </EcranMini>

@@ -9,6 +9,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Baloo_2, Bangers, Nunito } from "next/font/google";
 import { ROLES_MINI, costume, type RoleMini } from "@/lib/direct/mini-clikme";
 import { decorDe } from "@/lib/direct/mini-decors";
+import { ChoixPartage } from "./partage";
 
 const baloo = Baloo_2({ subsets: ["latin"], weight: ["700", "800"], variable: "--pm-titre", display: "swap" });
 const bangers = Bangers({ subsets: ["latin"], weight: "400", variable: "--pm-bd", display: "swap" });
@@ -170,6 +171,12 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-filmer{position:absolute;left:50%;top:17%;transform:translateX(-50%);min-height:56px;border:3px dashed #ffd23f;border-radius:999px;background:#160d1fd9;color:#fff;cursor:pointer;font:800 18px var(--pm-texte),sans-serif;display:flex;align-items:center;gap:8px;padding:8px 22px;white-space:nowrap}
 .pm-tourne{position:absolute;left:12px;top:12px;background:#d3122a;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
 .pm-voile{position:fixed;inset:0;z-index:30;background:#160d1fe6;display:flex;align-items:center;justify-content:center;font:800 20px var(--pm-titre),sans-serif;text-align:center;padding:30px}
+.pm-partage{width:min(420px,100%);max-height:100%;overflow:auto;border-radius:26px;background:#21132d;border:1px solid #6b4d83;padding:22px;display:flex;flex-direction:column;gap:12px;outline:0;font:700 17px/1.35 var(--pm-texte),sans-serif}
+.pm-partage img,.pm-partage video{align-self:center;height:min(300px,36vh);border-radius:16px}
+.pm-partage p{margin:0;text-wrap:balance}
+.pm-partage p:empty{display:none}
+.pm-partage .pm-cote{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.pm-partage .pm-lien{margin:0}
 .pm button:focus-visible,.pm input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .pm-c.plein{padding-top:env(safe-area-inset-top)}
 .pm-c.plein .pm-haut{position:absolute;left:16px;right:16px;top:env(safe-area-inset-top);z-index:5;height:52px}
@@ -242,6 +249,14 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-btn.pm-jaune{background:#ffd23f;color:#1c1026}
 .moi .pm-btn.pm-jaune{background:linear-gradient(180deg,#fff3d6,#ffd98a);box-shadow:0 10px 28px #0006,inset 0 1px 0 #fff}
 .moi .pm-garder{background:linear-gradient(155deg,#ffffff26,#ffffff0d);border:1px solid #ffffff4d}
+.moi .pm-deux{background:#160d1fc0;border:1px solid #ffffff3d;margin-bottom:0}
+.moi .pm-coffre{margin-top:10px;flex:none}
+.moi .pm-coffre button{height:88px;padding:0;overflow:hidden;border:1px solid #ffffff3d;border-radius:16px;background:#160d1f8c}
+.moi .pm-coffre button[aria-pressed=true]{border:2.5px solid var(--lueur);background:color-mix(in srgb,var(--lueur) 38%,#160d1fc0)}
+.moi .pm-coffre img{position:absolute;left:50%;top:6px;width:auto;height:84px;max-width:none;transform:translateX(-50%)}
+.moi .pm-mouv button{border:1px solid #ffffff3d;background:#160d1f8c}
+.moi .pm-mouv button>svg{color:var(--lueur)}
+.moi .pm-amis{margin-top:14px}
 .moi .pm-champ{background:#160d1f99;border-color:#ffffff4d}
 .moi .pm-publics button{background:#160d1f80;border-color:#ffffff3d}
 .moi .pm-publics button[aria-pressed=true]{background:color-mix(in srgb,var(--lueur) 30%,#160d1f80);border-color:var(--lueur)}
@@ -270,11 +285,16 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-c.moi:not(.nav) .pm-haut{padding-left:46px}
 .pm.pm .moi .pm-sous-lui{margin-top:0}
 .pm.pm .moi .pm-btn.pm-sous-lui~.pm-al-tete{margin-top:26px}
+.pm-c.moi .pm-coffre{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.pm-c.moi .pm-coffre button{height:130px}
+.pm-c.moi .pm-coffre img{height:146px}
+.pm-c.moi .pm-envoi{bottom:90px}
 .pm-c.moi .pm-qui button{height:170px}
 .pm-c.moi .pm-qui img{height:212px}
 .pm-c.moi .pm-cases button{min-height:128px}
 .pm-c.moi .pm-souvenir{height:176px}
 }
+@media (max-width:899px) and (max-height:720px){.moi .pm-bord{min-height:250px}.moi .pm-pose{zoom:.72}.pm.pm .moi .pm-sous-lui{margin-top:54px}}
 @media (min-width:900px) and (max-height:780px){.pm-c.moi .pm-pose{zoom:1.25}}
 @media (prefers-reduced-motion:reduce){.pm-pop,.pm-histoire.neuf,.pm-pose.vogue,.pm-vivant>.respire{animation:none}.pm-decor video{display:none}.pm-inter i,.pm-jauge i{transition:none}}
 `;
@@ -340,6 +360,7 @@ export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, 
         ) : null}
       </main>
       {nav}
+      <ChoixPartage />
     </div>
   );
 }
