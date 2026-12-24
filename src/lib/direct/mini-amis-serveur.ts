@@ -72,6 +72,13 @@ async function dire(supabase: Supabase, de: string, a: string, m: SansDate<Messa
   await ecrire(supabase, FILS, nomDuFil(de, a), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [de]: le } });
 }
 
+/** 📬 Ce qu'ils s'étaient dit par un lien, avant d'être amis : leur conversation commence avec. */
+export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string }[]): Promise<void> {
+  const f = await lireFil(supabase, a, b);
+  const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, quoi: "mot" as const, texte: m.texte })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
+  await ecrire(supabase, FILS, nomDuFil(a, b), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [a]: new Date().toISOString() } });
+}
+
 // ─── devenir amis, ne plus l'être ────────────────────────────────────────────────────────────────────────────────────────
 
 export const sontAmis = (c: Carnet, id: string) => Boolean(c.amis?.some((a) => a.id === id));

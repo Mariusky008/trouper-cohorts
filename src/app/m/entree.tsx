@@ -22,7 +22,7 @@ export function Entree({ vente, code }: { vente: boolean; code: string }) {
   const [erreur, setErreur] = useState("");
   useEffect(() => {
     const jeton = miniDuTelephone();
-    if (jeton) return window.location.replace(`/m/${jeton}`);
+    if (jeton) return window.location.replace(`/m/${jeton}${window.location.hash}`);
     const t = window.setTimeout(() => setVue("accueil"), 0);
     return () => window.clearTimeout(t);
   }, []);
