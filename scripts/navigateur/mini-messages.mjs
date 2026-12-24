@@ -1,6 +1,7 @@
 // 💌 LE PETIT CLIKME : « MESSAGES » SANS AUCUN AMI (`docs/univers/album.md` § 11), contre le faux Supabase (rien ne coûte).
 //
-// Jade a créé son Mini-moi sur clikme.fr : ni commerçant, ni ami. « Messages » lui montre son Ange dans son ciel, trois phrases,
+// Jade a 12 ans et a créé son Mini-moi sur clikme.fr : ni commerçant, ni ami, et pas de réponse dans l'appli avant 15 ans (dès
+// 15 ans, c'est un lien : `mini-lettres.mjs`). « Messages » lui montre son Ange dans son ciel, trois phrases,
 // la sienne, et un gros bouton : l'image part par la feuille de partage de son téléphone (ou s'enregistre sur un ordinateur).
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
@@ -9,7 +10,7 @@ import { ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
 const JADE = "essai-mini-jade-0123456789abcdef";
 const le = new Date().toISOString();
 const images = Object.fromEntries(["normal", "ange", "demon", "heros", "detective", "showman"].map((r) => [r, fs.readFileSync(`public/mini/costumes/${r}.webp`)]));
-await poserCarnet(JADE, { id: "dadadadadada", prenom: "jade", ville: "Dax", role: "ange", roles: Object.fromEntries(Object.keys(images).map((r) => [r, { le, par: "achat" }])) }, images);
+await poserCarnet(JADE, { id: "dadadadadada", prenom: "jade", ville: "Dax", naissance: `${new Date().getFullYear() - 13}-01`, role: "ange", roles: Object.fromEntries(Object.keys(images).map((r) => [r, { le, par: "achat" }])) }, images);
 const avant = (await ia()).length;
 
 const b = await lancer();

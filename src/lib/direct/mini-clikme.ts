@@ -7,6 +7,7 @@ import { prenomAvis } from "./serie-pro-avis";
 import { consigneAutreTenue, consigneSelfieEnTenue } from "./serie-pro";
 import { court } from "./serie-pro-semaine";
 import type { AlbumPublic } from "./mini-album";
+import type { LettresPubliques } from "./mini-lettres";
 import type { VieMini, ViePublique } from "./mini-vivant";
 
 /** L'interrupteur : allumé le 23 décembre 2026 sur le oui du propriétaire. `false` : `/m/…` répond 404, l'avis redevient celui d'avant. */
@@ -173,6 +174,8 @@ export type Carnet = {
   vivants?: Partial<Record<RoleMini, VieMini>>;
   /** 🔑 (AL2) son e-mail, prouvé par un code : il retrouve son petit ClikMe avec */
   email?: string;
+  /** 🎂 (« 2010-04 ») dit une fois, pour recevoir des réponses ici ; jamais montré */
+  naissance?: string;
 };
 
 // ─── ses amis (MC5) ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -264,6 +267,8 @@ export type CarnetPublic = {
   droitsMouvement: MouvementMini[];
   /** 📒 (AL1) son album ; `null` : l'onglet Moi d'avant */
   album: AlbumPublic | null;
+  /** 💌 les réponses de ses amis sans compte (`mini-lettres.ts`) */
+  lettres: LettresPubliques;
   /** 🫁 ceux qui vivent ; `aFilmer` : celui qui joue se filme quand « Moi » s'ouvre ; `seFilme` : c'est en cours */
   vies: ViePublique[];
   aFilmer: boolean;

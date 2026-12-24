@@ -327,7 +327,30 @@ en fait sur cette page Messages » ; « Il attend ta réponse : qui attend ma r�
   ami ». L'image (`carte-du-mot.ts`) est dessinée sur le téléphone et part par sa feuille de partage : rien n'arrive chez nous,
   l'ami répond dans WhatsApp. Avec des amis : leurs conversations, « Surprendre un ami », « Écrire à quelqu'un d'autre ».
 - **Sur un ordinateur** (dès 900 px) : la scène à gauche sur toute la hauteur, le reste à droite (`.pm-c.moi`, `ecrans.tsx`).
-- **La réponse d'un ami dans l'appli, sans compte** : à venir, avec les protections du § 6.2. Le propriétaire dit que le juriste a
-  validé (24 décembre).
+- **La réponse d'un ami dans l'appli, sans compte** : § 12.
 
 Essais : `mini-album.mjs`, `mini-messages.mjs`, `mini-vivant.mjs`.
+
+## 12. L'ami répond dans l'appli, sans compte (24 décembre 2026)
+
+Le propriétaire confirme (« oui ») que le juriste a validé la réponse sans compte, 15-17 ans compris, avec les protections du § 6.2.
+
+**Le parcours** : « Envoyer à un ami » demande une fois le mois de naissance, puis partage un lien (`/m/mot/<jeton>`, l'image de ce que dit
+le Mini-moi en aperçu). L'ami ouvre : le Mini-moi est là, il lui répond, dit son prénom et son mois de naissance. Chez l'autre, une
+pastille sur « Messages » : « Lire sa réponse » ou « Refuser ». Lue, on peut lui répondre (un nouveau lien), l'effacer, bloquer, signaler.
+
+| Protection | Comment |
+|---|---|
+| Un inconnu ne peut pas s'incruster | un lien par envoi, une seule réponse, éteint après 7 jours ; rien ne se lit avant d'accepter |
+| Moins de 15 ans | celui qui envoie garde l'image seule (l'ami répond dans WhatsApp) ; l'ami trop jeune ferme le lien, rien n'est gardé |
+| Un adulte et un mineur | celui qui n'a pas dit avoir 18 ans voit « 18 ans ou plus » avant d'accepter ; l'ami mineur le voit avant d'envoyer ; l'adulte n'apprend rien |
+| L'âge | dit une fois, dans son carnet ; de l'ami on ne garde que « 18 ans ou plus » ou non. C'est une déclaration : on peut mentir |
+| Ce qui s'écrit | `motInterdit`, `joindreAilleurs`, `ditOuLeTrouver`, dans les deux sens |
+| Bloquer | l'appareil (un numéro au hasard gardé dans son navigateur) et son petit ClikMe ; il n'en sait rien. **Limite** : un navigateur vidé redevient inconnu, mais il lui faut un nouveau lien |
+| Signaler | effacé et bloqué tout de suite ; le propriétaire reçoit un e-mail et relit dans `/admin/humain/signales` |
+| Effacer | l'ami, depuis le même téléphone ; « Tout effacer » emporte ses envois et leurs réponses ; une réponse jamais acceptée ne se voit plus après 30 jours |
+| Trop | 20 envois par jour et par Mini-moi, 20 réponses par jour et par adresse |
+
+Pas encore : prévenir par notification (l'ami touche « Prévenir sur WhatsApp »), le lien public de l'album, « M'asseoir à côté ».
+
+Code : `mini-lettres.ts` (l'interrupteur `LETTRES_OUVERTES`), `mini-lettres-serveur.ts`, `src/app/m/mot/`, `amis.tsx`. Essai : `mini-lettres.mjs`.

@@ -84,6 +84,7 @@ export default async function AdminHumainPage() {
         { href: "/admin/humain/site-internet", label: "Site internet" },
         { href: "/admin/humain/direct", label: "Le Direct" },
         { href: "/admin/humain/codes", label: "🎁 Les codes gratuits : offrir un Mini-moi" },
+        { href: "/admin/humain/signales", label: "🚩 Les messages signalés entre Mini-moi" },
         { href: "/admin/humain/investisseurs", label: "💼 Les investisseurs : qui a ouvert sa page" },
         { href: "/admin/humain/surprises", label: "Les surprises du Fantôme" },
         { href: "/admin/humain/figurines-clients", label: "Les Mini-moi des clients" },

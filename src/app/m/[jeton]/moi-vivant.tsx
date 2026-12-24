@@ -27,13 +27,13 @@ function Decor({ role }: { role: RoleMini }) {
 }
 
 /** Il vit : ses deux rushes posés pile sur son image (qui reste jusqu'à leur première image) ; sans eux, elle respire. */
-function Vivant({ image, vie, parle, hauteur }: { image: string; vie?: ViePublique; parle: boolean; hauteur: number }) {
+function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: string; vie?: ViePublique; parle: boolean; hauteur: number }) {
   const [pret, setPret] = useState(false);
   const place: CSSProperties | undefined = vie && { position: "absolute", height: hauteur / vie.boite[3], width: ((hauteur / vie.boite[3]) * 9) / 16, left: (-vie.boite[0] * (hauteur / vie.boite[3]) * 9) / 16, top: (-vie.boite[1] * hauteur) / vie.boite[3] };
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={vie ? "" : "respire"} src={image} alt="Ton Mini-moi, assis" style={{ height: hauteur, opacity: vie && pret ? 0 : 1 }} data-au-bord />
+      <img className={vie ? "" : "respire"} src={image} alt={alt} style={{ height: hauteur, opacity: vie && pret ? 0 : 1 }} data-au-bord />
       {vie
         ? (["ecoute", "parle"] as const).map((k) => (
             <RushEnBoucle key={k} r={{ video: vie[k], vert: true, marge: vie.marge }} fond="transparent" onPret={k === "ecoute" ? () => setPret(true) : undefined} style={{ ...place, opacity: pret && (k === "parle") === parle ? 1 : 0 }} />
@@ -44,7 +44,7 @@ function Vivant({ image, vie, parle, hauteur }: { image: string; vie?: ViePubliq
 }
 
 /** La scène : le décor, un titre, sa bulle, et lui, assis au bord. `cache` : un costume encore fermé, sans son visage. */
-export function SceneMoi({ role, image, vie, dit, hauteur, titre, cache, children }: { role: RoleMini; image: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
+export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, children }: { role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
   // (il parle le temps de lire sa bulle)
   const [dite, setDite] = useState("");
   useEffect(() => {
@@ -69,7 +69,7 @@ export function SceneMoi({ role, image, vie, dit, hauteur, titre, cache, childre
           <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * 1.36, bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * 0.62) }} />
         ) : null}
         <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
-          <Vivant image={image} vie={cache ? undefined : vie} parle={dit !== dite} hauteur={hauteur} />
+          <Vivant image={image} alt={alt} vie={cache ? undefined : vie} parle={dit !== dite} hauteur={hauteur} />
         </div>
       </div>
       {children}
