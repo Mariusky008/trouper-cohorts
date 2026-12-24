@@ -354,8 +354,8 @@ export function usePieces(o: {
   };
 
   const tiroir: Tiroir[] = [
-    ...(o.fichiers === "oui" ? [{ cle: "photo", nom: "Photo, vidéo", trace: "image", couleur: "#8fd8ff", fichier: (f: File) => void choisir(f) } as const] : o.fichiers === "age" ? [{ cle: "photo", nom: "Photo, vidéo", trace: "image", couleur: "#8fd8ff", faire: () => setOuvert({ quoi: "age" }) } as const] : []),
-    ...(o.jouer && o.moi ? [{ cle: "scene", nom: "Jouer une scène", trace: "jouer", couleur: "#ffe27a", faire: () => setOuvert({ quoi: "ecrire" }) } as const] : []),
+    ...(o.fichiers === "oui" ? [{ cle: "photo", nom: "Photo, vidéo", trace: "image", fichier: (f: File) => void choisir(f) } as const] : o.fichiers === "age" ? [{ cle: "photo", nom: "Photo, vidéo", trace: "image", faire: () => setOuvert({ quoi: "age" }) } as const] : []),
+    ...(o.jouer && o.moi ? [{ cle: "scene", nom: "Jouer une scène", trace: "jouer", faire: () => setOuvert({ quoi: "ecrire" }) } as const] : []),
     ...(o.plus ?? []),
   ];
   const voix = ecoute ? ((ecoute.mienne === (o.gauche === "moi") ? 0 : 1) as 0 | 1) : null;

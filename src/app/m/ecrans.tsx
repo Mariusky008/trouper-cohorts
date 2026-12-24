@@ -338,19 +338,26 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-voisin b{position:absolute;left:0;right:0;top:13%;text-align:center;font:800 44px/1 var(--pm-texte),sans-serif;text-shadow:0 0 10px #3a2050,0 0 3px #3a2050}
 .pm-cote-liste{display:none}
 .pm-cote-liste.ici{display:flex;flex-direction:column;flex:1;gap:16px}
-.pm-tiroir{display:flex;border-radius:26px;padding:18px 8px 16px;background:#1d1229f0;animation:pm-monte .2s ease-out}
-.pm-tiroir button,.pm-tiroir label{position:relative;flex:1;min-width:0;border:0;padding:0 4px;background:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:9px;font:800 15px/1.15 var(--pm-texte),sans-serif;text-align:center}
-.pm-tiroir i{width:58px;height:58px;border-radius:50%;border:2px solid #111;box-shadow:0 3px 0 #111;color:#1c1026;display:flex;align-items:center;justify-content:center}
+.pm-saisie{position:relative}
+.pm-tiroir{position:absolute;left:0;bottom:calc(100% + 10px);z-index:6;width:max-content;max-width:100%;display:flex;flex-direction:column;padding:6px;border-radius:22px;background:#2a1d38f2;-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);box-shadow:inset 0 0 0 1px #ffffff1c,0 14px 40px #0b061266;transform-origin:24px 100%;animation:pm-verre .2s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes pm-verre{from{transform:scale(.86) translateY(8px);opacity:0}}
+.pm-defile{transition:opacity .2s,filter .2s}
+.pm-c:has(.pm-tiroir) .pm-defile{opacity:.22;filter:blur(5px)}
+.pm-tiroir button,.pm-tiroir label{position:relative;min-height:46px;border:0;border-radius:16px;padding:0 20px 0 13px;background:none;color:#fff;cursor:pointer;display:flex;align-items:center;gap:13px;font:700 16px/1.2 var(--pm-texte),sans-serif;text-align:left}
+.pm-tiroir button:active,.pm-tiroir label:active,.pm-tiroir button:focus-visible{background:#ffffff1a}
+@media (hover:hover){.pm-tiroir button:hover,.pm-tiroir label:hover{background:#ffffff14}}
+.pm-tiroir svg{color:#ffffffc4;stroke-width:1.7;flex:none}
 .pm-tiroir input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .pm-tiroir label:focus-within{outline:3px solid #ffd23f;outline-offset:2px;border-radius:16px}
 .pm-barre.avec-plus{padding-left:5px}
 .pm-barre .plus{background:#ffffff26}
-.pm-barre .plus.ouvert{background:#ffe27a;color:#1c1026}
+.pm-barre .plus.ouvert{background:#ffffff40}
+.pm-barre .plus svg{transition:transform .2s}
 .pm-barre .plus.ouvert svg{transform:rotate(45deg)}
 .pm-barre .parle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
 .pm-barre .parle i{width:12px;height:12px;border-radius:50%;background:#ff4f6d;animation:pm-bat 1s ease-in-out infinite;flex:none}
 button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
-.pm-piece{position:relative;align-self:flex-start;width:220px;height:165px;border:0;padding:0;border-radius:20px 20px 20px 5px;overflow:hidden;cursor:pointer;background:#21132d center/cover}
+.pm-piece{position:relative;flex:none;align-self:flex-start;width:220px;height:165px;border:0;padding:0;border-radius:20px 20px 20px 5px;overflow:hidden;cursor:pointer;background:#21132d center/cover}
 .pm-piece.moi{align-self:flex-end;border-radius:20px 20px 5px 20px}
 .pm-piece>img,.pm-piece>video{width:100%;height:100%;object-fit:cover;display:block}
 .pm-piece>i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:linear-gradient(180deg,#e8278a,#c41468);color:#fff;display:flex;align-items:center;justify-content:center;z-index:3}
@@ -361,7 +368,7 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 .pm-piece.film>img:nth-of-type(2){left:67%;height:128px}
 .pm-piece .ombre{filter:brightness(0) invert(1) opacity(.5)}
 .pm-piece.nuit:before,.pm-piece.orage:before{content:"";position:absolute;inset:0;background:#1a1450a6}
-.pm-vocal{align-self:flex-start;display:flex;align-items:center;gap:10px;width:246px;max-width:100%;background:#fff;color:#1c1026;border-radius:26px 26px 26px 5px;padding:6px 12px 6px 6px}
+.pm-vocal{flex:none;align-self:flex-start;display:flex;align-items:center;gap:10px;width:246px;max-width:100%;background:#fff;color:#1c1026;border-radius:26px 26px 26px 5px;padding:6px 12px 6px 6px}
 .pm-vocal.moi{align-self:flex-end;background:#ffe27a;border-radius:26px 26px 5px 26px}
 .pm-vocal button{width:44px;height:44px;border:0;border-radius:50%;background:#d0156f;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
 .pm-vocal button svg{fill:currentColor}
@@ -477,7 +484,7 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 @media (max-width:374px){.pm-nav button{padding:0 9px;font-size:14px}.pm-nav button[aria-current=page]{padding:0 12px}}
 @media (max-width:899px) and (max-height:720px){.moi .pm-bord{min-height:250px}.moi .pm-pose{zoom:.72}.pm.pm .moi .pm-sous-lui{margin-top:54px}}
 @media (min-width:900px) and (max-height:780px){.pm-c.moi .pm-pose{zoom:1.25}}
-@media (min-width:900px){.pm-dessus .pm-pose{zoom:1.35}.pm-dessus>.pm-feuille{align-self:center;width:min(520px,100%);border-radius:28px;margin-bottom:24px}.pm-dessus.voile{justify-content:center}.pm-dessus.voile>.pm-feuille{margin:0}.pm-piece{width:260px;height:195px}.pm-piece.film{height:180px}}
+@media (min-width:900px){.pm-dessus .pm-pose{zoom:1.35}.pm-dessus:has(>.pm-feuille){flex-direction:row;align-items:stretch}.pm-dessus>.pm-feuille{align-self:center;flex:none;width:440px;border-radius:28px;margin:0 48px 0 0}.pm-dessus.voile{justify-content:center}.pm-dessus>.pm-au-bord:has(+.pm-feuille){overflow:visible;--sous:150px!important}.pm-dessus>.pm-au-bord:has(+.pm-feuille) .pm-decor{right:-488px;width:auto}.pm-dessus>.pm-feuille{position:relative;z-index:5}.pm-dessus.voile>.pm-feuille{margin:0}.pm-piece{width:260px;height:195px}.pm-piece.film{height:180px}}
 @media (max-height:700px){.pm-dessus .pm-pose{zoom:.8}}
 @media (prefers-reduced-motion:reduce){.pm-au-bord .pluie,.pm-tiroir,.pm-barre .parle i,.pm-vocal .ondes i,.pm-bulle.voix i{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.pm-pop,.pm-trio img,.pm-histoire.neuf,.pm-pose.vogue,.pm-vivant>.respire{animation:none}.pm-decor video{display:none}.pm-inter i,.pm-jauge i{transition:none}}

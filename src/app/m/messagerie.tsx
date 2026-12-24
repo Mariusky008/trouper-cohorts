@@ -121,16 +121,14 @@ export function EcranFil({ role, image, alt, vie, dit, voisin, grand, nom, sous,
 }
 
 /** Une chose du « + » : un bouton, ou un fichier à choisir. */
-export type Tiroir = { cle: string; nom: string; trace: NomDeTrace; couleur: string } & ({ faire: () => void; fichier?: undefined } | { fichier: (f: File) => void; faire?: undefined });
+export type Tiroir = { cle: string; nom: string; trace: NomDeTrace } & ({ faire: () => void; fichier?: undefined } | { fichier: (f: File) => void; faire?: undefined });
 function LeTiroir({ choses, fermer }: { choses: Tiroir[]; fermer: () => void }) {
   return (
-    <div className="pm-tiroir pm-verre" data-tiroir>
+    <div className="pm-tiroir" data-tiroir>
       {choses.map((x) => {
         const dedans = (
           <>
-            <i style={{ background: x.couleur }}>
-              <Trace t={x.trace} taille={28} />
-            </i>
+            <Trace t={x.trace} taille={22} />
             {x.nom}
           </>
         );
@@ -232,8 +230,20 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
     if (donnees && typeof vocal === "function") await vocal(donnees);
     setPart(false);
   };
+  const ici = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    // (toucher ailleurs, ou Échap : le menu se referme)
+    const ailleurs = (e: Event) => (e instanceof KeyboardEvent ? e.key === "Escape" : !ici.current?.contains(e.target as Node)) && setOuvert(false);
+    document.addEventListener("pointerdown", ailleurs);
+    document.addEventListener("keydown", ailleurs);
+    return () => {
+      document.removeEventListener("pointerdown", ailleurs);
+      document.removeEventListener("keydown", ailleurs);
+    };
+  }, [ouvert]);
   return (
-    <>
+    <div className="pm-saisie" ref={ici}>
       {ouvert ? <LeTiroir choses={tiroir} fermer={() => setOuvert(false)} /> : null}
       <form
         className={`pm-barre pm-verre${tiroir.length || parle ? " avec-plus" : ""}`}
@@ -276,7 +286,7 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
           </button>
         )}
       </form>
-    </>
+    </div>
   );
 }
 export const Bulle = ({ moi, children }: { moi: boolean; children: ReactNode }) => <p className={`pm-mot${moi ? " moi" : ""}`}>{children}</p>;

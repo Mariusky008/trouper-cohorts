@@ -416,7 +416,7 @@ messagerie comme un film ; et d'envoyer des images, vidéos, etc. » Page jouabl
 
 | Où | Ce qu'on voit |
 |---|---|
-| Le « + », à gauche du champ | un tiroir : « Photo, vidéo », « Jouer une scène », « Faire parler X » (entre amis) |
+| Le « + », à gauche du champ | un petit menu en verre, trois lignes : « Photo, vidéo », « Jouer une scène », « X dans ma photo » (entre amis ; « Faire parler X » n’était pas clair) |
 | Une photo, une vidéo | prise dans le téléphone, en grand, son Mini-moi assis devant ; un toucher les enlève |
 | Le micro, à droite du champ | sa vraie voix, 30 s au plus ; à l'écoute, c'est son Mini-moi qui parle. Dès qu'on écrit, le micro devient « envoyer » |
 | Jouer une scène | trois répliques (elle, lui, elle), le ciel (jour, nuit, orage), « Jouer » : le film se joue dans le décor de la conversation, puis « Envoyer » |

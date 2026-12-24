@@ -12,7 +12,7 @@ const FILM = Buffer.from("AAAAHGZ0eXBpc29tAAACAGlzb21pc28ybXA0MQAAAAhmcmVlAAALMW
 const sharp = (await import("sharp")).default;
 const PHOTO = await sharp({ create: { width: 1800, height: 1200, channels: 3, background: { r: 60, g: 130, b: 160 } } }).withExif({ IFD0: { Copyright: "secret-du-lieu" } }).jpeg().toBuffer();
 const an = new Date().getFullYear();
-const ne = (age) => `${an - age - 1}-01`;
+const ne = (age) => `${an - age}-01`;
 const le = new Date().toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
 const [LINA, TOM, MAX, EVE] = ["lina", "tomm", "maxx", "evee"].map((x) => `essai-pieces-${x}-0123456789abcd`);
@@ -52,7 +52,7 @@ const [l, t] = [await telephone(), await telephone()];
 await ouvrir(l, LINA, ID.TOM);
 await l.waitForSelector("[data-micro]");
 await l.click("[data-plus]");
-vrai((await l.locator("[data-tiroir] [data-chose]").evaluateAll((x) => x.map((y) => y.dataset.chose).join())) === "photo,scene,surprendre", "le « + » : photo ou vidéo, jouer une scène, faire parler Tom");
+vrai((await l.locator("[data-tiroir] [data-chose]").evaluateAll((x) => x.map((y) => y.dataset.chose).join())) === "photo,scene,surprendre", "le « + » : photo ou vidéo, jouer une scène, Tom dans ma photo");
 await vue(l, "1-tiroir");
 await l.click("[data-chose=scene]");
 vrai(await l.isDisabled("[data-jouer-la-scene]"), "rien d'écrit : rien à jouer");
@@ -160,6 +160,7 @@ await vue(t, "13-tom-ecoute");
 
 // ─── sur un ordinateur ───
 await l.setViewportSize({ width: 1264, height: 830 });
+vrai((await l.locator("button.pm-piece").evaluateAll((x) => Math.min(...x.map((y) => y.offsetHeight)))) > 140, "même quand il y en a beaucoup, chaque image garde sa taille");
 await vue(l, "14-ordinateur");
 await l.click("[data-plus]");
 await vue(l, "15-ordinateur-tiroir");
@@ -181,7 +182,7 @@ await l.setViewportSize({ width: 390, height: 844 });
 const n = (await filDe(LINA, ID.TOM)).messages.length;
 const aRetirer = fil.messages.find((x) => x.piece?.quoi === "photo");
 await t.locator("[data-piece=joue]").click();
-await t.click("[data-retirer-piece]");
+await t.click(".pm-dessus [data-retirer-piece]");
 await t.waitForFunction(() => !document.querySelector("[data-piece=joue]"));
 await mini(TOM, "retirer-piece", { ami: ID.LINA, message: aRetirer.id });
 vrai((await filDe(LINA, ID.TOM)).messages.length === n - 2, "retirées par Tom : elles disparaissent chez Lina aussi");
