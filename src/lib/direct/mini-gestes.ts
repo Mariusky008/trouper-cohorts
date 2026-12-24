@@ -38,32 +38,53 @@ const recoit = (role: RoleMini) =>
   `The figurine smiles calmly. At 0.4 seconds a ripe red tomato flies in fast from the LEFT edge of the frame and bursts on the side of its forehead, on the left side of the frame: juicy red splatter, pulp and drops flying. The head is knocked toward the RIGHT by the impact, eyes shut, mouth open in shock${VOLE[role]}. Red pulp and juice stay on its forehead, cheek and hair and drip down. Then it opens its eyes, wipes one cheek with the back of its hand, and glares toward the LEFT edge of the frame with an outraged, offended face. The face stays recognisable.`;
 const tombe = (role: RoleMini) =>
   `The figurine sits calmly smiling. At 0.6 seconds an invisible shove from the LEFT hits its shoulder: its head snaps, it tips over toward the RIGHT, arms windmilling, mouth wide open in surprise, legs flying up, teeters for a beat, then it topples and FALLS DOWN straight down out of the bottom of the frame, feet last, never crossing the left or right edges. For the last 0.8 seconds the frame is completely empty flat green${role === "ange" ? " with only three small white feathers drifting down" : ""}. This time the figurine DOES leave its seat.`;
+const attrape = () =>
+  "The superhero figurine looks toward the LEFT, confident. At 0.4 seconds a ripe, round, shiny red tomato (no stem, no leaves) flies in fast from the LEFT edge of the frame at head height. The hero shoots its arm out toward the LEFT and catches the tomato cleanly in its open hand, stopping it dead: the arm recoils, the cape billows, the tomato stays whole, nothing splatters. Then it brings the tomato to its mouth, takes one big juicy bite, chews with a cocky, delighted smile and raises one eyebrow toward the LEFT.";
+const envol = () =>
+  "Two figurines sit side by side: a superhero on the LEFT and another figurine on the RIGHT. The superhero leaps up from its seat, swoops over to the RIGHT, scoops the other figurine up in both arms in one quick smooth move (cradling it, the other one laughing with delight, holding on to the hero's neck), then rockets straight UP with the red cape streaming down, carrying it, and by 2.3 seconds both have completely left through the TOP of the frame. The last half second is completely empty flat green. This time the figurines DO leave their seats. Both faces stay recognisable.";
+const fete = () =>
+  "The showman figurine turns toward the RIGHT with a huge smile, flings its free arm up and throws a big handful of gold, pink and purple confetti toward the RIGHT, confetti fluttering everywhere. Then it presents the person on its RIGHT with a grand sweeping open arm gesture, like introducing a star on stage, speaking into the microphone, bouncing with excitement. No green confetti.";
+const salue = () =>
+  "The figurine is caught by a bright warm spotlight from above: its eyes and mouth go wide with happy surprise, it puts one hand on its heart, beams with pride, blows a big kiss toward the camera, then bows its head and torso gracefully with a hand on its heart and straightens up, radiant. No spotlight, no light beam is visible in the background: it stays flat green.";
+const loupe = () =>
+  "The detective figurine lowers its magnifying glass, narrows its eyes, then leans its whole torso far toward the RIGHT and thrusts the magnifying glass out toward the RIGHT, inspecting someone there very closely, one eye squinting, moving the glass slowly up and down. Then it sits back up, strokes its chin, raises one suspicious eyebrow and nods slowly with a knowing smirk, still looking RIGHT.";
 
 /**
  * `attente` : ce qu'il dit pendant qu'on le filme, la première fois. `par` : qui sait le faire. `effet` : ce que l'autre reçoit, filmé
- * aussi (une fois, avec SON Mini-moi). Tout se tourne avec l'autre assis à DROITE ; vu de l'autre téléphone, la vidéo se retourne.
+ * aussi (une fois, avec SON Mini-moi) ; `envol` : les deux dans la même vidéo, une par ami. `coup` : à l'autre de répondre avant le
+ * suivant. `dit` : ce qu'il dit en le faisant. Tout se tourne avec l'autre assis à DROITE ; vu de l'autre téléphone, la vidéo se retourne.
  */
-type UnGeste = { cle: string; nom: string; moi: string; lui: string; attente: string; par?: readonly RoleMini[]; effet?: "recoit" | "tombe" };
+type UnGeste = { cle: string; nom: string; moi: string; lui: string; attente: string; par?: readonly RoleMini[]; effet?: Effet; coup?: true; dit?: string };
+export type Effet = "recoit" | "attrape" | "tombe" | "salue" | "envol";
 export const GESTES = [
   { cle: "rire", nom: "Rire", moi: "Tu as ri", lui: "a ri", attente: "Attends… ça monte, ça monte…" },
-  { cle: "tomate", nom: "Tomate", moi: "Tu as lancé une tomate", lui: "t’a lancé une tomate", attente: "Je la choisis bien mûre…", par: ["demon"], effet: "recoit" },
-  { cle: "pousse", nom: "Pousser", moi: "Tu as poussé fort", lui: "t’a fait tomber", attente: "Attends, je prends mon élan…", par: ["demon"], effet: "tombe" },
+  { cle: "tomate", nom: "Tomate", moi: "Tu as lancé une tomate", lui: "t’a lancé une tomate", attente: "Je la choisis bien mûre…", par: ["demon"], effet: "recoit", coup: true },
+  { cle: "pousse", nom: "Pousser", moi: "Tu as poussé fort", lui: "t’a fait tomber", attente: "Attends, je prends mon élan…", par: ["demon"], effet: "tombe", coup: true },
+  { cle: "vol", nom: "S’envoler", moi: "Vous vous êtes envolés", lui: "t’emmène dans les airs", attente: "Je chauffe ma cape…", par: ["heros"], effet: "envol" },
+  { cle: "bravo", nom: "Bravo !", moi: "Tu fais une ovation", lui: "te fait une ovation", attente: "Lumières ! Où sont mes lumières ?", par: ["showman"], effet: "salue" },
+  { cle: "louche", nom: "Louche…", moi: "Tu trouves ça louche", lui: "trouve ça louche", attente: "Où est ma loupe ?", par: ["detective"], dit: "Hmm… C’est louche." },
+  { cle: "vu", nom: "Tu as lu !", moi: "Tu attends sa réponse", lui: "attend ta réponse", attente: "Où est ma loupe ?", par: ["detective"], dit: "Tu as lu. Et tu n’as pas répondu !" },
 ] as const satisfies readonly UnGeste[];
 export type Geste = (typeof GESTES)[number]["cle"];
-export type Effet = "recoit" | "tombe";
 export const gesteMini = (cle: unknown): (UnGeste & { cle: Geste }) | null => GESTES.find((g) => g.cle === cle) ?? null;
-export const effetDe = (g: Geste): Effet | null => gesteMini(g)?.effet ?? null;
+/** Ce qui arrive à l'autre, selon le Mini-moi qu'il a (un Héros attrape la tomate). */
+export const effetDe = (g: Geste, cible?: RoleMini): Effet | null => (g === "tomate" && cible === "heros" ? "attrape" : (gesteMini(g)?.effet ?? null));
+export const estUnCoup = (g: Geste) => Boolean(gesteMini(g)?.coup);
+/** La vidéo de ce geste. */
+export const rushDe = (g: Geste): Rush => (g === "vol" ? "envol" : g === "bravo" ? "fete" : g === "louche" || g === "vu" ? "loupe" : g);
 export const saitFaire = (role: RoleMini, g: Geste) => gesteMini(g)?.par?.includes(role) ?? true;
 /** Ce qu'on filme : un geste, ou ce que l'autre en reçoit. */
-export type Rush = Geste | Effet;
-export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, tomate, pousse, recoit, tombe };
+export type Rush = "rire" | "tomate" | "pousse" | "fete" | "loupe" | Effet;
+export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol };
+/** 🦸 Le vol se filme pour chaque ami : cinq au plus. */
+export const AMIS_EMMENES = 5;
 
 /** Ce qui se dit au moteur, en plus du style des rushes : il reste assis à sa place, et joue vite. */
 export const JEU_DU_GESTE =
   "The figurine stays SEATED at the same place on its invisible green cube, same size, from the first to the last frame. Fast, snappy, very lively cartoon acting with strong anticipation, real arm and shoulder movement, overshoot and follow-through.";
 
 /**
- * 🍅 La tomate et la poussée, avec cet ami : « oui » ; « non » (entre un adulte et un mineur, seulement les rires) ; « age » (il n'a pas
+ * 🍅 Tout sauf rire, avec cet ami : « oui » ; « non » (entre un adulte et un mineur, seulement les rires) ; « age » (il n'a pas
  * dit le sien) ; « payer » (son Mini-moi lui a été offert : il rit, le reste vient avec les 2,99 €).
  */
 export type DroitCoups = "oui" | "non" | "age" | "payer";

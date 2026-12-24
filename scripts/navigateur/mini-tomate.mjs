@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
 import { ia, mini, poser, poserCarnet, vrai } from "./mini-commun.mjs";
+import { tourner } from "./mini-rushes.mjs";
 
 const le = new Date(Date.now() - 60_000).toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
@@ -43,57 +44,6 @@ const vue = async (p, nom) => {
 };
 const l = await telephone();
 await l.goto(`${BASE}/m/${LINA}`, { waitUntil: "networkidle" });
-/** Une vraie petite vidéo sur le vert. */
-const tourner = async (role, rush) => {
-  const reel = process.env.ESSAI_RUSHES && `${process.env.ESSAI_RUSHES}/${rush}.mp4`;
-  if (reel) return fs.readFileSync(reel);
-  return Buffer.from(
-    await l.evaluate(async ({ src, rush }) => {
-      const i = new Image();
-      i.src = src;
-      await i.decode();
-      const c = document.createElement("canvas");
-      [c.width, c.height] = [360, 640];
-      const g = c.getContext("2d");
-      let debut = Date.now();
-      const entre = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
-      const dessiner = () => {
-        const t = (Date.now() - debut) / 1000;
-        g.fillStyle = "#00ff00";
-        g.fillRect(0, 0, 360, 640);
-        const h = 300;
-        const w = (h * i.width) / i.height;
-        g.save();
-        g.translate(180, 520 + (rush === "tombe" ? entre(t, 0.8, 1.4) * 500 : 0));
-        g.rotate(rush === "tombe" ? entre(t, 0.6, 1.2) * 0.8 : rush === "recoit" ? entre(t, 0.6, 0.7) * 0.15 : 0);
-        g.drawImage(i, -w / 2, -h, w, h);
-        g.restore();
-        if (rush === "pousse" && t > 0.9 && t < 1.5) {
-          g.fillStyle = "#222";
-          g.fillRect(180, 330, 175, 26);
-        }
-        const x = rush === "tomate" && t > 1.3 ? 200 + entre(t, 1.3, 1.6) * 200 : rush === "recoit" && t > 0.4 && t < 0.7 ? entre(t, 0.4, 0.6) * 130 - 10 : null;
-        if (x !== null) {
-          g.fillStyle = "#e01818";
-          g.beginPath();
-          g.arc(x, 290, 22, 0, 7);
-          g.fill();
-        }
-      };
-      dessiner();
-      const r = new MediaRecorder(c.captureStream(24), { mimeType: "video/webm" });
-      const m = [];
-      r.ondataavailable = (e) => m.push(e.data);
-      r.start();
-      debut = Date.now();
-      const t = setInterval(dessiner, 40);
-      await new Promise((ok) => setTimeout(ok, 2400));
-      await new Promise((ok) => ((r.onstop = ok), r.stop()));
-      clearInterval(t);
-      return [...new Uint8Array(await new Blob(m).arrayBuffer())];
-    }, { src: `/mini/costumes/${role}.webp`, rush }),
-  );
-};
 /** Le film de ce que l'on voit : à chaque image, qui bouge, et combien de tomates. */
 const suivre = (p) =>
   p.evaluate(() => {
@@ -160,7 +110,7 @@ await mini(LINA, "reagir", { ami: ID.TOM, geste: "rire", role: "demon" });
 vrai((await mini(LINA, "reagir", { ami: ID.TOM, geste: "tomate", role: "demon" })).statut === 429 && (await gestesDe(LINA, ID.TOM)).length === 2, "rire reste permis, et n'efface pas la tomate");
 await l.goto("about:blank");
 await l.goto(`${BASE}/m/${LINA}`, { waitUntil: "networkidle" });
-for (const [id, nom, role, rush] of [[ID.LINA, "demon-tomate", "demon", "tomate"], [ID.TOM, "ange-recoit", "ange", "recoit"], [ID.LINA, "demon-pousse", "demon", "pousse"], [ID.TOM, "ange-tombe", "ange", "tombe"], [ID.LINA, "demon-rire", "demon", "rire"]]) await poser(`${id}/gestes/${nom}.mp4`, rush === "rire" && process.env.ESSAI_RUSHES ? await fs.promises.readFile(`${process.env.ESSAI_RUSHES}/tomate.mp4`) : await tourner(role, rush), "video/mp4");
+for (const [id, nom, role, rush] of [[ID.LINA, "demon-tomate", "demon", "tomate"], [ID.TOM, "ange-recoit", "ange", "recoit"], [ID.LINA, "demon-pousse", "demon", "pousse"], [ID.TOM, "ange-tombe", "ange", "tombe"], [ID.LINA, "demon-rire", "demon", "rire"]]) await poser(`${id}/gestes/${nom}.mp4`, rush === "rire" && process.env.ESSAI_RUSHES ? await fs.promises.readFile(`${process.env.ESSAI_RUSHES}/tomate.mp4`) : await tourner(l, role, rush), "video/mp4");
 
 /** On regarde un coup se jouer, du lancer au retour. */
 const regarder = async (p, nom, image) => {

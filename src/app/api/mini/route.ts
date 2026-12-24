@@ -194,9 +194,7 @@ export async function POST(request: Request) {
       const r = await reagir(supabase, moi, p?.ami, { geste: p?.geste, role: p?.role });
       if ("erreur" in r) return non(r.erreur, r.statut);
       // (la première fois, ce geste se filme pendant que sa réaction est déjà partie)
-      const { autre } = r;
-      const films = () => [filmerGeste(supabase, moi, r.role, r.geste), ...(autre ? [filmerGeste(supabase, autre.carnet, autre.role, autre.effet)] : [])];
-      after(() => Promise.all(films().map((x) => x.catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))))));
+      after(() => Promise.all(r.films.map((x) => filmerGeste(supabase, x.carnet, x.role, x.rush, x.avec).catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))))));
       return NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "gestes-ici") {
       const r = await gestesIci(supabase, c, p?.ami, p?.oui === true);

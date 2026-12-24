@@ -16,8 +16,8 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { effetDe, gesteMini, saitFaire, type DroitCoups, type Effet, type Geste } from "./mini-gestes";
-import { clipsDe, gestesOuverts, toutFaire } from "./mini-gestes-serveur";
+import { effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
+import { clipsDe, gestesOuverts, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { ageDuMois } from "./mini-lettres";
 import { nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, droitFichiers, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
@@ -119,6 +119,8 @@ export async function quitterAmi(supabase: Supabase, c: Carnet, id: unknown): Pr
   await depotDans(supabase, FILS)
     .effacer(nomDuFil(c.id, a.id))
     .catch(() => undefined);
+  // (et les vols où l'on voit l'autre)
+  await Promise.all([oublierVols(supabase, c.id, a.id), oublierVols(supabase, a.id, c.id)]);
   const autre = await lireCarnet(supabase, a.id);
   if (autre) await ecrireCarnet(supabase, { ...autre, amis: autre.amis?.filter((x) => x.id !== c.id) });
   // (relu : ses souvenirs de surprises viennent d'être retirés)
@@ -217,12 +219,14 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       if (m.quoi === "piece") return { ...base, quoi: "piece", piece: await piecePublique(supabase, m.piece, { mienne: base.moi, fichiers, auteur: m.de, face: base.moi ? sienne : mienne }) };
       if (m.quoi === "demande") return { ...base, quoi: "demande", role: m.role };
       if (m.quoi === "geste") {
-        const un = async (id: string, role: RoleMini, quoi: Geste | Effet) => {
-          const [clip, image] = await Promise.all([gestes.get(id)!(role, quoi, m.le), signer(supabase, `${dossier(id)}/roles/${role}/mini.webp`, 86_400).catch(() => "")]);
+        const un = async (id: string, role: RoleMini, quoi: Rush | null, avec?: Passager) => {
+          const [clip, image] = await Promise.all([quoi ? gestes.get(id)!(role, quoi, m.le, avec) : { clip: "", attend: false }, signer(supabase, `${dossier(id)}/roles/${role}/mini.webp`, 86_400).catch(() => "")]);
           return { ...clip, image };
         };
-        const quoi = m.cible ? effetDe(m.geste) : null;
-        const [x, y] = await Promise.all([un(m.de, m.role, m.geste), quoi && m.cible ? un(m.de === c.id ? a.id : c.id, m.cible, quoi) : null]);
+        const quoi = m.cible ? effetDe(m.geste, m.cible) : null;
+        const sien = m.cible && { id: m.de === c.id ? a.id : c.id, role: m.cible };
+        // (le vol : les deux sont dans la même vidéo)
+        const [x, y] = await Promise.all([un(m.de, m.role, rushDe(m.geste), quoi === "envol" ? sien : undefined), quoi && sien ? un(sien.id, sien.role, quoi === "envol" ? null : quoi) : null]);
         // (il se joue quand les deux sont là : son geste, et ce que l'autre reçoit)
         const attend = x.attend || Boolean(x.clip && y?.attend);
         return { ...base, quoi: "geste", geste: m.geste, role: m.role, sur: m.sur, image: x.image, clip: attend ? "" : x.clip, attend, neuf: !base.moi && m.le > (f.lu[c.id] ?? ""), ...(quoi && y ? { effet: { quoi, image: y.image, clip: y.clip } } : {}) };
@@ -288,38 +292,45 @@ export async function ecrireMot(supabase: Supabase, c: Carnet, ami: unknown, tex
   return filPublic(supabase, c, a.id);
 }
 
-/** 😆 Il réagit au dernier message de son ami, avec un de ses Mini-moi ; un nouveau rire remplace le sien sur ce message. `autre` : celui qui reçoit la tomate, ou la poussée. */
-export async function reagir(supabase: Supabase, c: Carnet, ami: unknown, o: { geste: unknown; role: unknown }): Promise<Resultat<{ fil: FilPublic; role: RoleMini; geste: Geste; autre?: { carnet: Carnet; role: RoleMini; effet: Effet } }>> {
+/** 😆 Il réagit au dernier message de son ami, avec un de ses Mini-moi ; un nouveau remplace le sien sur ce message (sauf un coup : la tomate, la poussée). `films` : ce qui se filme, si ce n'est pas déjà fait. */
+export async function reagir(supabase: Supabase, c: Carnet, ami: unknown, o: { geste: unknown; role: unknown }): Promise<Resultat<{ fil: FilPublic; films: { carnet: Carnet; role: RoleMini; rush: Rush; avec?: Passager }[] }>> {
   const a = c.amis?.find((x) => x.id === ami);
   if (!a) return PLUS_LA;
   if (!gestesOuverts(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
   const geste = gesteMini(o.geste)?.cle;
   if (!geste || !estRoleMini(o.role) || !c.roles[o.role] || !saitFaire(o.role, geste)) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
   const f = await lireFil(supabase, c.id, a.id);
-  const effet = effetDe(geste);
-  let autre: { carnet: Carnet; role: RoleMini; effet: Effet } | undefined;
-  if (effet) {
+  if (geste === "vu" && f.messages.findLast((m) => m.quoi !== "geste" && m.quoi !== "ami")?.de !== c.id) return { erreur: `${a.prenom} t’a déjà répondu.`, statut: 409 };
+  const rush = rushDe(geste);
+  const films: { carnet: Carnet; role: RoleMini; rush: Rush; avec?: Passager }[] = [{ carnet: c, role: o.role, rush }];
+  let cible: RoleMini | undefined;
+  if (geste !== "rire") {
     const x = await lireCarnet(supabase, a.id);
     const droit = coupsEntre(c, droitsEntre(c, x));
     if (!x || droit !== "oui") return { erreur: droit === "payer" ? "Ça vient avec les 2,99 €." : "Ici, seulement les rires.", statut: 403 };
-    if (!Object.keys(x.roles).length) return { erreur: `${a.prenom} n’a pas encore de Mini-moi.`, statut: 409 };
+    if (effetDe(geste) && !Object.keys(x.roles).length) return { erreur: `${a.prenom} n’a pas encore de Mini-moi.`, statut: 409 };
     // (un coup à la fois : à l'autre de répondre, d'un mot ou d'un geste)
     const depuis = f.messages.findLastIndex((m) => m.de === a.id && m.quoi !== "ami");
-    if (f.messages.slice(depuis + 1).some((m) => m.quoi === "geste" && m.de === c.id && effetDe(m.geste))) return { erreur: `À ${a.prenom} de répondre d’abord.`, statut: 429 };
+    if (estUnCoup(geste) && f.messages.slice(depuis + 1).some((m) => m.quoi === "geste" && m.de === c.id && estUnCoup(m.geste))) return { erreur: `À ${a.prenom} de répondre d’abord.`, statut: 429 };
     // (son Mini-moi ne se montre ici que s'il le prête : on le lui demande)
-    const role = x.pretes?.find((r) => x.roles[r]);
-    if (!role) {
+    cible = effetDe(geste) ? (x.pretes?.includes(x.role) && x.roles[x.role] ? x.role : x.pretes?.find((r) => x.roles[r])) : undefined;
+    if (effetDe(geste) && !cible) {
       await demanderRole(supabase, c, a.id, x.roles[x.role] ? x.role : Object.keys(x.roles)[0]);
       return { erreur: `Il faut son Mini-moi. ${a.prenom} a reçu ta demande.`, statut: 409 };
     }
-    autre = { carnet: x, role, effet };
+    const effet = cible ? effetDe(geste, cible) : null;
+    if (effet === "envol" && cible) {
+      if (!(await peutEmmener(supabase, c.id, a.id))) return { erreur: "Ton Héros a déjà emmené cinq amis.", statut: 429 };
+      films[0].avec = { id: a.id, role: cible };
+    } else if (effet && cible) films.push({ carnet: x, role: cible, rush: effet });
   }
-  const sur = [...f.messages].reverse().find((m) => m.de === a.id && m.quoi !== "geste" && m.quoi !== "ami")?.id ?? "";
-  const reste = f.messages.filter((m) => !(m.quoi === "geste" && m.de === c.id && m.sur === sur && !effetDe(m.geste) && !effet));
+  // (« Tu as lu » se pose sur ce qu'on lui a dit, sans réponse)
+  const sur = [...f.messages].reverse().find((m) => m.de === (geste === "vu" ? c.id : a.id) && m.quoi !== "geste" && m.quoi !== "ami")?.id ?? "";
+  const reste = f.messages.filter((m) => !(m.quoi === "geste" && m.de === c.id && m.sur === sur && !estUnCoup(m.geste) && !estUnCoup(geste)));
   if (reste.length < f.messages.length) await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, messages: reste });
-  await dire(supabase, c.id, a.id, { quoi: "geste", geste, role: o.role, sur, ...(autre ? { cible: autre.role } : {}) });
+  await dire(supabase, c.id, a.id, { quoi: "geste", geste, role: o.role, sur, ...(cible ? { cible } : {}) });
   const r = await filPublic(supabase, c, a.id);
-  return "erreur" in r ? r : { fil: r.fil, role: o.role, geste, autre };
+  return "erreur" in r ? r : { fil: r.fil, films };
 }
 /** 🚫 « Plus de gestes ici » : il n'en voit plus aucun avec cet ami, qui n'en sait rien ; ou il les remet. */
 export async function gestesIci(supabase: Supabase, c: Carnet, ami: unknown, oui: boolean): Promise<Resultat<{ fil: FilPublic; carnet: Carnet }>> {

@@ -14,6 +14,7 @@ import { EmailEtCode } from "../compte";
 import { DateNaissance } from "../date-naissance";
 import { Cadenas, EcranMini, Trace, garderIci, lireIci } from "../ecrans";
 import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../messagerie";
+import { gesteMini } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes } from "../gestes";
 import { usePieces, type Depot } from "../pieces";
 import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../partage";
@@ -618,7 +619,7 @@ export function Conversation({ c, a, moi, appel, retour, voir, preter, meVenger,
       dessus={pieces.dessus}
       voix={pieces.voix}
       dit={gestes.dit || (mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
-      geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, fini: gestes.fini } : undefined}
+      geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, dit: gesteMini(joue.geste)?.dit, vers: joue.geste !== "rire", fini: gestes.fini } : undefined}
       voisin={joue && !joue.moi ? { image: joue.image } : joue?.effet?.image ? { image: joue.effet.image } : pret ? { image: pret.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
       nom={a.prenom}
       tete={<Tete image={a.prets[0]?.image} taille={42} />}
@@ -637,6 +638,7 @@ export function Conversation({ c, a, moi, appel, retour, voir, preter, meVenger,
               role={moi.role}
               gestes={mesGestes}
               coups={fil?.coups ?? "non"}
+              lu={fil?.messages.findLast((m) => m.quoi !== "geste" && m.quoi !== "ami")?.moi ?? false}
               changer={(role) => void appel("role", { role })}
               faire={(geste) => {
                 fermer();

@@ -7,9 +7,11 @@
  * Chaque vidéo payée laisse aussi une ligne dans `mini/_gestes/<essai ou jour>/` : le plafond se compte là.
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
+import sharp from "sharp";
 import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
+import { boiteVisible, detourer } from "./detourage-vert";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { CONSIGNES, ESSAYEURS, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, VIDEOS_ESSAI, VIDEOS_PAR_JOUR, type MesGestes, type Rush } from "./mini-gestes";
+import { AMIS_EMMENES, CONSIGNES, ESSAYEURS, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, VIDEOS_ESSAI, VIDEOS_PAR_JOUR, rushDe, type MesGestes, type Rush } from "./mini-gestes";
 import { TRIO, type Carnet, type RoleMini } from "./mini-clikme";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { MARGE_AILES } from "./photo-commentee";
@@ -21,7 +23,9 @@ const TOURNAGE_MAX = 15 * 60_000;
 /** (réservée, mais jamais partie chez Google : la fonction s'est arrêtée entre les deux) */
 const COMMANDE_MAX = 2 * 60_000;
 const chez = (id: string) => `${dossier(id)}/gestes`;
-const nomDe = (role: RoleMini, geste: Rush) => `${role}-${geste}`;
+/** `avec` : le vol, filmé avec cet ami-là. */
+export type Passager = { id: string; role: RoleMini };
+const nomDe = (role: RoleMini, geste: Rush, avec?: Passager) => `${role}-${geste}${avec ? `-${avec.id}-${avec.role}` : ""}`;
 const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
 
 /** Posé une seule fois : `false`, il y était déjà. */
@@ -57,14 +61,15 @@ function tiroir(supabase: Supabase, id: string, nom: string): ReturnType<typeof 
 }
 
 /** 🎬 Ce geste n'a jamais été filmé : on le commande (≈ 0,076 $). Déjà fait, en cours, raté deux fois, ou plafond atteint : rien. Qui en a le droit s'est décidé avant (`reagir`). */
-export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini, geste: Rush): Promise<void> {
+export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini, geste: Rush, avec?: Passager): Promise<void> {
   if (GESTES_OUVERTS === "non" || !c.roles[role]) return;
-  const nom = nomDe(role, geste);
+  const nom = nomDe(role, geste, avec);
   const noms = await depotDans(supabase, chez(c.id)).lister();
   if (noms.includes(`${nom}.mp4`) || noms.includes(`${nom}.json`)) return;
   const prise = Array.from({ length: PRISES }, (_, k) => `${nom}-${k + 1}.json`).find((n) => !noms.includes(n));
-  const base = prise ? await depotDans(supabase, `${dossier(c.id)}/roles/${role}`).lire("base.png").catch(() => null) : null;
-  if (!prise || !base) return;
+  const baseDe = (id: string, r: RoleMini) => depotDans(supabase, `${dossier(id)}/roles/${r}`).lire("base.png").catch(() => null);
+  const [base, sienne] = prise ? await Promise.all([baseDe(c.id, role), avec ? baseDe(avec.id, avec.role) : null]) : [];
+  if (!prise || !base || (avec && !sienne)) return;
   const le = new Date().toISOString();
   const compte = `mini/_gestes/${GESTES_OUVERTS === "essai" ? "essai" : le.slice(0, 10)}`;
   const deja = (await depotDans(supabase, compte).lister()).length;
@@ -75,7 +80,7 @@ export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini,
   const ligne = `${c.id}-${le.replace(/\D/g, "")}-${prise}`;
   const r = await (async () => {
     if (!(await d.ecrire("video.json", enJson({ id: "", le }), "application/json")) || !(await poserUneFois(supabase, `${compte}/${ligne}`, { le }))) return { erreur: "le stockage refuse" };
-    return commanderUneVideoGoogle(`${geste === "rire" ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
+    return commanderUneVideoGoogle(`${geste === "rire" ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, sienne ? await baseADeux(base, sienne) : await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
   })().catch((e) => ({ erreur: e instanceof Error ? e.message : String(e) }));
   if ("erreur" in r) {
     console.warn("[mini] geste refusé", r.erreur);
@@ -84,6 +89,37 @@ export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini,
     return;
   }
   await d.ecrire("video.json", enJson({ id: r.id, le }), "application/json");
+}
+
+/** 🦸 Les deux, assis côte à côte comme dans la conversation, avec de la place au-dessus pour s'envoler. */
+async function baseADeux(lui: Buffer, ami: Buffer): Promise<Buffer> {
+  const [L, H, PIEDS] = [720, 1280, 900];
+  const decoupes = await Promise.all(
+    [lui, ami].map(async (b) => {
+      const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const p = new Uint8ClampedArray(data);
+      detourer(p);
+      const x = boiteVisible(p, info.width, info.height);
+      if (!x) throw new Error("image de base vide");
+      return sharp(Buffer.from(p), { raw: { width: info.width, height: info.height, channels: 4 } }).extract({ left: x.g, top: x.haut, width: x.d - x.g + 1, height: x.bas - x.haut + 1 }).png().toBuffer({ resolveWithObject: true });
+    }),
+  );
+  const parts = [1, 0.94];
+  const larges = decoupes.map(({ info }, k) => (info.width / info.height) * parts[k]);
+  const h = Math.min(430, 620 / (larges[0] + larges[1]));
+  let left = Math.round((L - h * (larges[0] + larges[1])) / 2);
+  const poses = [];
+  for (const [k, { data }] of decoupes.entries()) {
+    const haut = Math.round(h * parts[k]);
+    poses.push({ input: await sharp(data).resize({ height: haut }).png().toBuffer(), left, top: PIEDS - haut });
+    left += Math.round(h * larges[k]);
+  }
+  return sharp({ create: { width: L, height: H, channels: 3, background: { r: 10, g: 172, b: 66 } } }).composite(poses).png().toBuffer();
+}
+/** Son Héros peut-il emmener cet ami ? (cinq au plus, un même ami autant de fois qu'il veut) */
+export async function peutEmmener(supabase: Supabase, id: string, ami: string): Promise<boolean> {
+  const deja = new Set((await depotDans(supabase, chez(id)).lister()).flatMap((n) => n.match(/-envol-([a-z0-9]{12})-/)?.[1] ?? []));
+  return deja.has(ami) || deja.size < AMIS_EMMENES;
 }
 
 /** ⏳ Une commande en cours : faite, elle se range ; ratée ou trop vieille, elle s'en va. Rend `true` si le geste est là. */
@@ -115,8 +151,8 @@ export function clipsDe(supabase: Supabase, id: string) {
     .lister()
     .catch(() => [] as string[]);
   const vus = new Map<string, Promise<{ clip: string; attend: boolean }>>();
-  return (role: RoleMini, geste: Rush, depuis: string) => {
-    const nom = nomDe(role, geste);
+  return (role: RoleMini, geste: Rush, depuis: string, avec?: Passager) => {
+    const nom = nomDe(role, geste, avec);
     const deja = vus.get(nom);
     if (deja) return deja;
     const x = (async () => {
@@ -133,10 +169,16 @@ export function clipsDe(supabase: Supabase, id: string) {
 export async function mesGestes(supabase: Supabase, c: Carnet): Promise<MesGestes> {
   if (!gestesOuverts(c)) return null;
   const noms = await depotDans(supabase, chez(c.id)).lister().catch(() => [] as string[]);
-  const faits = (Object.keys(c.roles) as RoleMini[]).flatMap((role) => GESTES.map((g) => ({ role, geste: g.cle }))).filter((x) => noms.includes(`${nomDe(x.role, x.geste)}.mp4`));
-  return Promise.all(faits.map(async (x) => ({ ...x, clip: await signerClip(supabase, c.id, nomDe(x.role, x.geste)) })));
+  const faits = (Object.keys(c.roles) as RoleMini[]).flatMap((role) => GESTES.map((g) => ({ role, geste: g.cle }))).filter((x) => noms.includes(`${nomDe(x.role, rushDe(x.geste))}.mp4`));
+  return Promise.all(faits.map(async (x) => ({ ...x, clip: await signerClip(supabase, c.id, nomDe(x.role, rushDe(x.geste))) })));
 }
 
+/** 🗑️ Les vols de `id` avec cet ami (son visage y est) : ils ne sont plus amis, ou ce Mini-moi vient d'être refait. */
+export async function oublierVols(supabase: Supabase, id: string, ami: string, role?: RoleMini): Promise<void> {
+  const d = depotDans(supabase, chez(id));
+  const noms = (await d.lister()).filter((n) => n.includes(`-envol-${ami}-${role ?? ""}`));
+  await Promise.all(noms.map((n) => d.effacer(n)));
+}
 /** 🗑️ Ses gestes : tous, ou ceux d'un Mini-moi qui vient d'être refait (ils montraient l'ancien). */
 export async function oublierGestes(supabase: Supabase, id: string, role?: RoleMini): Promise<void> {
   const d = depotDans(supabase, chez(id));

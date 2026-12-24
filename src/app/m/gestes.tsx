@@ -27,6 +27,116 @@ function dessiner(c: HTMLCanvasElement, v: HTMLVideoElement) {
 /** (dans la page, mais invisible : sinon Safari ne la lit pas) */
 const Source = ({ video, src }: { video: RefObject<HTMLVideoElement | null>; src: string }) => <video ref={video} src={src} muted playsInline preload="auto" crossOrigin="anonymous" aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />;
 
+/**
+ * 🦸 L'ENVOL : les deux dans la même vidéo, posés pile à leur place. Le Héros vient chercher l'autre et sort par le haut ; ils traversent
+ * le ciel, puis redescendent s'asseoir (la même vidéo, à l'envers). Les images passées se gardent découpées au plus juste.
+ */
+export function Envol({ src: adresse, hauteur, miroir, pret, fini }: { src: string; hauteur: number; miroir: boolean; pret: () => void; fini: () => void }) {
+  const [src] = useState(adresse);
+  const toile = useRef<HTMLCanvasElement>(null);
+  const ciel = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const suite = useRef({ pret, fini });
+  useEffect(() => {
+    suite.current = { pret, fini };
+  });
+  useEffect(() => {
+    const [c, h, v] = [toile.current, ciel.current, video.current];
+    if (!c || !h || !v) return;
+    type Image = { t: number; x: number; y: number; de: HTMLCanvasElement };
+    const images: Image[] = [];
+    let image = 0;
+    let depuis = 0;
+    let quoi: "monte" | "traverse" | "descend" = "monte";
+    const fin = () => suite.current.fini();
+    /** ceux où il le porte déjà, en entier dans l'image */
+    const enVol = () => images.filter((i) => i.t > 1.35 && i.y > 4 && i.y + i.de.height < c.height - 4 && i.y < c.height * 0.3);
+    const passer = (x: typeof quoi) => {
+      quoi = x;
+      depuis = performance.now();
+    };
+    const monter = () => {
+      if (v.readyState < 2) return;
+      if (images.at(-1)?.t === v.currentTime) return;
+      const im = dessiner(c, v);
+      const b = im && boiteVisible(im.data, c.width, c.height);
+      if (!im) return;
+      if (b && !images.length) {
+        const k = hauteur / (b.bas - b.haut);
+        const milieu = ((b.g + b.d) / 2) * k;
+        Object.assign(c.style, { width: `${c.width * k}px`, height: `${c.height * k}px`, left: `calc(50% - ${milieu}px)`, top: `calc(100% - ${b.bas * k}px)`, transformOrigin: `${milieu}px 50%`, transform: miroir ? "scaleX(-1)" : "", opacity: "1" });
+        suite.current.pret();
+      }
+      if (!b) return void (v.currentTime > 1.5 && passer("traverse"));
+      const de = document.createElement("canvas");
+      Object.assign(de, { width: b.d - b.g + 2, height: b.bas - b.haut + 2 });
+      de.getContext("2d")!.drawImage(c, -b.g, -b.haut);
+      images.push({ t: v.currentTime, x: b.g, y: b.haut, de });
+    };
+    const traverser = () => {
+      const la = enVol();
+      const p = (performance.now() - depuis) / 1500;
+      if (!la.length || p >= 1) {
+        h.style.opacity = "0";
+        return passer("descend");
+      }
+      c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
+      // (ils vont et viennent dans ces images-là : la cape claque, on ne voit pas de boucle)
+      const n = Math.floor((performance.now() - depuis) / 55) % (2 * la.length);
+      const { de } = la[n < la.length ? n : 2 * la.length - 1 - n];
+      const cote = Math.ceil(Math.hypot(...la.reduce<[number, number]>((m, i) => [Math.max(m[0], i.de.width), Math.max(m[1], i.de.height)], [0, 0])));
+      if (h.width !== cote) Object.assign(h, { width: cote, height: cote });
+      const g = h.getContext("2d")!;
+      g.clearRect(0, 0, cote, cote);
+      g.save();
+      g.translate(cote / 2, cote / 2);
+      g.rotate(1 + Math.sin(p * 9) * 0.07);
+      g.drawImage(de, -de.width / 2, -de.height / 2);
+      g.restore();
+      const taille = hauteur * 1.05;
+      const sens = miroir ? -1 : 1;
+      const x = (p - 0.5) * 620;
+      const y = -hauteur * 1.02 - Math.sin(p * Math.PI) * 34 + Math.sin(p * 11) * 5;
+      Object.assign(h.style, { opacity: "1", width: `${taille}px`, height: `${taille}px`, transform: `translate(${sens * x - taille / 2}px,${y}px) scaleX(${sens})` });
+    };
+    const descendre = () => {
+      const t = (images.at(-1)?.t ?? 0) - ((performance.now() - depuis) / 1000) * 1.25;
+      const i = images.findLast((x) => x.t <= t);
+      if (!i) return fin();
+      const g = c.getContext("2d")!;
+      g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(i.de, i.x, i.y);
+    };
+    const tourner = () => {
+      image = requestAnimationFrame(tourner);
+      if (quoi === "monte") monter();
+      else if (quoi === "traverse") traverser();
+      else descendre();
+    };
+    const finie = () => quoi === "monte" && passer(images.length ? "traverse" : "descend");
+    v.addEventListener("ended", finie);
+    v.addEventListener("error", fin);
+    const garde = window.setTimeout(() => !images.length && fin(), 12_000);
+    const garde2 = window.setTimeout(fin, 24_000);
+    v.play().catch(() => undefined);
+    tourner();
+    return () => {
+      cancelAnimationFrame(image);
+      window.clearTimeout(garde);
+      window.clearTimeout(garde2);
+      v.removeEventListener("ended", finie);
+      v.removeEventListener("error", fin);
+    };
+  }, [hauteur, miroir]);
+  return (
+    <>
+      <canvas ref={toile} style={{ position: "absolute", maxWidth: "none", opacity: 0, pointerEvents: "none", zIndex: 3 }} data-rush-geste="envol" />
+      <canvas ref={ciel} style={{ position: "absolute", left: "50%", top: 0, maxWidth: "none", opacity: 0, pointerEvents: "none", zIndex: 3 }} data-dans-le-ciel />
+      <Source video={video} src={src} />
+    </>
+  );
+}
+
 /** 🍅 À deux : l'un agit, l'autre subit. Chacun a sa vidéo ; `relais` les accorde (voir `RushDuGeste`). */
 export type Coup = { effet: Effet; part: "agit" | "subit"; relais: EventTarget };
 const rouge = (d: Uint8ClampedArray, k: number) => d[k + 3] > 100 && d[k] > 120 && d[k + 1] < d[k] * 0.45 && d[k + 2] < d[k] * 0.45;
@@ -63,6 +173,7 @@ export function RushDuGeste({ src: adresse, hauteur, miroir, coup, pret, fini }:
     const [c, v, duo] = [toile.current, video.current, suite.current.coup];
     if (!c || !v) return;
     const { effet, part, relais } = duo ?? {};
+    const avecTomate = effet === "recoit" || effet === "attrape";
     let image = 0;
     let vu = false;
     let montre = false;
@@ -110,16 +221,16 @@ export function RushDuGeste({ src: adresse, hauteur, miroir, coup, pret, fini }:
         if (part !== "subit") montrer();
       }
       if (part === "subit" && !arme) {
-        if (effet === "tombe" ? v.currentTime < 0.45 : v.currentTime < 1.2 && compter(im, 0, 0.12, "rouge") < base + 0.001) return;
+        if (effet === "salue" ? false : effet === "tombe" ? v.currentTime < 0.45 : v.currentTime < 1.2 && compter(im, 0, 0.12, "rouge") < base + 0.001) return;
         arme = true;
         v.pause();
         // (la tomate n'est jamais venue : au moins, il est touché vite)
-        if (effet === "recoit" && v.currentTime >= 1.2) v.currentTime = 0.4;
+        if (avecTomate && v.currentTime >= 1.2) v.currentTime = 0.4;
         dire("arme");
       } else if (part === "agit") {
-        const lance = effet === "tombe" ? v.currentTime > 0.5 && compter(im, bord, 1, "lui") > base + 0.0015 : v.currentTime > 0.7 && compter(im, 0.8, 1, "rouge") > base + 0.0015;
+        const lance = effet === "salue" ? v.currentTime > 1 : effet === "tombe" ? v.currentTime > 0.5 && compter(im, bord, 1, "lui") > base + 0.0015 : v.currentTime > 0.7 && compter(im, 0.8, 1, "rouge") > base + 0.0015;
         if (!parti && arme && (lance || v.currentTime > (effet === "tombe" ? 1.4 : 2))) dire("parti");
-        if (parti && effet === "recoit" && performance.now() - parti < 600) sansTomate(c, im);
+        if (parti && avecTomate && performance.now() - parti < 600) sansTomate(c, im);
       }
     };
     v.addEventListener("ended", fin);
@@ -143,7 +254,7 @@ export function RushDuGeste({ src: adresse, hauteur, miroir, coup, pret, fini }:
   }, [hauteur, miroir]);
   return (
     <>
-      <canvas ref={toile} className={coup?.effet === "tombe" && coup.part === "subit" ? "tombe" : undefined} style={{ position: "absolute", maxWidth: "none", opacity: 0, pointerEvents: "none" }} data-rush-geste={coup?.part ?? "seul"} />
+      <canvas ref={toile} className={coup?.effet === "tombe" && coup.part === "subit" ? "tombe" : coup?.effet === "salue" && coup.part === "agit" ? "fete" : undefined} style={{ position: "absolute", maxWidth: "none", opacity: 0, pointerEvents: "none" }} data-rush-geste={coup?.part ?? "seul"} />
       <Source video={video} src={src} />
     </>
   );
@@ -193,7 +304,7 @@ function Vignette({ clip, image, children }: { clip: string; image: string; chil
 }
 
 /** 📚 Au-dessus du petit visage : ses Mini-moi, puis les gestes de celui qui joue. */
-export function Bibliotheque({ roles, role, gestes, coups, changer, faire }: { coups: DroitCoups; roles: { cle: RoleMini; image: string }[]; role: RoleMini; gestes: NonNullable<MesGestes>; changer: (r: RoleMini) => void; faire: (g: Geste) => void }) {
+export function Bibliotheque({ roles, role, gestes, coups, lu, changer, faire }: { coups: DroitCoups; /** on lui a écrit, et pas de réponse */ lu: boolean; roles: { cle: RoleMini; image: string }[]; role: RoleMini; gestes: NonNullable<MesGestes>; changer: (r: RoleMini) => void; faire: (g: Geste) => void }) {
   const image = roles.find((r) => r.cle === role)?.image ?? "";
   return (
     <div className="pm-tiroir pm-gestes" role="group" aria-label="Réagir" data-bibliotheque>
@@ -207,12 +318,12 @@ export function Bibliotheque({ roles, role, gestes, coups, changer, faire }: { c
         </div>
       ) : null}
       <div className="quoi">
-        {GESTES.filter((g) => saitFaire(role, g.cle) && (g.cle === "rire" || coups !== "non")).map((g) => {
+        {GESTES.filter((g) => saitFaire(role, g.cle) && (g.cle === "rire" || coups !== "non") && (g.cle !== "vu" || lu)).map((g) => {
           const clip = gestes.find((x) => x.role === role && x.geste === g.cle)?.clip ?? "";
           return (
             <button key={g.cle} type="button" onClick={() => faire(g.cle)} data-geste={g.cle}>
               <Vignette key={`${role} ${clip ? "clip" : ""}`} clip={clip} image={image}>
-                {g.cle === "rire" ? null : <Trace t={g.cle} taille={21} />}
+                {g.cle === "rire" ? null : <Trace t={g.cle === "vu" ? "louche" : g.cle} taille={19} />}
               </Vignette>
               {g.nom}
             </button>
