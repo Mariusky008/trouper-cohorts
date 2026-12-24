@@ -6,9 +6,11 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { costume, deQui, ilYA, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type MessagePublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
+import { PHRASE_MAX, type Decision, type DroitLettres, type ReponsePublique } from "@/lib/direct/mini-lettres";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { carteDuMot } from "../carte-du-mot";
+import { DateNaissance } from "../date-naissance";
 import { partagerFichier, partagerImage } from "../toile";
 import { LigneDemande } from "./figurant";
 import { SceneMoi } from "./moi-vivant";
@@ -216,14 +218,25 @@ const POUR_TOUS = ["J’ai un truc à te dire…", "Pose-moi une question !"];
  * Messages (`docs/univers/album.md` § 11) : son Mini-moi dans son décor. Personne encore : on choisit sa phrase, et on l'envoie à
  * un ami, qui répond dans WhatsApp. Des amis : leurs conversations.
  */
-export function Messages({ c, image, vie, nav, ouvrir, voirDemande, surprendre, inviter }: { c: CarnetPublic; image: string; vie?: ViePublique; nav: React.ReactNode; voirDemande: (id: string) => void; ouvrir: (a: AmiPublic) => void; surprendre: () => void; inviter?: () => void }) {
-  const seul = !c.amis.length && !c.demandes.length;
-  const [ecrire, setEcrire] = useState(false);
-  if (seul || ecrire) return <EnvoyerAUnAmi role={c.role} image={image} vie={vie} nav={nav} retour={seul ? undefined : () => setEcrire(false)} inviter={seul ? inviter : undefined} />;
+export function Messages({ c, image, vie, nav, appel, erreur, attente, ecrire, setEcrire, voirReponse, ouvrir, voirDemande, surprendre, inviter }: { c: CarnetPublic; image: string; vie?: ViePublique; nav: React.ReactNode; appel: Appel; erreur: string; attente: string; /** « Écrire à quelqu’un d’autre » est ouvert */ ecrire: boolean; setEcrire: (oui: boolean) => void; voirReponse: (id: string) => void; voirDemande: (id: string) => void; ouvrir: (a: AmiPublic) => void; surprendre: () => void; inviter?: () => void }) {
+  const { droit, reponses } = c.lettres;
+  const seul = !c.amis.length && !c.demandes.length && !reponses.length;
+  if (seul || ecrire) return <EnvoyerAUnAmi role={c.role} image={image} vie={vie} nav={nav} droit={droit} appel={appel} erreur={erreur} attente={attente} retour={seul ? undefined : () => setEcrire(false)} inviter={seul ? inviter : undefined} />;
   return (
     <EcranMini nav={nav} plein decor={c.role}>
-      <SceneMoi role={c.role} image={image} vie={vie} dit={c.amis.some((a) => a.nouveaux) ? "On t’a écrit !" : "On écrit à qui ?"} hauteur={170} titre={<h1>Messages</h1>} />
+      <SceneMoi role={c.role} image={image} vie={vie} dit={reponses.some((r) => r.texte === null) ? "On m’a répondu !" : c.amis.some((a) => a.nouveaux) ? "On t’a écrit !" : "On écrit à qui ?"} hauteur={170} titre={<h1>Messages</h1>} />
       <div className="pm-facons pm-sous-lui">
+        {reponses.map((r) => (
+          <button key={r.id} type="button" className={`pm-facon${r.texte === null ? " premiere" : ""}`} onClick={() => voirReponse(r.id)} data-une-reponse={r.texte === null ? "attend" : "lue"}>
+            <span className="pm-rond" style={{ width: 60, height: 60 }}>
+              {r.prenom.slice(0, 1).toUpperCase()}
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b>{r.prenom}</b>
+              <small style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.texte ?? "A répondu à ton Mini-moi"}</small>
+            </span>
+          </button>
+        ))}
         {c.demandes.map((d) => (
           <LigneDemande key={d.id} d={d} ouvrir={() => voirDemande(d.id)} />
         ))}
@@ -251,14 +264,22 @@ export function Messages({ c, image, vie, nav, ouvrir, voirDemande, surprendre, 
   );
 }
 
-function EnvoyerAUnAmi({ role, image, vie, nav, retour, inviter }: { role: RoleMini; image: string; vie?: ViePublique; nav: React.ReactNode; retour?: () => void; inviter?: () => void }) {
+/**
+ * Un lien part avec son Mini-moi : son ami lui répond dans l'appli, sans compte (`docs/univers/album.md` § 12). On demande d'abord
+ * son mois de naissance ; avant 15 ans, l'image part seule et l'ami répond dans WhatsApp.
+ */
+function EnvoyerAUnAmi({ role, image, vie, nav, droit, appel, erreur, attente, retour, inviter }: { role: RoleMini; image: string; vie?: ViePublique; nav: React.ReactNode; droit: DroitLettres; appel: Appel; erreur: string; attente: string; retour?: () => void; inviter?: () => void }) {
   const phrases = [A_DIRE[role], ...POUR_TOUS];
   const [n, setN] = useState(0);
   const [sienne, setSienne] = useState("");
   const phrase = sienne.trim() || phrases[n];
   // (dessinée d'avance : la feuille de partage doit s'ouvrir dans la foulée du toucher)
   const [carte, setCarte] = useState<{ de: string; fichier: File } | null>(null);
-  const [suite, setSuite] = useState<"" | "partage" | "annule" | "enregistre" | "rate">("");
+  const [suite, setSuite] = useState<"" | "partage" | "annule" | "enregistre" | "rate" | "prete" | "copie">("");
+  /** le lien fait pour cette phrase, pas encore parti */
+  const [lien, setLien] = useState<{ de: string; url: string } | null>(null);
+  const [age, setAge] = useState(false);
+  const [naissance, setNaissance] = useState("");
   const de = `${role} ${image} ${phrase}`;
   useEffect(() => {
     let parti = false;
@@ -275,8 +296,47 @@ function EnvoyerAUnAmi({ role, image, vie, nav, retour, inviter }: { role: RoleM
     };
   }, [de, role, image, phrase]);
   const prete = carte?.de === de;
+  const texteDuLien = (url: string) => `Mon Mini-moi a un truc à te dire : ${url}`;
+  const envoyer = async () => {
+    if (!prete) return;
+    if (droit === "demander") return setAge(true);
+    if (droit === "non") return void partagerFichier(carte.fichier).then(setSuite);
+    let url = lien?.de === de ? lien.url : "";
+    if (!url) {
+      const j = await appel("lettre", { phrase, role, image: await enDonnees(carte.fichier) }, "Il fait sa valise…");
+      if (!j?.lettre) return;
+      url = `${window.location.origin}/m/mot/${j.lettre}`;
+      setLien({ de, url });
+    }
+    if (!navigator.share) {
+      await navigator.clipboard?.writeText(url).catch(() => undefined);
+      return setSuite("copie");
+    }
+    await navigator.share({ text: texteDuLien(url) }).then(
+      () => {
+        // (parti : le prochain ami aura son lien à lui)
+        setLien(null);
+        setSuite("partage");
+      },
+      (x: unknown) => setSuite((x as { name?: string })?.name === "NotAllowedError" ? "prete" : "annule"),
+    );
+  };
+  if (age && droit === "demander")
+    return (
+      <EcranMini nav={nav} plein decor={role} retour={() => setAge(false)} erreur={erreur} attente={attente}>
+        <SceneMoi role={role} image={image} vie={vie} dit="Ton ami va pouvoir me répondre ici !" hauteur={170} titre={<h1>Une seule question</h1>} />
+        <div className="pm-sous-lui pm-reponse">
+          <DateNaissance change={setNaissance} />
+          <button type="button" className="pm-btn" disabled={!naissance} onClick={() => void appel("dire-age", { naissance }, "Un instant…").then((j) => j && setAge(false))} data-dire-mon-age>
+            C’est bon
+          </button>
+          <p className="pm-sous">On ne la montre à personne.</p>
+        </div>
+      </EcranMini>
+    );
+  const mots: Partial<Record<typeof suite, string>> = { enregistre: "L’image est enregistrée. Glisse-la dans ta conversation.", rate: "L’image n’a pas pu se faire. Réessaie avec une autre phrase.", copie: "Le lien est copié. Colle-le dans ta conversation.", prete: "Il est prêt. Touche encore une fois." };
   return (
-    <EcranMini nav={nav} plein decor={role} retour={retour}>
+    <EcranMini nav={nav} plein decor={role} retour={retour} erreur={erreur} attente={attente}>
       <SceneMoi role={role} image={image} vie={vie} dit={phrase} hauteur={170} titre={<h1>{suite === "partage" ? "Ton Mini-moi est en route" : "Envoie-moi chez un ami"}</h1>} />
       <h2 className="pm-sous-lui">Je lui dis quoi ?</h2>
       <div className="pm-phrases" role="group" aria-label="Sa phrase">
@@ -298,7 +358,7 @@ function EnvoyerAUnAmi({ role, image, vie, nav, retour, inviter }: { role: RoleM
         <input
           className="pm-champ"
           value={sienne}
-          maxLength={90}
+          maxLength={PHRASE_MAX}
           onChange={(e) => {
             setSienne(e.target.value);
             setSuite("");
@@ -308,14 +368,14 @@ function EnvoyerAUnAmi({ role, image, vie, nav, retour, inviter }: { role: RoleM
           data-ma-phrase
         />
       </div>
-      <button type="button" className="pm-btn pm-envoi" disabled={!prete} onClick={() => prete && void partagerFichier(carte.fichier).then(setSuite)} data-envoyer-a-un-ami>
+      <button type="button" className="pm-btn pm-envoi" disabled={!prete} onClick={() => void envoyer()} data-envoyer-a-un-ami>
         {suite === "partage" ? "Envoyer à un autre ami" : "Envoyer à un ami"}
       </button>
       <p className="pm-sous" role="status" data-suite={suite}>
-        {suite === "enregistre" ? "L’image est enregistrée. Glisse-la dans ta conversation." : suite === "rate" ? "L’image n’a pas pu se faire. Réessaie avec une autre phrase." : "Ton ami te répond dans WhatsApp."}
+        {mots[suite] ?? (droit === "non" ? "Ton ami te répond dans WhatsApp." : "Sa réponse arrivera ici.")}
       </p>
-      {suite === "enregistre" ? (
-        <a className="pm-btn b" style={{ marginTop: 10 }} href="https://web.whatsapp.com/" target="_blank" rel="noreferrer" data-ouvrir-whatsapp>
+      {suite === "enregistre" || (suite === "copie" && lien) ? (
+        <a className="pm-btn b" style={{ marginTop: 10 }} href={suite === "copie" ? `https://wa.me/?text=${encodeURIComponent(texteDuLien(lien!.url))}` : "https://web.whatsapp.com/"} target="_blank" rel="noreferrer" onClick={() => setLien(null)} data-ouvrir-whatsapp>
           Ouvrir WhatsApp
         </a>
       ) : null}
@@ -327,8 +387,47 @@ function EnvoyerAUnAmi({ role, image, vie, nav, retour, inviter }: { role: RoleM
     </EcranMini>
   );
 }
+const enDonnees = (f: File) =>
+  new Promise<string>((ok, rate) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => rate(r.error);
+    r.readAsDataURL(f);
+  });
 
-type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<{ fil?: FilPublic } | null>;
+/** 📬 La réponse d'un ami sans compte : il l'accepte, puis la lit ; ou elle s'efface. */
+export function UneReponse({ x, role, image, vie, decider, encore, retour, erreur, attente }: { x: ReponsePublique; role: RoleMini; image: string; vie?: ViePublique; decider: (quoi: Decision) => void; encore: () => void; retour: () => void; erreur: string; attente: string }) {
+  const lue = x.texte !== null;
+  return (
+    <EcranMini plein decor={role} retour={retour} erreur={erreur} attente={attente}>
+      <SceneMoi role={role} image={image} vie={vie} dit={lue ? x.phrase : "On m’a répondu ! On lit ?"} hauteur={170} titre={<h1>{lue ? `${x.prenom} t’a répondu` : `${x.prenom} veut te répondre`}</h1>} />
+      <div className="pm-sous-lui pm-reponse" data-reponse={lue ? "lue" : "attend"}>
+        {x.majeur ? (
+          <p className="pm-sous" data-majeur>
+            {x.prenom} a 18 ans ou plus.
+          </p>
+        ) : null}
+        {lue ? <p className="pm-recu">{x.texte}</p> : null}
+        <button type="button" className="pm-btn" onClick={lue ? encore : () => decider("lire")} data-lire={lue ? undefined : ""} data-repondre-encore={lue ? "" : undefined}>
+          {lue ? "Lui répondre" : "Lire sa réponse"}
+        </button>
+        <button type="button" className="pm-btn b" onClick={() => decider("effacer")} data-refuser>
+          {lue ? "Effacer" : "Refuser"}
+        </button>
+        <div className="pm-cote">
+          <button type="button" className="pm-lien" onClick={() => window.confirm(`Bloquer ${x.prenom} ? Ses réponses n’arriveront plus.`) && decider("bloquer")} data-bloquer>
+            Bloquer
+          </button>
+          <button type="button" className="pm-lien" onClick={() => decider("signaler")} data-signaler>
+            Signaler
+          </button>
+        </div>
+      </div>
+    </EcranMini>
+  );
+}
+
+type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<{ fil?: FilPublic; lettre?: string } | null>;
 export function Conversation({ c, a, appel, retour, voir, preter, meVenger, erreur, attente }: { c: CarnetPublic; a: AmiPublic; appel: Appel; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; erreur: string; attente: string }) {
   const [fil, setFil] = useState<FilPublic | null>(null);
   const [texte, setTexte] = useState("");

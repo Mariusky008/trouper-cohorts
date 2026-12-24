@@ -228,6 +228,14 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-phrases button{cursor:pointer}
 .pm-phrases button[aria-pressed=true]{background:#ffe27a;border-color:#ffe27a;color:#1c1026}
 .pm-phrases .pm-champ::placeholder{color:#d9cbe4}
+.pm-naissance{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;flex:none}
+.pm-naissance .pm-l{margin:0}
+.pm-naissance select{appearance:auto;color-scheme:dark}
+.pm-reponse{display:flex;flex-direction:column;gap:10px;flex:none}
+.pm-reponse .pm-champ{margin:0}
+.pm-reponse textarea{height:auto;padding:12px 16px;resize:none}
+.pm-reponse h2{text-align:center}
+.pm-recu{margin:0;border-radius:22px;background:#fff;color:#1c1026;padding:16px 18px;font-weight:700;font-size:19px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-wrap}
 .pm-envoi{position:sticky;bottom:calc(82px + env(safe-area-inset-bottom));z-index:5;margin-top:14px;box-shadow:0 8px 26px #0008}
 .pm-btn.pm-envoi:disabled{opacity:1;filter:saturate(.5)}
 .moi .pm-facon:not(.premiere){background:#160d1f99;border-color:#ffffff3d}

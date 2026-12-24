@@ -11,6 +11,8 @@
  * `donner-vie` (celui qui joue se filme, assis), `suivre-vies`.
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
  * `profil` {prenom, ville, tel}.
+ * (💌 § 12, `mini-lettres-serveur.ts`) `dire-age` {naissance} ; `lettre` {phrase, role, image} ; `reponse` {id, quoi}.
+ * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `signaler-lettre` (toutes : {lettre}).
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
@@ -25,6 +27,7 @@ import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
+import { deciderReponse, direAge, effacerReponse, envoyerLettre, lettrePublique, repondreLettre, signalerLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { codeBon, utiliserCode } from "@/lib/direct/mini-codes-serveur";
@@ -36,6 +39,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const s = (v: unknown) => String(v ?? "").trim();
+const adresse = (r: Request) => r.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || r.headers.get("x-real-ip") || "inconnue";
 const non = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(request: Request) {
@@ -51,12 +55,12 @@ export async function POST(request: Request) {
       return place ? NextResponse.json({ ok: true, place }) : non("Cette place n’existe plus.", 404);
     }
     if (action === "voir-code") {
-      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      const ip = adresse(request);
       const bon = await codeBon(supabase, p?.code, ip);
       return "erreur" in bon ? non(bon.erreur, bon.statut) : NextResponse.json({ ok: true });
     }
     if (action === "commencer") {
-      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      const ip = adresse(request);
       // (🎁 un mauvais code n'ouvre rien)
       const bon = p?.code ? await codeBon(supabase, p.code, ip) : null;
       if (bon && "erreur" in bon) return non(bon.erreur, bon.statut);
@@ -67,6 +71,22 @@ export async function POST(request: Request) {
         if ("erreur" in offert) return non(offert.erreur, offert.statut);
       }
       return NextResponse.json({ ok: true, mini: r.jeton });
+    }
+    if (action === "voir-lettre") {
+      const lettre = await lettrePublique(supabase, p?.lettre);
+      return lettre ? NextResponse.json({ ok: true, lettre }) : non("Ce lien n’est plus là.", 404);
+    }
+    if (action === "repondre-lettre") {
+      const r = await repondreLettre(supabase, p?.lettre, { texte: p?.texte, prenom: p?.prenom, naissance: p?.naissance, appareil: p?.appareil, mini: jeton, confirme: p?.confirme === true, ip: adresse(request) });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, ...r });
+    }
+    if (action === "effacer-reponse") {
+      await effacerReponse(supabase, p?.lettre, p?.cle);
+      return NextResponse.json({ ok: true });
+    }
+    if (action === "signaler-lettre") {
+      await signalerLettre(supabase, p?.lettre, adresse(request));
+      return NextResponse.json({ ok: true });
     }
     if (action === "retrouver-code") {
       // (🤫 la réponse part avant la recherche : ni ses mots ni sa vitesse ne disent si cet e-mail est connu)
@@ -84,7 +104,7 @@ export async function POST(request: Request) {
     if (action === "reserver") {
       const selfie = p?.selfie ? photoDe(p.selfie) : null;
       if (p?.selfie && !selfie) return non("Photo manquante ou trop lourde.");
-      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      const ip = adresse(request);
       const r = await reserverPlace(supabase, p?.place, { sien: c, selfie, prenom: p?.prenom, ville: p?.ville, tel: p?.tel, offres: p?.offres === true, ip });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mini: r.jeton ?? jeton, amis: r.amis === true });
     }
@@ -128,7 +148,7 @@ export async function POST(request: Request) {
       const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "utiliser-code") {
-      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "inconnue";
+      const ip = adresse(request);
       const r = await utiliserCode(supabase, c, { code: p?.code, role: p?.role, ip });
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
@@ -167,6 +187,16 @@ export async function POST(request: Request) {
       const r = action === "coller" ? await coller(supabase, c, { id: p?.id, question: p?.question, texte: p?.texte, public: p?.public }) : action === "jeter" ? await jeter(supabase, c, p?.id) : await pasEnvie(supabase, c, p?.question);
       if ("erreur" in r) return non(r.erreur, r.statut);
       return NextResponse.json({ ok: true, histoire: r.id, carnet: await carnetPublic(supabase, c) });
+    } else if (action === "dire-age") {
+      const r = await direAge(supabase, c, p?.naissance);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "lettre") {
+      const r = await envoyerLettre(supabase, c, { phrase: p?.phrase, role: p?.role, image: p?.image });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, lettre: r.jeton });
+    } else if (action === "reponse") {
+      const r = await deciderReponse(supabase, c, p?.id, p?.quoi);
+      if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "code") {
       const r = await demanderCode(supabase, p?.email);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true });

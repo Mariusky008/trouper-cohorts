@@ -1,0 +1,188 @@
+// 💌 LE PETIT CLIKME : LA RÉPONSE D'UN AMI, SANS COMPTE (`docs/univers/album.md` § 12, protections du § 6.2), contre le faux Supabase.
+//
+// Jade (16 ans) envoie son Ange à Léo : un lien. Léo lui répond sans compte ; elle accepte, lit, lui répond. Puis tout ce qui ne doit
+// pas passer : deux réponses, moins de 15 ans, un adulte et un mineur, un numéro, bloqué, signalé, effacé, trop vieux.
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import { BASE, D, lancer } from "./commun.mjs";
+import { FAUX, ia, mini, poser, poserCarnet, poster, vrai } from "./mini-commun.mjs";
+
+const [JADE, PAUL] = ["essai-lettre-jade-0123456789abcd", "essai-lettre-paul-0123456789abcd"];
+const an = new Date().getFullYear();
+const ne = (age) => `${an - age - 1}-01`;
+const le = new Date().toISOString();
+const ange = { ange: fs.readFileSync("public/mini/costumes/ange.webp") };
+await poserCarnet(JADE, { id: "babababababa", prenom: "Jade", ville: "Dax", role: "ange", roles: { ange: { le, par: "achat" } } }, ange);
+await poserCarnet(PAUL, { id: "cacacacacaca", prenom: "Paul", ville: "Dax", role: "ange", naissance: ne(40), roles: { ange: { le, par: "achat" } } }, ange);
+const avant = (await ia()).length;
+const lettresDe = async (j) => (await mini(j, "etat")).carnet.lettres;
+
+const b = await lancer();
+const erreurs = [];
+const contexte = async (o = {}) => {
+  const x = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: "reduce", ...o });
+  const p = await x.newPage();
+  p.on("pageerror", (e) => erreurs.push(String(e)));
+  p.on("console", (e) => e.type() === "error" && !/Failed to load resource|favicon/i.test(e.text()) && erreurs.push(e.text()));
+  p.on("dialog", (d) => d.accept());
+  return { x, p };
+};
+const vue = async (p, nom) => {
+  await p.waitForTimeout(300);
+  const l = p.viewportSize().width;
+  vrai((await p.evaluate(() => document.documentElement.scrollWidth)) <= l && !/figurine|exemple/i.test(await p.innerText("body")), `${nom} : rien ne déborde, ni « figurine » ni « exemple »`);
+  await p.screenshot({ path: `${D}/lettres-${nom}.png` });
+};
+
+// ─── Jade envoie son Mini-moi ───
+const jade = await contexte();
+await jade.x.addInitScript(() => {
+  navigator.share = async (o) => {
+    window.__partage = o.text;
+  };
+});
+const p = jade.p;
+const messages = async () => {
+  await p.goto(`${BASE}/m/${JADE}`, { waitUntil: "networkidle" });
+  await p.click("[data-onglet-mini=messages]");
+};
+await messages();
+await p.waitForSelector("[data-envoyer-a-un-ami]:enabled", { timeout: 20_000 });
+await p.click("[data-envoyer-a-un-ami]");
+await p.waitForSelector("[data-dire-mon-age]");
+vrai(await p.locator("[data-dire-mon-age]").isDisabled(), "son mois de naissance d'abord, une fois");
+await vue(p, "1-age");
+await p.selectOption("[data-naissance-mois]", "01");
+await p.selectOption("[data-naissance-annee]", String(an - 17));
+await p.click("[data-dire-mon-age]");
+await p.waitForSelector("[data-envoyer-a-un-ami]:enabled");
+await p.click("[data-phrase='2']");
+await p.waitForSelector("[data-envoyer-a-un-ami]:enabled");
+await p.click("[data-envoyer-a-un-ami]");
+await p.waitForSelector("[data-suite=partage]", { state: "attached" });
+const lien = (await p.evaluate(() => window.__partage)).match(/\/m\/mot\/([\w-]{32})$/)?.[1];
+vrai(lien, "un lien part, avec un mot");
+await mini(JADE, "dire-age", { naissance: ne(30) });
+const carnetPose = await (await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/babababababa/carnet.json`)).json();
+vrai(carnetPose.naissance === `${an - 17}-01`, "son âge ne se change pas d'un toucher");
+vrai(!JSON.stringify((await mini(JADE, "etat")).carnet).includes(`${an - 17}-01`), "et il ne ressort jamais");
+
+// ─── ce que montre le lien ───
+const html = await (await fetch(`${BASE}/m/mot/${lien}`)).text();
+vrai(/noindex/.test(html) && html.includes(`/api/mini/apercu?l=${lien}`), "hors de Google ; WhatsApp montre l'image");
+const image = await fetch(`${BASE}/api/mini/apercu?l=${lien}`);
+vrai(image.status === 200 && image.headers.get("x-robots-tag") === "noindex", "l'image du lien, hors de Google aussi");
+fs.writeFileSync(`${D}/lettres-apercu.jpg`, Buffer.from(await image.arrayBuffer()));
+
+// ─── Léo répond, sans compte ───
+const leo = await contexte();
+const q = leo.p;
+await q.goto(`${BASE}/m/mot/${lien}`, { waitUntil: "networkidle" });
+vrai((await q.innerText("[data-bulle]")) === "Pose-moi une question !", "l'Ange de Jade est chez Léo, il dit sa phrase");
+await vue(q, "2-chez-leo");
+await q.fill("[data-ma-reponse]", "Tu viens courir dimanche ?");
+await q.click("[data-lui-repondre]");
+await q.fill("[data-mon-prenom]", "Léo");
+await q.selectOption("[data-naissance-mois]", "01");
+await q.selectOption("[data-naissance-annee]", String(an - 20));
+await vue(q, "3-qui-es-tu");
+await q.click("[data-envoyer-reponse]");
+await q.waitForSelector("[data-vue=partie]");
+vrai(await q.locator("[data-creer-le-mien]").count(), "c'est parti ; il peut créer le sien");
+vrai(!/18 ans|moins de/.test(await q.innerText("body")), "on ne lui dit pas que Jade a moins de 18 ans");
+await vue(q, "4-partie");
+await q.reload({ waitUntil: "networkidle" });
+await q.waitForSelector("[data-effacer-ma-reponse]");
+vrai(true, "revenu sur le lien : sa réponse est partie, il peut l'effacer");
+const autre = await contexte();
+await autre.p.goto(`${BASE}/m/mot/${lien}`, { waitUntil: "networkidle" });
+vrai(await autre.p.locator("[data-plus-la]").count(), "quelqu'un d'autre ouvre le lien : il a déjà servi");
+await vue(autre.p, "5-deja-servi");
+const repondre = (lettre, plus = {}) => poster("/api/mini", { action: "repondre-lettre", lettre, texte: "Salut !", prenom: "Léo", naissance: ne(20), appareil: "appareil-de-leo-0001", ...plus });
+vrai((await repondre(lien)).statut === 410, "une seule réponse par lien");
+
+// ─── Jade accepte, lit, répond ───
+let l = await lettresDe(JADE);
+vrai(l.reponses.length === 1 && l.reponses[0].texte === null && l.reponses[0].majeur, "Jade sait qui, et « 18 ans ou plus », pas encore quoi");
+await messages();
+await p.waitForSelector("[data-une-reponse=attend]");
+vrai((await p.innerText("[data-pastille]")) === "1", "une pastille sur Messages");
+await vue(p, "6-messages");
+await p.click("[data-une-reponse]");
+await p.waitForSelector("[data-majeur]");
+vrai(!(await p.innerText("body")).includes("dimanche"), "son texte n'est pas là avant d'accepter");
+await vue(p, "7-accepter");
+await p.click("[data-lire]");
+await p.waitForSelector("[data-reponse=lue]");
+vrai((await p.innerText(".pm-recu")) === "Tu viens courir dimanche ?", "elle accepte, elle lit");
+await vue(p, "8-lue");
+await p.setViewportSize({ width: 1264, height: 830 });
+await vue(p, "9-lue-ordinateur");
+await q.setViewportSize({ width: 1264, height: 830 });
+await vue(q, "10-ami-ordinateur");
+await p.setViewportSize({ width: 390, height: 844 });
+await p.click("[data-repondre-encore]");
+await p.waitForSelector("[data-envoyer-a-un-ami]:enabled");
+vrai(true, "« Lui répondre » : son Mini-moi repart");
+
+// ─── Léo efface ce qu'il a écrit ───
+await q.click("[data-effacer-ma-reponse]");
+await q.waitForSelector("[data-vue=effacee]");
+vrai((await lettresDe(JADE)).reponses.length === 0, "effacée par Léo : elle disparaît chez Jade");
+
+// ─── ce qui ne passe pas ───
+const carte = `data:image/jpeg;base64,${fs.readFileSync(`${D}/lettres-apercu.jpg`).toString("base64")}`;
+const envoyer = async (j, phrase = "Coucou !") => (await mini(j, "lettre", { phrase, role: "ange", image: carte })).lettre;
+for (const [t, pourquoi] of [["Appelle-moi au 06 12 34 56 78", "un numéro"], ["Ajoute-moi sur insta", "un réseau"], ["Je suis au lycée Borda", "le nom de son lycée"]]) {
+  vrai((await mini(JADE, "lettre", { phrase: t, role: "ange", image: carte })).statut === 400, `${pourquoi} : il ne part pas chez l'ami`);
+  vrai((await repondre(await envoyer(JADE), { texte: t })).statut === 400, `${pourquoi} : il n'arrive pas chez elle`);
+}
+let x = await envoyer(JADE);
+vrai((await repondre(x, { naissance: ne(13) })).statut === 403 && (await repondre(x)).statut === 410 && !(await lettresDe(JADE)).reponses.length, "13 ans : fermé, rien n'est gardé, et on ne recommence pas en changeant l'année");
+x = await envoyer(PAUL);
+let r = await repondre(x, { naissance: ne(16) });
+vrai(r.adulte === true && !(await lettresDe(PAUL)).reponses.length, "16 ans chez un adulte : on le lui dit, rien n'est parti");
+r = await repondre(x, { naissance: ne(16), confirme: true });
+l = await lettresDe(PAUL);
+vrai(r.cle && l.reponses.length === 1 && l.reponses[0].majeur === false, "il confirme : Paul reçoit, sans rien savoir de son âge");
+x = await envoyer(PAUL);
+await repondre(x, { appareil: "appareil-de-lea-0002" });
+vrai((await lettresDe(PAUL)).reponses.every((y) => y.majeur === false), "un adulte ne voit d'âge pour personne");
+x = await envoyer(JADE);
+await repondre(x);
+await mini(JADE, "reponse", { id: (await lettresDe(JADE)).reponses[0].id, quoi: "bloquer" });
+vrai(!(await lettresDe(JADE)).reponses.length, "bloqué : sa réponse disparaît");
+r = await repondre(await envoyer(JADE), { texte: "Tu m'as bloqué ?" });
+vrai(r.cle && !(await lettresDe(JADE)).reponses.length, "il réécrit : il n'en sait rien, elle ne reçoit rien");
+await repondre(await envoyer(JADE), { appareil: "appareil-de-max-0003", prenom: "Max", texte: "Un mot à relire" });
+await mini(JADE, "reponse", { id: (await lettresDe(JADE)).reponses[0].id, quoi: "signaler" });
+x = await envoyer(JADE);
+await poster("/api/mini", { action: "signaler-lettre", lettre: x });
+vrai((await repondre(x)).statut === 410 && !(await lettresDe(JADE)).reponses.length, "signalés, dans les deux sens : fermés tout de suite");
+vrai((await mini(PAUL, "reponse", { id: createHash("sha256").update(`clikme-lettre:${lien}`).digest("hex"), quoi: "lire" })).statut === 410, "on ne lit pas la réponse d'un autre");
+
+// ─── le propriétaire les relit ───
+const ADMIN = "00000000-0000-4000-8000-0000000ad001";
+await fetch(`${FAUX}/rest/v1/admins`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([{ user_id: ADMIN }]) });
+const session = { access_token: "faux-admin", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "faux", user: { id: ADMIN, aud: "authenticated", role: "authenticated", email: "admin@example.invalid", app_metadata: {}, user_metadata: {} } };
+vrai(!(await (await fetch(`${BASE}/admin/humain/signales`, { redirect: "manual" })).text()).includes("Un mot à relire"), "personne d'autre ne lit les messages signalés");
+const admin = await contexte();
+await admin.x.addCookies([{ name: "sb-127-auth-token", value: `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`, url: BASE }]);
+await admin.p.goto(`${BASE}/admin/humain/signales`, { waitUntil: "networkidle" });
+vrai((await admin.p.locator("[data-signale]").count()) === 2 && (await admin.p.innerText("main")).includes("Un mot à relire"), "le propriétaire relit les deux messages signalés");
+await admin.p.screenshot({ path: `${D}/lettres-11-admin.png` });
+await admin.p.click("[data-signale=reponse] button");
+await admin.p.waitForFunction(() => document.querySelectorAll("[data-signale]").length === 1);
+vrai(true, "vu, effacé");
+
+x = await envoyer(JADE);
+await poser(`_lettres/${createHash("sha256").update(`clikme-lettre:${x}`).digest("hex")}.json`, { version: 1, de: "babababababa", prenom: "Jade", role: "ange", phrase: "Coucou !", le: new Date(Date.now() - 8 * 86_400_000).toISOString(), majeur: false });
+vrai((await repondre(x)).statut === 410, "une semaine passée : le lien s'éteint");
+x = await envoyer(JADE);
+await mini(JADE, "effacer");
+vrai((await repondre(x)).statut === 410 && (await fetch(`${BASE}/api/mini/apercu?l=${x}`)).status === 404, "Jade efface tout : ses liens aussi");
+
+vrai((await ia()).length === avant, "rien ne se fabrique : 0 $");
+vrai(erreurs.length === 0, `aucune erreur dans les pages ${erreurs.join(" | ").slice(0, 300)}`);
+await b.close();
+console.log("✅ La réponse d'un ami, sans compte : tout va bien");
