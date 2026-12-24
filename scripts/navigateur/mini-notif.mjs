@@ -16,7 +16,7 @@ const [J, P, I] = ["dadadadadada", "fafafafafafa", "abababababab"];
 const ami = (id, prenom) => ({ id, prenom, le });
 await poserCarnet(JADE, { id: J, prenom: "Jade", ville: "Dax", role: "ange", naissance: `${an - 17}-01`, email: "jade@essai.invalid", amis: [ami(P, "Paul"), ami(I, "Inès")], roles: { ange: { le, par: "achat" } } }, ange);
 await poserCarnet(PAUL, { id: P, prenom: "Paul", ville: "Dax", role: "ange", email: "paul@essai.invalid", amis: [ami(J, "Jade")], roles: { ange: { le, par: "achat" } } }, ange);
-await poserCarnet(INES, { id: I, prenom: "Inès", ville: "Dax", role: "ange", amis: [ami(J, "Jade")], roles: { ange: { le, par: "achat" } } }, ange);
+await poserCarnet(INES, { id: I, prenom: "Inès", ville: "Dax", essaiGestes: true, role: "ange", amis: [ami(J, "Jade")], roles: { ange: { le, par: "achat" } } }, ange);
 
 const lire = async (x) => (await fetch(`${FAUX}/${x}`)).json();
 const fiche = (id) => lire(`storage/v1/object/figurines-clients/mini/_notif/${id}.json`);
@@ -124,6 +124,9 @@ await p.waitForSelector(".pm-defile >> text=Coucou Jade", { timeout: 5000 });
 vrai(true, "la conversation ouverte se met à jour tout de suite");
 await mini(INES, "demander", { ami: J, role: "ange" });
 vrai((await dernier(telJade, 5)).n.title === "Inès voudrait jouer avec un de tes Mini-moi", "ce qui n'est pas un mot est dit simplement");
+
+await mini(INES, "reagir", { ami: J, geste: "rire", role: "ange" });
+vrai((await dernier(telJade, 6)).n.title === "Inès a ri", "une réaction prévient aussi");
 
 // ─── elle coupe, dans « Mon compte » ───
 await p.goto(`${BASE}/m/${JADE}`, { waitUntil: "networkidle" });

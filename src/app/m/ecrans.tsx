@@ -359,6 +359,33 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-tiroir input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .pm-tiroir label:focus-within{outline:3px solid #ffd23f;outline-offset:2px;border-radius:16px}
 .pm-barre.avec-plus{padding-left:5px}
+.pm-barre .visage{background:none;color:#ffffffc8;width:40px;margin:0 -6px 0 -8px}
+.pm-barre .visage[aria-expanded=true]{color:#fff}
+.pm-tiroir.pm-gestes{left:auto;right:0;padding:8px 8px 11px;transform-origin:calc(100% - 70px) 100%}
+.pm-gestes .qui,.pm-gestes .quoi{display:flex;justify-content:center}
+.pm-gestes .qui{padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid #ffffff17}
+.pm-gestes .qui button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;justify-content:center;opacity:.5;transition:opacity .15s}
+.pm-gestes .qui [aria-pressed=true]{opacity:1}
+.pm-gestes .pm-rond{background:#ffffff1f}
+.pm-gestes .qui [aria-pressed=true] .pm-rond{box-shadow:0 0 0 2px #2a1d38,0 0 0 3.500px #fff}
+.pm-gestes .quoi button{flex-direction:column;gap:6px;padding:0;min-width:64px;font-size:14px;background:none!important}
+.pm-vignette{position:relative;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#ffffff14;transition:transform .12s}
+.pm-vignette canvas{width:100%;height:100%}
+.pm-gestes .quoi button:active .pm-vignette{transform:scale(.88)}
+@media (hover:hover){.pm-gestes .qui button:hover{opacity:1;background:none}.pm-gestes .quoi button:hover .pm-vignette{background:#ffffff29;transform:scale(1.06)}}
+.pm-joue{position:relative;display:block}
+.pm-joue>img{display:block;max-width:none}
+.pm-joue.la>img{opacity:0}
+.pm-avec{position:relative;align-self:flex-start;max-width:82%;display:flex;flex-direction:column;margin-bottom:12px}
+.pm-avec.moi{align-self:flex-end}
+.pm-avec>.pm-mot{max-width:100%}
+.pm-reaction{position:absolute;right:-6px;bottom:-14px;border:0;padding:0;width:34px;height:34px;border-radius:50%;background:none;cursor:pointer;animation:pm-verre .25s cubic-bezier(.2,.9,.3,1.4)}
+.pm-avec.moi .pm-reaction{right:auto;left:-6px}
+.pm-reaction:after{content:"";position:absolute;inset:-6px}
+.pm-reaction .pm-rond{border:2px solid #fff;background:#3a2850}
+.pm-reaction+.pm-reaction{right:26px}
+.pm-reaction.seul{position:relative;right:auto;bottom:auto;align-self:flex-start}
+.pm-reaction.seul.moi{align-self:flex-end}
 .pm-barre .plus{background:#ffffff26}
 .pm-barre .plus.ouvert{background:#ffffff40}
 .pm-barre .plus svg{transition:transform .2s}
@@ -495,7 +522,7 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 @media (min-width:900px) and (max-height:780px){.pm-c.moi .pm-pose{zoom:1.25}}
 @media (min-width:900px){.pm-dessus .pm-pose{zoom:1.35}.pm-dessus:has(>.pm-feuille){flex-direction:row;align-items:stretch}.pm-dessus>.pm-feuille{align-self:center;flex:none;width:440px;border-radius:28px;margin:0 48px 0 0}.pm-dessus.voile{justify-content:center}.pm-dessus>.pm-au-bord:has(+.pm-feuille){overflow:visible;--sous:150px!important}.pm-dessus>.pm-au-bord:has(+.pm-feuille) .pm-decor{right:-488px;width:auto}.pm-dessus>.pm-feuille{position:relative;z-index:5}.pm-dessus.voile>.pm-feuille{margin:0}.pm-piece{width:260px;height:195px}.pm-piece.film{height:180px}}
 @media (max-height:700px){.pm-dessus .pm-pose{zoom:.8}}
-@media (prefers-reduced-motion:reduce){.pm-au-bord .pluie,.pm-tiroir,.pm-barre .parle i,.pm-vocal .ondes i,.pm-bulle.voix i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.pm-au-bord .pluie,.pm-tiroir,.pm-reaction,.pm-barre .parle i,.pm-vocal .ondes i,.pm-bulle.voix i{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.pm-pop,.pm-trio img,.pm-histoire.neuf,.pm-pose.vogue,.pm-vivant>.respire{animation:none}.pm-decor video{display:none}.pm-inter i,.pm-jauge i{transition:none}}
 `;
 
@@ -512,6 +539,7 @@ const TRACES = {
   retour: "M15 5l-7 7 7 7",
   messages: "M12 4c5 0 8.5 2.9 8.5 6.700S17 17.4 12 17.400c-.8 0-1.6-.1-2.3-.2L5.5 20.500l.8-4.500C4.6 14.8 3.5 13 3.5 10.7 3.5 6.9 7 4 12 4zM8.5 10.800h.01M12 10.800h.01M15.5 10.800h.01",
   crayon: "M4 20l1-4.500L16.5 4l3.5 3.500L8.5 19z",
+  visage: "M12 21.2a9.2 9.2 0 1 0 0-18.4 9.2 9.2 0 0 0 0 18.4zM8 14.2c1 1.7 2.4 2.5 4 2.5s3-.8 4-2.5M8.800 9.600v.3M15.200 9.600v.3",
   points: "M5 12h.01M12 12h.01M19 12h.01",
   monte: "M12 19V5M5.5 11.500L12 5l6.5 6.5",
   whatsapp: "M4 20l1.3-4A8.2 8.2 0 1 1 8.3 19zM9 8.500c0 4 2.7 6.5 6.3 6.700l1-1.9-2.3-1.2-1 1c-1.2-.5-2-1.3-2.5-2.500l1-1-1.1-2.200z",

@@ -436,10 +436,37 @@ retirer une scène où on le fait parler, comme toute photo, vidéo ou voix : el
 - « Signaler » garde une copie pour `/admin/humain/signales`, et ferme la conversation.
 
 Les vidéos vont directement du téléphone au stockage (adresse signée), sans passer par Vercel. Les réactions jouées (la tomate, « Me venger »)
-ne sont pas ici : leur bouton rond viendra entre le champ et le micro, une fois leur maquette validée.
+sont au § 18.
 
 Code : `src/app/m/pieces.tsx` (le tiroir, le film, en grand), `preparer.ts` (réduire, enlever le lieu, enregistrer), `mini-pieces.ts` et
 `mini-pieces-serveur.ts`. Essai : `mini-pieces.mjs`.
+
+## 18. Les réactions sont des gestes (24 décembre 2026)
+
+Le propriétaire : une réaction part vite, d'un petit bouton **discret** qui ouvre une bibliothèque, jamais d'un gros bouton ; on y change
+aussi de Mini-moi. Un geste se **filme** : une image fixe qu'on fait glisser a été refusée (« c'est mal fait »). Maquette :
+https://claude.ai/artifact/PekoYqG6GWUjcaLb1u38JW. Plan et coûts, validés à 17 h (« Oui, code comme ça ») :
+https://claude.ai/artifact/DiVCiVv1QZ7PGt3dJ2HoFo.
+
+| Lot | Gestes | État |
+|---|---|---|
+| 1 | le petit visage, la bibliothèque, changer de Mini-moi, le rire de chacun | codé, en essai |
+| 2 | Démon : la tomate, pousser du nuage ; ce que l'autre reçoit ; « Plus de gestes ici » | à faire |
+| 3 | Héros : attraper la tomate, le vol à deux ; Showman : projecteur, confettis ; Détective : la loupe | à faire |
+
+- **Filmé une seule fois**, la première fois qu'il sert (≈ 0,076 $, 3 s, 360p, fond vert, ≈ 20 s de fabrication), puis gardé pour toujours,
+  avec tous ses amis. Refaire son selfie efface ceux de l'ancien Mini-moi.
+- La réaction part tout de suite et se pose sur le dernier message reçu ; le geste se joue dès qu'il est prêt, une fois, à la place de son
+  image assise. L'ami le voit se jouer en ouvrant ; toucher la réaction la rejoue. Une seule réaction par personne et par message.
+- **Règles validées pour la suite** : le Mini-moi offert par un avis rit seulement, le reste vient avec les 2,99 € ; une tomate ou une
+  poussée à la fois, il faut que l'autre réponde ; entre un adulte et un mineur, seulement les rires ; le vol du Héros se refilme pour
+  chaque ami, cinq amis au plus.
+- **Les plafonds** : raté deux fois, plus jamais refilmé ; 24 vidéos pour tout l'essai (≈ 1,82 $), puis 65 par jour (≈ 5 $) pour toute l'appli.
+- **L'essai** : `GESTES_OUVERTS` = « essai » dans `mini-gestes.ts`. Seuls les Mini-moi ouverts une fois avec `/m/<jeton>?gestes=1` ont le petit
+  visage, deux en tout (les deux bouts d'une conversation). « tous » : seulement après son essai et son accord.
+
+Pas encore : réagir avec un ami sans compte. Code : `src/app/m/gestes.tsx`, `mini-gestes.ts` (les consignes), `mini-gestes-serveur.ts` (les
+prises, les plafonds). Essai : `mini-gestes.mjs`.
 
 ## 19. Prévenu sur son téléphone quand on lui écrit (24 décembre 2026)
 

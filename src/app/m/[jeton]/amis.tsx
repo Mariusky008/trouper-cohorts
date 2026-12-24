@@ -13,6 +13,7 @@ import { carteDuMot } from "../carte-du-mot";
 import { DateNaissance } from "../date-naissance";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../messagerie";
+import { Bibliotheque, useGestes } from "../gestes";
 import { aProposer, useArrivee } from "../notif";
 import { usePieces, type Depot } from "../pieces";
 import { LignePrevenir, Previens } from "../previens";
@@ -211,6 +212,7 @@ const dernierMot = (a: AmiPublic): string => {
   const d = a.dernier;
   if (!d || d.quoi === "ami") return "Vous êtes amis";
   if (d.quoi === "mot" || d.quoi === "piece") return `${d.moi ? "Toi : " : ""}${d.texte}`;
+  if (d.quoi === "geste") return d.moi ? d.texte : `${a.prenom} ${d.texte}`;
   if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
   if (d.quoi === "scene") return d.moi ? "Ta scène est partie" : "T’a envoyé une scène";
   return d.moi ? "Ta surprise est partie" : "Une surprise";
@@ -502,11 +504,14 @@ export function UneReponse({ x, decider, retour, jeton, email, previens, moi, ap
 export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, preter, meVenger, quitter, signaler, ...ecran }: Commun & { c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; quitter: () => void; signaler: () => void }) {
   const [fil, setFil] = useState<FilPublic | null>(null);
   const relire = useCallback(() => appel("fil", { ami: a.id }).then((j) => j?.fil && setFil(j.fil)), [appel, a.id]);
+  const gestes = useGestes(fil, a.prenom);
+  useEffect(() => void relire(), [relire]);
+  // (un geste se filme : il se joue dès qu'il est prêt)
+  const pause = gestes.vite ? 4_000 : 20_000;
   useEffect(() => {
-    void relire();
-    const t = window.setInterval(() => document.visibilityState === "visible" && void relire(), 20_000);
+    const t = window.setInterval(() => document.visibilityState === "visible" && void relire(), pause);
     return () => window.clearInterval(t);
-  }, [relire]);
+  }, [relire, pause]);
   useArrivee((x) => void (x.mini === "nouveau" && relire()));
   const recu = (j: { fil?: FilPublic } | null) => {
     if (j?.fil) setFil(j.fil);
@@ -554,6 +559,7 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
         </>
       );
     }
+    if (m.quoi === "geste") return gestes.seul(m);
     if (m.quoi === "ami") return <p className="pm-sous">Vous êtes amis</p>;
     if (m.quoi === "demande") {
       const prete = c.pretes.includes(m.role);
@@ -581,6 +587,8 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
       </button>
     );
   };
+  const { joue } = gestes;
+  const mesGestes = c.gestes && [...c.gestes, ...(fil?.messages ?? []).flatMap((m) => (m.quoi === "geste" && m.moi && m.clip ? [m] : []))];
   const mien = fil?.messages.filter((m) => m.quoi === "mot" && m.moi).at(-1);
   return (
     <EcranFil
@@ -590,8 +598,9 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
       attente={ecran.attente || pieces.attente}
       dessus={pieces.dessus}
       voix={pieces.voix}
-      dit={mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !"}
-      voisin={pret ? { image: pret.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
+      dit={gestes.dit || (mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
+      geste={joue ? { id: joue.id, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, fini: gestes.fini } : undefined}
+      voisin={joue && !joue.moi ? { image: joue.image } : pret ? { image: pret.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
       nom={a.prenom}
       tete={<Tete image={a.prets[0]?.image} taille={42} />}
       retour={retour}
@@ -603,7 +612,18 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
       bas={
         <div className="pm-bas">
           {fil?.messages.some((m) => m.moi && m.quoi !== "ami") ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${a.prenom} répond\u00a0?`} email={Boolean(c.compte.email)} ouvrir={previens} /> : null}
-          <Barre label={`Écris à ${a.prenom}`} max={MOT_MAX} envoyer={async (texte) => recu(await appel("mot", { ami: a.id, texte }))} {...pieces.barre} />
+          <Barre label={`Écris à ${a.prenom}`} max={MOT_MAX} envoyer={async (texte) => recu(await appel("mot", { ami: a.id, texte }))} {...pieces.barre} gestes={mesGestes ? (fermer) => (
+            <Bibliotheque
+              roles={c.roles}
+              role={moi.role}
+              gestes={mesGestes}
+              changer={(role) => void appel("role", { role })}
+              faire={(geste) => {
+                fermer();
+                void appel("reagir", { ami: a.id, geste, role: moi.role }).then(recu);
+              }}
+            />
+          ) : undefined} />
         </div>
       }
     >
@@ -613,7 +633,14 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
           return (
             <div key={m.id} style={{ display: "contents" }}>
               {i === 0 || ilYA(fil.messages[i - 1].le) !== jour ? <small className="pm-jour">{jour}</small> : null}
-              {ligne(m)}
+              {gestes.sur(m.id).length ? (
+                <div className={m.moi ? "pm-avec moi" : "pm-avec"}>
+                  {ligne(m)}
+                  {gestes.sur(m.id)}
+                </div>
+              ) : (
+                ligne(m)
+              )}
             </div>
           );
         })}

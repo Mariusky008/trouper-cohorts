@@ -177,10 +177,13 @@ export function Petit({ jeton }: { jeton: string }) {
     lu.current = true;
     // (📒 `?album=1` : l'essai du propriétaire, avec « Donne-lui vie »)
     const essai = new URLSearchParams(window.location.search).get("album") === "1";
-    if (essai) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    // (😆 `?gestes=1` : l'essai des réactions, avant tout le monde)
+    const gestes = new URLSearchParams(window.location.search).get("gestes") === "1";
+    if (essai || gestes) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     void appel("etat").then((j) => {
       if (!j?.carnet) return;
       if (essai) void appel("essayer-album").then((k) => k && setOnglet("moi"));
+      if (gestes) void appel("essayer-gestes").then((k) => k && setOnglet("messages"));
       garderSurLeTelephone(jeton);
       // (il arrive de chez le pro : ses trois places d'abord)
       if (window.location.hash === "#inviter" && !j.carnet.billet?.dort) {

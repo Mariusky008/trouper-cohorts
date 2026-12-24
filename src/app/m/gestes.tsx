@@ -1,0 +1,189 @@
+"use client";
+
+/**
+ * 😆 RÉAGIR D'UN GESTE (`docs/univers/album.md` § 18, maquette https://claude.ai/artifact/PekoYqG6GWUjcaLb1u38JW) : la bibliothèque qui
+ * s'ouvre au-dessus du petit visage (ses Mini-moi, puis ce que chacun sait faire), le geste joué dans le décor de la conversation, et la
+ * réaction posée sur le message.
+ */
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { boiteVisible, detourer } from "@/lib/direct/detourage-vert";
+import { deQui, roleMini, type FilPublic, type MessagePublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import { GESTES, gesteMini, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
+import { Tete } from "./messagerie";
+
+type UnGeste = Extract<MessagePublic, { quoi: "geste" }>;
+/** Une image de la vidéo, sans son vert ; rend la place du Mini-moi dedans. */
+function dessiner(c: HTMLCanvasElement, v: HTMLVideoElement) {
+  const g = c.getContext("2d", { willReadFrequently: true });
+  if (!g || !v.videoWidth) return null;
+  if (c.width !== v.videoWidth) Object.assign(c, { width: v.videoWidth, height: v.videoHeight });
+  g.drawImage(v, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height);
+  detourer(im.data);
+  g.putImageData(im, 0, 0);
+  return im;
+}
+/** (dans la page, mais invisible : sinon Safari ne la lit pas) */
+const Source = ({ video, src }: { video: RefObject<HTMLVideoElement | null>; src: string }) => <video ref={video} src={src} muted playsInline preload="auto" crossOrigin="anonymous" aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />;
+
+/** 🎬 Il fait son geste, une fois, pile à la place de son image assise (`hauteur`) ; elle revient quand il a fini. */
+export function RushDuGeste({ src: adresse, hauteur, pret, fini }: { src: string; hauteur: number; pret: () => void; fini: () => void }) {
+  // (l'adresse signée peut changer d'une relecture à l'autre : il ne recommence pas)
+  const [src] = useState(adresse);
+  const toile = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const suite = useRef({ pret, fini });
+  useEffect(() => {
+    suite.current = { pret, fini };
+  });
+  useEffect(() => {
+    const [c, v] = [toile.current, video.current];
+    if (!c || !v) return;
+    let image = 0;
+    let vu = false;
+    const fin = () => suite.current.fini();
+    const peindre = () => {
+      image = requestAnimationFrame(peindre);
+      if (v.readyState < 2) return;
+      const im = dessiner(c, v);
+      if (!im || vu) return;
+      // (sa première image, c'est son image assise : elle donne sa taille et sa place)
+      const b = boiteVisible(im.data, c.width, c.height);
+      if (!b) return;
+      vu = true;
+      const k = hauteur / (b.bas - b.haut);
+      Object.assign(c.style, { width: `${c.width * k}px`, height: `${c.height * k}px`, left: `calc(50% - ${((b.g + b.d) / 2) * k}px)`, top: `${-b.haut * k}px`, opacity: "1" });
+      suite.current.pret();
+    };
+    v.addEventListener("ended", fin);
+    v.addEventListener("error", fin);
+    // (un réseau trop lent, un téléphone qui refuse de lire : on n'attend pas pour toujours)
+    const garde = window.setTimeout(() => !vu && fin(), 12_000);
+    const garde2 = window.setTimeout(fin, 20_000);
+    v.play().catch(() => undefined);
+    peindre();
+    return () => {
+      cancelAnimationFrame(image);
+      window.clearTimeout(garde);
+      window.clearTimeout(garde2);
+      v.removeEventListener("ended", fin);
+      v.removeEventListener("error", fin);
+    };
+  }, [hauteur]);
+  return (
+    <>
+      <canvas ref={toile} style={{ position: "absolute", maxWidth: "none", opacity: 0, pointerEvents: "none" }} data-rush-geste />
+      <Source video={video} src={src} />
+    </>
+  );
+}
+
+/** Son visage au plus fort du geste ; pas encore filmé, son visage de tous les jours. */
+function Vignette({ clip, image }: { clip: string; image: string }) {
+  const [src] = useState(clip);
+  const [la, setLa] = useState(false);
+  const toile = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const [c, v] = [toile.current, video.current];
+    if (!c || !v) return;
+    const placer = () => (v.currentTime = Math.min(1.3, (v.duration || 3) / 2));
+    const montrer = () => {
+      const tout = document.createElement("canvas");
+      const im = dessiner(tout, v);
+      const b = im && boiteVisible(im.data, tout.width, tout.height);
+      if (!b) return;
+      const cote = (b.bas - b.haut) * 0.56;
+      const tete = boiteVisible(im.data.slice(0, Math.ceil(b.haut + (b.bas - b.haut) * 0.25) * tout.width * 4), tout.width, Math.ceil(b.haut + (b.bas - b.haut) * 0.25)) ?? b;
+      Object.assign(c, { width: 120, height: 120 });
+      c.getContext("2d")!.drawImage(tout, (tete.g + tete.d) / 2 - cote / 2, b.haut - cote * 0.06, cote, cote, 0, 0, 120, 120);
+      setLa(true);
+    };
+    if (v.readyState >= 1) placer();
+    v.addEventListener("loadedmetadata", placer);
+    v.addEventListener("seeked", montrer);
+    return () => {
+      v.removeEventListener("loadedmetadata", placer);
+      v.removeEventListener("seeked", montrer);
+    };
+  }, []);
+  return (
+    <span className="pm-vignette" data-vignette={la ? "filmee" : "visage"}>
+      {la ? null : <Tete image={image} taille={52} />}
+      {src ? (
+        <>
+          <canvas ref={toile} hidden={!la} />
+          <Source video={video} src={src} />
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+/** 📚 Au-dessus du petit visage : ses Mini-moi, puis les gestes de celui qui joue. */
+export function Bibliotheque({ roles, role, gestes, changer, faire }: { roles: { cle: RoleMini; image: string }[]; role: RoleMini; gestes: NonNullable<MesGestes>; changer: (r: RoleMini) => void; faire: (g: Geste) => void }) {
+  const image = roles.find((r) => r.cle === role)?.image ?? "";
+  return (
+    <div className="pm-tiroir pm-gestes" role="group" aria-label="Réagir" data-bibliotheque>
+      {roles.length > 1 ? (
+        <div className="qui" role="group" aria-label="Changer de Mini-moi">
+          {roles.map((r) => (
+            <button key={r.cle} type="button" aria-pressed={r.cle === role} aria-label={roleMini(r.cle).nom} onClick={() => r.cle !== role && changer(r.cle)} data-changer={r.cle}>
+              <Tete image={r.image} taille={34} />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="quoi">
+        {GESTES.map((g) => {
+          const clip = gestes.find((x) => x.role === role && x.geste === g.cle)?.clip ?? "";
+          return (
+            <button key={g.cle} type="button" onClick={() => faire(g.cle)} data-geste={g.cle}>
+              <Vignette key={`${role} ${clip ? "clip" : ""}`} clip={clip} image={image} />
+              {g.nom}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Les gestes d'une conversation : ceux qu'on n'a pas encore vus se jouent l'un après l'autre, dès qu'ils sont filmés ; toucher une
+ * réaction la rejoue. `vite` : l'un d'eux se filme, on relit plus souvent.
+ */
+export function useGestes(fil: FilPublic | null, nom: string) {
+  const gestes = (fil?.messages ?? []).filter((m): m is UnGeste => m.quoi === "geste");
+  /** ceux d'avant (vus déjà), et ceux qui viennent de se jouer */
+  const [vus, setVus] = useState<ReadonlySet<string> | null>(null);
+  const [revoir, setRevoir] = useState("");
+  // (à la première lecture : seuls ceux qui sont arrivés depuis se jouent)
+  if (fil && !vus) setVus(new Set(gestes.filter((m) => !m.neuf).map((m) => m.id)));
+  const aVenir = gestes.filter((m) => vus && !vus.has(m.id) && (m.clip || m.attend));
+  const joue = gestes.find((m) => m.id === revoir && m.clip) ?? aVenir.find((m) => m.clip) ?? null;
+  const attend = aVenir.find((m) => !m.clip && m.moi);
+  const fini = () => {
+    setRevoir("");
+    if (joue) setVus((x) => new Set([...(x ?? []), joue.id]));
+  };
+  const pastille = (m: UnGeste, seul = false) => {
+    const g = gesteMini(m.geste);
+    return (
+      <button key={m.id} type="button" className={`pm-reaction${m.moi ? " moi" : ""}${seul ? " seul" : ""}`} onClick={() => setRevoir(m.id)} aria-label={`${m.moi ? "Ta réaction" : `La réaction ${deQui(nom)}`} : ${g?.nom ?? ""}, revoir`} data-reaction={m.geste} data-clip={m.clip ? "pret" : m.attend ? "attend" : "rate"}>
+        <Tete image={m.image} taille={30} />
+      </button>
+    );
+  };
+  return {
+    joue,
+    fini,
+    vite: gestes.some((m) => m.attend),
+    /** ce qu'il dit pendant qu'on le filme */
+    dit: attend ? (gesteMini(attend.geste)?.attente ?? "") : "",
+    /** les réactions posées sur ce message */
+    sur: (message: string) => gestes.filter((m) => m.sur === message).map((m) => pastille(m)),
+    /** sans message à qui se tenir (il a été retiré, ou rien n'était encore dit) */
+    seul: (m: UnGeste) => (fil?.messages.some((x) => x.id === m.sur) ? null : pastille(m, true)),
+  };
+}
