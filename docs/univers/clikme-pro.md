@@ -692,6 +692,11 @@ détourage le laissait.
   l'espace des particuliers (`public/mini/decors/ange.mp4`), chacun assis sur son petit nuage qui flotte (l'Ange, le patron
   et le Démon devant, en grand ; les autres derrière, 4 au plus), et un nuage « ＋ Ajouter » qui dit avant « compris » ou
   « 9,90 € HT ». Rien à payer : décor et nuage existaient déjà.
+- Sur ordinateur (24 décembre 2026, demande de Marius : « fais comme avec les particuliers ») : comme « Moi » des
+  particuliers, le ciel et la troupe sur ses nuages occupent la moitié gauche de l'écran, en grand, avec le nom de la
+  série ; le reste de chaque écran Pro (inscription, Ma série, Créer, Ma troupe, Compte, avis, annonces) est à droite.
+  Plus de colonne de téléphone sur un fond clair. Les noms sur les nuages sont sur une pastille lisible ; la phrase de la
+  photo de la semaine suit le métier (« le cabinet, un fauteuil… » pour un thérapeute).
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
