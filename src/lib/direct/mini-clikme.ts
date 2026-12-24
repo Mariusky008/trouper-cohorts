@@ -117,8 +117,19 @@ export const VILLE_MAX = 60;
 /** 💳 (MC4) TTC, payés une fois, à lui pour toujours. */
 export const PRIX_MINI_CENTIMES = 299;
 export const PRIX_TOUS_CENTIMES = 990;
+/** 👼😈 2,99 €, c'est lui, son Ange et son Démon d'un coup (24 décembre 2026) ; les trois autres et les mouvements, chacun. */
+export const TRIO: readonly RoleMini[] = ["normal", "ange", "demon"];
+/** Ce que 2,99 € (ou un code) ouvrent quand il touche ce rôle, parmi ceux qui lui sont fermés. `premier` : il n'a encore rien. */
+export const lotDe = (fermes: readonly RoleMini[], role: RoleMini, premier = false): RoleMini[] => (premier || TRIO.includes(role) ? TRIO.filter((r) => fermes.includes(r)) : [role]);
+/** « Toi, ton Ange et ton Démon ». */
+export function nomLot(roles: readonly RoleMini[]): string {
+  if (roles.length === 1) return roleMini(roles[0]).nom;
+  const noms = roles.map((r) => (r === "normal" ? "toi" : roleMini(r).nom.replace(/^Mon /, "ton ")));
+  const t = `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
+  return t[0].toUpperCase() + t.slice(1);
+}
 /** « Tous » ne se propose que s'il y gagne. */
-export const tousAuPrix = (fermes: number) => fermes * PRIX_MINI_CENTIMES > PRIX_TOUS_CENTIMES;
+export const tousAuPrix = (fermes: readonly RoleMini[]) => ((fermes.some((r) => TRIO.includes(r)) ? 1 : 0) + fermes.filter((r) => !TRIO.includes(r)).length) * PRIX_MINI_CENTIMES > PRIX_TOUS_CENTIMES;
 
 /** Un rôle ouvert : d'où il vient. */
 export type RoleOuvert = { le: string; par: "avis" | "ami" | "retour" | "achat" };
@@ -145,7 +156,7 @@ export type Carnet = {
   /** 🎫 (MC3) la place qu'un ami lui a gardée : son Mini-moi l'attend au comptoir (`dort` : il n'a encore jamais joué) */
   billet?: { site: string; commerce: string; place: string; dort: boolean } | null;
   /** 🔨 un rôle en train de se faire (le cadenas n'est pris qu'une fois) */
-  enCours?: { role: RoleMini; le: string } | null;
+  enCours?: { role: RoleMini; le: string; /** tous ceux qui se font en ce moment */ roles?: RoleMini[] } | null;
   /** 📍 (MC4) les fois où il est revenu au comptoir et a gagné un cadenas (une par semaine au plus) */
   retours?: { site: string; le: string }[];
   /** 💳 (MC4) ce qu'il a payé ; chaque rôle se fabrique quand il l'ouvre */
@@ -213,6 +224,9 @@ export function codeDansTexte(v: unknown): string {
 export const codeLisible = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 /** 💳 Payés (ou offerts par un code), pas encore ouverts. */
 export const droitsDe = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => [...new Set((c.achats ?? []).flatMap((a) => a.roles))].filter((r) => !c.roles[r]);
+/** 🔨 Une fabrication ne dure jamais plus : au-delà, elle a été coupée, et il peut recommencer. */
+const FABRIQUE_MAX = 4 * 60_000;
+export const fabriqueEnCours = (c: Pick<Carnet, "enCours">) => Boolean(c.enCours && Date.now() - Date.parse(c.enCours.le) < FABRIQUE_MAX);
 /** 🚶 (MC7) Les mouvements payés, pas encore ouverts ; et ceux qu'il peut encore ouvrir. */
 export const droitsMouvement = (c: Pick<Carnet, "mouvements" | "achats">): MouvementMini[] => [...new Set((c.achats ?? []).flatMap((a) => (a.mouvement ? [a.mouvement] : [])))].filter((m) => !c.mouvements?.[m]);
 export const mouvementsFermes = (c: Pick<Carnet, "mouvements" | "achats">): MouvementMini[] => MOUVEMENTS_MINI.map((m) => m.cle).filter((m) => !c.mouvements?.[m] && !droitsMouvement(c).includes(m));
@@ -258,6 +272,8 @@ export type CarnetPublic = {
   cleDe: "ami" | "retour";
   /** 💳 payés, pas encore ouverts */
   droits: RoleMini[];
+  /** 🔨 ceux qui enfilent leur costume en ce moment */
+  seFabriquent: RoleMini[];
   mouvements: MouvementPublic[];
   droitsMouvement: MouvementMini[];
   /** 📒 (AL1) son album ; `null` : l'onglet Moi d'avant */

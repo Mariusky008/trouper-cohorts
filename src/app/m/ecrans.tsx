@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Baloo_2, Bangers, Nunito } from "next/font/google";
-import { ROLES_MINI, costume, type RoleMini } from "@/lib/direct/mini-clikme";
+import { ROLES_MINI, roleMini, costume, type RoleMini } from "@/lib/direct/mini-clikme";
 import { decorDe } from "@/lib/direct/mini-decors";
 import { ChoixPartage } from "./partage";
 
@@ -64,6 +64,12 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-case{display:flex;gap:12px;align-items:center;margin-top:14px;min-height:44px;font-size:15px;cursor:pointer}
 .pm-case input{width:24px;height:24px;flex:none;margin:0;accent-color:#e0187c}
 .pm-erreur{margin:12px 0 0;text-align:center;font-weight:700;color:#ffb3cf}
+.pm-trio{position:relative;flex:none;width:100%;max-width:380px;margin:0 auto}
+.pm-trio img{position:absolute;bottom:14px;left:50%;max-width:none;transform:translateX(-50%)}
+.pm-trio img.normal{z-index:1}.pm-trio img.ange{left:20%}.pm-trio img.demon{left:80%}
+.pm-trio img.la{animation:pm-pop .45s cubic-bezier(.3,1.6,.5,1)}
+.pm-trio img.attend{animation:pm-attend 1.4s ease-in-out infinite alternate}
+@keyframes pm-attend{from{opacity:.45}to{opacity:1}}
 .pm-roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
 .pm-role{position:relative;height:236px;border-radius:22px;border:3px solid #4a3260;background:#2c1b3a;padding:12px 4px;cursor:pointer;color:#fff;font:800 16px/1.1 var(--pm-titre),sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
 .pm-role .pm-cadenas{bottom:auto;top:8px;right:8px}
@@ -392,7 +398,7 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 @media (max-width:374px){.pm-nav button{padding:0 9px;font-size:14px}.pm-nav button[aria-current=page]{padding:0 12px}}
 @media (max-width:899px) and (max-height:720px){.moi .pm-bord{min-height:250px}.moi .pm-pose{zoom:.72}.pm.pm .moi .pm-sous-lui{margin-top:54px}}
 @media (min-width:900px) and (max-height:780px){.pm-c.moi .pm-pose{zoom:1.25}}
-@media (prefers-reduced-motion:reduce){.pm-pop,.pm-histoire.neuf,.pm-pose.vogue,.pm-vivant>.respire{animation:none}.pm-decor video{display:none}.pm-inter i,.pm-jauge i{transition:none}}
+@media (prefers-reduced-motion:reduce){.pm-pop,.pm-trio img,.pm-histoire.neuf,.pm-pose.vogue,.pm-vivant>.respire{animation:none}.pm-decor video{display:none}.pm-inter i,.pm-jauge i{transition:none}}
 `;
 
 const TRACES = {
@@ -525,6 +531,23 @@ export function SurLeSocle({ src, nom, dit, hauteur = 196, boite = 290 }: { src:
           {dit}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** 👼😈 Les trois côte à côte : ceux qu'il a, et le costume qui attend pour les autres (`attend` : il s'enfile en ce moment). */
+export function LeTrio({ images, attend = [], dit, hauteur = 176 }: { images: Partial<Record<RoleMini, string>>; attend?: readonly RoleMini[]; dit?: string; hauteur?: number }) {
+  return (
+    <div className="pm-trio" style={{ height: hauteur + 94 }}>
+      {dit ? (
+        <div className="pm-bulle" style={{ bottom: hauteur + 34 }} data-bulle>
+          {dit}
+        </div>
+      ) : null}
+      {(["ange", "normal", "demon"] as const).map((r) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={`${r}${images[r] ? "-la" : ""}`} src={images[r] ?? costume(r)} alt={roleMini(r).nom} className={`${r}${images[r] ? " la" : ""}${attend.includes(r) ? " attend" : ""}`} style={{ height: r === "normal" ? hauteur : hauteur * 0.94 }} data-trio={r} data-la={images[r] ? "" : undefined} />
+      ))}
     </div>
   );
 }

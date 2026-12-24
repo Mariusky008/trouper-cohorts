@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { mouvementMini, roleMini, type RoleMini } from "@/lib/direct/mini-clikme";
+import { estRoleMini, mouvementMini, nomLot } from "@/lib/direct/mini-clikme";
 import { CODES_PAR_FOIS, annulerCode, creerCodes, lesCodes } from "@/lib/direct/mini-codes-serveur";
-import { Creer, Envoyer } from "./envoyer";
+import { compterTrios, offrirTrios } from "@/lib/direct/mini-trio-serveur";
+import { Creer, Envoyer, OffrirLeTrio } from "./envoyer";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Les codes gratuits — ClikMe" };
@@ -23,14 +24,24 @@ async function annuler(f: FormData) {
   await annulerCode(createAdminClient(), f.get("code"));
   revalidatePath("/admin/humain/codes");
 }
+async function offrirLeTrio() {
+  "use server";
+  if (!(await isCurrentUserAdmin())) return;
+  await offrirTrios(createAdminClient());
+  revalidatePath("/admin/humain/codes");
+}
 
 const quand = (le: string) => new Date(le).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-const nomDe = (quoi = "") => mouvementMini(quoi)?.nom ?? roleMini(quoi as RoleMini)?.nom ?? "un Mini-moi";
+const nomDe = (quoi = "") => {
+  const roles = quoi.split("+").filter(estRoleMini);
+  return mouvementMini(quoi)?.nom ?? (roles.length ? nomLot(roles) : "un Mini-moi");
+};
 const champ = { display: "block", width: "100%", minHeight: 46, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid #bbb", fontSize: 16, background: "#fff", color: "#1d1d1f", boxSizing: "border-box" } as const;
 
 export default async function PageCodes() {
   if (!(await isCurrentUserAdmin())) redirect("/admin");
-  const codes = await lesCodes(createAdminClient()).catch(() => null);
+  const supabase = createAdminClient();
+  const [codes, trios] = await Promise.all([lesCodes(supabase).catch(() => null), compterTrios(supabase).catch(() => null)]);
   const libres = codes?.filter((c) => !c.pris) ?? [];
   const servis = codes?.filter((c) => c.pris) ?? [];
   return (
@@ -39,7 +50,16 @@ export default async function PageCodes() {
         <Link href="/admin/humain">← Admin</Link>
       </p>
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🎁 Les codes gratuits</h1>
-      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Un code offre un Mini-moi, une seule fois.</p>
+      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Un code offre le trio : la personne, son Ange et son Démon. Il ne sert qu’une fois.</p>
+      {trios?.personnes ? (
+        <form action={offrirLeTrio} style={{ border: "1px solid #ddd", borderRadius: 12, padding: "12px 14px", marginBottom: 22, lineHeight: 1.5 }} data-trios={trios.personnes}>
+          <strong>{trios.personnes > 1 ? `${trios.personnes} personnes n’ont pas leur trio complet` : "Une personne n’a pas son trio complet"}</strong>
+          <p style={{ margin: "4px 0 10px", color: "#555" }}>
+            Venues par clikme.fr avant le trio. Il {trios.images > 1 ? `leur manque ${trios.images} images` : "manque une image"}, soit environ {trios.cout.toFixed(2).replace(".", ",")} $ si tout le monde les ouvre. Rien n’est dépensé avant.
+          </p>
+          <OffrirLeTrio />
+        </form>
+      ) : null}
       <form action={creer} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 90px", gap: 10, marginBottom: 26 }}>
         <label>
           Pour qui ? (facultatif)

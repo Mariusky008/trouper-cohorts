@@ -15,6 +15,16 @@ export function Creer() {
   );
 }
 
+/** 🎁 Le trio pour ceux d'avant. */
+export function OffrirLeTrio() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} style={{ ...rose, minHeight: 48, opacity: pending ? 0.6 : 1 }} data-offrir-trios>
+      {pending ? "Un instant…" : "Leur offrir"}
+    </button>
+  );
+}
+
 /** Le message prêt à envoyer : son lien a déjà le code dedans. */
 export function Envoyer({ code }: { code: string }) {
   const [copie, setCopie] = useState("");
@@ -27,7 +37,7 @@ export function Envoyer({ code }: { code: string }) {
       () => window.prompt("À copier :", mots),
     );
   const clair = { ...rose, background: "#fff", color: "#c2185b", border: "1px solid #c2185b" };
-  const texte = `Je t’offre ton Mini-moi sur ClikMe : https://www.clikme.fr/m?code=${code}\nTon code, valable une seule fois : ${code}`;
+  const texte = `Je t’offre ton Mini-moi, ton Ange et ton Démon sur ClikMe : https://www.clikme.fr/m?code=${code}\nTon code, valable une seule fois : ${code}`;
   return (
     <>
       <a href={`https://wa.me/?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" style={{ ...rose, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-whatsapp>

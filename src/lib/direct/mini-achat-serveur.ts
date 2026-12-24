@@ -1,5 +1,5 @@
 /**
- * 💳 LE PETIT CLIKME — OUVRIR UN CADENAS EN PAYANT (lot MC4, `docs/univers/mini-clikme.md` § 3.7) : 2,99 € un Mini-moi, 9,90 €
+ * 💳 LE PETIT CLIKME — OUVRIR UN CADENAS EN PAYANT (lot MC4, `docs/univers/mini-clikme.md` § 3.7) : 2,99 € un Mini-moi (ou lui, son Ange et son Démon d'un coup), 9,90 €
  * tous ceux qui restent, une fois, à lui pour toujours. Par Stripe Checkout, sans webhook, comme ClikMe Pro.
  *
  * La commande attend sous `mini/_commandes/<id>.json`, avec le numéro de la session Stripe : au retour (`/m/paye`), ou à sa
@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { MARQUE } from "@/lib/marque";
 import { depotDans } from "./ma-figurine-serveur";
-import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, estRoleMini, mouvementMini, mouvementsFermes, rolesFermes, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
+import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, estRoleMini, lotDe, mouvementMini, mouvementsFermes, nomLot, rolesFermes, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
 import { garderParEmail } from "./mini-compte-serveur";
 import { ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
@@ -48,13 +48,14 @@ export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unkn
   const fermes = rolesFermes(c);
   const mouvement = mouvementMini(o.role)?.cle;
   if (mouvement ? !mouvementsFermes(c).includes(mouvement) : !estRoleMini(o.role) || !fermes.includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
-  // (🐣 son tout premier, sans avis chez un pro : un seul, et pas un mouvement)
-  if (!Object.keys(c.roles).length && (o.tous || mouvement)) return { erreur: "Choisis-en un.", statut: 400 };
-  if (o.tous && (mouvement || !tousAuPrix(fermes.length))) return { erreur: "Choisis-en un.", statut: 400 };
+  // (🐣 ses tout premiers, sans avis chez un pro : le trio, pas un mouvement)
+  const premier = !Object.keys(c.roles).length;
+  if (premier && (o.tous || mouvement)) return { erreur: "Choisis-en un.", statut: 400 };
+  if (o.tous && (mouvement || !tousAuPrix(fermes))) return { erreur: "Choisis-en un.", statut: 400 };
   if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
   if (!o.renonce) return { erreur: "Coche la case pour l’avoir tout de suite.", statut: 400 };
   const role = o.role as RoleMini;
-  const roles = mouvement ? [] : o.tous ? [role, ...fermes.filter((r) => r !== role)] : [role];
+  const roles = mouvement ? [] : o.tous ? [role, ...fermes.filter((r) => r !== role)] : lotDe(fermes, role, premier);
   const centimes = o.tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES;
   const id = randomBytes(8).toString("hex");
   const le = new Date().toISOString();
@@ -71,7 +72,7 @@ export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unkn
           price_data: {
             currency: "eur",
             unit_amount: centimes,
-            product_data: { name: mouvement ? `Mouvement : ${mouvementMini(mouvement)!.nom}` : o.tous ? `${roles.length} Mini-moi : ${roles.map((r) => roleMini(r).nom).join(", ")}` : `Mini-moi : ${roleMini(role).nom}`, description: `Payé une fois, à toi pour toujours · fabriqué tout de suite, sans délai de rétractation · TVA ${TVA_POURCENT} % comprise` },
+            product_data: { name: mouvement ? `Mouvement : ${mouvementMini(mouvement)!.nom}` : roles.length > 1 ? `${roles.length} Mini-moi : ${roles.map((r) => roleMini(r).nom).join(", ")}` : `Mini-moi : ${roleMini(role).nom}`, description: `Payé une fois, à toi pour toujours · fabriqué tout de suite, sans délai de rétractation · TVA ${TVA_POURCENT} % comprise` },
           },
         },
       ],
@@ -97,7 +98,7 @@ export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unkn
 async function confirmerParEmail(commande: Commande, to: string): Promise<string | undefined> {
   const key = String(process.env.RESEND_API_KEY || "").trim();
   if (!to || !key) return void console.warn("[mini] confirmation d’achat non envoyée : adresse ou réglage absent");
-  const quoi = commande.mouvement ? `le mouvement « ${mouvementMini(commande.mouvement)!.nom} »` : `${commande.roles.length > 1 ? "les Mini-moi" : "le Mini-moi"} ${commande.roles.map((r) => roleMini(r).nom).join(", ")}`;
+  const quoi = commande.mouvement ? `le mouvement « ${mouvementMini(commande.mouvement)!.nom} »` : commande.roles.length > 1 ? `${commande.roles.length} Mini-moi (${nomLot(commande.roles)})` : `le Mini-moi « ${roleMini(commande.roles[0]).nom} »`;
   const quand = new Date(commande.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" });
   const lignes = [
     `Merci ! Tu as acheté ${quoi} sur clikme.fr.`,
