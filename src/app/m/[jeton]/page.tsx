@@ -11,7 +11,12 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 // (l'adresse est secrète : ni moteur de recherche, ni site où il irait ensuite ; et l'aperçu du lien montre son Mini-moi, mais ni son nom ni sa ville, et dit de le garder pour soi)
 type Props = { params: Promise<{ jeton: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return metaPartage({ titre: "Mon Mini-moi, à garder pour moi", description: "Ce lien ouvre mon espace : je ne le transfère à personne.", image: `m=${encodeURIComponent((await params).jeton)}`, prive: true });
+  const { jeton } = await params;
+  return {
+    ...metaPartage({ titre: "Mon Mini-moi, à garder pour moi", description: "Ce lien ouvre mon espace : je ne le transfère à personne.", image: `m=${encodeURIComponent(jeton)}`, prive: true }),
+    // (📲 posé sur l'écran d'accueil, il s'ouvre chez lui : la seule façon d'avoir des notifications sur un iPhone)
+    ...(JETON_MINI.test(jeton) ? { manifest: `/m/${jeton}/manifest.webmanifest`, appleWebApp: { capable: true, title: "ClikMe", statusBarStyle: "black-translucent" as const } } : {}),
+  };
 }
 
 export default async function Page({ params }: Props) {

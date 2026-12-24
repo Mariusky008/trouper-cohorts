@@ -479,3 +479,29 @@ soi, et se sert de la même vidéo que « Louche… ». Seuls la tomate et la po
 Pas encore : réagir avec un ami sans compte. Code : `src/app/m/gestes.tsx`, `mini-gestes.ts` (les consignes), `mini-gestes-serveur.ts` (les
 prises, les plafonds). Essais : `mini-gestes.mjs`, `mini-tomate.mjs`, `mini-vol.mjs`
 (`ESSAI_RUSHES=<dossier>` : avec de vraies vidéos).
+
+## 19. Prévenu sur son téléphone quand on lui écrit (24 décembre 2026)
+
+Le propriétaire, à propos de l'e-mail « on t'a répondu » : « un e-mail pour une réponse à un message ? pour quoi faire ? » Il a dit oui (17 h 20)
+à de vraies notifications, l'e-mail seulement en secours. Remplace le paragraphe « L'e-mail » du § 16.
+
+| Quand | Ce qui se passe |
+|---|---|
+| Juste après son premier message envoyé | « Préviens-moi », un seul bouton. Android et ordinateur : la question du téléphone, et c'est fini |
+| Sur iPhone | Apple exige d'abord ClikMe sur l'écran d'accueil : trois gestes montrés. À la première ouverture depuis l'icône, « Préviens-moi » |
+| Dans une conversation, dans la liste | une ligne discrète, tant qu'il n'a pas répondu ; « plus tard » la cache une semaine |
+| Instagram, notifications bloquées | son e-mail, comme avant |
+| Moi, Mon compte | l'interrupteur « Me prévenir sur ce téléphone » |
+
+**Ce qu'elle dit.** Le prénom et ses mots ; sinon « Élodie t'a envoyé une photo » (vidéo, message vocal, scène, surprise). La réponse d'un ami sans
+compte, pas encore acceptée : « Léo t'a répondu », jamais ses mots. Une conversation remplace sa propre notification au lieu d'en
+empiler dix. La toucher ouvre la bonne conversation ; l'appli déjà ouverte se met à jour tout de suite. L'ami sans compte peut être
+prévenu aussi (Android et ordinateur ; sur iPhone il lui faut son Mini-moi).
+
+**L'e-mail de secours** : seulement si aucun de ses téléphones n'a eu la notification ; un seul tant qu'il n'est pas revenu, et aucun
+pendant qu'il est là (vu il y a moins de deux minutes).
+
+**Pour tout nouveau message** : passer par `dire` (`mini-amis-serveur.ts`), qui prévient, et dire ses mots dans `motDeLaNotif`.
+
+Code : `mini-notif-serveur.ts` (`mini/_notif/<carnet>.json`, cinq téléphones au plus), `public/mini-sw.js`, `src/app/m/notif.ts`,
+`previens.tsx`, le manifeste `src/app/m/[jeton]/manifest.webmanifest`. Clés et envoi : ceux de l'ancienne appli. Essai : `mini-notif.mjs`.

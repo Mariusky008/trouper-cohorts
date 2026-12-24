@@ -10,13 +10,14 @@ import { PHRASE_MAX, REPONSE_MAX, type Decision, type DroitLettres, type MotLett
 import { nomDeLaPiece } from "@/lib/direct/mini-pieces";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { carteDuMot } from "../carte-du-mot";
-import { EmailEtCode } from "../compte";
 import { DateNaissance } from "../date-naissance";
-import { Cadenas, EcranMini, Trace, garderIci, lireIci } from "../ecrans";
+import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../messagerie";
 import { gesteMini } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes } from "../gestes";
+import { aProposer, useArrivee } from "../notif";
 import { usePieces, type Depot } from "../pieces";
+import { LignePrevenir, Previens } from "../previens";
 import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../partage";
 import { SceneMoi } from "./moi-vivant";
 
@@ -229,7 +230,7 @@ const aVoir = (r: ReponsePublique) => r.texte === null || r.nouveaux > 0;
 export const aLire = (c: CarnetPublic) => c.amis.reduce((n, a) => n + a.nouveaux, 0) + c.demandes.filter((d) => d.etat === "attente").length + c.lettres.reponses.filter(aVoir).length;
 
 /** Toutes ses conversations, la plus récente en haut : la page sur un téléphone, le côté gauche sur un ordinateur. */
-export function MesConversations({ c, actif, ici, ouvrir, voirReponse, voirDemande, ecrire }: { c: CarnetPublic; actif?: string; /** c'est la page elle-même */ ici?: boolean; ouvrir: (a: AmiPublic) => void; voirReponse: (id: string) => void; voirDemande: (id: string) => void; ecrire: () => void }) {
+export function MesConversations({ c, actif, ici, previens, ouvrir, voirReponse, voirDemande, ecrire }: { c: CarnetPublic; actif?: string; /** c'est la page elle-même */ ici?: boolean; /** « On te prévient ? » */ previens?: ReactNode; ouvrir: (a: AmiPublic) => void; voirReponse: (id: string) => void; voirDemande: (id: string) => void; ecrire: () => void }) {
   const lignes = [
     ...c.lettres.reponses.map((r) => {
       const d = r.mots.at(-1);
@@ -241,6 +242,7 @@ export function MesConversations({ c, actif, ici, ouvrir, voirReponse, voirDeman
   return (
     <aside className={ici ? "pm-cote-liste ici" : "pm-cote-liste"} aria-label="Mes conversations">
       <h1 className="pm-titre">Messages</h1>
+      {ici && lignes.length ? previens : null}
       {lignes.length ? (
         <div className="pm-lignes pm-verre">
           {lignes.map(({ id, le, nom, image, mot, neuf, faire, ...attributs }) => (
@@ -273,7 +275,7 @@ export function MesConversations({ c, actif, ici, ouvrir, voirReponse, voirDeman
 type Lui = { role: RoleMini; image: string; vie?: ViePublique };
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<{ carnet?: CarnetPublic; fil?: FilPublic; lettre?: string; autre?: string; depot?: Depot } | null>;
 /** Ce que tous les écrans de « Messages » reçoivent. `cote` : ses conversations, à gauche sur un ordinateur. */
-type Commun = { moi: Lui; appel: Appel; erreur: string; attente: string; nav: ReactNode; cote: ReactNode };
+type Commun = { jeton: string; /** « Préviens-moi », en grand */ previens: () => void; moi: Lui; appel: Appel; erreur: string; attente: string; nav: ReactNode; cote: ReactNode };
 
 /** Messages (`docs/univers/album.md` § 16) : ses conversations ; aucune encore, son premier message. */
 export function Messages({ c, ecrire, fini, liste, ...x }: Commun & { c: CarnetPublic; /** « Écrire à un ami » est ouvert */ ecrire: boolean; fini: () => void; liste: ReactNode }) {
@@ -291,12 +293,11 @@ export function Messages({ c, ecrire, fini, liste, ...x }: Commun & { c: CarnetP
 
 /** De vraies questions, pour qui ne sait pas quoi écrire. */
 const IDEES = ["Resto samedi soir ?", "Ta pire honte ?", "On se voit quand ?"];
-const PLUS_TARD = "clikme-previens-plus-tard";
 /**
  * ✍️ Il écrit, son Mini-moi le dit dans sa bulle, et l'emmène chez un ami. Un lien part : son ami lui répond dans l'appli, sans compte
  * (§ 12). On demande d'abord son mois de naissance ; avant 15 ans, l'image part seule et l'ami répond dans WhatsApp.
  */
-function NouveauMessage({ moi, droit, email, appel, erreur, attente, nav, cote, fini }: Commun & { droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
+function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attente, nav, cote, fini }: Omit<Commun, "previens"> & { droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
   const [message, setMessage] = useState("");
   const phrase = message.trim();
   // (dessinée d'avance : la feuille de partage doit s'ouvrir dans la foulée du toucher)
@@ -306,7 +307,6 @@ function NouveauMessage({ moi, droit, email, appel, erreur, attente, nav, cote, 
   const [lien, setLien] = useState<{ de: string; url: string } | null>(null);
   const [pas, setPas] = useState<"message" | "age" | "previens">("message");
   const [naissance, setNaissance] = useState("");
-  const [pris, setPris] = useState(false);
   const { role, image } = moi;
   const de = `${role} ${image} ${phrase}`;
   useEffect(() => {
@@ -345,19 +345,24 @@ function NouveauMessage({ moi, droit, email, appel, erreur, attente, nav, cote, 
       // (parti : le prochain ami aura son lien à lui)
       setLien(null);
       setMessage("");
-      if (!email && !lireIci(PLUS_TARD)) setPas("previens");
+      if (aProposer(jeton, Boolean(email))) setPas("previens");
     }
     setSuite(x === "refuse" ? "prete" : x);
   };
   const parti = suite === "partage";
   const mots: Partial<Record<typeof suite, string>> = { enregistre: "L’image est enregistrée. Glisse-la dans ta conversation.", rate: "L’image n’a pas pu se faire. Réessaie avec un autre message.", prete: "Il est prêt. Touche encore une fois.", partage: droit === "non" ? "Ton ami te répond dans WhatsApp." : "Sa réponse arrivera ici." };
-  const plusTard = () => {
-    garderIci(PLUS_TARD, "1");
-    setPas("message");
-    fini?.();
-  };
+  if (pas === "previens")
+    return (
+      <Previens
+        {...{ jeton, email, moi, appel, erreur, attente, nav, cote }}
+        fini={() => {
+          setPas("message");
+          fini?.();
+        }}
+      />
+    );
   return (
-    <EcranMini nav={nav} cote={cote} plein decor={role} tchat={`message grand${fini ? " sans-nav" : ""}`} retour={pas === "age" ? () => setPas("message") : pas === "previens" ? undefined : fini} erreur={erreur} attente={attente}>
+    <EcranMini nav={nav} cote={cote} plein decor={role} tchat={`message grand${fini ? " sans-nav" : ""}`} retour={pas === "age" ? () => setPas("message") : fini} erreur={erreur} attente={attente}>
       <SceneMoi {...moi} dit={pas === "age" ? "Ton ami va pouvoir me répondre ici !" : phrase ? enBref(phrase) : parti ? "C’est parti !" : "Je lui dis quoi ?"} hauteur={190} titre={<h1>{pas === "message" ? "Nouveau message" : ""}</h1>} />
       {pas === "age" ? (
         <div className="pm-message">
@@ -366,32 +371,6 @@ function NouveauMessage({ moi, droit, email, appel, erreur, attente, nav, cote, 
             C’est bon
           </button>
           <p className="pm-sous">On ne la montre à personne.</p>
-        </div>
-      ) : pas === "previens" ? (
-        <div className="pm-message" data-previens>
-          <h2 style={{ fontSize: 24, textAlign: "center" }}>On te prévient où quand on te répond ?</h2>
-          <EmailEtCode
-            depart=""
-            mot="Rien reçu ? Regarde dans les indésirables."
-            bouton="Préviens-moi"
-            envoyer={async (m) => Boolean(await appel("code", { email: m }, "Le code part…"))}
-            valider={async (m, code) => {
-              const j = await appel("poser-email", { email: m, code }, "Un instant…");
-              setPris(Boolean(j?.autre));
-              if (!j || j.autre) return false;
-              setPas("message");
-              fini?.();
-              return true;
-            }}
-          />
-          {pris ? (
-            <p className="pm-erreur" role="alert">
-              Cet e-mail garde déjà un autre Mini-moi. Mets-en un autre.
-            </p>
-          ) : null}
-          <button type="button" className="pm-lien" onClick={plusTard} data-plus-tard>
-            Plus tard
-          </button>
         </div>
       ) : (
         <div className="pm-message">
@@ -423,7 +402,7 @@ function NouveauMessage({ moi, droit, email, appel, erreur, attente, nav, cote, 
 }
 
 /** 💬 Sa conversation avec un ami sans compte : il accepte d'abord de le lire (ou refuse), puis ils se parlent. */
-export function UneReponse({ x, decider, retour, moi, appel, ...ecran }: Commun & { x: ReponsePublique; decider: (quoi: Decision) => void; retour: () => void }) {
+export function UneReponse({ x, decider, retour, jeton, email, previens, moi, appel, ...ecran }: Commun & { email: boolean; x: ReponsePublique; decider: (quoi: Decision) => void; retour: () => void }) {
   const lue = x.texte !== null;
   const { id, nouveaux } = x;
   // (il l'a sous les yeux : c'est lu)
@@ -477,6 +456,7 @@ export function UneReponse({ x, decider, retour, moi, appel, ...ecran }: Commun 
                 </button>
               </div>
             ) : null}
+            {x.mots.some((m) => m.moi) ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${x.prenom} répond\u00a0?`} email={email} ouvrir={previens} /> : null}
             <Barre label={`Écris à ${x.prenom}`} max={REPONSE_MAX} envoyer={async (texte) => Boolean(await appel("mot-lettre", { id, texte }))} {...pieces.barre} />
           </div>
         ) : undefined
@@ -522,7 +502,7 @@ export function UneReponse({ x, decider, retour, moi, appel, ...ecran }: Commun 
   );
 }
 
-export function Conversation({ c, a, moi, appel, retour, voir, preter, meVenger, payer, quitter, signaler, ...ecran }: Commun & { /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; quitter: () => void; signaler: () => void }) {
+export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, preter, meVenger, payer, quitter, signaler, ...ecran }: Commun & { /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; quitter: () => void; signaler: () => void }) {
   const [fil, setFil] = useState<FilPublic | null>(null);
   const relire = useCallback(() => appel("fil", { ami: a.id }).then((j) => j?.fil && setFil(j.fil)), [appel, a.id]);
   const gestes = useGestes(fil, a.prenom);
@@ -533,6 +513,7 @@ export function Conversation({ c, a, moi, appel, retour, voir, preter, meVenger,
     const t = window.setInterval(() => document.visibilityState === "visible" && void relire(), pause);
     return () => window.clearInterval(t);
   }, [relire, pause]);
+  useArrivee((x) => void (x.mini === "nouveau" && relire()));
   const recu = (j: { fil?: FilPublic } | null) => {
     if (j?.fil) setFil(j.fil);
     return Boolean(j?.fil);
@@ -632,6 +613,7 @@ export function Conversation({ c, a, moi, appel, retour, voir, preter, meVenger,
       suivre={fil?.messages.length}
       bas={
         <div className="pm-bas">
+          {fil?.messages.some((m) => m.moi && m.quoi !== "ami") ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${a.prenom} répond\u00a0?`} email={Boolean(c.compte.email)} ouvrir={previens} /> : null}
           <Barre label={`Écris à ${a.prenom}`} max={MOT_MAX} envoyer={async (texte) => recu(await appel("mot", { ami: a.id, texte }))} {...pieces.barre} gestes={mesGestes && !fil?.sansGestes ? (fermer) => (
             <Bibliotheque
               roles={c.roles}

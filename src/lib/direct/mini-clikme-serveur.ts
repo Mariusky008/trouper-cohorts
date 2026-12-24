@@ -17,6 +17,7 @@ import { FICHIERS_MOUVEMENTS, mouvementsPublics } from "./mini-mouvement-serveur
 import { mesGestes, oublierGestes, oublierVols } from "./mini-gestes-serveur";
 import { FICHIERS_VIVANT, aFilmer, filmable, oublierVie, seFilme, viesPubliques } from "./mini-vivant-serveur";
 import { ROLES_MINI, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
+import { oublierNotif } from "./mini-notif-serveur";
 import { motInterdit } from "./mots-interdits";
 import { court } from "./serie-pro-semaine";
 import { telValide, type AvisClient } from "./serie-pro-avis";
@@ -228,6 +229,7 @@ export async function effacerCarnet(supabase: Supabase, c: Carnet, jeton: string
   await oublierLettres(supabase, c);
   await oublierPlaces(supabase, c);
   await oublierCompte(supabase, c);
+  await oublierNotif(supabase, c.id);
   await effacerDossier(supabase, c.id);
   await depotDans(supabase, LIENS).effacer(`${empreinte(jeton)}.json`).catch(() => undefined);
 }
@@ -242,6 +244,7 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
   await oublierLettres(supabase, c);
   await oublierPlaces(supabase, c);
   await oublierCompte(supabase, c);
+  await oublierNotif(supabase, c.id);
   await effacerDossier(supabase, id);
 }
 /** Tous les fichiers d'un carnet (le carnet en dernier : une coupure au milieu laisse de quoi recommencer). */

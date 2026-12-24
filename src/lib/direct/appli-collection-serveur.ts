@@ -164,10 +164,11 @@ export async function choisirInterrupteur(supabase: Supabase, habitant: Habitant
 }
 
 // ─── 3. 🔔 l'envoi ─────────────────────────────────────────────────────────────────────────────────────────────────
-export type Notif = { titre: string; corps: string; url: string; tag: string };
+/** `ttl` : combien de secondes le service de notifications la garde pour un téléphone éteint (six heures sinon). */
+export type Notif = { titre: string; corps: string; url: string; tag: string; ttl?: number; urgente?: boolean };
 
 let vapidPose: boolean | null = null;
-function vapid(): boolean {
+export function vapid(): boolean {
   if (vapidPose !== null) return vapidPose;
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
@@ -202,12 +203,12 @@ function bienvenue(): Notif {
 }
 
 /** Une notification, chiffrée et signée par `web-push`, envoyée par `fetch`. « mort » : le téléphone l'a abandonnée. */
-async function envoyer(ab: Abonnement, n: Notif): Promise<"ok" | "mort" | "echec"> {
+export async function envoyer(ab: Abonnement, n: Notif): Promise<"ok" | "mort" | "echec"> {
   if (!vapid()) return "echec";
   try {
     const d = webpush.generateRequestDetails(ab, JSON.stringify({ title: n.titre, body: n.corps, url: n.url, tag: n.tag }), {
-      TTL: 6 * 3600,
-      urgency: "normal",
+      TTL: n.ttl ?? 6 * 3600,
+      urgency: n.urgente ? "high" : "normal",
       topic: n.tag.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32),
     });
     const entetes = Object.fromEntries(Object.entries(d.headers as Record<string, string | number>).filter(([k]) => k.toLowerCase() !== "content-length").map(([k, v]) => [k, String(v)]));

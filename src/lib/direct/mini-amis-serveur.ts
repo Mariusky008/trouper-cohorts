@@ -19,6 +19,7 @@ import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-
 import { effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
 import { clipsDe, gestesOuverts, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { ageDuMois } from "./mini-lettres";
+import { apres, corpsDuMot, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
 import { nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, droitFichiers, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
@@ -81,6 +82,24 @@ async function dire(supabase: Supabase, de: string, a: string, m: SansDate<Messa
   const messages = [...f.messages, { id: nouvelId(10), de, le, ...m }];
   for (const x of messages.slice(0, -MESSAGES_MAX)) await effacerMessage(supabase, x);
   await ecrire(supabase, FILS, nomDuFil(de, a), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [de]: le } });
+  apres(async () => {
+    // (« Plus de gestes ici » : il n'en voit plus, on ne l'en prévient pas non plus)
+    if (m.quoi === "geste" && (await lireCarnet(supabase, a))?.sansGestes?.includes(de)) return;
+    const auteur = await lireCarnet(supabase, de);
+    if (auteur) await prevenirMini(supabase, a, { ...motDeLaNotif(m, auteur.prenom), url: `/m#fil-${de}`, tag: `fil-${de}`, prenom: auteur.prenom });
+  });
+}
+/** 🔔 Ce que dit la notification (tout message passe par `dire`, donc prévient). */
+function motDeLaNotif(m: SansDate<Message>, prenom: string): { titre: string; corps: string } {
+  if (m.quoi === "mot") return { titre: prenom, corps: corpsDuMot(m.texte) };
+  if (m.quoi === "piece") return pieceEnMots(prenom, m.piece.quoi);
+  if (m.quoi === "scene") return pieceEnMots(prenom, "joue");
+  if (m.quoi === "surprise") return { titre: `${prenom} t’a fait une surprise`, corps: "Touche pour l’ouvrir." };
+  if (m.quoi === "demande") return { titre: `${prenom} voudrait jouer avec un de tes Mini-moi`, corps: "Touche pour lui répondre." };
+  if (m.quoi === "geste") return { titre: `${prenom} ${gesteMini(m.geste)?.lui ?? "a réagi"}${m.geste === "tomate" ? " 🍅" : ""}`, corps: "Touche pour voir." };
+  // (un nouveau message doit avoir ses mots à lui, ci-dessus)
+  m satisfies { quoi: "ami" };
+  return { titre: `${prenom} et toi, vous êtes amis`, corps: "Touche pour lui écrire." };
 }
 
 /** 📬 Ce qu'ils s'étaient dit par un lien, avant d'être amis : leur conversation commence avec. */
