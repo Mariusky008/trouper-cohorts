@@ -365,7 +365,7 @@ await p.click("button:has-text('C’est moi')");
 await p.fill("[data-prenom]", "Lou");
 vrai((await p.locator("[data-ecouter]").count()) === 6, "▶ les voix d'homme s'écoutent (premier onglet)");
 await p.click("[data-voix-genre=femme]");
-vrai((await p.locator("[data-ecouter]").count()) === 2, "▶ l'onglet des voix de femme");
+vrai((await p.locator("[data-ecouter]").count()) === 6, "▶ l'onglet des voix de femme (6)");
 await p.click("[data-voix-genre=homme]");
 const pctAvant = Number(await p.getAttribute("[data-fiche-complete]", "data-fiche-complete"));
 for (let i = 0; i < 6 && Number(await p.getAttribute("[data-fiche-complete]", "data-fiche-complete")) < 100; i++) {
@@ -374,8 +374,8 @@ for (let i = 0; i < 6 && Number(await p.getAttribute("[data-fiche-complete]", "d
   await libre.click();
 }
 vrai(pctAvant >= 50 && (await p.getAttribute("[data-fiche-complete]", "data-fiche-complete")) === "100", `🎮 la fiche se remplit jusqu'à 100 % (${pctAvant} % avant les badges)`);
-const voixOk = await Promise.all(["Fenrir", "Charon", "Achird", "Algenib", "Aoede", "Puck", "Kore", "Orus"].map(async (v) => (await fetch(`${BASE}/serie-pro/voix/${v}.mp3`)).headers.get("content-type")?.includes("audio")));
-vrai(voixOk.every(Boolean), "▶ les 8 extraits sont là");
+const voixOk = await Promise.all(["Fenrir", "Charon", "Achird", "Algenib", "Aoede", "Puck", "Kore", "Orus", "Leda", "Gacrux", "Sulafat", "Pulcherrima"].map(async (v) => (await fetch(`${BASE}/serie-pro/voix/${v}.mp3`)).headers.get("content-type")?.includes("audio")));
+vrai(voixOk.every(Boolean), "▶ les 12 extraits sont là");
 await p.screenshot({ path: `${D}/serie-pro-4-fiche.png` });
 await p.click("[data-valider]");
 await p.waitForSelector("text=Ton Ange et ton Démon");

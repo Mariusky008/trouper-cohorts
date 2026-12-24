@@ -106,6 +106,10 @@ export const VOIX: readonly { cle: string; nom: string; genre: "homme" | "femme"
   { cle: "Orus", nom: "Sec et sûr de lui", genre: "homme" },
   { cle: "Aoede", nom: "Vive et rieuse", genre: "femme" },
   { cle: "Kore", nom: "Claire et complice", genre: "femme" },
+  { cle: "Leda", nom: "Jeune et pétillante", genre: "femme" },
+  { cle: "Gacrux", nom: "Mûre et assurée", genre: "femme" },
+  { cle: "Sulafat", nom: "Chaleureuse et rassurante", genre: "femme" },
+  { cle: "Pulcherrima", nom: "Directe et franche", genre: "femme" },
 ];
 export const nomDeVoix = (cle: string) => VOIX.find((v) => v.cle === cle)?.nom ?? cle;
 

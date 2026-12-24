@@ -11,7 +11,7 @@ const CLE = process.env.GEMINI_VIDEO_API_KEY || process.env.FIGURINE_GEMINI_API_
 const BASE = (process.env.GEMINI_VIDEO_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/$/, "");
 const MODELE = process.env.CLIKME_PRO_VOIX_MODEL || "gemini-3.8-flash-tts";
 // (les mêmes que `VOIX` dans src/lib/direct/serie-pro.ts)
-const VOIX = ["Fenrir", "Charon", "Achird", "Algenib", "Aoede", "Puck", "Kore", "Orus"];
+const VOIX = ["Fenrir", "Charon", "Achird", "Algenib", "Aoede", "Puck", "Kore", "Orus", "Leda", "Gacrux", "Sulafat", "Pulcherrima"];
 const PHRASE = "Salut ! C'est moi qui vais jouer dans ta série. Alors, on tourne quand ?";
 const DOSSIER = path.join(process.cwd(), "public/serie-pro/voix");
 
