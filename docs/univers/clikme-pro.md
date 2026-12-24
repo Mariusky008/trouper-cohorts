@@ -688,6 +688,10 @@ détourage le laissait.
   d'après une maquette validée (https://claude.ai/artifact/7pBHj8wxqSGLAkahVK9KUq) : le plateau avec le nom du commerce
   et toute la troupe nommée (la photo de la semaine en décor), une seule grande action (la photo, puis l'épisode du jour),
   la semaine en 4 cases, puis Mes avis et Mes annonces.
+- 24 décembre 2026, midi (« parfait ») : la troupe passe sur les NUAGES, à l'accueil et au 6/6 : le ciel en vidéo de
+  l'espace des particuliers (`public/mini/decors/ange.mp4`), chacun assis sur son petit nuage qui flotte (l'Ange, le patron
+  et le Démon devant, en grand ; les autres derrière, 4 au plus), et un nuage « ＋ Ajouter » qui dit avant « compris » ou
+  « 9,90 € HT ». Rien à payer : décor et nuage existaient déjà.
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
