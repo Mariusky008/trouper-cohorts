@@ -451,8 +451,8 @@ https://claude.ai/artifact/DiVCiVv1QZ7PGt3dJ2HoFo.
 | Lot | Gestes | État |
 |---|---|---|
 | 1 | le petit visage, la bibliothèque, changer de Mini-moi, le rire de chacun | codé, en essai |
-| 2 | Démon : la tomate, pousser du nuage ; ce que l'autre reçoit ; « Plus de gestes ici » | à faire |
-| 3 | Héros : attraper la tomate, le vol à deux ; Showman : projecteur, confettis ; Détective : la loupe | à faire |
+| 2 | Démon : la tomate, pousser du nuage ; ce que l'autre reçoit ; « Plus de gestes ici » | codé, en essai |
+| 3 | Héros : attraper la tomate, le vol à deux ; Showman : projecteur, confettis ; Détective : la loupe | codé, en essai |
 
 - **Filmé une seule fois**, la première fois qu'il sert (≈ 0,076 $, 3 s, 360p, fond vert, ≈ 20 s de fabrication), puis gardé pour toujours,
   avec tous ses amis. Refaire son selfie efface ceux de l'ancien Mini-moi.
@@ -465,8 +465,20 @@ https://claude.ai/artifact/DiVCiVv1QZ7PGt3dJ2HoFo.
 - **L'essai** : `GESTES_OUVERTS` = « essai » dans `mini-gestes.ts`. Seuls les Mini-moi ouverts une fois avec `/m/<jeton>?gestes=1` ont le petit
   visage, deux en tout (les deux bouts d'une conversation). « tous » : seulement après son essai et son accord.
 
+**À deux (lot 2)** : deux vidéos, le geste (chez qui le fait) et ce que l'autre reçoit (`recoit`, `tombe`, gardées chez lui, avec SON
+Mini-moi). Tout se tourne avec l'autre à droite ; sur l'autre téléphone les deux se retournent. Jamais deux vidéos ne tombent au même
+instant : le téléphone regarde les images et passe la main quand la tomate sort de l'une (`RushDuGeste`). La tomate et la poussée demandent
+un Mini-moi **prêté** (sinon la demande part toute seule) ; l'âge des deux compte comme pour les photos (§ 17). « Plus de gestes ici » (···) :
+il n'en voit plus aucun avec cet ami, qui n'en sait rien.
+
+**Les trois à vendre (lot 3)** : le vol tient les deux dans une seule vidéo (0,076 $ par ami au lieu de 0,15 $ : la traversée et le retour
+se font avec les mêmes images, dans le téléphone, `Envol`) ; il s'efface quand ils ne sont plus amis, ou quand l'un refait son selfie. Le
+Héros attrape la tomate si c'est lui qui joue en ce moment chez celui qui la reçoit. « Tu as lu ! » n'apparaît que si le dernier mot est à
+soi, et se sert de la même vidéo que « Louche… ». Seuls la tomate et la poussée attendent une réponse avant de recommencer.
+
 Pas encore : réagir avec un ami sans compte. Code : `src/app/m/gestes.tsx`, `mini-gestes.ts` (les consignes), `mini-gestes-serveur.ts` (les
-prises, les plafonds). Essai : `mini-gestes.mjs`.
+prises, les plafonds). Essais : `mini-gestes.mjs`, `mini-tomate.mjs`, `mini-vol.mjs`
+(`ESSAI_RUSHES=<dossier>` : avec de vraies vidéos).
 
 ## 19. Prévenu sur son téléphone quand on lui écrit (24 décembre 2026)
 

@@ -14,7 +14,7 @@ import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { FICHIERS_MOUVEMENTS, mouvementsPublics } from "./mini-mouvement-serveur";
-import { mesGestes, oublierGestes } from "./mini-gestes-serveur";
+import { mesGestes, oublierGestes, oublierVols } from "./mini-gestes-serveur";
 import { FICHIERS_VIVANT, aFilmer, filmable, oublierVie, seFilme, viesPubliques } from "./mini-vivant-serveur";
 import { ROLES_MINI, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
 import { oublierNotif } from "./mini-notif-serveur";
@@ -116,6 +116,7 @@ export async function garderMiniMoi(
     if (refait) {
       c.vivants = await oublierVie(supabase, c, role);
       await oublierGestes(supabase, c.id, role);
+      await Promise.all((c.amis ?? []).map((a) => oublierVols(supabase, a.id, c.id, role)));
     }
     c.roles = { ...c.roles, [role]: { le: maintenant, par: c.roles[role]?.par ?? "avis" } };
   }

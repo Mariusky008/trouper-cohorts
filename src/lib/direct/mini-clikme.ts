@@ -8,7 +8,7 @@ import { prenomAvis } from "./serie-pro-avis";
 import { consigneAutreTenue, consigneSelfieEnTenue } from "./serie-pro";
 import { court } from "./serie-pro-semaine";
 import type { AlbumPublic } from "./mini-album";
-import type { GestePublic, MesGestes } from "./mini-gestes";
+import type { DroitCoups, GestePublic, MesGestes } from "./mini-gestes";
 import type { LettresPubliques } from "./mini-lettres";
 import type { VieMini, ViePublique } from "./mini-vivant";
 
@@ -180,6 +180,8 @@ export type Carnet = {
   essaiAlbum?: boolean;
   /** 😆 il essaie les réactions avant tout le monde (`/m/<jeton>?gestes=1`) */
   essaiGestes?: boolean;
+  /** 🚫 « Plus de gestes ici » : les amis dont il ne veut plus en voir (eux n'en savent rien) */
+  sansGestes?: string[];
   /** 🫁 ses Mini-moi filmés, pour vivre dans « Moi » */
   vivants?: Partial<Record<RoleMini, VieMini>>;
   /** 🔑 (AL2) son e-mail, prouvé par un code : il retrouve son petit ClikMe avec */
@@ -211,7 +213,7 @@ export type AmiPublic = {
 };
 export type SurprisePublique = { jeton: string; /** qui me la fait (vide : c'est la mienne) */ de: string; ami: string; pour: { prenom: string; vue: boolean }[]; le: string; visible: boolean; image: string; texte: string };
 export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: PiecePublique } | ({ quoi: "geste" } & GestePublic));
-export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[]; fichiers: DroitFichiers };
+export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[]; fichiers: DroitFichiers; /** 🍅 */ coups: DroitCoups; /** il n'en veut plus avec cet ami */ sansGestes: boolean };
 
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
 /** 🎁 Les codes gratuits : sans 0, O, 1, I, L, on les recopie d'un message ou d'un papier. */

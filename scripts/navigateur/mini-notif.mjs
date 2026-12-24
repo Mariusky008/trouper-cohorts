@@ -127,6 +127,12 @@ vrai((await dernier(telJade, 5)).n.title === "Inès voudrait jouer avec un de te
 
 await mini(INES, "reagir", { ami: J, geste: "rire", role: "ange" });
 vrai((await dernier(telJade, 6)).n.title === "Inès a ri", "une réaction prévient aussi");
+const carnetJade = await lire(`storage/v1/object/figurines-clients/mini/${J}/carnet.json`);
+await poser(`${J}/carnet.json`, { ...carnetJade, sansGestes: [I] });
+await mini(INES, "reagir", { ami: J, geste: "rire", role: "ange" });
+await mini(INES, "mot", { ami: J, texte: "Pardon !" });
+vrai((await dernier(telJade, 7)).n.body === "Pardon !" && (await recus(telJade)).filter((x) => x.n.title === "Inès a ri").length === 1, "« Plus de gestes ici » : plus de notification pour un geste, ses mots oui");
+await poser(`${J}/carnet.json`, carnetJade);
 
 // ─── elle coupe, dans « Mon compte » ───
 await p.goto(`${BASE}/m/${JADE}`, { waitUntil: "networkidle" });
