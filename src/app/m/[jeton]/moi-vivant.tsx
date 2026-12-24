@@ -10,6 +10,10 @@ import { ROLES_MINI, costume, type CarnetPublic, type RoleMini } from "@/lib/dir
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini } from "../ecrans";
+import { RushDuGeste } from "../gestes";
+
+/** 😆 Un geste filmé, joué une fois par lui (0) ou par celui d’à côté (1). */
+export type GesteJoue = { id: string; clip: string; parleur: 0 | 1; image: string; fini: () => void };
 
 /** Ses fesses sont aux 71 centièmes de son image assise ; ses jambes pendent sur la suite. */
 const ASSISE = 0.71;
@@ -26,6 +30,18 @@ function Decor({ role }: { role: RoleMini }) {
   );
 }
 
+/** Son image assise, et son geste par-dessus, le temps qu'il le joue. */
+function AvecGeste({ geste, hauteur, children }: { geste?: GesteJoue; hauteur: number; children: ReactNode }) {
+  const [pret, setPret] = useState("");
+  if (!geste) return <>{children}</>;
+  return (
+    <span className={pret === geste.id ? "pm-joue la" : "pm-joue"} data-joue-un-geste={geste.id}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={geste.image} alt="" style={{ height: hauteur }} />
+      <RushDuGeste key={geste.id} src={geste.clip} hauteur={hauteur} pret={() => setPret(geste.id)} fini={geste.fini} />
+    </span>
+  );
+}
 /** Il vit : ses deux rushes posés pile sur son image (qui reste jusqu'à leur première image) ; sans eux, elle respire. */
 function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: string; vie?: ViePublique; parle: boolean; hauteur: number }) {
   const [pret, setPret] = useState(false);
@@ -44,14 +60,14 @@ function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: strin
 }
 
 /** La scène : le décor, un titre, sa bulle, et lui, assis au bord. `cache` : un costume encore fermé, sans son visage. */
-export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, children }: { /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
+export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, geste, children }: { /** 😆 */ geste?: GesteJoue; /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
   // (il parle le temps de lire sa bulle)
   const [dite, setDite] = useState("");
   useEffect(() => {
     const t = window.setTimeout(() => setDite(dit), Math.min(6000, 1400 + dit.length * 45));
     return () => window.clearTimeout(t);
   }, [dit]);
-  const bulle = dit || voix ? (
+  const bulle = (dit || voix) && !geste ? (
     <div key={voix ? "voix" : dit} className={`${dit.length > 90 ? "pm-bulle longue" : "pm-bulle"}${voix ? " voix" : ""}`} data-bulle data-parleur={parleur ?? 0}>
       {voix ? [0, 1, 2, 3, 4].map((k) => <i key={k} />) : dit}
     </div>
@@ -75,14 +91,18 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
           <div className="lui">
             {parleur ? null : bulle}
             <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
-              <Vivant image={image} alt={alt} vie={cache ? undefined : vie} parle={parle} hauteur={hauteur} />
+              <AvecGeste geste={geste?.parleur === 0 ? geste : undefined} hauteur={hauteur}>
+                <Vivant image={image} alt={alt} vie={cache ? undefined : vie} parle={parle} hauteur={hauteur} />
+              </AvecGeste>
             </div>
           </div>
           {voisin ? (
             <div className={voisin.ombre ? "pm-voisin ombre" : "pm-voisin"} data-voisin={voisin.ombre ? "place-libre" : "la"}>
               {parleur ? bulle : null}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={voisin.image} alt={voisin.ombre ? "Une place libre, à côté" : "Son ami, assis à côté"} style={{ height: hauteur * 0.94 }} />
+              <AvecGeste geste={geste?.parleur === 1 ? geste : undefined} hauteur={hauteur * 0.94}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={voisin.image} alt={voisin.ombre ? "Une place libre, à côté" : "Son ami, assis à côté"} style={{ height: hauteur * 0.94 }} />
+              </AvecGeste>
               {voisin.ombre ? <b aria-hidden="true">?</b> : null}
             </div>
           ) : null}

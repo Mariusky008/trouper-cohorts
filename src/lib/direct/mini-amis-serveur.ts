@@ -16,6 +16,8 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
+import { gesteMini, type Geste } from "./mini-gestes";
+import { clipsDe, gestesOuverts } from "./mini-gestes-serveur";
 import { ageDuMois } from "./mini-lettres";
 import { nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, droitFichiers, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
@@ -25,7 +27,7 @@ import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece });
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string });
 type Fil = { messages: Message[]; /** jusqu'où chacun a lu */ lu: Record<string, string> };
 type Surprise = {
   version: 1;
@@ -175,7 +177,7 @@ export async function amisPublics(supabase: Supabase, c: Carnet): Promise<AmiPub
         prenom: x.prenom,
         prets,
         fermes: (Object.keys(x.roles) as RoleMini[]).filter((r) => !x.pretes?.includes(r)),
-        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
+        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : m.quoi === "geste" ? (gesteMini(m.geste)?.[m.de === c.id ? "moi" : "lui"] ?? "") : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
         nouveaux: nouveaux.length + vues.length,
         surprise,
         vue: vues.at(-1) ?? null,
@@ -204,6 +206,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
   const autre = await lireCarnet(supabase, a.id);
   const fichiers = droitsEntre(c, autre);
   const [mienne, sienne] = await Promise.all([c, autre].map(async (x) => (x ? ((await imagesPretees(supabase, x))[0]?.image ?? "") : "")));
+  const gestes = new Map([c.id, a.id].map((id) => [id, clipsDe(supabase, id)] as const));
   const messages = await Promise.all(
     f.messages.slice(-60).map(async (m): Promise<MessagePublic> => {
       const base = { id: m.id, moi: m.de === c.id, le: m.le };
@@ -211,6 +214,10 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       if (m.quoi === "scene") return { ...base, quoi: "scene", image: await signer(supabase, `${FILS}/${m.image}`, 86_400).catch(() => "") };
       if (m.quoi === "piece") return { ...base, quoi: "piece", piece: await piecePublique(supabase, m.piece, { mienne: base.moi, fichiers, auteur: m.de, face: base.moi ? sienne : mienne }) };
       if (m.quoi === "demande") return { ...base, quoi: "demande", role: m.role };
+      if (m.quoi === "geste") {
+        const [clip, image] = await Promise.all([gestes.get(m.de)!(m.role, m.geste, m.le), signer(supabase, `${dossier(m.de)}/roles/${m.role}/mini.webp`, 86_400).catch(() => "")]);
+        return { ...base, quoi: "geste", geste: m.geste, role: m.role, sur: m.sur, image, ...clip, neuf: !base.moi && m.le > (f.lu[c.id] ?? "") };
+      }
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
   );
@@ -269,6 +276,22 @@ export async function ecrireMot(supabase: Supabase, c: Carnet, ami: unknown, tex
   if (motInterdit(t)) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
   await dire(supabase, c.id, a.id, { quoi: "mot", texte: t });
   return filPublic(supabase, c, a.id);
+}
+
+/** 😆 Il réagit au dernier message de son ami, avec un de ses Mini-moi ; une nouvelle réaction remplace la sienne sur ce message. */
+export async function reagir(supabase: Supabase, c: Carnet, ami: unknown, o: { geste: unknown; role: unknown }): Promise<Resultat<{ fil: FilPublic; role: RoleMini; geste: Geste }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return PLUS_LA;
+  if (!gestesOuverts(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
+  const geste = gesteMini(o.geste)?.cle;
+  if (!geste || !estRoleMini(o.role) || !c.roles[o.role]) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
+  const f = await lireFil(supabase, c.id, a.id);
+  const sur = [...f.messages].reverse().find((m) => m.de === a.id && m.quoi !== "geste" && m.quoi !== "ami")?.id ?? "";
+  const reste = f.messages.filter((m) => !(m.quoi === "geste" && m.de === c.id && m.sur === sur));
+  if (reste.length < f.messages.length) await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, messages: reste });
+  await dire(supabase, c.id, a.id, { quoi: "geste", geste, role: o.role, sur });
+  const r = await filPublic(supabase, c, a.id);
+  return "erreur" in r ? r : { fil: r.fil, role: o.role, geste };
 }
 
 /** 🖼️ Une scène à lui, chez son ami : une copie, qui reste si la sienne s'en va des souvenirs. */

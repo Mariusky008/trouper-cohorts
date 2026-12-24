@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RoleMini } from "@/lib/direct/mini-clikme";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
-import { SceneMoi } from "./[jeton]/moi-vivant";
+import { SceneMoi, type GesteJoue } from "./[jeton]/moi-vivant";
 import { EcranMini, Trace, type NomDeTrace } from "./ecrans";
 import { leSon } from "./film";
 import { enWav } from "./preparer";
@@ -74,7 +74,7 @@ function Points({ choix }: { choix: Choix[] }) {
 }
 
 /** Une conversation : `bas` reste en bas de l'écran, les bulles défilent au-dessus. */
-export function EcranFil({ role, image, alt, vie, dit, voisin, grand, nom, sous, tete, retour, choix, bas, cote, nav, attente, erreur, suivre, dessus, voix, children }: { /** ce qui s'ouvre par-dessus (`pieces.tsx`) */ dessus?: ReactNode; /** une voix s'écoute : qui parle (0 : à gauche) */ voix?: 0 | 1 | null; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; voisin?: { image: string; ombre?: boolean }; /** rien n'est encore dit : son Mini-moi en grand */ grand?: boolean; nom: string; sous?: string; tete: ReactNode; retour?: () => void; choix: Choix[]; bas?: ReactNode; cote?: ReactNode; nav?: ReactNode; attente?: string; erreur?: string; /** change à chaque nouveau message : on descend le voir */ suivre?: string | number; children?: ReactNode }) {
+export function EcranFil({ role, image, alt, vie, dit, voisin, geste, grand, nom, sous, tete, retour, choix, bas, cote, nav, attente, erreur, suivre, dessus, voix, children }: { /** ce qui s'ouvre par-dessus (`pieces.tsx`) */ dessus?: ReactNode; /** une voix s'écoute : qui parle (0 : à gauche) */ voix?: 0 | 1 | null; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; voisin?: { image: string; ombre?: boolean }; /** 😆 un geste se joue (`gestes.tsx`) */ geste?: GesteJoue; /** rien n'est encore dit : son Mini-moi en grand */ grand?: boolean; nom: string; sous?: string; tete: ReactNode; retour?: () => void; choix: Choix[]; bas?: ReactNode; cote?: ReactNode; nav?: ReactNode; attente?: string; erreur?: string; /** change à chaque nouveau message : on descend le voir */ suivre?: string | number; children?: ReactNode }) {
   const defile = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     // (le clavier du téléphone s'ouvre : le dernier mot reste visible)
@@ -104,7 +104,7 @@ export function EcranFil({ role, image, alt, vie, dit, voisin, grand, nom, sous,
       }
       droite={<Points choix={choix} />}
     >
-      <SceneMoi role={role} image={image} alt={alt} vie={vie} dit={dit} hauteur={grand ? 290 : 184} voisin={voisin} {...(typeof voix === "number" ? { voix: true, parleur: voix } : {})} />
+      <SceneMoi role={role} image={image} alt={alt} vie={vie} dit={dit} hauteur={grand ? 290 : 184} voisin={voisin} geste={geste} {...(typeof voix === "number" ? { voix: true, parleur: voix } : {})} />
       {grand ? null : (
         <div className="pm-defile" ref={defile} data-defile>
           {children}
@@ -217,10 +217,10 @@ function useVoix(dire: (m: string) => void) {
 }
 
 /** De quoi écrire. `envoyer` rend `true` quand c'est parti : le champ se vide. `tiroir` : ce que cache le « + » ; `vocal` : le micro quand rien n'est écrit. */
-export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demanderAge, dire }: { label: string; max: number; envoyer: (texte: string) => Promise<boolean> | boolean; /** ce qu'il avait déjà écrit */ garde?: string; tiroir?: Tiroir[]; /** `age` : il doit d'abord dire le sien */ vocal?: ((donnees: string) => Promise<boolean>) | "age"; demanderAge?: () => void; dire?: (m: string) => void }) {
+export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demanderAge, dire, gestes }: { /** 😆 ce qui s’ouvre avec le petit visage */ gestes?: (fermer: () => void) => ReactNode; label: string; max: number; envoyer: (texte: string) => Promise<boolean> | boolean; /** ce qu'il avait déjà écrit */ garde?: string; tiroir?: Tiroir[]; /** `age` : il doit d'abord dire le sien */ vocal?: ((donnees: string) => Promise<boolean>) | "age"; demanderAge?: () => void; dire?: (m: string) => void }) {
   const [texte, setTexte] = useState(garde ?? "");
   const [part, setPart] = useState(false);
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvert, setOuvert] = useState<"" | "plus" | "gestes">("");
   const voix = useVoix(dire ?? (() => undefined));
   const parle = voix.depuis !== null;
   const micro = Boolean(vocal) && !texte.trim() && !parle;
@@ -234,7 +234,7 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
   useEffect(() => {
     if (!ouvert) return;
     // (toucher ailleurs, ou Échap : le menu se referme)
-    const ailleurs = (e: Event) => (e instanceof KeyboardEvent ? e.key === "Escape" : !ici.current?.contains(e.target as Node)) && setOuvert(false);
+    const ailleurs = (e: Event) => (e instanceof KeyboardEvent ? e.key === "Escape" : !ici.current?.contains(e.target as Node)) && setOuvert("");
     document.addEventListener("pointerdown", ailleurs);
     document.addEventListener("keydown", ailleurs);
     return () => {
@@ -244,7 +244,7 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
   }, [ouvert]);
   return (
     <div className="pm-saisie" ref={ici}>
-      {ouvert ? <LeTiroir choses={tiroir} fermer={() => setOuvert(false)} /> : null}
+      {ouvert === "plus" ? <LeTiroir choses={tiroir} fermer={() => setOuvert("")} /> : ouvert ? gestes?.(() => setOuvert("")) : null}
       <form
         className={`pm-barre pm-verre${tiroir.length || parle ? " avec-plus" : ""}`}
         onSubmit={(e) => {
@@ -264,7 +264,7 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
             <Trace t="croix" />
           </button>
         ) : tiroir.length ? (
-          <button type="button" className={ouvert ? "plus ouvert" : "plus"} onClick={() => setOuvert(!ouvert)} aria-label={ouvert ? "Refermer" : "Ajouter"} aria-expanded={ouvert} data-plus>
+          <button type="button" className={ouvert === "plus" ? "plus ouvert" : "plus"} onClick={() => setOuvert(ouvert === "plus" ? "" : "plus")} aria-label={ouvert === "plus" ? "Refermer" : "Ajouter"} aria-expanded={ouvert === "plus"} data-plus>
             <Trace t="plus" />
           </button>
         ) : null}
@@ -274,8 +274,13 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
             {voix.depuis! >= VOCAL_MAX_S ? "C’est tout bon, envoie-la" : `Je t’écoute… 0:${String(voix.depuis).padStart(2, "0")}`}
           </span>
         ) : (
-          <input value={texte} maxLength={max} onChange={(e) => setTexte(e.target.value)} onFocus={() => setOuvert(false)} placeholder={label} aria-label={label} enterKeyHint="send" autoComplete="off" data-mot />
+          <input value={texte} maxLength={max} onChange={(e) => setTexte(e.target.value)} onFocus={() => setOuvert("")} placeholder={label} aria-label={label} enterKeyHint="send" autoComplete="off" data-mot />
         )}
+        {gestes && !parle ? (
+          <button type="button" className="visage" onClick={() => setOuvert(ouvert === "gestes" ? "" : "gestes")} aria-label="Réagir" aria-expanded={ouvert === "gestes"} data-reagir>
+            <Trace t="visage" />
+          </button>
+        ) : null}
         {micro ? (
           <button type="button" disabled={part} onClick={() => (vocal === "age" ? demanderAge?.() : void voix.commencer())} aria-label="Le dire avec ma voix" data-micro>
             <Trace t="micro" />
