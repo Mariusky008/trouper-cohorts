@@ -58,7 +58,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        // (l'image que montre un lien partagé : les robots de Facebook et de X obéissent à ce fichier)
+        allow: ["/", "/api/mini/apercu"],
         disallow: [
           // ── DES ROUTES SANS PAGE, donc sans endroit où écrire `noindex`.
           "/api/",

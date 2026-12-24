@@ -1,14 +1,14 @@
-import { clikmeOgImage, OG_SIZE, OG_CONTENT_TYPE } from "@/lib/og/clikme-og";
+// 🔗 L'aperçu d'une page qui n'a pas le sien (`lib/og/partage-serveur.ts`) : le même que l'accueil.
 import { MARQUE } from "@/lib/marque";
+import { APERCU_TYPE, apercuLeger } from "@/lib/og/apercu-leger";
+import { OG_SIZE } from "@/lib/og/clikme-og";
+import { apercuFixe } from "@/lib/og/partage-serveur";
+import { imageDePartage } from "@/lib/og/scene-partage";
 
 export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
-export const alt = `${MARQUE} — ta ville, à essayer et à partager`;
+export const contentType = APERCU_TYPE;
+export const alt = `${MARQUE} : ton Mini-moi entre en scène`;
 
-export default function Image() {
-  // LA PHRASE DE L'IMAGE EST CELLE DE L'ACCUEIL DE L'APPLICATION, « Ta ville,
-  // à essayer et à partager. » — la même pour toutes les pages, puisque c'est
-  // l'image de la marque. Ce que chaque page a de propre (le commerçant, la
-  // ville, l'application) passe par son titre et sa description.
-  return clikmeOgImage();
+export default async function Image() {
+  return apercuLeger(await imageDePartage(apercuFixe("accueil")), 84);
 }

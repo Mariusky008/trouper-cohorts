@@ -55,7 +55,9 @@ const config: NextConfig = {
     // Next compare ces clés PAR INCLUSION : celle-ci couvre aussi l'image de
     // partage des pages commerçant (`site-internet/apercu/[slug]`), qui lit
     // les mêmes fichiers.
-    "/opengraph-image": ["./public/clikme-fantome.png", "./src/lib/og/polices/**"],
+    "/opengraph-image": ["./public/clikme-fantome.png", "./public/mini/decors/*.{jpg,webp}", "./public/mini/costumes/*.webp", "./public/serie-pro/accueil/kilian-*-assis.webp", "./src/lib/og/polices/**"],
+    // 🔗 LES APERÇUS DES LIENS (`lib/og/scene-partage.tsx`) : les décors, les costumes, l'Ange et le Démon de Kilian.
+    "/api/mini/apercu": ["./public/mini/decors/*.{jpg,webp}", "./public/mini/costumes/*.webp", "./public/serie-pro/accueil/kilian-*-assis.webp", "./src/lib/og/polices/**"],
     "/admin/rejoindre/lettre/[slug]": ["./src/templates/**"],
     // Les DEUX lettres du parcours commerçant lisent leurs gabarits par un
     // chemin construit à l'exécution (type de diagnostic, recto/verso) : le
