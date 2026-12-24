@@ -201,6 +201,16 @@ export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: 
 export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[] };
 
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
+/** 🎁 Les codes gratuits : sans 0, O, 1, I, L, on les recopie d'un message ou d'un papier. */
+export const LETTRES_CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+/** Le code dans ce qu'il a tapé ou collé : le code seul, comme il veut, ou tout le message qu'il a reçu. `""` : pas de code entier. */
+export function codeDansTexte(v: unknown): string {
+  const t = String(v ?? "").slice(0, 600).toUpperCase();
+  const l = `[${LETTRES_CODE}]{4}`;
+  const seul = t.replace(/[^A-Z0-9]/g, "");
+  if (new RegExp(`^${l}${l}$`).test(seul)) return seul;
+  return (t.match(new RegExp(`(?<![A-Z0-9])${l}-${l}(?![A-Z0-9])`))?.[0] ?? "").replace("-", "");
+}
 /** 🎁 Un code gratuit, tel qu'on le lit : « ABCD-EFGH ». */
 export const codeLisible = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 /** 💳 Payés (ou offerts par un code), pas encore ouverts. */

@@ -4,8 +4,8 @@
  * 🔓 OUVRIR UN CADENAS (maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 52 à 55) : un ami vient, je reviens
  * au comptoir, ou tout de suite en payant ; puis « Il est à toi ».
  */
-import { useState, type ReactNode } from "react";
-import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, ROLES_MINI, costume, mouvementMini, nomCible, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini } from "@/lib/direct/mini-clikme";
+import { useEffect, useState, type ReactNode } from "react";
+import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, ROLES_MINI, codeDansTexte, codeLisible, costume, mouvementMini, nomCible, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini } from "@/lib/direct/mini-clikme";
 import { appelMini } from "../appel";
 import { EcranMini, SurLeSocle, Trace } from "../ecrans";
 
@@ -96,8 +96,21 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
   const [renonce, setRenonce] = useState(false);
   const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
   const [code, setCode] = useState(recu);
-  // (🎁 un code : un seul Mini-moi, rien à payer, donc ni âge ni délai à accepter)
-  const offert = Boolean(code.trim());
+  const [vu, setVu] = useState<{ code: string; refus: string } | null>(null);
+  const entier = codeDansTexte(code);
+  // (🎁 0 € seulement quand le code est vérifié : alors un seul Mini-moi, rien à payer, donc ni âge ni délai à accepter)
+  const offert = Boolean(entier && vu?.code === entier && !vu.refus);
+  const refus = entier && vu?.code === entier ? vu.refus : "";
+  useEffect(() => {
+    if (!entier) return;
+    let parti = false;
+    void appelMini({ action: "voir-code", code: entier }).then((r) => {
+      if (!parti) setVu({ code: entier, refus: r.erreur ?? "" });
+    });
+    return () => {
+      parti = true;
+    };
+  }, [entier]);
   const prix = [{ tous: false, nom: nomCible(role), centimes: PRIX_MINI_CENTIMES }, ...(!premier && !mouvementMini(role) && tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes]}`, centimes: PRIX_TOUS_CENTIMES }] : [])];
   return (
     <EcranMini retour={retour} attente={attente} erreur={erreur}>
@@ -115,7 +128,17 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
           </button>
         ))}
       </div>
-      <input className="pm-champ" style={{ marginTop: 14, textAlign: "center" }} value={code} maxLength={20} placeholder="J’ai un code" aria-label="Mon code" autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setCode(e.target.value.toUpperCase())} data-mon-code />
+      <input className="pm-champ" style={{ marginTop: 14, textAlign: "center" }} value={code} placeholder="J’ai un code" aria-label="Mon code" autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => {
+          // (il colle souvent tout le message reçu : on n'en garde que le code)
+          const t = e.target.value;
+          const dedans = t.trim().length > 9 ? codeDansTexte(t) : "";
+          setCode(dedans ? codeLisible(dedans) : t.toUpperCase().slice(0, 40));
+        }} data-mon-code />
+      {code.trim() && !offert ? (
+        <p className="pm-sous" style={{ marginTop: 8, fontSize: 15 }} data-mot-code>
+          {refus || (entier ? "On regarde ton code…" : "Ton code a huit lettres ou chiffres, comme ABCD-2345.")}
+        </p>
+      ) : null}
       {offert ? null : (
         <>
           <div className="pm-deux" role="group" aria-label="Ton âge" style={{ marginTop: 16 }}>
@@ -133,7 +156,7 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
         </>
       )}
       <div className="pm-pousse" />
-      <button type="button" className="pm-btn" disabled={!offert && (!renonce || !accord)} onClick={() => (offert ? offrir(code) : accord && acheter(tous, accord))} data-payer>
+      <button type="button" className="pm-btn" disabled={!offert && (Boolean(code.trim()) || !renonce || !accord)} onClick={() => (offert ? offrir(entier) : accord && acheter(tous, accord))} data-payer>
         {offert ? "L’avoir gratuitement" : `Payer ${enEuros(tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES)}`}
       </button>
       {children}
