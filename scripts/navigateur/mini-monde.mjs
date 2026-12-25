@@ -43,7 +43,8 @@ const fonds = (p) => p.locator("[data-fond]").evaluateAll((x) => x.map((y) => y.
 await mini(TOM, "mot", { ami: ID.LINA, texte: "Journée pourrie." });
 const l = await telephone(LINA, ID.TOM);
 await l.ouvrir();
-vrai((await fonds(l)) === "" && (await l.locator("[data-decor=ange]").count()) === 1, "rien n'est posé : son décor à elle, comme avant");
+const matin = (await fil(LINA)).jour.fond;
+vrai((await fonds(l)) === matin && (await fil(TOM)).jour === null, "rien n'est posé : le fond de leur scène du jour (et rien chez Tom, hors de l'essai)");
 const nuage = await l.locator("[data-changer-ciel]").boundingBox();
 vrai(nuage.height <= 44 && nuage.y < 62 && nuage.x + nuage.width < 390, "le petit nuage est en haut, discret");
 await l.waitForTimeout(5200);
@@ -57,7 +58,7 @@ await l.waitForFunction(() => document.querySelectorAll("[data-fond]").length ==
 vrai((await fil(TOM)).monde === null, "elle essaie : Tom ne voit rien");
 await vue(l, "1-elle-choisit");
 await l.click("[data-fermer-ciel]");
-await l.waitForFunction(() => !document.querySelector("[data-fond]"));
+await l.waitForFunction((x) => [...document.querySelectorAll("[data-fond]")].map((y) => y.dataset.fond).join() === x, matin);
 vrai(true, "elle ferme : rien n'a changé");
 
 // ─── elle le montre ───
@@ -137,6 +138,34 @@ const range = await (await fetch(`${FAUX}/storage/v1/object/figurines-clients/mi
 await poser(nom, { ...range, messages: [...range.messages, ...Array.from({ length: 320 }, (_, k) => ({ id: `v${k}`, de: ID.TOM, le: new Date().toISOString(), quoi: "mot", texte: `${k}` }))] });
 await mini(TOM, "mot", { ami: ID.LINA, texte: "Encore moi" });
 vrai((await fil(LINA)).monde.la.fond === "arc", "trois cents messages plus tard, leur ciel est toujours là");
+
+// ─── la scène du jour : rien de neuf depuis un jour ───
+const vieillir = async (h) => {
+  const x = await (await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${nom}`)).json();
+  await poser(nom, { ...x, messages: x.messages.map((m) => (m.quoi === "ciel" ? { ...m, le: new Date(Date.now() - h * 3_600_000).toISOString() } : m)) });
+};
+vrai((await fil(LINA)).jour === null, "un ciel d'aujourd'hui : pas de scène du jour");
+await vieillir(25);
+const [jl, jt] = [(await fil(LINA)).jour, (await fil(TOM)).jour];
+vrai(jl.fond === jt.fond && jl.dits.length === 3 && jl.dits.every((x, k) => x.texte === jt.dits[k].texte && x.moi !== jt.dits[k].moi), "un jour plus tard : la même scène chez les deux, chacun son rôle");
+// (elle l'a déjà entendue en arrivant, au début : on l'oublie)
+await l.evaluate(() => localStorage.removeItem("clikme-scene-du-jour"));
+await l.ouvrir();
+await l.waitForSelector(`[data-fond=${jl.fond}]`);
+await l.waitForFunction((x) => document.querySelector("[data-bulle]")?.textContent === x, jl.dits[0].texte);
+await vue(l, "8-scene-du-jour");
+await l.waitForFunction((x) => document.querySelector("[data-bulle]")?.textContent === x, jl.dits[1].texte);
+await vue(l, "9-il-repond");
+vrai((await l.getAttribute("[data-bulle]", "data-parleur")) === (jl.dits[1].moi ? "0" : "1"), "ils se parlent, l'un puis l'autre");
+await l.waitForFunction((x) => document.querySelector("[data-bulle]")?.textContent === x, jl.dits[2].texte);
+await l.ouvrir();
+await l.waitForSelector(`[data-fond=${jl.fond}]`);
+await l.waitForTimeout(2500);
+vrai((await l.innerText("[data-bulle]").catch(() => "")) !== jl.dits[0].texte, "elle ne se rejoue pas dans la journée ; son fond reste");
+await change(TOM, { fond: "neige" });
+await l.ouvrir();
+await l.waitForSelector("[data-fond=neige]");
+vrai((await fil(LINA)).jour === null, "Tom change leur ciel : c'est lui qu'on voit");
 
 // ─── un petit écran, un ordinateur ───
 for (const [n, width, height] of [["6-petit", 360, 640], ["7-ordinateur", 1280, 800]]) {

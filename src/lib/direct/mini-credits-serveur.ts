@@ -1,7 +1,7 @@
 /**
  * 🪙 LES CRÉDITS (`docs/univers/album.md` § 21) : un crédit = une seconde de film. Pas de compteur qu'on réécrit : chaque mouvement est un
  * fichier, posé une seule fois, et le solde est leur somme. Deux touchers au même instant ne paient donc qu'une fois, et rien ne se perd :
- *   · `mini/_credits/<bourse>/<quoi>_<nombre>.json` : « offre-essai_24 », « film-<id>_-8 », « rendu-<id>_8 ».
+ *   · `mini/_credits/<bourse>/<quoi>_<nombre>.json` : « offre-essai_24 », « film-<id>_-8 », « achat-<commande>_24 », « rendu-film-<id>_8 ».
  * La bourse, c'est l'identifiant de son petit ClikMe ; celle de l'essai est commune aux deux Mini-moi du propriétaire.
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -24,11 +24,13 @@ const nombre = (nom: string) => Number(/_(-?\d+)\.json$/.exec(nom)?.[1]) || 0;
 export const solde = async (supabase: Supabase, bourse: string) => (await mouvements(supabase, bourse)).reduce((n, x) => n + nombre(x), 0);
 
 /** ➕ Des crédits arrivent (offerts, achetés, rendus) : `quoi` les nomme, et ne compte qu'une fois. */
-export async function ajouterCredits(supabase: Supabase, bourse: string, quoi: string, n: number, plus: Record<string, unknown> = {}): Promise<void> {
+/** (`true` : c'est la première fois) */
+export async function ajouterCredits(supabase: Supabase, bourse: string, quoi: string, n: number, plus: Record<string, unknown> = {}): Promise<boolean> {
   const nom = `${quoi}_${n}.json`;
   const { error } = await supabase.storage.from(SEAU_FIGURINES).upload(`${dossier(bourse)}/${nom}`, Buffer.from(JSON.stringify({ le: new Date().toISOString(), ...plus })), { contentType: "application/json", upsert: false });
   // (déjà là : c'est fait ; sinon, il faut le savoir)
   if (error && !(await mouvements(supabase, bourse)).includes(nom)) throw new Error("les crédits n’ont pas pu être rangés");
+  return !error;
 }
 /** ➖ Il dépense : posé d'abord, compté ensuite ; s'il n'y en a pas assez, on retire la dépense. */
 export async function depenserCredits(supabase: Supabase, bourse: string, quoi: string, n: number): Promise<boolean> {
@@ -36,6 +38,11 @@ export async function depenserCredits(supabase: Supabase, bourse: string, quoi: 
   if ((await solde(supabase, bourse)) >= 0) return true;
   await supabase.storage.from(SEAU_FIGURINES).remove([`${dossier(bourse)}/${quoi}_${-n}.json`]);
   return false;
+}
+/** ↩️ Tout ce qu'une dépense a pris dans ces bourses y revient, une seule fois (on relit les mouvements : rien d'autre n'est cru). */
+export async function rendreCredits(supabase: Supabase, bourses: string[], quoi: string): Promise<void> {
+  for (const bourse of bourses)
+    for (const nom of await mouvements(supabase, bourse)) if (nom.startsWith(`${quoi}_-`)) await ajouterCredits(supabase, bourse, `rendu-${quoi}`, -nombre(nom));
 }
 /** 🗑️ « Tout effacer ». */
 export async function oublierCredits(supabase: Supabase, bourse: string): Promise<void> {

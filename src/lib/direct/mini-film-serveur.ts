@@ -9,7 +9,8 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import type { Carnet, RoleMini } from "./mini-clikme";
 import { dossier, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { ajouterCredits, depenserCredits, solde } from "./mini-credits-serveur";
+import { rattraperCredits } from "./mini-credits-achat-serveur";
+import { ajouterCredits, depenserCredits, rendreCredits, solde } from "./mini-credits-serveur";
 import { CREDITS_ESSAI, FILMS_PAR_JOUR, IDEE_MAX, estDuree, type Duree } from "./mini-film";
 import { FONDS, MONDE_OUVERT, fondDuMonde, mondeOuvert } from "./mini-monde";
 import { motInterdit } from "./mots-interdits";
@@ -18,7 +19,7 @@ import { court, jsonSouple } from "./serie-pro-semaine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
-export type FicheFilm = { id: string; de: string; a: string; roles: Record<string, RoleMini>; idee: string; secondes: Duree; bourse: string; le: string; etat: "tourne" | "pret" | "rate"; titre: string; google?: string };
+export type FicheFilm = { id: string; de: string; a: string; roles: Record<string, RoleMini>; idee: string; secondes: Duree; /** 🪙 où ses crédits ont pu être pris */ bourses: string[]; le: string; etat: "tourne" | "pret" | "rate"; titre: string; google?: string };
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const coffre = (a: string, b: string) => `mini/_films/${[a, b].sort().join("-")}`;
 const COMPTES = "mini/_films-comptes";
@@ -42,12 +43,25 @@ const poserUneFois = async (supabase: Supabase, chemin: string, o: unknown) => !
 
 // ─── les crédits de chacun ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/** 🧪 Pendant l'essai, les deux Mini-moi du propriétaire partagent la même bourse. */
-const bourseDe = (c: Carnet) => (MONDE_OUVERT === "essai" ? "essai" : c.id);
+/** 🧪 Pendant l'essai, les deux Mini-moi du propriétaire partagent une bourse offerte, dépensée d'abord ; puis la sienne, achetée. */
+const boursesDe = (c: Carnet) => (MONDE_OUVERT === "essai" ? ["essai", c.id] : [c.id]);
 export async function creditsDe(supabase: Supabase, c: Carnet): Promise<number> {
-  const bourse = bourseDe(c);
-  if (bourse === "essai") await ajouterCredits(supabase, bourse, "offre-essai", CREDITS_ESSAI);
-  return solde(supabase, bourse);
+  await rattraperCredits(supabase, c).catch(() => undefined);
+  const bourses = boursesDe(c);
+  if (bourses.includes("essai")) await ajouterCredits(supabase, "essai", "offre-essai", CREDITS_ESSAI);
+  return (await Promise.all(bourses.map((b) => solde(supabase, b)))).reduce((a, b) => a + b, 0);
+}
+/** ➖ Pris dans ses bourses, dans l'ordre ; `false` : il n'en a pas assez, et rien n'est pris. */
+async function prendre(supabase: Supabase, bourses: string[], quoi: string, combien: number): Promise<boolean> {
+  let reste = combien;
+  for (const bourse of bourses) {
+    const n = Math.min(reste, Math.max(0, await solde(supabase, bourse)));
+    if (!n || !(await depenserCredits(supabase, bourse, quoi, n))) continue;
+    reste -= n;
+    if (!reste) return true;
+  }
+  await rendreCredits(supabase, bourses, quoi);
+  return false;
 }
 
 // ─── demander ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -69,10 +83,10 @@ export async function preparerFilm(supabase: Supabase, c: Carnet, ami: Carnet, c
   const compte = `${COMPTES}/${MONDE_OUVERT === "essai" ? "essai" : le.slice(0, 10)}`;
   if ((await depotDans(supabase, compte).lister()).length >= (MONDE_OUVERT === "essai" ? TOURNAGES_ESSAI : FILMS_PAR_JOUR)) return { erreur: "Le studio est plein aujourd’hui. Reviens demain !", statut: 429 };
   if (!(await poserUneFois(supabase, `${d}/encours.json`, { id, le }))) return { erreur: "Un film se tourne déjà. Réessaie dans deux minutes.", statut: 409 };
-  const film: FicheFilm = { id, de: c.id, a: ami.id, roles: { [c.id]: c.role, [ami.id]: cible }, idee, secondes, bourse: bourseDe(c), le, etat: "tourne", titre: "" };
+  const film: FicheFilm = { id, de: c.id, a: ami.id, roles: { [c.id]: c.role, [ami.id]: cible }, idee, secondes, bourses: boursesDe(c), le, etat: "tourne", titre: "" };
   try {
     await creditsDe(supabase, c);
-    if (!(await depenserCredits(supabase, film.bourse, `film-${id}`, secondes))) {
+    if (!(await prendre(supabase, film.bourses, `film-${id}`, secondes))) {
       await depotDans(supabase, d).effacer("encours.json");
       return { erreur: `Il te faut ${secondes} crédits.`, statut: 402 };
     }
@@ -88,9 +102,7 @@ export async function preparerFilm(supabase: Supabase, c: Carnet, ami: Carnet, c
 /** 💛 Raté : tout ce qui a été pris est rendu, une seule fois. */
 async function rater(supabase: Supabase, f: FicheFilm, pourquoi: string): Promise<void> {
   console.warn("[mini] film raté", f.id, pourquoi.slice(0, 300));
-  // (rendu seulement si la dépense est bien là)
-  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(`mini/_credits/${f.bourse}`, { search: `film-${f.id}` });
-  if (data?.length) await ajouterCredits(supabase, f.bourse, `rendu-${f.id}`, f.secondes);
+  await rendreCredits(supabase, f.bourses ?? ["essai"], `film-${f.id}`);
   const d = depotDans(supabase, coffre(f.de, f.a));
   await ranger(supabase, { ...f, etat: "rate" }).catch(() => undefined);
   await Promise.all(["encours.json", `${f.id}.mp4`, `${f.id}.jpg`].map((n) => d.effacer(n).catch(() => undefined)));

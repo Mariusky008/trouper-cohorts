@@ -554,3 +554,20 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
   huit tournages au plus, ratés compris. Personne d'autre ne voit l'onglet. Avant d'ouvrir : l'achat des crédits (lot 3), l'avis du juriste,
   et la limite de vidéos par jour du compte Google.
 - Essai : `scripts/navigateur/mini-film.mjs` (faux moteurs, 0 $).
+
+## 22. Acheter des crédits (lot 3 du monde à deux, 25 décembre 2026)
+
+- Onglet « Film », « En acheter » : 8, 24 ou 40 crédits, ou n'importe quel nombre de 8 à 400. Le prix en euros est toujours à côté.
+- Il dit son âge (18 ans ou plus, ou l'accord d'un parent), puis Stripe Checkout ; au retour, il est de nouveau dans sa conversation.
+  Page fermée trop tôt : ses crédits arrivent à la lecture suivante. Une commande ne compte qu'une fois.
+- Sans date limite. Les crédits qui n'ont pas servi sont remboursés pendant 14 jours : il répond à l'e-mail de confirmation, et le
+  propriétaire rembourse depuis Stripe (à la main pour l'instant : `mini/_commandes-credits/<id>.json`, `mini/_credits/<id>/`).
+- Serveur : `mini-credits-achat-serveur.ts`. Fermé comme les films ; l'avis du juriste avant d'ouvrir à tous.
+- **Offerts.** Un code gratuit (`/admin/humain/codes`) peut offrir 8, 15 ou 24 crédits à la place du trio ; il se tape dans « En acheter ».
+
+## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)
+
+Quand personne n'a changé leur ciel depuis un jour et qu'aucun film n'est en haut, les deux Mini-moi se jouent une petite scène : un fond du
+§ 20 et trois répliques (`mini-jour.ts`, dix-sept scènes écrites à la main). La même pour les deux, une autre chaque jour, toutes avant de
+revenir. Elle se dit une fois par jour et par conversation, si l'autre a prêté un Mini-moi ; son fond reste jusqu'au prochain ciel. Rien
+n'est envoyé, rien ne se génère : 0 $. Fermée comme le reste (`mondeOuvert`).

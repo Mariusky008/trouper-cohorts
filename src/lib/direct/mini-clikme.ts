@@ -4,6 +4,7 @@
  * joue avec, sur un lien à lui, sans compte. Ici : la forme, les rôles, les consignes. Le serveur : `mini-clikme-serveur.ts`.
  */
 import type { FilmPublic, StudioPublic } from "./mini-film";
+import type { SceneDuJour } from "./mini-jour";
 import type { Monde, MondePublic } from "./mini-monde";
 import type { DroitFichiers, PiecePublique } from "./mini-pieces";
 import { prenomAvis } from "./serie-pro-avis";
@@ -215,7 +216,7 @@ export type AmiPublic = {
 };
 export type SurprisePublique = { jeton: string; /** qui me la fait (vide : c'est la mienne) */ de: string; ami: string; pour: { prenom: string; vue: boolean }[]; le: string; visible: boolean; image: string; texte: string };
 export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: PiecePublique } | ({ quoi: "geste" } & GestePublic) | { quoi: "ciel"; change: "ciel" | "attention"; fond: Monde["fond"] } | { quoi: "film"; film: FilmPublic });
-export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[]; fichiers: DroitFichiers; /** 🍅 */ coups: DroitCoups; /** il n'en veut plus avec cet ami */ sansGestes: boolean; /** 🌤️ leur monde à deux ; `ciel` : il peut le changer */ monde: MondePublic | null; ciel: boolean; /** 🎬 le dernier film (ou celui qui se tourne : seul celui qui l'a demandé le sait) ; `studio` : ce qu'il peut demander */ film: FilmPublic | null; studio: StudioPublic };
+export type FilPublic = { ami: string; prenom: string; messages: MessagePublic[]; fichiers: DroitFichiers; /** 🍅 */ coups: DroitCoups; /** il n'en veut plus avec cet ami */ sansGestes: boolean; /** 🌤️ leur monde à deux ; `ciel` : il peut le changer */ monde: MondePublic | null; ciel: boolean; /** 🎬 le dernier film (ou celui qui se tourne : seul celui qui l'a demandé le sait) ; `studio` : ce qu'il peut demander */ film: FilmPublic | null; studio: StudioPublic; /** 🎭 personne n'a changé leur ciel depuis un jour : leur petite scène à eux (`mini-jour.ts`) */ jour: SceneDuJour | null };
 
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
 /** 🎁 Les codes gratuits : sans 0, O, 1, I, L, on les recopie d'un message ou d'un papier. */

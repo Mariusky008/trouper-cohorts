@@ -20,6 +20,8 @@ import { effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type
 import { clipsDe, gestesOuverts, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { EN_HAUT_MS, type Duree, type FilmPublic } from "./mini-film";
 import { adressesDuFilm, avancerFilm, creditsDe, effacerFilm, encoreLa, filmEnCours, finirFilm, libererPlateau, oublierFilms, preparerFilm, tournerFilm, type FicheFilm } from "./mini-film-serveur";
+import { jourDeParis, sceneDuJour } from "./mini-jour";
+import { venteMiniOuverte } from "./mini-achat-serveur";
 import { ageDuMois } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, mondeOuvert, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
 import { apres, corpsDuMot, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
@@ -247,6 +249,8 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
   // (il laisse la place après un jour, ou dès que l'un des deux change le ciel)
   const enHaut = dernierFilm >= 0 && Date.now() - Date.parse(f.messages[dernierFilm].le) < EN_HAUT_MS && !f.messages.slice(dernierFilm + 1).some((m) => m.quoi === "ciel");
   const leFilm = async (m: Extract<Message, { quoi: "film" }>): Promise<FilmPublic> => ({ id: m.film, moi: m.de === c.id, etat: "pret", titre: m.titre, secondes: m.secondes, ...(await adressesDuFilm(supabase, c.id, a.id, m.film)), le: m.le, enHaut: enHaut && m === f.messages[dernierFilm], neuf: m.de !== c.id && m.le > (f.lu[c.id] ?? "") });
+  const monde = mondeDe(f, c.id);
+  const poseLe = f.messages.findLast((m) => m.quoi === "ciel")?.le ?? "2020-01-01";
   const messages = await Promise.all(
     (sansGestes ? f.messages.filter((m) => m.quoi !== "geste") : f.messages).slice(-60).map(async (m): Promise<MessagePublic> => {
       const base = { id: m.id, moi: m.de === c.id, le: m.le };
@@ -272,7 +276,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
   );
-  return { fil: { ami: a.id, prenom: a.prenom, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde: mondeDe(f, c.id), ciel: mondeOuvert(c), film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: mondeOuvert(c) ? { droit: fichiers, solde: await creditsDe(supabase, c) } : null } };
+  return { fil: { ami: a.id, prenom: a.prenom, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: mondeOuvert(c), film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: mondeOuvert(c) ? { droit: fichiers, solde: await creditsDe(supabase, c), vente: venteMiniOuverte() } : null, jour: mondeOuvert(c) && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
 }
 /** 🎬 Le film qui se tourne, vu par celui qui l'a demandé (l'autre aura la surprise). Resté en route, il avance ou il est remboursé ici. */
 async function filmQuiSeTourne(supabase: Supabase, c: Carnet, ami: string): Promise<FilmPublic | null> {

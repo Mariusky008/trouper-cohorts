@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FilPublic, MessagePublic } from "@/lib/direct/mini-clikme";
 import { AIRS, FONDS, MUSIQUES, OBJETS, PETIT_MOT_MAX, fondDuMonde, memeMonde, mondeEnMots, type Monde } from "@/lib/direct/mini-monde";
-import { Trace } from "./ecrans";
+import { tempsDeLire } from "@/lib/direct/mini-pieces";
+import { Trace, garderIci, lireIci } from "./ecrans";
 import { STYLES_FILM } from "./film-a-deux";
 
 // ─── ce qu'on voit ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -175,7 +176,38 @@ export function useMonde(fil: FilPublic | null) {
     setOuvert(false);
     setEssai(null);
   };
-  return { la: essai ?? (attend ? m!.avant : (m?.la ?? null)), ouvert, essayer: setEssai, ouvrir: () => (ouvert ? fermer() : setOuvert(true)), fermer };
+  // (🎭 rien de neuf depuis un jour : le fond de leur scène du jour, choisi en ouvrant ; un ciel qui arrive le remplace)
+  const [matin, setMatin] = useState<{ fond: Monde["fond"]; sur: string } | null | undefined>(undefined);
+  if (fil && matin === undefined) setMatin(fil.jour ? { fond: fil.jour.fond, sur: m?.id ?? "" } : null);
+  if (essai === null && matin && matin.sur === (m?.id ?? "")) return { la: { fond: matin.fond } as Monde, duJour: true, ouvert, essayer: setEssai, ouvrir: () => (ouvert ? fermer() : setOuvert(true)), fermer };
+  return { duJour: false, la: essai ?? (attend ? m!.avant : (m?.la ?? null)), ouvert, essayer: setEssai, ouvrir: () => (ouvert ? fermer() : setOuvert(true)), fermer };
+}
+
+/**
+ * 🎭 Leur scène du jour : trois répliques, une seule fois par jour. `dit` : celle qui se dit ; `parleur` : 0, son Mini-moi ; 1, l'autre.
+ * Elle attend que l'autre soit assis là (`pret`) ; elle se tait dès qu'autre chose se passe.
+ */
+export function useJour(fil: FilPublic | null, ami: string, pret: boolean): { dit: string; parleur: 0 | 1 } | null {
+  const jour = fil?.jour ?? null;
+  const [pas, setPas] = useState(-1);
+  const cle = jour && pret ? `${ami}-${jour.cle}` : "";
+  useEffect(() => {
+    if (!cle || lireIci("clikme-scene-du-jour").split(" ").includes(cle)) return;
+    const t = window.setTimeout(() => {
+      // (les autres amis aussi ont la leur : on garde les cinquante dernières)
+      garderIci("clikme-scene-du-jour", [...lireIci("clikme-scene-du-jour").split(" "), cle].slice(-50).join(" "));
+      setPas(0);
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [cle]);
+  const r = pas >= 0 ? jour?.dits[pas] : undefined;
+  const texte = r?.texte ?? "";
+  useEffect(() => {
+    if (!texte) return;
+    const t = window.setTimeout(() => setPas((x) => x + 1), tempsDeLire(texte) + 300);
+    return () => window.clearTimeout(t);
+  }, [texte]);
+  return r ? { dit: r.texte, parleur: r.moi ? 0 : 1 } : null;
 }
 
 /** Le petit nuage en verre ; `neuf` : rien n'est posé encore, il dit son nom quelques secondes. */

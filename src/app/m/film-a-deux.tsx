@@ -5,15 +5,17 @@
  * en haut de la conversation pendant 24 heures.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { codeDansTexte } from "@/lib/direct/mini-clikme";
 import type { FilPublic } from "@/lib/direct/mini-clikme";
-import { DUREES, IDEES_FILM, IDEE_MAX, enCredits, enEuros, type Duree, type FilmPublic, type StudioPublic } from "@/lib/direct/mini-film";
+import { ACHAT_MAX, ACHAT_MIN, DUREES, IDEES_FILM, IDEE_MAX, PACKS, achatPossible, enCredits, enEuros, type Duree, type FilmPublic, type StudioPublic } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
 
 /** Ce qu'on demande, sous les ciels. */
-export function DemanderUnFilm({ studio, prenom, demander, direAge }: { studio: NonNullable<StudioPublic>; prenom: string; demander: (o: { idee: string; secondes: Duree }) => Promise<unknown>; direAge: () => void }) {
+export function DemanderUnFilm({ studio, prenom, demander, payer, offrir, direAge }: { offrir: (code: string) => Promise<boolean>; /** 🪙 vers la page de paiement */ payer: (credits: number, accord: "majeur" | "parent") => Promise<unknown>; studio: NonNullable<StudioPublic>; prenom: string; demander: (o: { idee: string; secondes: Duree }) => Promise<unknown>; direAge: () => void }) {
   const [idee, setIdee] = useState("");
   const [secondes, setSecondes] = useState<Duree>(8);
   const [part, setPart] = useState(false);
+  const [achat, setAchat] = useState(false);
   if (studio.droit === "non") return <p className="pm-film-dit">Ici, les films ne sont pas possibles.</p>;
   if (studio.droit === "age")
     return (
@@ -25,6 +27,7 @@ export function DemanderUnFilm({ studio, prenom, demander, direAge }: { studio: 
       </div>
     );
   const assez = studio.solde >= secondes;
+  if (achat) return <AcheterDesCredits manque={secondes - studio.solde} retour={() => setAchat(false)} payer={payer} offrir={offrir} />;
   return (
     <div className="pm-film-demande" data-demander-film>
       <input className="pm-champ" value={idee} maxLength={IDEE_MAX} onChange={(e) => setIdee(e.target.value)} placeholder="Une idée ? Ou laisse vide." aria-label={`L’idée de votre film avec ${prenom}`} data-idee-film />
@@ -58,7 +61,73 @@ export function DemanderUnFilm({ studio, prenom, demander, direAge }: { studio: 
         {idee.trim() ? "Tourner notre film" : "Surprends-nous"}
       </button>
       <p className="pm-film-dit" data-solde={studio.solde}>
-        {assez ? `Tu as ${enCredits(studio.solde)}. S’il rate, ils te sont rendus.` : `Tu as ${enCredits(studio.solde)}, il en faut ${secondes}.`}
+        {assez ? `Tu as ${enCredits(studio.solde)}. S’il rate, ils te sont rendus.` : `Tu as ${enCredits(studio.solde)}, il en faut ${secondes}.`}{" "}
+        {studio.vente ? (
+          <button type="button" className="lien" onClick={() => setAchat(true)} data-acheter>
+            En acheter
+          </button>
+        ) : null}
+      </p>
+    </div>
+  );
+}
+
+/** 🪙 Acheter des crédits : autant qu'il veut (`mini-credits-achat-serveur.ts`). */
+function AcheterDesCredits({ manque, retour, payer, offrir }: { /** 🎁 un code du propriétaire ; `true` : ses crédits sont là */ offrir: (code: string) => Promise<boolean>; /** ce qu'il lui faut pour le film qu'il a choisi */ manque: number; retour: () => void; payer: (credits: number, accord: "majeur" | "parent") => Promise<unknown> }) {
+  const [autre, setAutre] = useState("");
+  const [n, setN] = useState<number>(PACKS.find((x) => x >= manque) ?? PACKS[0]);
+  const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
+  const [part, setPart] = useState(false);
+  const [code, setCode] = useState("");
+  const entier = codeDansTexte(code);
+  const combien = autre ? Number(autre) : n;
+  const bon = achatPossible(combien);
+  return (
+    <div className="pm-film-demande" data-acheter-credits>
+      <div className="durees trois" role="group" aria-label="Combien de crédits">
+        {PACKS.map((x) => (
+          <button key={x} type="button" aria-pressed={!autre && n === x} onClick={() => (setN(x), setAutre(""))} data-pack={x}>
+            <b>{enCredits(x)}</b>
+            <small>{enEuros(x)}</small>
+          </button>
+        ))}
+      </div>
+      <div className="durees">
+        <input className="pm-champ" inputMode="numeric" value={autre} placeholder="Un autre nombre" aria-label="Un autre nombre de crédits" onChange={(e) => setAutre(e.target.value.replace(/\D/g, "").slice(0, 3))} data-autre-nombre />
+        <input className="pm-champ" value={code} placeholder="J’ai un code" aria-label="Mon code" autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 40))} data-code-credits />
+      </div>
+      {code.trim() ? null : (
+      <div className="durees" role="group" aria-label="Ton âge">
+        <button type="button" aria-pressed={accord === "majeur"} onClick={() => setAccord("majeur")} data-accord="majeur">
+          J’ai 18 ans ou plus
+        </button>
+        <button type="button" aria-pressed={accord === "parent"} onClick={() => setAccord("parent")} data-accord="parent">
+          Un parent est d’accord
+        </button>
+      </div>
+      )}
+      <button
+        type="button"
+        className="pm-pilule"
+        disabled={part || (code.trim() ? !entier : !bon || !accord)}
+        onClick={() => {
+          if (code.trim()) {
+            setPart(true);
+            return void offrir(entier).then((oui) => (oui ? retour() : setPart(false)));
+          }
+          if (!accord) return;
+          setPart(true);
+          void payer(combien, accord).finally(() => setPart(false));
+        }}
+        data-payer-credits
+      >
+        {code.trim() ? "Utiliser mon code" : bon ? `Payer ${enEuros(combien)}` : "Payer"}
+      </button>
+      <p className="pm-film-dit">
+        {bon ? "Sans date limite. Pas servis ? Remboursés pendant 14 jours." : `Entre ${ACHAT_MIN} et ${ACHAT_MAX} crédits.`}{" "}
+        <button type="button" className="lien" onClick={retour} data-retour-film>
+          Retour
+        </button>
       </p>
     </div>
   );
@@ -226,6 +295,10 @@ export const STYLES_FILM = `
 .pm-choisir .durees button{min-height:58px;border:1px solid #ffffff2e;border-radius:18px;background:none;color:#fff;cursor:pointer;font:800 16px/1.2 var(--pm-texte),sans-serif}
 .pm-choisir .durees small{display:block;margin-top:3px;font-weight:700;font-size:13px;color:#ffffffc7}
 .pm-choisir .durees [aria-pressed=true]{background:#ffffff29;border-color:#fff}
+.pm-choisir .durees .pm-champ{width:100%;min-width:0;margin:0}
+.pm-choisir .durees.trois{grid-template-columns:repeat(3,1fr)}
+.pm-choisir .durees button:not(:has(small)){font-size:14px;min-height:48px}
+.pm .pm-film-dit .lien{min-height:44px;padding:0 6px;border:0;background:none;color:#ffe27a;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .pm .pm-film-dit{margin:0;padding:0 14px;text-align:center;font:700 14px/1.3 var(--pm-texte),sans-serif;color:#ffffffd0}
 .pm-c.tchat .pm-decor.pm-film-haut video{object-position:50% 40%}
 @media (max-height:700px){.pm-choisir .rangee.idees{display:none}}
