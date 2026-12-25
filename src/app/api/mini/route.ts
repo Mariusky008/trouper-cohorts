@@ -24,7 +24,7 @@ import { abonnerMini, apres, couperMini, estRevenu } from "@/lib/direct/mini-not
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
-import { demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
+import { changerMonde, demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
 import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
@@ -214,6 +214,9 @@ export async function POST(request: Request) {
       // (la première fois, ce geste se filme pendant que sa réaction est déjà partie)
       after(() => Promise.all(r.films.map((x) => filmerGeste(supabase, x.carnet, x.role, x.rush, x.avec).catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))))));
       return NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "ciel") {
+      const r = await changerMonde(supabase, c, p?.ami, p?.monde);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "gestes-ici") {
       const r = await gestesIci(supabase, c, p?.ami, p?.oui === true);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });

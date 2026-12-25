@@ -8,10 +8,12 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { ROLES_MINI, costume, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
+import { fondDuMonde, type Monde } from "@/lib/direct/mini-monde";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini } from "../ecrans";
 import type { Effet } from "@/lib/direct/mini-gestes";
 import { Envol, RushDuGeste } from "../gestes";
+import { Attentions, FondDuMonde, PetitMot } from "../monde";
 
 /** 😆 Un geste filmé, joué une fois par lui (0) ou par celui d’à côté (1) ; `effet` : ce que l’autre reçoit, au même moment. */
 export type GesteJoue = { id: string; clip: string; parleur: 0 | 1; image: string; effet?: { quoi: Effet; clip: string; image: string }; /** ce qu’il dit en le faisant */ dit?: string; /** il se tourne vers l’autre */ vers: boolean; fini: () => void };
@@ -98,14 +100,16 @@ function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: strin
 }
 
 /** La scène : le décor, un titre, sa bulle, et lui, assis au bord. `cache` : un costume encore fermé, sans son visage. */
-export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, geste, children }: { /** 😆 */ geste?: GesteJoue; /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
+export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, geste, monde, children }: { /** 🌤️ leur monde à deux : son fond remplace le décor du rôle, tous deux sur le nuage ; `null` : rien de posé encore */ monde?: Monde | null; /** 😆 */ geste?: GesteJoue; /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
   // (il parle le temps de lire sa bulle)
   const [dite, setDite] = useState("");
   useEffect(() => {
     const t = window.setTimeout(() => setDite(dit), Math.min(6000, 1400 + dit.length * 45));
     return () => window.clearTimeout(t);
   }, [dit]);
-  const bulle = (dit || voix) && !geste ? (
+  // (🌤️ il a fini de parler : le petit mot accroché revient)
+  const mot = monde?.mot && !voix && !geste && (!dit || dit === dite) ? monde.mot : "";
+  const bulle = (dit || voix) && !geste && !mot ? (
     <div key={voix ? "voix" : dit} className={`${dit.length > 90 ? "pm-bulle longue" : "pm-bulle"}${voix ? " voix" : ""}`} data-bulle data-parleur={parleur ?? 0}>
       {voix ? [0, 1, 2, 3, 4].map((k) => <i key={k} />) : dit}
     </div>
@@ -130,24 +134,28 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
   };
   const parle = voix ? !parleur : dit !== dite && !parleur;
   const pend = -Math.round(hauteur * (1 - ASSISE));
+  const leur = fondDuMonde(monde?.fond);
+  const surNuage = role === "ange" || Boolean(leur);
   return (
     <section className="pm-bord decor">
-      {fond ?? <Decor role={role} />}
+      {fond ?? (monde === undefined ? <Decor role={role} /> : <FondDuMonde cle={leur?.cle ?? ""} decor={<Decor role={role} />} />)}
       {/* (le devant du muret : ses jambes pendent devant la pierre, pas dans le vide) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {role === "ange" ? null : <img className="pm-muret" src={decorDe(role).muret} alt="" />}
+      {surNuage ? null : <img className="pm-muret" src={decorDe(role).muret} alt="" />}
       {titre}
       <div className="pm-pousse" />
-      <div className={role === "ange" ? "pm-pose vogue" : "pm-pose"} style={{ marginBottom: pend }}>
-        {role === "ange" ? (
+      {monde ? <Attentions monde={monde} /> : null}
+      {mot ? <PetitMot texte={mot} /> : null}
+      <div className={surNuage ? "pm-pose vogue" : "pm-pose"} style={{ marginBottom: pend }}>
+        {surNuage ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * (voisin ? 1.9 : 1.36), bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * 0.62) }} />
+          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * (voisin ? 1.9 : 1.36), bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * 0.62), filter: leur?.nuage }} />
         ) : null}
         <div className={`pm-duo${parleur === undefined ? "" : " fixe"}${vol && envole === id ? " envole" : ""}`}>
           {vol ? <Envol key={id} src={vol.clip} hauteur={hauteur} miroir={vol.parleur === 1} pret={() => setEnvole(id)} fini={vol.fini} /> : null}
           <div className="lui">
             {parleur ? null : bulle}
-            <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
+            <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: leur?.lumiere ?? decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
               <AvecGeste geste={joue(0)} hauteur={hauteur}>
                 <Vivant image={vol ? (vol.parleur === 0 ? vol.image : vol.effet!.image) : image} alt={alt} vie={cache ? undefined : vie} parle={parle} hauteur={hauteur} />
               </AvecGeste>

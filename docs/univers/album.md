@@ -505,3 +505,32 @@ pendant qu'il est là (vu il y a moins de deux minutes).
 
 Code : `mini-notif-serveur.ts` (`mini/_notif/<carnet>.json`, cinq téléphones au plus), `public/mini-sw.js`, `src/app/m/notif.ts`,
 `previens.tsx`, le manifeste `src/app/m/[jeton]/manifest.webmanifest`. Clés et envoi : ceux de l'ancienne appli. Essai : `mini-notif.mjs`.
+
+## 20. Votre monde à deux : le ciel (25 décembre 2026)
+
+Les testeurs trouvaient l'appli « super cool », mais demandaient « à quoi ça sert ? ». Réponse choisie par le propriétaire : faire plaisir à
+quelqu'un sans chercher ses mots. Le **haut de chaque conversation** devient un monde partagé, le même sur les deux téléphones. Maquette :
+https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH. Plan en quatre lots, validé à 10 h 59 : https://claude.ai/artifact/BL11A89vDfqEW4ktiEwY9U.
+
+| Lot | Quoi | État |
+|---|---|---|
+| 1 | le ciel (sept), les lieux (dix), les attentions, le petit mot ; le bisou dans les gestes | codé, en essai |
+| 2 | le film des deux Mini-moi, 8 ou 15 secondes, 24 h en haut puis gardé dans la conversation | à faire |
+| 3 | les crédits : 1 crédit = 1 seconde = 0,25 € TTC | à faire |
+| 4 | la scène gratuite du jour, avec les gestes déjà filmés | à faire |
+
+- **Gratuit, 0 $** : tout est fait d'avance, rien ne se génère. Seul le bisou se filme, une fois par Mini-moi, comme les autres gestes (§ 18).
+- **Un petit nuage en verre**, à côté de « ··· ». Règle du propriétaire : rien de gros ni de blanc posé sur la scène. Il dit « Votre ciel » quatre
+  secondes tant que rien n'est posé, puis se tait.
+- **On essaie sans rien envoyer** : chaque toucher se voit chez soi ; « Montrer à Léo » l'envoie. Une attention de chaque sorte à la fois
+  (un objet, ce qui flotte, une musique, un petit mot de 40 lettres) ; la retoucher l'enlève.
+- **L'autre le voit changer** : à l'ouverture, d'abord celui d'avant, puis le nouveau se lève. Une ligne reste dans la conversation, une
+  notification part (« Lina a changé votre ciel »). Changer d'avis avant qu'il ait vu ne fait ni deuxième ligne ni deuxième notification.
+- Le petit mot s'accroche au-dessus d'eux et laisse la place quand son Mini-moi parle. La musique attend un toucher.
+- **Rangé** dans la conversation : le monde est son dernier message « ciel », en entier (`quoi: "ciel"`), avec celui d'avant. Il reste même
+  quand la conversation dépasse trois cents messages, et disparaît quand ils ne sont plus amis.
+- **L'essai** : `MONDE_OUVERT` = « essai » dans `mini-monde.ts`, ouvert aux deux mêmes Mini-moi que les gestes (`?gestes=1`). Un ami hors de l'essai
+  voit le monde, sans pouvoir le changer. « tous » : seulement avec l'accord du propriétaire.
+
+Code : `src/app/m/monde.tsx`, `mini-monde.ts`, `changerMonde` dans `mini-amis-serveur.ts`, les lieux dans `public/mini/mondes/`. Essai :
+`mini-monde.mjs`.

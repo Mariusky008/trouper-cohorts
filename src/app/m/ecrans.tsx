@@ -569,6 +569,9 @@ const TRACES = {
   louche: "M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20.500 20.500",
   pousse: "M4 5v14M8 12h12M14.500 6.500L20 12l-5.500 5.500",
   visage: "M12 21.2a9.2 9.2 0 1 0 0-18.4 9.2 9.2 0 0 0 0 18.4zM8 14.2c1 1.7 2.4 2.5 4 2.5s3-.8 4-2.5M8.800 9.600v.3M15.200 9.600v.3",
+  ciel: "M7 19.500h10.500a4 4 0 0 0 .4-8 6 6 0 0 0-11.500 1.500A3.300 3.300 0 0 0 7 19.500zM6.500 4.500v-1M3 6.500l-.8-.6M10.500 6l.6-.8",
+  bisou: "M12 19.500S4.500 15 4.500 9.800A3.900 3.900 0 0 1 12 8.200a3.900 3.900 0 0 1 7.500 1.600C19.500 15 12 19.500 12 19.500z",
+  note: "M9 18V5.500l10-2V16M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z",
   points: "M5 12h.01M12 12h.01M19 12h.01",
   monte: "M12 19V5M5.5 11.500L12 5l6.5 6.5",
   whatsapp: "M4 20l1.3-4A8.2 8.2 0 1 1 8.3 19zM9 8.500c0 4 2.7 6.5 6.3 6.700l1-1.9-2.3-1.2-1 1c-1.2-.5-2-1.3-2.5-2.500l1-1-1.1-2.200z",
@@ -598,11 +601,11 @@ export const Cadenas = () => (
   </span>
 );
 
-export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, decor, tchat, cote, dessus, children }: { /** ce qui s'ouvre par-dessus tout l'écran */ dessus?: ReactNode; /** « Messages » : la liste, ou une conversation (`grand` : le Mini-moi en grand, rien de dit encore) ; `seul` : sans la liste à gauche */ tchat?: string; /** sur un ordinateur, la liste reste à gauche */ cote?: ReactNode;  titre?: ReactNode; retour?: () => void; /** un bouton en haut à droite */ droite?: ReactNode; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; /** la page « Moi » : le décor de ce rôle, flou, derrière tout l'écran */ decor?: RoleMini; attente?: string; erreur?: string; children: ReactNode }) {
+export function EcranMini({ titre, retour, droite, nav, attente, erreur, plein, decor, sol, tchat, cote, dessus, children }: { /** 🌤️ à la place du décor flou, la couleur de leur monde */ sol?: string; /** ce qui s'ouvre par-dessus tout l'écran */ dessus?: ReactNode; /** « Messages » : la liste, ou une conversation (`grand` : le Mini-moi en grand, rien de dit encore) ; `seul` : sans la liste à gauche */ tchat?: string; /** sur un ordinateur, la liste reste à gauche */ cote?: ReactNode;  titre?: ReactNode; retour?: () => void; /** un bouton en haut à droite */ droite?: ReactNode; nav?: ReactNode; /** la scène monte jusqu'en haut de l'écran */ plein?: boolean; /** la page « Moi » : le décor de ce rôle, flou, derrière tout l'écran */ decor?: RoleMini; attente?: string; erreur?: string; children: ReactNode }) {
   return (
     <div className={`pm ${baloo.variable} ${bangers.variable} ${nunito.variable}`} style={decor ? ({ "--lueur": decorDe(decor).lueur } as CSSProperties) : undefined}>
       <style>{STYLES}</style>
-      {decor ? <div className="pm-flou" style={{ backgroundImage: `url(${decorDe(decor).flou})` }} /> : null}
+      {decor ? <div className="pm-flou" style={sol ? { background: sol, transition: "background 1.4s" } : { backgroundImage: `url(${decorDe(decor).flou})` }} /> : null}
       {attente ? (
         <div className="pm-voile" role="status">
           {attente}

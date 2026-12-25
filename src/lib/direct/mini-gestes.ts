@@ -28,6 +28,11 @@ const rire = (role: RoleMini) =>
     showman: `The showman figurine cracks up: doubled over with laughter, mouth wide open, eyes shut, one hand on its belly, the microphone shaking in the other hand. Then it straightens up, still chuckling. ${RIT} No confetti.`,
   })[role];
 
+/** 💋 Le bisou de chacun : soufflé vers l'autre, à droite. */
+const LUI: Record<RoleMini, [string, string]> = { normal: ["The figurine", ""], ange: ["The angel figurine", " The wings flutter with joy."], demon: ["The devil figurine", " Its tail swishes with joy."], heros: ["The superhero figurine", " The cape flutters."], detective: ["The detective figurine lowers what it holds onto its lap and", ""], showman: ["The showman figurine lowers its microphone and", ""] };
+const bisou = (role: RoleMini) =>
+  `${LUI[role][0]} looks toward the RIGHT edge of the frame with a tender, mischievous smile. It brings the fingertips of one free hand to its puckered lips, gives them a big exaggerated kiss with its eyes shut, then sweeps the arm out toward the RIGHT, open palm, blowing the kiss with puffed cheeks. It ends with a proud wink toward the RIGHT and a big smile, and lowers its hand.${LUI[role][1]} No heart, no object appears.`;
+
 const tomate = () =>
   "The devil figurine whips a ripe, round, shiny red tomato (no stem, no leaves) out from behind its back with a mischievous grin, winds its whole arm far back, then at 1.3 seconds hurls the tomato as hard as it can, horizontally, toward the RIGHT edge of the frame: the tomato flies out of the frame on the RIGHT. The arm swings all the way through and the torso twists. In the last second its hands are empty and it laughs out loud with its mouth wide open, slapping its knee, looking RIGHT.";
 const pousse = () =>
@@ -58,6 +63,7 @@ type UnGeste = { cle: string; nom: string; moi: string; lui: string; attente: st
 export type Effet = "recoit" | "attrape" | "tombe" | "salue" | "envol";
 export const GESTES = [
   { cle: "rire", nom: "Rire", moi: "Tu as ri", lui: "a ri", attente: "Attends… ça monte, ça monte…" },
+  { cle: "bisou", nom: "Bisou", moi: "Tu as envoyé un bisou", lui: "t’a envoyé un bisou", attente: "Attends, je me fais un beau sourire…" },
   { cle: "tomate", nom: "Tomate", moi: "Tu as lancé une tomate", lui: "t’a lancé une tomate", attente: "Je la choisis bien mûre…", par: ["demon"], effet: "recoit", coup: true },
   { cle: "pousse", nom: "Pousser", moi: "Tu as poussé fort", lui: "t’a fait tomber", attente: "Attends, je prends mon élan…", par: ["demon"], effet: "tombe", coup: true },
   { cle: "vol", nom: "S’envoler", moi: "Vous vous êtes envolés", lui: "t’emmène dans les airs", attente: "Je chauffe ma cape…", par: ["heros"], effet: "envol" },
@@ -74,8 +80,8 @@ export const estUnCoup = (g: Geste) => Boolean(gesteMini(g)?.coup);
 export const rushDe = (g: Geste): Rush => (g === "vol" ? "envol" : g === "bravo" ? "fete" : g === "louche" || g === "vu" ? "loupe" : g);
 export const saitFaire = (role: RoleMini, g: Geste) => gesteMini(g)?.par?.includes(role) ?? true;
 /** Ce qu'on filme : un geste, ou ce que l'autre en reçoit. */
-export type Rush = "rire" | "tomate" | "pousse" | "fete" | "loupe" | Effet;
-export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol };
+export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | Effet;
+export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol };
 /** 🦸 Le vol se filme pour chaque ami : cinq au plus. */
 export const AMIS_EMMENES = 5;
 

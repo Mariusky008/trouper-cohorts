@@ -19,6 +19,7 @@ import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-
 import { effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
 import { clipsDe, gestesOuverts, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { ageDuMois } from "./mini-lettres";
+import { ceQuiChange, memeMonde, mondeEnMots, mondeOuvert, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
 import { apres, corpsDuMot, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
 import { nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, droitFichiers, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
@@ -28,7 +29,7 @@ import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini });
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null });
 type Fil = { messages: Message[]; /** jusqu'où chacun a lu */ lu: Record<string, string> };
 type Surprise = {
   version: 1;
@@ -75,13 +76,18 @@ const effacerMessage = async (supabase: Supabase, m: Message) => {
 };
 const lireSurprise = (supabase: Supabase, jeton: string) => (JETON_MINI.test(jeton) ? lireJson<Surprise>(supabase, SURPRISES, `${empreinte(jeton)}.json`) : Promise.resolve(null));
 type SansDate<T> = T extends unknown ? Omit<T, "id" | "de" | "le"> : never;
-async function dire(supabase: Supabase, de: string, a: string, m: SansDate<Message>): Promise<void> {
+/** Un message part. `sansBruit` : il ne prévient pas. */
+async function dire(supabase: Supabase, de: string, a: string, m: SansDate<Message>, sansBruit = false): Promise<void> {
   // (relu juste avant d'écrire : ils s'écrivent parfois en même temps)
   const f = await lireFil(supabase, de, a);
   const le = new Date().toISOString();
   const messages = [...f.messages, { id: nouvelId(10), de, le, ...m }];
-  for (const x of messages.slice(0, -MESSAGES_MAX)) await effacerMessage(supabase, x);
-  await ecrire(supabase, FILS, nomDuFil(de, a), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [de]: le } });
+  // (leur monde reste, même quand le message qui l'a posé devient vieux)
+  const monde = messages.findLastIndex((x) => x.quoi === "ciel");
+  const garde = (_: Message, k: number) => k === monde || k >= messages.length - MESSAGES_MAX;
+  for (const x of messages.filter((y, k) => !garde(y, k))) await effacerMessage(supabase, x);
+  await ecrire(supabase, FILS, nomDuFil(de, a), { messages: messages.filter(garde), lu: { ...f.lu, [de]: le } });
+  if (sansBruit) return;
   apres(async () => {
     // (« Plus de gestes ici » : il n'en voit plus, on ne l'en prévient pas non plus)
     if (m.quoi === "geste" && (await lireCarnet(supabase, a))?.sansGestes?.includes(de)) return;
@@ -97,6 +103,7 @@ function motDeLaNotif(m: SansDate<Message>, prenom: string): { titre: string; co
   if (m.quoi === "surprise") return { titre: `${prenom} t’a fait une surprise`, corps: "Touche pour l’ouvrir." };
   if (m.quoi === "demande") return { titre: `${prenom} voudrait jouer avec un de tes Mini-moi`, corps: "Touche pour lui répondre." };
   if (m.quoi === "geste") return { titre: `${prenom} ${gesteMini(m.geste)?.lui ?? "a réagi"}${m.geste === "tomate" ? " 🍅" : ""}`, corps: "Touche pour voir." };
+  if (m.quoi === "ciel") return { titre: `${prenom} ${mondeEnMots(false, ceQuiChange(m.avant, m.monde))}`, corps: "Touche pour voir." };
   // (un nouveau message doit avoir ses mots à lui, ci-dessus)
   m satisfies { quoi: "ami" };
   return { titre: `${prenom} et toi, vous êtes amis`, corps: "Touche pour lui écrire." };
@@ -199,7 +206,7 @@ export async function amisPublics(supabase: Supabase, c: Carnet): Promise<AmiPub
         prenom: x.prenom,
         prets,
         fermes: (Object.keys(x.roles) as RoleMini[]).filter((r) => !x.pretes?.includes(r)),
-        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : m.quoi === "geste" ? (gesteMini(m.geste)?.[m.de === c.id ? "moi" : "lui"] ?? "") : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
+        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "ciel" ? mondeEnMots(m.de === c.id, ceQuiChange(m.avant, m.monde)) : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : m.quoi === "geste" ? (gesteMini(m.geste)?.[m.de === c.id ? "moi" : "lui"] ?? "") : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
         nouveaux: nouveaux.length + vues.length,
         surprise,
         vue: vues.at(-1) ?? null,
@@ -237,6 +244,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       if (m.quoi === "scene") return { ...base, quoi: "scene", image: await signer(supabase, `${FILS}/${m.image}`, 86_400).catch(() => "") };
       if (m.quoi === "piece") return { ...base, quoi: "piece", piece: await piecePublique(supabase, m.piece, { mienne: base.moi, fichiers, auteur: m.de, face: base.moi ? sienne : mienne }) };
       if (m.quoi === "demande") return { ...base, quoi: "demande", role: m.role };
+      if (m.quoi === "ciel") return { ...base, quoi: "ciel", change: ceQuiChange(m.avant, m.monde), fond: m.monde.fond };
       if (m.quoi === "geste") {
         const un = async (id: string, role: RoleMini, quoi: Rush | null, avec?: Passager) => {
           const [clip, image] = await Promise.all([quoi ? gestes.get(id)!(role, quoi, m.le, avec) : { clip: "", attend: false }, signer(supabase, `${dossier(id)}/roles/${role}/mini.webp`, 86_400).catch(() => "")]);
@@ -253,7 +261,31 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
   );
-  return { fil: { ami: a.id, prenom: a.prenom, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes } };
+  return { fil: { ami: a.id, prenom: a.prenom, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde: mondeDe(f, c.id), ciel: mondeOuvert(c) } };
+}
+/** 🌤️ Leur monde : le dernier que l'un des deux a posé. */
+function mondeDe(f: Fil, moi: string): MondePublic | null {
+  const m = f.messages.findLast((x) => x.quoi === "ciel");
+  return m?.quoi === "ciel" ? { id: m.id, moi: m.de === moi, neuf: m.de !== moi && m.le > (f.lu[moi] ?? ""), la: m.monde, avant: m.avant } : null;
+}
+/** 🌤️ Il change leur ciel, pose ou retire une attention. Encore à lui, sans rien entre les deux : une seule ligne dans la conversation, et son ami n'est prévenu qu'une fois. */
+export async function changerMonde(supabase: Supabase, c: Carnet, ami: unknown, recu: unknown): Promise<Resultat<{ fil: FilPublic }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return PLUS_LA;
+  if (!mondeOuvert(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
+  const monde = mondeRecu(recu, court);
+  if (monde.mot && motInterdit(monde.mot)) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
+  const f = await lireFil(supabase, c.id, a.id);
+  const m = f.messages.findLast((x) => x.quoi === "ciel");
+  const la = m?.quoi === "ciel" ? m.monde : null;
+  if (memeMonde(la, monde)) return filPublic(supabase, c, a.id);
+  const aussitot = m?.quoi === "ciel" && m.de === c.id && m === f.messages.at(-1) ? m : null;
+  if (aussitot) await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, messages: f.messages.filter((x) => x !== aussitot) });
+  // (il a remis comme avant, sans que l'autre ait rien vu : il ne s'est rien passé)
+  const vu = !aussitot || (f.lu[a.id] ?? "") > aussitot.le;
+  if (aussitot && !vu && memeMonde(aussitot.avant, monde)) return filPublic(supabase, c, a.id);
+  await dire(supabase, c.id, a.id, { quoi: "ciel", monde, avant: aussitot && !vu ? aussitot.avant : la }, !vu);
+  return filPublic(supabase, c, a.id);
 }
 const coupsEntre = (c: Carnet, fichiers: DroitFichiers): DroitCoups => (fichiers !== "oui" ? fichiers : toutFaire(c) ? "oui" : "payer");
 const droitsEntre = (c: Carnet, autre: Carnet | null): DroitFichiers => droitFichiers(ageDuMois(c.naissance), ageDuMois(autre?.naissance));
@@ -296,7 +328,7 @@ export async function ceQuIlADit(supabase: Supabase, c: Carnet, ami: unknown): P
   return {
     id: a.id,
     prenom: a.prenom,
-    texte: siens.map((m) => (m.quoi === "mot" ? m.texte : m.quoi === "piece" && m.piece.quoi === "joue" ? m.piece.textes.join(" / ") : "")).filter(Boolean).join("\n"),
+    texte: siens.map((m) => (m.quoi === "mot" ? m.texte : m.quoi === "ciel" ? (m.monde.mot ?? "") : m.quoi === "piece" && m.piece.quoi === "joue" ? m.piece.textes.join(" / ") : "")).filter(Boolean).join("\n"),
     fichiers: siens.flatMap((m) => (m.quoi === "scene" ? [`${FILS}/${m.image}`] : m.quoi === "piece" && "fichier" in m.piece ? [m.piece.fichier] : [])),
   };
 }

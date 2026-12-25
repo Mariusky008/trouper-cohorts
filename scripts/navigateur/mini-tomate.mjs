@@ -77,12 +77,12 @@ await mini(TOM, "mot", { ami: ID.LINA, texte: "J’ai mangé ta part de gâteau.
 await ouvrir(l, LINA, ID.TOM);
 await l.click("[data-reagir]");
 const sait = () => l.locator("[data-geste]").evaluateAll((x) => x.map((y) => y.dataset.geste).join());
-vrai((await sait()) === "rire,tomate,pousse", "le Démon : rire, tomate, pousser");
+vrai((await sait()) === "rire,bisou,tomate,pousse", "le Démon : rire, bisou, tomate, pousser");
 await l.waitForTimeout(300);
 await vue(l, "1-bibliotheque");
 await l.click("[data-changer=ange]");
 await l.waitForSelector("[data-decor=ange]");
-vrai((await sait()) === "rire", "l'Ange : seulement rire");
+vrai((await sait()) === "rire,bisou", "l'Ange : rire et bisou");
 vrai((await mini(LINA, "reagir", { ami: ID.TOM, geste: "tomate", role: "ange" })).statut === 400, "un Ange ne lance pas de tomate");
 await l.click("[data-changer=demon]");
 await l.waitForSelector("[data-decor=demon]");
