@@ -4,6 +4,7 @@
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
  * (🎬 § 21) `film` {ami, idee, secondes} ; (🪙 § 22) `acheter-credits` {ami, credits, accord} rend la page de paiement ; `code-credits` {ami, code}.
+ * (🎁 § 25) `offrir` {id, renonce, accord} : son Mini-moi, à un ami sans compte ; rend la page de paiement.
  * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `envoyer-scene` {ami, image} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
@@ -35,7 +36,7 @@ import { acheterCredits } from "@/lib/direct/mini-credits-achat-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
-import { cielDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
+import { offrirSonMiniMoi, rattraperCadeaux, cielDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { mondeOuvert } from "@/lib/direct/mini-monde";
@@ -230,6 +231,9 @@ export async function POST(request: Request) {
     } else if (action === "ciel") {
       const r = await changerMonde(supabase, c, p?.ami, p?.monde);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "offrir") {
+      const r = await offrirSonMiniMoi(supabase, c, p?.id, { renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "film") {
       const r = await demanderFilm(supabase, c, p?.ami, { idee: p?.idee, secondes: p?.secondes, origine: new URL(request.url).origin });
       if ("erreur" in r) return non(r.erreur, r.statut);
@@ -330,6 +334,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, efface: true });
     } else if (action === "etat") {
       c = await rattraperAchats(supabase, c);
+      await rattraperCadeaux(supabase, c);
     } else return non("Action inconnue.");
     return NextResponse.json({ ok: true, carnet: await carnetPublic(supabase, c) });
   } catch (e) {

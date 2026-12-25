@@ -34,6 +34,14 @@ async function prendre(supabase: Supabase, code: string, x: Pris): Promise<boole
   const { error } = await supabase.storage.from(SEAU_FIGURINES).upload(`${PRIS}/${code}.json`, Buffer.from(JSON.stringify(x)), { contentType: "application/json", upsert: false });
   return !error;
 }
+/** Un code neuf (pas encore inscrit). */
+export const unCode = () => Array.from({ length: 8 }, () => LETTRES_CODE[randomInt(LETTRES_CODE.length)]).join("");
+/** 🎁 Un ami l'a payé (`mini-cadeau-serveur.ts`) : il sert comme ceux du propriétaire. L'inscrire deux fois ne change rien. */
+export async function codeOffert(supabase: Supabase, code: string, de: string): Promise<void> {
+  if ((await lireCode(supabase, code)) !== null) return;
+  if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le: new Date().toISOString(), pour: `Cadeau de ${de}`.slice(0, 60) }))) throw new Error("code refusé par le stockage");
+}
+export const codePris = async (supabase: Supabase, code: string) => (await lirePris(supabase, code)) !== null;
 const lireCode = async (supabase: Supabase, code: string) => {
   const x = await lireJson<Code>(supabase, `${CODES}/${code}.json`);
   return x.le ? (x as Code) : null;
@@ -103,7 +111,7 @@ export async function creerCodes(supabase: Supabase, combien: number, pour: stri
   const n = Math.min(CODES_PAR_FOIS, Math.max(1, Math.round(combien) || 1));
   const le = new Date().toISOString();
   for (let i = 0; i < n; i++) {
-    const code = Array.from({ length: 8 }, () => LETTRES_CODE[randomInt(LETTRES_CODE.length)]).join("");
+    const code = unCode();
     if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le, pour: pour.trim().slice(0, 60), ...(offerts ? { credits: offerts } : {}) }))) throw new Error("code refusé par le stockage");
   }
 }

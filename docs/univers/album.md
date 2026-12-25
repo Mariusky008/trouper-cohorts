@@ -590,11 +590,36 @@ l'ami le voit changer en rouvrant son lien, et peut répondre pareil. L'onglet �
 | Rangé | un mot de la conversation, `ciel` : le monde et celui d'avant ; `<empreinte>-vu.json` : ce que l'ami a déjà vu |
 | Amis ensuite | leur monde passe dans leur fil d'amis avec leurs mots |
 
-**Pas encore** (maquette https://claude.ai/artifact/TmGD7NPNX8CK5rYtYY1ZcD, à valider avant de coder) : la place éclairée sans
-silhouette, « Lui offrir son Mini-moi », les gestes joués seul avec un ami sans compte.
+Sa place à côté, et lui offrir son Mini-moi : § 25. **Pas encore** : les gestes joués seul avec un ami sans compte.
 
 Code : `mini-lettres-serveur.ts` (`poserMonde`, `cielDansLaLettre`, `cielParLAmi`), `amis.tsx` (`UneReponse`), `mot.tsx`. Essai :
 `mini-lettre-ciel.mjs`.
+
+## 25. Sa place, et le lui offrir (25 décembre 2026)
+
+Maquette validée par le propriétaire (« parfait ») : https://claude.ai/artifact/TmGD7NPNX8CK5rYtYY1ZcD. Il a refusé la silhouette, puis
+un coussin dessiné, puis un matelas matelassé (« gros coussin horrible »). **Règle** : rien de dessiné à plat à côté des Mini-moi, tout a
+la matière du décor.
+
+À côté du Mini-moi, un petit matelas de nuage (`public/mini/decors/place.webp`, rendu en 3D, 0 $), **à la hauteur où l'autre est
+assis**, des rayons qui tombent dessus, son prénom dans le coton, et un petit bouton dessous.
+
+| Chez qui | Le bouton | Ce qu'il ouvre |
+|---|---|---|
+| L'ami | Prendre ma place | trois étapes (un selfie, ton Mini-moi, tu t'assois), puis `/m#selfie` |
+| L'ami, si c'est offert | Prendre ma place | « Faire mon selfie, c'est offert » : `/m?code=…#selfie` |
+| Celui qui lui écrit | Inviter Léo, puis Place gardée | l'inviter (un message comme un autre), ou lui offrir son Mini-moi |
+| Celui qui lui écrit, une fois l'ami né | Faire asseoir Léo | ils deviennent amis (§ 12) |
+
+**Le cadeau** : 2,99 €, par Stripe Checkout. Payé, un code gratuit est créé et rangé avec la lettre ; l'ami n'a rien à taper.
+
+- Ouvert seulement à l'essai du monde à deux (`mondeOuvert`) ; la place, elle, se voit chez tous.
+- Jamais entre un adulte et un mineur, ni à qui a déjà un Mini-moi, ni deux fois.
+- Remboursé sous 14 jours s'il n'a pas servi, **à la main** : annuler le code dans `/admin/humain/codes`, puis rembourser dans Stripe.
+- L'e-mail de confirmation porte le code : si la conversation s'efface, le cadeau n'est pas perdu.
+
+Code : `place-libre.tsx`, `mini-cadeau-serveur.ts`, `mini-lettres-serveur.ts` (`offrirSonMiniMoi`, `cadeauPaye`), `/m/cadeau`. Essai :
+`mini-place.mjs`.
 
 ## 26. « Mon Ange gardien », son coin à lui (25 décembre 2026)
 
