@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type Partage = "partage" | "annule" | "enregistre";
-type Demande = { fichier: File; url: string } | { texte: string; lien: string };
+type Demande = { fichier: File; url: string; /** jamais à un ami d'ici */ dehors?: boolean } | { texte: string; lien: string };
 type EnCours = Demande & { fini: (x: Partage) => void };
 
 /** 👯 Ses amis de « Messages », et comment leur envoyer une image (`petit.tsx`) ; `null` : personne encore. */
@@ -46,9 +46,9 @@ const parLeSysteme = (o: ShareData): Promise<"partage" | "annule" | "refuse"> =>
 export async function partagerImage(adresse: string, nom = "mon-mini-moi.jpg"): Promise<void> {
   await partagerFichier(new File([await (await fetch(adresse)).blob()], nom, { type: "image/jpeg" }));
 }
-/** Une image ou un clip (enregistré, si le téléphone ne sait pas partager). */
-export async function partagerFichier(fichier: File): Promise<Partage> {
-  if (surOrdinateur() || (AVEC_MES_AMIS.current && fichier.type === "image/jpeg")) return demander({ fichier, url: URL.createObjectURL(fichier) });
+/** Une image ou un clip (enregistré, si le téléphone ne sait pas partager). `dehors` : une vraie photo ne passe pas par les scènes de ses amis. */
+export async function partagerFichier(fichier: File, dehors = false): Promise<Partage> {
+  if (surOrdinateur() || (!dehors && AVEC_MES_AMIS.current && fichier.type === "image/jpeg")) return demander({ fichier, url: URL.createObjectURL(fichier), dehors });
   if (navigator.canShare?.({ files: [fichier] })) {
     const x = await parLeSysteme({ files: [fichier] });
     return x === "refuse" ? "annule" : x;
@@ -87,7 +87,7 @@ export function ChoixPartage() {
 function Choix({ x }: { x: EnCours }) {
   const [fait, setFait] = useState<"" | "copie" | "enregistre" | "lien">("");
   const [ordinateur] = useState(surOrdinateur);
-  const [amis] = useState(() => ("fichier" in x && x.fichier.type === "image/jpeg" ? AVEC_MES_AMIS.current : null));
+  const [amis] = useState(() => ("fichier" in x && !x.dehors && x.fichier.type === "image/jpeg" ? AVEC_MES_AMIS.current : null));
   /** ceux à qui il l'envoie : en route, reçue, ou ratée */
   const [chez, setChez] = useState<Record<string, "part" | "recue" | "rate">>({});
   const envoyerA = async (id: string) => {

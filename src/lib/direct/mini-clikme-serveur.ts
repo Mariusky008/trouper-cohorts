@@ -6,7 +6,8 @@
  *   · `roles/<rôle>/` : `base.png` (d'où partiront les autres rôles), `mini.webp` (détouré, au plus juste), `mini.json`
  *     (son rapport largeur / hauteur), et son rush s'il en a un (`clin/`) ;
  *   · `souvenirs/<id>.jpg` : la photo d'une scène vécue ;
- *   · `album.json` : ses histoires (`mini-album-serveur.ts`).
+ *   · `album.json` : ses histoires (`mini-album-serveur.ts`) ;
+ *   · `garde.json` et `garde/` : ce que garde son Ange gardien (`mini-garde-serveur.ts`).
  * `mini/_liens/<empreinte du jeton>.json` → `{ id }` : le jeton de son lien n'est écrit nulle part.
  */
 import { createHash, randomBytes } from "node:crypto";
@@ -255,9 +256,11 @@ export async function effacerDossier(supabase: Supabase, id: string): Promise<vo
   if (!ID_MINI.test(id)) return;
   await oublierGestes(supabase, id);
   const fichiers = [...ROLES_MINI.flatMap((r) => ["base.png", "mini.webp", "mini.json", ...FICHIERS_MOUVEMENTS, ...FICHIERS_VIVANT].map((n) => `${dossier(id)}/roles/${r.cle}/${n}`))];
-  fichiers.push(`${dossier(id)}/album.json`, `${dossier(id)}/lettres.json`);
-  const { data } = await supabase.storage.from(SEAU_FIGURINES).list(`${dossier(id)}/souvenirs`, { limit: 1000 });
-  for (const f of (Array.isArray(data) ? data : []) as { name?: string }[]) if (f.name) fichiers.push(`${dossier(id)}/souvenirs/${f.name}`);
+  fichiers.push(`${dossier(id)}/album.json`, `${dossier(id)}/lettres.json`, `${dossier(id)}/garde.json`);
+  for (const d of ["souvenirs", "garde"]) {
+    const { data } = await supabase.storage.from(SEAU_FIGURINES).list(`${dossier(id)}/${d}`, { limit: 1000 });
+    for (const f of (Array.isArray(data) ? data : []) as { name?: string }[]) if (f.name) fichiers.push(`${dossier(id)}/${d}/${f.name}`);
+  }
   const { error } = await supabase.storage.from(SEAU_FIGURINES).remove(fichiers);
   if (error) throw new Error(error.message);
   await supabase.storage.from(SEAU_FIGURINES).remove([`${dossier(id)}/carnet.json`]);

@@ -18,6 +18,8 @@
  * (📎 § 17, `mini-pieces-serveur.ts`) `piece` {piece}, `ou-deposer` {type} (une vidéo, avant de l'envoyer), `retirer-piece` {message} : à un ami
  * {ami}, à un ami sans compte {id}, ou par lui {lettre, cle} ; `signaler-ami` {ami}.
  * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role} ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
+ * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
+ * toutes rendent `garde`, son coin.
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis ; les deux autres du trio suivent.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
@@ -41,6 +43,7 @@ import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
 import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { essayerGestes, filmerGeste } from "@/lib/direct/mini-gestes-serveur";
+import { deposerDansLeCoin, effacerGarde, garder, gardePublique, nommerGarde } from "@/lib/direct/mini-garde-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
 export const dynamic = "force-dynamic";
@@ -260,6 +263,12 @@ export async function POST(request: Request) {
     } else if (action === "piece" || action === "retirer-piece") {
       const r = action === "piece" ? await pieceDansLaLettre(supabase, c, p?.id, p?.piece) : await retirerDeLaLettre(supabase, c, p?.id, p?.message);
       if ("erreur" in r) return non(r.erreur, r.statut);
+    } else if (action === "garde-depot") {
+      const r = await deposerDansLeCoin(supabase, c, p?.type);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, depot: r.depot });
+    } else if (action === "garde" || action === "garder" || action === "nommer-garde" || action === "effacer-garde") {
+      const r = action === "garder" ? await garder(supabase, c, { texte: p?.texte, de: p?.de, piece: p?.piece }) : action === "nommer-garde" ? await nommerGarde(supabase, c, p?.chose, p?.nom) : action === "effacer-garde" ? await effacerGarde(supabase, c, p?.chose) : await gardePublique(supabase, c);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, garde: r.garde });
     } else if (action === "signaler-ami") {
       c = await signalerAmi(supabase, c, p?.ami);
     } else if (action === "surprise") {

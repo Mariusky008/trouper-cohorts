@@ -632,3 +632,26 @@ films, l'achat de crédits et les gestes s'ouvrent ensemble. Pour tout refermer 
 - **Sans rien payer**, un Mini-moi offert par un avis ne fait que rire : 0,076 $, une fois (0,23 $ si un ami lui fait ses deux coups). Le trio à 2,99 € a tous ses gestes : huit vidéos à
   lui, et deux de plus par Mini-moi qu'il prête (ce qu'il reçoit), soit ≈ 1,06 $ au plus, une fois pour toutes.
 - Les règles d'âge ne bougent pas : ni film, ni cadeau, ni coup entre un adulte et un mineur.
+
+## 26. « Mon Ange gardien », son coin à lui (25 décembre 2026)
+
+Le propriétaire : « je voulais cette option pour y mettre des choses personnelles, garder un souvenir ou un lien, une vidéo, photo ou autre
+chose (réflexion, numéro de tel…) et y avoir accès facilement surtout ». Maquette validée (« parfait ») :
+https://claude.ai/artifact/WR7a6YzjojQw5TRbeGjPoC. Ce n'est pas un journal : on range et on retrouve, rien à raconter, aucun rappel.
+
+| Règle | Comment |
+|---|---|
+| Où | la première ligne de « Messages », toujours en haut ; dès le premier jour, sans aucun ami |
+| Qui garde | l'Ange, même si un autre joue ; sans Ange, celui qui joue (« Mon Démon gardien », « Mon Mini-moi gardien ») |
+| Ranger | on écrit, ou « + » pour une photo ou une vidéo ; numéro, lien ou note se reconnaissent tout seuls (`ranger`) |
+| Retrouver | la recherche se moque des accents et des espaces d'un numéro ; un filtre par genre présent ; un nom pour une photo |
+| Toucher | appeler, ouvrir le lien, copier, envoyer à un ami (écrit d'avance dans sa conversation, rien ne part tout seul), effacer |
+| Un message d'une conversation | le toucher propose « Garder » ; le nom de l'ami reste à côté |
+| 🔒 | jamais lu par une IA, jamais montré à personne ; « Tout effacer » l'emporte |
+| Place | 500 choses, dont 200 photos et 10 vidéos d'une minute |
+
+**Pas encore** : garder la photo ou la vidéo d'un ami (il peut la retirer, « elle disparaît pour vous deux ») ; « Je réponds quoi ? » (l'Ange
+et le Démon soufflent une réponse), à essayer avec cinq amis avant de coder.
+
+Code : `mini-garde.ts`, `mini-garde-serveur.ts`, `src/app/m/garde.tsx`. Rangé dans `mini/<id>/garde.json` et `mini/<id>/garde/`. Essai :
+`mini-garde.mjs`.
