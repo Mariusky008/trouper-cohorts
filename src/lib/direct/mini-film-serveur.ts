@@ -270,12 +270,9 @@ export async function filmEnCours(supabase: Supabase, a: string, b: string): Pro
   const x = await lire<{ id: string }>(supabase, coffre(a, b), "encours.json");
   return x ? lire<FicheFilm>(supabase, coffre(a, b), `${x.id}.json`) : null;
 }
-/** ✅ Prêt : `true` une seule fois, pour celui qui l'annoncera dans la conversation. */
-export async function finirFilm(supabase: Supabase, f: FicheFilm): Promise<boolean> {
-  const premier = await poserUneFois(supabase, `${coffre(f.de, f.a)}/${f.id}-fini.json`, { le: new Date().toISOString() });
-  await depotDans(supabase, coffre(f.de, f.a)).effacer("encours.json");
-  return premier;
-}
+/** ✅ Prêt : `true` une seule fois, pour celui qui l'annonce dans la conversation ; il finit par `libererPlateau`. */
+export const finirFilm = (supabase: Supabase, f: FicheFilm) => poserUneFois(supabase, `${coffre(f.de, f.a)}/${f.id}-fini.json`, { le: new Date().toISOString() });
+export const libererPlateau = (supabase: Supabase, f: FicheFilm) => depotDans(supabase, coffre(f.de, f.a)).effacer("encours.json");
 export const adressesDuFilm = async (supabase: Supabase, a: string, b: string, id: string) => {
   const [adresse, affiche] = await Promise.all(["mp4", "jpg"].map((x) => signer(supabase, `${coffre(a, b)}/${id}.${x}`, 86_400).catch(() => "")));
   return { adresse, affiche };

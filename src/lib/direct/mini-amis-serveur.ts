@@ -19,7 +19,7 @@ import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-
 import { effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
 import { clipsDe, gestesOuverts, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { EN_HAUT_MS, type Duree, type FilmPublic } from "./mini-film";
-import { adressesDuFilm, avancerFilm, creditsDe, effacerFilm, encoreLa, filmEnCours, finirFilm, oublierFilms, preparerFilm, tournerFilm, type FicheFilm } from "./mini-film-serveur";
+import { adressesDuFilm, avancerFilm, creditsDe, effacerFilm, encoreLa, filmEnCours, finirFilm, libererPlateau, oublierFilms, preparerFilm, tournerFilm, type FicheFilm } from "./mini-film-serveur";
 import { ageDuMois } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, mondeOuvert, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
 import { apres, corpsDuMot, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
@@ -279,19 +279,26 @@ async function filmQuiSeTourne(supabase: Supabase, c: Carnet, ami: string): Prom
   let x = await filmEnCours(supabase, c.id, ami);
   // (son tournage s'en occupe pendant cinq minutes ; après, il est à nous)
   if (x && (x.etat !== "tourne" || Date.now() - Date.parse(x.le) > SEUL_MS)) x = await avancerFilm(supabase, x);
-  if (x?.etat === "pret") {
-    await annoncerFilm(supabase, x);
-    return null;
-  }
-  return x?.etat === "tourne" && x.de === c.id ? { id: x.id, moi: true, etat: "tourne", titre: "", secondes: x.secondes, adresse: "", affiche: "", le: x.le, enHaut: false, neuf: false } : null;
+  if (x?.etat === "pret" && (await annoncerFilm(supabase, x))) return null;
+  // (« pret », pas encore annoncé : pour lui, il se tourne toujours)
+  return x && x.etat !== "rate" && x.de === c.id ? { id: x.id, moi: true, etat: "tourne", titre: "", secondes: x.secondes, adresse: "", affiche: "", le: x.le, enHaut: false, neuf: false } : null;
 }
 const SEUL_MS = 5 * 60_000;
-/** 🎬 Il est prêt : il entre dans leur conversation, une seule fois. */
-async function annoncerFilm(supabase: Supabase, x: FicheFilm): Promise<void> {
-  if (!(await finirFilm(supabase, x))) return;
+/** 🎬 Il est prêt : il entre dans leur conversation, une seule fois (`false` : quelqu'un d'autre s'en occupe). */
+async function annoncerFilm(supabase: Supabase, x: FicheFilm): Promise<boolean> {
+  if (!(await finirFilm(supabase, x))) return false;
   // (entre-temps, ils ne sont plus amis : personne ne le verra)
-  if (!(await encoreLa(supabase, x))) return effacerFilm(supabase, x.de, x.a, x.id);
-  await dire(supabase, x.de, x.a, { quoi: "film", film: x.id, titre: x.titre, secondes: x.secondes });
+  if (!(await encoreLa(supabase, x))) await effacerFilm(supabase, x.de, x.a, x.id);
+  else {
+    // (il a été payé : on vérifie qu'une écriture au même instant ne l'a pas fait disparaître)
+    for (let k = 0; k < 3; k++) {
+      await dire(supabase, x.de, x.a, { quoi: "film", film: x.id, titre: x.titre, secondes: x.secondes }, k > 0);
+      await new Promise((ok) => setTimeout(ok, 700));
+      if ((await lireFil(supabase, x.de, x.a)).messages.some((m) => m.quoi === "film" && m.film === x.id)) break;
+    }
+  }
+  await libererPlateau(supabase, x);
+  return true;
 }
 /** 🎬 Un film de tous les deux. `tourner` : le tournage, à lancer quand la réponse est partie. */
 export async function demanderFilm(supabase: Supabase, c: Carnet, ami: unknown, o: { idee: unknown; secondes: unknown; origine: string }): Promise<Resultat<{ fil: FilPublic; tourner: () => Promise<void> }>> {
