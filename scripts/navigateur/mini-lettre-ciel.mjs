@@ -1,7 +1,7 @@
 // 🌤️ LE PETIT CLIKME : LEUR CIEL, AVEC UN AMI SANS MINI-MOI (`docs/univers/album.md` § 24), contre le faux Supabase (0 $).
 //
 // Jade écrit à Léo, qui a seulement répondu par le lien. Elle change leur ciel, il le voit changer sur son téléphone, et répond par un
-// lieu. Puis les gardes : l'essai, les mots, sans la clé, une seule ligne ; et leur monde les suit s'ils deviennent amis.
+// lieu. Puis les gardes : les mots, sans la clé, une seule ligne ; et leur monde les suit s'ils deviennent amis.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import sharp from "sharp";
@@ -45,11 +45,10 @@ const vue = async (p, nom) => {
   await p.screenshot({ path: `${D}/lettre-ciel-${nom}.png` });
 };
 
-// ─── l'essai d'abord ───
+// ─── il faut l'avoir lu ───
 vrai((await pose({ fond: "lune" })).statut === 410, "pas encore lu : pas de monde à deux");
 await mini(JADE, "reponse", { id, quoi: "lire" });
-vrai((await pose({ fond: "lune" })).statut === 409 && !(await chezJade()).ciel && !(await deLeo("suite-lettre")).suite.ciel && (await deLeo("ciel", { monde: { fond: "lune" } })).statut === 409, "hors de l'essai : fermé, des deux côtés");
-await mini(JADE, "essayer-gestes");
+vrai((await chezJade()).ciel && (await deLeo("suite-lettre")).suite.ciel, "lu : ouvert, des deux côtés");
 
 // ─── Jade change leur ciel ───
 const j = await telephone();

@@ -187,18 +187,13 @@ export function Petit({ jeton }: { jeton: string }) {
     lu.current = true;
     // (📒 `?album=1` : l'essai du propriétaire, avec « Donne-lui vie »)
     const essai = new URLSearchParams(window.location.search).get("album") === "1";
-    // (😆 `?gestes=1` : l'essai des réactions, avant tout le monde)
+    // (🧪 `?gestes=1` : les Mini-moi du propriétaire, et leurs crédits offerts)
     const gestes = new URLSearchParams(window.location.search).get("gestes") === "1";
     if (essai || gestes) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     void appel("etat").then((j) => {
       if (!j?.carnet) return;
       if (essai) void appel("essayer-album").then((k) => k && setOnglet("moi"));
-      if (gestes) void appel("essayer-gestes").then((k) => {
-        if (!k) return;
-        setOnglet("messages");
-        // (les places de l'essai sont comptées : il faut le lui dire)
-        if (!k.carnet?.gestes) setErreur("L’essai est complet : les deux places sont prises.");
-      });
+      if (gestes) void appel("essayer-gestes").then((k) => k && setOnglet("messages"));
       garderSurLeTelephone(jeton);
       // (il arrive de chez le pro : ses trois places d'abord)
       if (window.location.hash === "#inviter" && !j.carnet.billet?.dort) {

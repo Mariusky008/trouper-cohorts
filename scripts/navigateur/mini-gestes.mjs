@@ -1,8 +1,8 @@
 // 😆 LE PETIT CLIKME : RÉAGIR D'UN GESTE (`docs/univers/album.md` § 18), contre le faux Supabase et son faux moteur vidéo (0 $).
 //
-// Lina ouvre l'essai (`?gestes=1`), touche le petit visage, change de Mini-moi et rit au message de Tom : le geste se filme une seule
+// Lina touche le petit visage, change de Mini-moi et rit au message de Tom : le geste se filme une seule
 // fois (360p, 3 s, fond vert), se joue à sa place sur le nuage, et reste posé sur le message. Tom le voit se jouer en ouvrant. Puis les
-// gardes : l'essai compté, un rôle fermé, deux touchers, raté deux fois, le plafond, tout effacer.
+// gardes : un rôle fermé, deux touchers, raté deux fois, le plafond, tout effacer.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
 import { FAUX, ia, mini, poser, poserCarnet, vrai } from "./mini-commun.mjs";
@@ -76,15 +76,11 @@ const tourner = async (role) =>
     }, `/mini/costumes/${role}.webp`),
   );
 
-// ─── fermé, puis ouvert pour l'essai ───
+// ─── ouvert à tous ───
 await mini(TOM, "mot", { ami: ID.LINA, texte: "J’ai mis du sel dans mon café." });
-vrai((await mini(LINA, "etat")).carnet.gestes === null && (await mini(LINA, "reagir", { ami: ID.TOM, geste: "rire", role: "ange" })).statut === 409, "sans l'essai : pas de réactions, rien ne se filme");
+vrai((await mini(LINA, "etat")).carnet.gestes.length === 0 && (await films()).length === 0, "ouvert à tous ; tant qu'on ne réagit pas, rien ne se filme");
 await l.goto(`${BASE}/m/${LINA}`, { waitUntil: "networkidle" });
 await l.click("[data-onglet-mini=messages]");
-await l.click(`[data-fil="${ID.TOM}"]`);
-await l.waitForSelector("[data-plus]");
-vrai(!(await l.locator("[data-reagir]").count()), "le petit visage n'est pas là");
-await l.goto(`${BASE}/m/${LINA}?gestes=1`, { waitUntil: "networkidle" });
 await l.click(`[data-fil="${ID.TOM}"]`);
 await l.click("[data-reagir]");
 
@@ -147,7 +143,7 @@ vrai(Math.abs(place.haut) < 16 && Math.abs(place.bas) < 16 && Math.abs(place.cen
 await vue(t, "3-tom-le-voit");
 await t.waitForSelector(".pm-joue", { state: "detached", timeout: 10_000 });
 vrai((await t.locator("[data-reaction=rire]").count()) === 1 && (await t.locator("[data-bulle]").count()) === 1, "fini : son image et sa bulle reviennent, la réaction reste");
-vrai(!(await t.locator("[data-reagir]").count()), "Tom n'est pas dans l'essai : pas de petit visage");
+vrai((await t.locator("[data-reagir]").count()) === 1, "Tom peut réagir aussi");
 await t.click("[data-reaction=rire]");
 await t.waitForSelector(".pm-joue.la");
 vrai(true, "toucher la réaction la rejoue");
@@ -182,12 +178,16 @@ await mini(LINA, "reagir", { ami: ID.TOM, geste: "rire", role: "normal" });
 await l.waitForTimeout(800);
 vrai((await films()).length === 2, "raté deux fois : on ne le refilme plus");
 
-// ─── l'essai et le plafond sont comptés ───
-vrai(Array.isArray((await mini(TOM, "essayer-gestes")).carnet.gestes) && (await mini(MAX, "essayer-gestes")).carnet.gestes === null, "deux Mini-moi dans l'essai, pas un de plus");
-for (let k = 0; k < 24; k++) await poser(`_gestes/essai/x-${k}.json`, { le });
+// ─── les plafonds : par personne, puis pour toute l'appli ───
+const jour = new Date().toISOString().slice(0, 10);
+for (let k = 0; k < 10; k++) await poser(`_gestes/${jour}/${ID.TOM}-${k}.json`, { le });
 await mini(TOM, "reagir", { ami: ID.LINA, geste: "rire", role: "heros" });
 await l.waitForTimeout(800);
-vrai((await films()).length === 2, "le plafond de l'essai est atteint : plus rien ne se paie");
+vrai((await films()).length === 2, "Tom a filmé dix gestes aujourd'hui : la suite demain");
+for (let k = 0; k < 8; k++) await poser(`_gestes/${jour}/x-${k}.json`, { le });
+await mini(MAX, "reagir", { ami: ID.TOM, geste: "rire", role: "normal" });
+await l.waitForTimeout(800);
+vrai((await films()).length === 2, "vingt gestes pour toute l'appli : plus rien ne se paie aujourd'hui");
 
 // ─── un petit écran, un ordinateur ───
 for (const [nom, width, height] of [["6-petit", 360, 640], ["7-ordinateur", 1280, 800]]) {
@@ -199,6 +199,10 @@ for (const [nom, width, height] of [["6-petit", 360, 640], ["7-ordinateur", 1280
   await p.waitForTimeout(700);
   await vue(p, nom);
 }
+
+// ─── les crédits offerts : deux Mini-moi, pas un de plus ───
+for (const j of [LINA, TOM, MAX]) await mini(j, "essayer-gestes");
+vrai((await filDe(LINA, ID.TOM)).studio.solde === 24 && (await filDe(TOM, ID.LINA)).studio.solde === 24 && (await filDe(MAX, ID.TOM)).studio.solde === 0, "`?gestes=1` : les 24 crédits offerts vont à deux Mini-moi, jamais au troisième");
 
 // ─── tout effacer ───
 await mini(LINA, "effacer");
