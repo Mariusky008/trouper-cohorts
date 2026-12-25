@@ -1,7 +1,7 @@
 // 🌤️ LE PETIT CLIKME : VOTRE MONDE À DEUX (`docs/univers/album.md` § 20), contre le faux Supabase (0 $, rien ne se génère).
 //
 // Lina touche le petit nuage, essaie des ciels sans rien envoyer, en montre un à Tom avec un petit mot. Tom ouvre : il voit d'abord
-// celui d'avant, puis le nouveau. Il répond par un lieu et des fleurs. Puis les gardes : l'essai compté, les mots, une seule ligne et un
+// celui d'avant, puis le nouveau. Il répond par un lieu et des fleurs. Puis les gardes : les mots, une seule ligne et un
 // seul bruit tant que l'autre n'a pas vu, un vieux monde qui reste, ne plus être amis.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
@@ -12,7 +12,7 @@ const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
 const [LINA, TOM] = ["lina", "tomm"].map((x) => `essai-monde-${x}-0123456789abcde`);
 const ID = { LINA: "5c5c5c5c5c5c", TOM: "6d6d6d6d6d6d" };
 const carnet = (id, prenom, role, ami, plus = {}) => ({ id, prenom, ville: "Dax", role, roles: { [role]: { le, par: "achat" } }, pretes: [role], amis: [ami], ...plus });
-await poserCarnet(LINA, carnet(ID.LINA, "Lina", "ange", { id: ID.TOM, prenom: "Tom", le }, { essaiGestes: true }), { ange: costume("ange") });
+await poserCarnet(LINA, carnet(ID.LINA, "Lina", "ange", { id: ID.TOM, prenom: "Tom", le }), { ange: costume("ange") });
 await poserCarnet(TOM, carnet(ID.TOM, "Tom", "demon", { id: ID.LINA, prenom: "Lina", le }), { demon: costume("demon") });
 const avant = (await ia()).length;
 const fil = async (j) => (await mini(j, "fil", { ami: j === LINA ? ID.TOM : ID.LINA })).fil;
@@ -44,7 +44,7 @@ await mini(TOM, "mot", { ami: ID.LINA, texte: "Journée pourrie." });
 const l = await telephone(LINA, ID.TOM);
 await l.ouvrir();
 const matin = (await fil(LINA)).jour.fond;
-vrai((await fonds(l)) === matin && (await fil(TOM)).jour === null, "rien n'est posé : le fond de leur scène du jour (et rien chez Tom, hors de l'essai)");
+vrai((await fonds(l)) === matin && (await fil(TOM)).jour.fond === matin, "rien n'est posé : le fond de leur scène du jour, le même chez Tom");
 const nuage = await l.locator("[data-changer-ciel]").boundingBox();
 vrai(nuage.height <= 44 && nuage.y < 62 && nuage.x + nuage.width < 390, "le petit nuage est en haut, discret");
 await l.waitForTimeout(5200);
@@ -90,7 +90,7 @@ await t.waitForSelector("[data-objet=tasse]");
 vrai((await t.innerText("[data-petit-mot]")).includes("Demain sera plus doux") && (await t.locator("[data-air=lucioles] .vole").count()) === 9, "puis les étoiles, le chocolat, les lucioles et le petit mot");
 await t.waitForTimeout(1700);
 await vue(t, "4-tom-le-voit");
-vrai(!(await t.locator("[data-changer-ciel]").count()) && (await change(TOM, { fond: "plage" })).statut === 409, "Tom n'est pas dans l'essai : il voit, il ne change pas");
+vrai((await t.locator("[data-changer-ciel]").count()) === 1, "Tom peut le changer à son tour");
 await t.ouvrir();
 await t.waitForSelector("[data-fond=etoiles]");
 vrai((await fil(TOM)).monde.neuf === false, "déjà vu : il est là tout de suite");
@@ -98,7 +98,6 @@ vrai((await fil(TOM)).monde.neuf === false, "déjà vu : il est là tout de suit
 // ─── il répond par un lieu, des fleurs, de la musique ───
 // (Lina n'est plus devant sa conversation : restée ouverte, elle verrait le nouveau ciel toute seule)
 await l.goto("about:blank");
-await mini(TOM, "essayer-gestes");
 await t.ouvrir();
 await t.click("[data-changer-ciel]");
 await t.click("[data-onglet-ciel=lieu]");

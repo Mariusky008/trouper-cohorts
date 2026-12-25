@@ -5,15 +5,14 @@
  */
 import type { RoleMini } from "./mini-clikme";
 
+/** 💶 Une vidéo ≈ 0,076 $. Ouverts à tous (le propriétaire, 25 décembre 2026, 16 h 20). `false` : tout se referme, rien ne se filme. */
+export const GESTES_OUVERTS = true as boolean;
 /**
- * 💶 Une vidéo ≈ 0,076 $. « essai » (le propriétaire, 24 décembre 2026 : « Oui, code comme ça », d'abord sur sa page) : seulement les
- * Mini-moi ouverts avec `/m/<jeton>?gestes=1`, deux en tout (les deux bouts d'une conversation) ; « tous » : seulement avec son accord.
+ * Par jour, pour toute l'appli (≈ 1,50 $), et pour un même Mini-moi ; au-delà, les nouveaux gestes attendent demain. Le compte Google
+ * s'arrête vers 40 à 50 vidéos par jour : 20 gestes et 15 films (`FILMS_PAR_JOUR`) y tiennent, avec un peu de place pour ClikMe Pro.
  */
-export const GESTES_OUVERTS = "essai" as "non" | "essai" | "tous";
-export const ESSAYEURS = 2;
-/** Au plus : 24 vidéos pour tout l'essai (≈ 1,82 $), 65 par jour ensuite (≈ 5 $). Au-delà, les nouveaux gestes attendent. */
-export const VIDEOS_ESSAI = 24;
-export const VIDEOS_PAR_JOUR = 65;
+export const VIDEOS_PAR_JOUR = 20;
+export const VIDEOS_PAR_PERSONNE = 10;
 /** Raté deux fois : on ne le refilme plus. */
 export const PRISES = 2;
 

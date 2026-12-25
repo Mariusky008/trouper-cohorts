@@ -21,7 +21,7 @@ import { ditOuLeTrouver } from "./mini-album";
 import { JETON_MINI, estRoleMini, prenomMini, type Carnet, type RoleMini } from "./mini-clikme";
 import { carnetDuLien, dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE_MAX, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type EtatCadeau, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
-import { ceQuiChange, memeMonde, mondeEnMots, mondeOuvert, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
+import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
 import type { DroitFichiers, Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
@@ -232,18 +232,17 @@ export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<L
       const mots = x.lue ? await laSuite(supabase, x.e, "elle") : [];
       const dernier = mots.at(-1)?.le ?? r.le;
       if (x.lue && vieille(dernier, SILENCE_JOURS)) return null;
-      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur)), fichiers: fichiersEntre(majeur(c), r.majeur), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && mondeOuvert(c), cadeau: await etatCadeau(supabase, c, x, r) };
+      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur)), fichiers: fichiersEntre(majeur(c), r.majeur), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && MONDE_OUVERT, cadeau: await etatCadeau(supabase, c, x, r) };
     }),
   );
   return { droit: droit(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => (b.mots.at(-1)?.le ?? b.le).localeCompare(a.mots.at(-1)?.le ?? a.le)) };
 }
 /**
- * 🎁 Peut-il lui offrir son Mini-moi ? Comme leurs photos, jamais entre un adulte et un mineur ; et pas à qui en a déjà un. (Fermé hors
- * de l'essai : l'argent suit le monde à deux.)
+ * 🎁 Peut-il lui offrir son Mini-moi ? Comme leurs photos, jamais entre un adulte et un mineur ; et pas à qui en a déjà un.
  */
 async function etatCadeau(supabase: Supabase, c: Carnet, x: Envoyee, r: Reponse): Promise<EtatCadeau> {
   if (x.cadeau?.code) return (await cadeauPris(supabase, x.cadeau)) ? "pris" : "offert";
-  return x.lue && !r.carnet && mondeOuvert(c) && cadeauOuvert() && fichiersEntre(majeur(c), r.majeur) === "oui" ? "possible" : "non";
+  return x.lue && !r.carnet && MONDE_OUVERT && cadeauOuvert() && fichiersEntre(majeur(c), r.majeur) === "oui" ? "possible" : "non";
 }
 /** 💳 Il le lui offre : la page de paiement. */
 export async function offrirSonMiniMoi(supabase: Supabase, c: Carnet, id: unknown, o: { renonce: boolean; accord: unknown; origine: string }): Promise<{ url: string } | Refus> {
@@ -273,7 +272,7 @@ export async function cadeauPaye(supabase: Supabase, commande: string): Promise<
 }
 /** 🔄 Il a payé puis fermé la page avant le retour : on le retrouve à sa visite suivante. */
 export async function rattraperCadeaux(supabase: Supabase, c: Carnet): Promise<void> {
-  if (!cadeauOuvert() || !mondeOuvert(c)) return;
+  if (!cadeauOuvert()) return;
   for (const x of (await lireMiennes(supabase, c.id)).envoyees) if (x.cadeau && cadeauEnAttente(x.cadeau)) await cadeauPaye(supabase, x.cadeau.commande).catch(() => undefined);
 }
 /** ✅ Il la lit ; ou elle s'efface, et, s'il le veut, son auteur est bloqué (il n'en sait rien), ou signalé. */
@@ -330,7 +329,7 @@ export async function ecrireDansLaLettre(supabase: Supabase, c: Carnet, id: unkn
 export async function cielDansLaLettre(supabase: Supabase, c: Carnet, id: unknown, monde: unknown): Promise<{ ok: true } | Refus> {
   const la = await saConversation(supabase, c, id);
   if (!la) return FINIE;
-  if (!mondeOuvert(c)) return PAS_ENCORE;
+  if (!MONDE_OUVERT) return PAS_ENCORE;
   const r = await poserMonde(supabase, la.e, "elle", monde, await jusquOu(supabase, la.e));
   if ("ok" in r && r.change) prevenirLAmi(supabase, c, la.e, { change: r.change });
   return r;
@@ -451,7 +450,7 @@ export async function suiteLettre(supabase: Supabase, jeton: unknown, cle: unkno
   const [suite, vu, c] = lue ? await Promise.all([laSuite(supabase, e, "lui"), jusquOu(supabase, e), lireCarnet(supabase, x.de)]) : [[], "", null];
   const monde = leurMonde(suite, vu);
   if (monde?.neuf) await ecrire(supabase, `${LETTRES}/${e}-vu.json`, { vu: new Date().toISOString() });
-  return { texte: r.texte, lue, amis: Boolean(r.amis), propose: Boolean(r.ami), mots: await enPublic(supabase, suite, x.de, fichiers), fichiers, monde, ciel: c !== null && mondeOuvert(c), prenom: r.prenom, cadeau };
+  return { texte: r.texte, lue, amis: Boolean(r.amis), propose: Boolean(r.ami), mots: await enPublic(supabase, suite, x.de, fichiers), fichiers, monde, ciel: c !== null && MONDE_OUVERT, prenom: r.prenom, cadeau };
 }
 /** Il peut continuer : seulement quand l'autre a accepté de le lire. */
 const ilContinue = async (supabase: Supabase, jeton: unknown, cle: unknown) => {
@@ -473,7 +472,7 @@ export async function cielParLAmi(supabase: Supabase, jeton: unknown, cle: unkno
   const la = await ilContinue(supabase, jeton, cle);
   if (!la) return FINIE;
   const c = await lireCarnet(supabase, la.x.de);
-  if (!c || !mondeOuvert(c)) return PAS_ENCORE;
+  if (!c || !MONDE_OUVERT) return PAS_ENCORE;
   const r = await poserMonde(supabase, la.e, "lui", monde, la.vu);
   if ("erreur" in r) return r;
   const { change } = r;

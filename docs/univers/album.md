@@ -450,9 +450,9 @@ https://claude.ai/artifact/DiVCiVv1QZ7PGt3dJ2HoFo.
 
 | Lot | Gestes | État |
 |---|---|---|
-| 1 | le petit visage, la bibliothèque, changer de Mini-moi, le rire de chacun | codé, en essai |
-| 2 | Démon : la tomate, pousser du nuage ; ce que l'autre reçoit ; « Plus de gestes ici » | codé, en essai |
-| 3 | Héros : attraper la tomate, le vol à deux ; Showman : projecteur, confettis ; Détective : la loupe | codé, en essai |
+| 1 | le petit visage, la bibliothèque, changer de Mini-moi, le rire de chacun | ouvert à tous |
+| 2 | Démon : la tomate, pousser du nuage ; ce que l'autre reçoit ; « Plus de gestes ici » | ouvert à tous |
+| 3 | Héros : attraper la tomate, le vol à deux ; Showman : projecteur, confettis ; Détective : la loupe | ouvert à tous |
 
 - **Filmé une seule fois**, la première fois qu'il sert (≈ 0,076 $, 3 s, 360p, fond vert, ≈ 20 s de fabrication), puis gardé pour toujours,
   avec tous ses amis. Refaire son selfie efface ceux de l'ancien Mini-moi.
@@ -461,9 +461,8 @@ https://claude.ai/artifact/DiVCiVv1QZ7PGt3dJ2HoFo.
 - **Règles validées pour la suite** : le Mini-moi offert par un avis rit seulement, le reste vient avec les 2,99 € ; une tomate ou une
   poussée à la fois, il faut que l'autre réponde ; entre un adulte et un mineur, seulement les rires ; le vol du Héros se refilme pour
   chaque ami, cinq amis au plus.
-- **Les plafonds** : raté deux fois, plus jamais refilmé ; 24 vidéos pour tout l'essai (≈ 1,82 $), puis 65 par jour (≈ 5 $) pour toute l'appli.
-- **L'essai** : `GESTES_OUVERTS` = « essai » dans `mini-gestes.ts`. Seuls les Mini-moi ouverts une fois avec `/m/<jeton>?gestes=1` ont le petit
-  visage, deux en tout (les deux bouts d'une conversation). « tous » : seulement après son essai et son accord.
+- **Les plafonds** : raté deux fois, plus jamais refilmé ; voir le tableau du § 25 bis.
+- **Ouvert à tous** depuis le 25 décembre 2026 (§ 25 bis).
 
 **À deux (lot 2)** : deux vidéos, le geste (chez qui le fait) et ce que l'autre reçoit (`recoit`, `tombe`, gardées chez lui, avec SON
 Mini-moi). Tout se tourne avec l'autre à droite ; sur l'autre téléphone les deux se retournent. Jamais deux vidéos ne tombent au même
@@ -514,7 +513,7 @@ https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH. Plan en quatre lots, validé 
 
 | Lot | Quoi | État |
 |---|---|---|
-| 1 | le ciel (sept), les lieux (dix), les attentions, le petit mot ; le bisou dans les gestes | codé, en essai |
+| 1 | le ciel (sept), les lieux (dix), les attentions, le petit mot ; le bisou dans les gestes | ouvert à tous |
 | 2 | le film des deux Mini-moi, 8 ou 15 secondes, 24 h en haut puis gardé dans la conversation | à faire |
 | 3 | les crédits : 1 crédit = 1 seconde = 0,25 € TTC | à faire |
 | 4 | la scène gratuite du jour, avec les gestes déjà filmés | à faire |
@@ -529,8 +528,7 @@ https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH. Plan en quatre lots, validé 
 - Le petit mot s'accroche au-dessus d'eux et laisse la place quand son Mini-moi parle. La musique attend un toucher.
 - **Rangé** dans la conversation : le monde est son dernier message « ciel », en entier (`quoi: "ciel"`), avec celui d'avant. Il reste même
   quand la conversation dépasse trois cents messages, et disparaît quand ils ne sont plus amis.
-- **L'essai** : `MONDE_OUVERT` = « essai » dans `mini-monde.ts`, ouvert aux deux mêmes Mini-moi que les gestes (`?gestes=1`). Un ami hors de l'essai
-  voit le monde, sans pouvoir le changer. « tous » : seulement avec l'accord du propriétaire.
+- **Ouvert à tous** depuis le 25 décembre 2026 (§ 25 bis).
 
 Code : `src/app/m/monde.tsx`, `mini-monde.ts`, `changerMonde` dans `mini-amis-serveur.ts`, les lieux dans `public/mini/mondes/`. Essai :
 `mini-monde.mjs`.
@@ -550,9 +548,8 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
   tranches de secondes ; elle refuse ce qui n'est pas montrable), l'image de départ (`gemini-3.1-flash-image`, le lieu et les deux Mini-moi),
   la vidéo 720p (`gemini-omni-1.2-flash`). Coût : ≈ 0,63 $ pour 8 s, ≈ 1,12 $ pour 15 s. Un seul tournage à la fois par conversation ; au bout
   de douze minutes, il est rendu.
-- **L'essai.** Les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) partagent 24 crédits offerts (trois films de 8 s, ≈ 1,90 $), et
-  huit tournages au plus, ratés compris. Personne d'autre ne voit l'onglet. Avant d'ouvrir : l'achat des crédits (lot 3), l'avis du juriste,
-  et la limite de vidéos par jour du compte Google.
+- **Ouvert à tous** depuis le 25 décembre 2026 (§ 25 bis). Seuls les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) ont 24 crédits
+  offerts, partagés (≈ 1,90 $).
 - Essai : `scripts/navigateur/mini-film.mjs` (faux moteurs, 0 $).
 
 ## 22. Acheter des crédits (lot 3 du monde à deux, 25 décembre 2026)
@@ -562,7 +559,7 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
   Page fermée trop tôt : ses crédits arrivent à la lecture suivante. Une commande ne compte qu'une fois.
 - Sans date limite. Les crédits qui n'ont pas servi sont remboursés pendant 14 jours : il répond à l'e-mail de confirmation, et le
   propriétaire rembourse depuis Stripe (à la main pour l'instant : `mini/_commandes-credits/<id>.json`, `mini/_credits/<id>/`).
-- Serveur : `mini-credits-achat-serveur.ts`. Fermé comme les films ; l'avis du juriste avant d'ouvrir à tous.
+- Serveur : `mini-credits-achat-serveur.ts`. L'avis du juriste (crédits aux 15-17 ans) : avant la première publicité.
 - **Offerts.** Un code gratuit (`/admin/humain/codes`) peut offrir 8, 15 ou 24 crédits à la place du trio ; il se tape dans « En acheter ».
 
 ## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)
@@ -570,7 +567,7 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
 Quand personne n'a changé leur ciel depuis un jour et qu'aucun film n'est en haut, les deux Mini-moi se jouent une petite scène : un fond du
 § 20 et trois répliques (`mini-jour.ts`, dix-sept scènes écrites à la main). La même pour les deux, une autre chaque jour, toutes avant de
 revenir. Elle se dit une fois par jour et par conversation, si l'autre a prêté un Mini-moi ; son fond reste jusqu'au prochain ciel. Rien
-n'est envoyé, rien ne se génère : 0 $. Fermée comme le reste (`mondeOuvert`).
+n'est envoyé, rien ne se génère : 0 $.
 
 ## 24. Quand l'ami n'a pas encore de Mini-moi (25 décembre 2026)
 
@@ -584,7 +581,7 @@ l'ami le voit changer en rouvrant son lien, et peut répondre pareil. L'onglet �
 
 | Règle | Comment |
 |---|---|
-| Ouvert | si celui qui a envoyé le lien a l'essai (`mondeOuvert`) ; l'ami n'a besoin de rien, ni de `?gestes=1` |
+| Ouvert | à tous (§ 25 bis) ; l'ami n'a besoin de rien |
 | Quand | une fois sa réponse lue et acceptée, jamais avant |
 | Le petit mot | les filtres de ces conversations (gros mots, numéros, réseaux, adresses), relu en cas de signalement |
 | Rangé | un mot de la conversation, `ciel` : le monde et celui d'avant ; `<empreinte>-vu.json` : ce que l'ami a déjà vu |
@@ -613,10 +610,25 @@ assis**, des rayons qui tombent dessus, son prénom dans le coton, et un petit b
 
 **Le cadeau** : 2,99 €, par Stripe Checkout. Payé, un code gratuit est créé et rangé avec la lettre ; l'ami n'a rien à taper.
 
-- Ouvert seulement à l'essai du monde à deux (`mondeOuvert`) ; la place, elle, se voit chez tous.
 - Jamais entre un adulte et un mineur, ni à qui a déjà un Mini-moi, ni deux fois.
 - Remboursé sous 14 jours s'il n'a pas servi, **à la main** : annuler le code dans `/admin/humain/codes`, puis rembourser dans Stripe.
 - L'e-mail de confirmation porte le code : si la conversation s'efface, le cadeau n'est pas perdu.
 
 Code : `place-libre.tsx`, `mini-cadeau-serveur.ts`, `mini-lettres-serveur.ts` (`offrirSonMiniMoi`, `cadeauPaye`), `/m/cadeau`. Essai :
 `mini-place.mjs`.
+
+## 25 bis. Ouvert à tous (25 décembre 2026)
+
+Le propriétaire, à 16 h 20 : « tu peux ouvrir à tout le monde », puisqu'il est encore le seul à s'en servir. Le ciel, la place, le cadeau, les
+films, l'achat de crédits et les gestes s'ouvrent ensemble. Pour tout refermer : `MONDE_OUVERT` et `GESTES_OUVERTS` à `false`.
+
+| Ce qui coûte | Qui paie | Par jour, pour toute l'appli | Par personne |
+|---|---|---|---|
+| un geste, filmé une seule fois (0,076 $) | nous | 20 (≈ 1,50 $) | 10 par jour |
+| un film (0,63 $ ou 1,12 $) | ses crédits | 15 | 5 par jour, ratés compris |
+| le ciel, la place, la scène du jour | rien à payer | | |
+
+- Le compte Google s'arrête vers 40 à 50 vidéos par jour, ClikMe Pro compris : relever ces nombres **après** avoir relevé la limite de Google.
+- **Sans rien payer**, un Mini-moi offert par un avis ne fait que rire : 0,076 $, une fois (0,23 $ si un ami lui fait ses deux coups). Le trio à 2,99 € a tous ses gestes : huit vidéos à
+  lui, et deux de plus par Mini-moi qu'il prête (ce qu'il reçoit), soit ≈ 1,06 $ au plus, une fois pour toutes.
+- Les règles d'âge ne bougent pas : ni film, ni cadeau, ni coup entre un adulte et un mineur.

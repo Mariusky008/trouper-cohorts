@@ -37,7 +37,7 @@ import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-s
 import { offrirSonMiniMoi, rattraperCadeaux, cielDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
-import { mondeOuvert } from "@/lib/direct/mini-monde";
+import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
 import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { essayerGestes, filmerGeste } from "@/lib/direct/mini-gestes-serveur";
@@ -241,7 +241,7 @@ export async function POST(request: Request) {
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "code-credits") {
       // (tant que les films ne sont pas ouverts pour lui, son code ne se perd pas)
-      if (!mondeOuvert(c)) return non("Pas encore ouvert.", 409);
+      if (!MONDE_OUVERT) return non("Pas encore ouvert.", 409);
       const r = await utiliserCodeCredits(supabase, c, { code: p?.code, ip: adresse(request) });
       if ("erreur" in r) return non(r.erreur, r.statut);
       const f = await filPublic(supabase, c, p?.ami);

@@ -16,14 +16,14 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
-import { clipsDe, gestesOuverts, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
+import { GESTES_OUVERTS, effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
+import { clipsDe, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { EN_HAUT_MS, type Duree, type FilmPublic } from "./mini-film";
 import { adressesDuFilm, avancerFilm, creditsDe, effacerFilm, encoreLa, filmEnCours, finirFilm, libererPlateau, oublierFilms, preparerFilm, tournerFilm, type FicheFilm } from "./mini-film-serveur";
 import { jourDeParis, sceneDuJour } from "./mini-jour";
 import { venteMiniOuverte } from "./mini-achat-serveur";
 import { ageDuMois } from "./mini-lettres";
-import { ceQuiChange, memeMonde, mondeEnMots, mondeOuvert, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
+import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
 import { apres, corpsDuMot, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
 import { nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, droitFichiers, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
@@ -276,7 +276,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
   );
-  return { fil: { ami: a.id, prenom: a.prenom, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: mondeOuvert(c), film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: mondeOuvert(c) ? { droit: fichiers, solde: await creditsDe(supabase, c), vente: venteMiniOuverte() } : null, jour: mondeOuvert(c) && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
+  return { fil: { ami: a.id, prenom: a.prenom, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: MONDE_OUVERT, film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: MONDE_OUVERT ? { droit: fichiers, solde: await creditsDe(supabase, c), vente: venteMiniOuverte() } : null, jour: MONDE_OUVERT && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
 }
 /** 🎬 Le film qui se tourne, vu par celui qui l'a demandé (l'autre aura la surprise). Resté en route, il avance ou il est remboursé ici. */
 async function filmQuiSeTourne(supabase: Supabase, c: Carnet, ami: string): Promise<FilmPublic | null> {
@@ -309,7 +309,7 @@ export async function demanderFilm(supabase: Supabase, c: Carnet, ami: unknown, 
   const a = c.amis?.find((x) => x.id === ami);
   const x = a && (await lireCarnet(supabase, a.id));
   if (!a || !x) return PLUS_LA;
-  if (!mondeOuvert(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
+  if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
   if (droitsEntre(c, x) !== "oui") return { erreur: "Ici, les films ne sont pas possibles.", statut: 403 };
   if (!c.roles[c.role]) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
   if (!Object.keys(x.roles).length) return { erreur: `${a.prenom} n’a pas encore de Mini-moi.`, statut: 409 };
@@ -340,7 +340,7 @@ function mondeDe(f: Fil, moi: string): MondePublic | null {
 export async function changerMonde(supabase: Supabase, c: Carnet, ami: unknown, recu: unknown): Promise<Resultat<{ fil: FilPublic }>> {
   const a = c.amis?.find((x) => x.id === ami);
   if (!a) return PLUS_LA;
-  if (!mondeOuvert(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
+  if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
   const monde = mondeRecu(recu, court);
   if (monde.mot && motInterdit(monde.mot)) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
   const f = await lireFil(supabase, c.id, a.id);
@@ -415,7 +415,7 @@ export async function ecrireMot(supabase: Supabase, c: Carnet, ami: unknown, tex
 export async function reagir(supabase: Supabase, c: Carnet, ami: unknown, o: { geste: unknown; role: unknown }): Promise<Resultat<{ fil: FilPublic; films: { carnet: Carnet; role: RoleMini; rush: Rush; avec?: Passager }[] }>> {
   const a = c.amis?.find((x) => x.id === ami);
   if (!a) return PLUS_LA;
-  if (!gestesOuverts(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
+  if (!GESTES_OUVERTS) return { erreur: "Pas encore ouvert.", statut: 409 };
   const geste = gesteMini(o.geste)?.cle;
   if (!geste || !estRoleMini(o.role) || !c.roles[o.role] || !saitFaire(o.role, geste)) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
   const f = await lireFil(supabase, c.id, a.id);
