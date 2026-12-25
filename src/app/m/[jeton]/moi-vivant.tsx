@@ -145,7 +145,7 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
       {surNuage ? null : <img className="pm-muret" src={decorDe(role).muret} alt="" />}
       {titre}
       <div className="pm-pousse" />
-      {monde ? <Attentions monde={monde} /> : null}
+      {monde ? <Attentions monde={monde} seul={!voisin} /> : null}
       {mot ? <PetitMot texte={mot} /> : null}
       <div className={surNuage ? "pm-pose vogue" : "pm-pose"} style={{ marginBottom: pend }}>
         {surNuage ? (

@@ -125,7 +125,7 @@ export const PetitMot = ({ texte }: { texte: string }) => (
   </p>
 );
 /** L'attention posée entre eux, ce qui flotte autour, la musique. */
-export function Attentions({ monde: { objet, air, musique } }: { monde: Monde }) {
+export function Attentions({ monde: { objet, air, musique }, seul }: { monde: Monde; /** un seul Mini-moi sur le nuage : l'objet se pose à côté de lui, pas sur ses genoux */ seul?: boolean }) {
   const Objet = objet && DESSINS[objet];
   return (
     <>
@@ -136,7 +136,7 @@ export function Attentions({ monde: { objet, air, musique } }: { monde: Monde })
         {musique ? [14, 38, 82, 62].map((x, k) => <span key={x} className="monte note" style={{ left: `${x}%`, bottom: `${40 + (k % 2) * 14}%`, animationDelay: `${k * 0.7}s` }}>{k % 2 ? "♫" : "♪"}</span>) : null}
       </div>
       {Objet ? (
-        <div className="pm-objet" key={objet} role="img" aria-label={OBJETS.find((o) => o.cle === objet)?.nom} data-objet={objet}>
+        <div className={seul ? "pm-objet seul" : "pm-objet"} key={objet} role="img" aria-label={OBJETS.find((o) => o.cle === objet)?.nom} data-objet={objet}>
           <Objet />
         </div>
       ) : null}
@@ -159,12 +159,15 @@ function Musique({ src }: { src: string }) {
 // ─── le changer ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Leur monde, tel qu'il se montre : la première fois qu'on voit ce que l'autre a changé, d'abord celui d'avant, puis le nouveau. `essayer` : ce qu'on choisit se voit tout de suite, chez soi seulement. */
-export function useMonde(fil: FilPublic | null) {
+export function useMonde(fil: Pick<FilPublic, "monde" | "jour"> | null) {
   const m = fil?.monde ?? null;
+  // (sitôt lu, le serveur ne le dit plus neuf : ici, on le regarde quand même arriver)
+  const [arrive, setArrive] = useState("");
+  if (m?.neuf && arrive !== m.id) setArrive(m.id);
   const [vu, setVu] = useState("");
   const [essai, setEssai] = useState<Monde | null>(null);
   const [ouvert, setOuvert] = useState(false);
-  const attend = m?.neuf && vu !== m.id ? m.id : "";
+  const attend = m && arrive === m.id && vu !== m.id ? m.id : "";
   const image = fondDuMonde(m?.la.fond)?.image ?? "";
   useEffect(() => {
     if (!attend) return;
@@ -223,7 +226,7 @@ const Pastille = ({ fond }: { fond: string }) => {
   return <i className={`pm-pastille${f?.sorte === "ciel" ? ` ${f.cle}` : ""}`} style={f?.sorte === "lieu" ? { backgroundImage: `url(/mini/mondes/${f.cle}-petit.webp)` } : undefined} />;
 };
 /** Dans la conversation : « Léo a changé votre ciel ». */
-export function LigneDuCiel({ m, prenom }: { m: Extract<MessagePublic, { quoi: "ciel" }>; prenom: string }) {
+export function LigneDuCiel({ m, prenom }: { m: Pick<Extract<MessagePublic, { quoi: "ciel" }>, "moi" | "change" | "fond">; prenom: string }) {
   return (
     <p className="pm-ligne-ciel" data-ligne-ciel={m.fond}>
       {m.fond ? <Pastille fond={m.fond} /> : null}
@@ -239,6 +242,12 @@ const ONGLETS = [
   { cle: "attention", nom: "Attention" },
   { cle: "film", nom: "Film" },
 ] as const;
+/** 🎬 À deux seulement : l'un des deux n'a pas encore de Mini-moi. */
+export const FilmADeux = ({ quand }: { quand: string }) => (
+  <p className="pm-film-dit" data-film-a-deux>
+    Un film se joue à deux. Il s’ouvre dès que {quand}.
+  </p>
+);
 /** Le choix, à la place de quoi écrire : tout se voit au-dessus, rien ne part avant le bouton. */
 export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer, film }: { /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
   const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]["cle"]>("ciel");
@@ -349,6 +358,7 @@ const STYLES = `
 .pm-luciole.vole{animation:pm-luciole 5s ease-in-out infinite alternate}
 @keyframes pm-luciole{0%{opacity:.2}35%{opacity:1}65%{opacity:.35}to{transform:translate(30px,-46px);opacity:1}}
 .pm-objet{position:absolute;z-index:4;left:50%;bottom:-10px;width:44px;margin-left:-24px;filter:drop-shadow(0 4px 4px #0005);pointer-events:none;animation:pm-pose-la .8s ease-in both}
+.pm-objet.seul{margin-left:48px}
 .pm-objet svg{display:block;width:100%}
 @keyframes pm-pose-la{0%{transform:translateY(-300px) rotate(-14deg)}60%{transform:none;animation-timing-function:ease-out}78%{transform:translateY(-12px) rotate(3deg);animation-timing-function:ease-in}}
 .pm-objet .fume{animation:pm-fume 2.6s ease-in-out infinite}

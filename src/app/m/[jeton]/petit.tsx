@@ -183,7 +183,12 @@ export function Petit({ jeton }: { jeton: string }) {
     void appel("etat").then((j) => {
       if (!j?.carnet) return;
       if (essai) void appel("essayer-album").then((k) => k && setOnglet("moi"));
-      if (gestes) void appel("essayer-gestes").then((k) => k && setOnglet("messages"));
+      if (gestes) void appel("essayer-gestes").then((k) => {
+        if (!k) return;
+        setOnglet("messages");
+        // (les places de l'essai sont comptées : il faut le lui dire)
+        if (!k.carnet?.gestes) setErreur("L’essai est complet : les deux places sont prises.");
+      });
       garderSurLeTelephone(jeton);
       // (il arrive de chez le pro : ses trois places d'abord)
       if (window.location.hash === "#inviter" && !j.carnet.billet?.dort) {

@@ -33,7 +33,7 @@ import { acheterCredits } from "@/lib/direct/mini-credits-achat-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
-import { deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
+import { cielDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { mondeOuvert } from "@/lib/direct/mini-monde";
@@ -102,6 +102,10 @@ export async function POST(request: Request) {
     }
     if (p?.lettre && (action === "piece" || action === "retirer-piece")) {
       const r = action === "piece" ? await continuerLettre(supabase, p.lettre, p.cle, { piece: p.piece }) : await retirerParLAmi(supabase, p.lettre, p.cle, p.message);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, suite: r.suite });
+    }
+    if (p?.lettre && action === "ciel") {
+      const r = await cielParLAmi(supabase, p.lettre, p.cle, p.monde);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, suite: r.suite });
     }
     if (p?.lettre && action === "ou-deposer") {
@@ -217,6 +221,9 @@ export async function POST(request: Request) {
       // (la première fois, ce geste se filme pendant que sa réaction est déjà partie)
       after(() => Promise.all(r.films.map((x) => filmerGeste(supabase, x.carnet, x.role, x.rush, x.avec).catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))))));
       return NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "ciel" && p?.id) {
+      const r = await cielDansLaLettre(supabase, c, p.id, p.monde);
+      if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "ciel") {
       const r = await changerMonde(supabase, c, p?.ami, p?.monde);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
