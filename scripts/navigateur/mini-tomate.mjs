@@ -172,14 +172,14 @@ vrai((await sait()) === "rire", "la tomate n'y est même pas montrée");
 
 // ─── « Plus de gestes ici » ───
 await ouvrir(t, TOM, ID.LINA);
-await t.click(".pm-points");
+await t.click("[data-points]");
 await t.click("text=Plus de gestes ici");
 await t.waitForFunction(() => !document.querySelector("[data-reaction]"));
 vrai(!(await t.locator("[data-reagir]").count()), "plus aucun geste chez Tom, ni le petit visage");
 const rire = await mini(LINA, "reagir", { ami: ID.TOM, geste: "rire", role: "demon" });
 const etat = (await mini(TOM, "etat")).carnet.amis.find((a) => a.id === ID.LINA);
 vrai(rire.fil && !("sansGestes" in rire.fil && rire.fil.sansGestes) && etat.dernier.quoi !== "geste" && etat.nouveaux === 0, "Lina n'en sait rien ; chez Tom, aucun signal");
-await t.click(".pm-points");
+await t.click("[data-points]");
 await t.click("text=Remettre les gestes");
 await t.waitForSelector("[data-reaction]");
 vrai(true, "il les remet quand il veut");

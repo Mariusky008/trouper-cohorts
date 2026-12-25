@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FilPublic, MessagePublic } from "@/lib/direct/mini-clikme";
 import { AIRS, FONDS, MUSIQUES, OBJETS, PETIT_MOT_MAX, fondDuMonde, memeMonde, mondeEnMots, type Monde } from "@/lib/direct/mini-monde";
 import { Trace } from "./ecrans";
+import { STYLES_FILM } from "./film-a-deux";
 
 // ─── ce qu'on voit ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -204,9 +205,10 @@ const ONGLETS = [
   { cle: "ciel", nom: "Ciel" },
   { cle: "lieu", nom: "Lieu" },
   { cle: "attention", nom: "Attention" },
+  { cle: "film", nom: "Film" },
 ] as const;
 /** Le choix, à la place de quoi écrire : tout se voit au-dessus, rien ne part avant le bouton. */
-export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer }: { la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
+export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer, film }: { /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
   const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]["cle"]>("ciel");
   const [part, setPart] = useState(false);
   const [ecrit, setEcrit] = useState(Boolean(la?.mot));
@@ -240,7 +242,7 @@ export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer }: { la: M
         data-choisir-ciel
       >
         <div className="tetes">
-          {ONGLETS.map((o) => (
+          {ONGLETS.filter((o) => o.cle !== "film" || film).map((o) => (
             <button key={o.cle} type="button" aria-pressed={onglet === o.cle} onClick={() => setOnglet(o.cle)} data-onglet-ciel={o.cle}>
               {o.nom}
             </button>
@@ -249,6 +251,9 @@ export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer }: { la: M
             <Trace t="croix" taille={20} />
           </button>
         </div>
+        {onglet === "film" ? (
+          film
+        ) : (
         <div className="rangee" key={onglet}>
           {onglet === "attention" ? (
             <>
@@ -269,10 +274,13 @@ export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer }: { la: M
             FONDS.filter((f) => f.sorte === onglet).map((f) => une("fond", f.cle, f.nom, <Pastille fond={f.cle} />))
           )}
         </div>
+        )}
         {ecrit && onglet === "attention" ? <input className="pm-champ" value={m.mot ?? ""} maxLength={PETIT_MOT_MAX} placeholder="Ton petit mot" aria-label="Ton petit mot" onChange={(e) => voir({ ...m, mot: e.target.value || undefined })} data-petit-mot-champ /> : null}
-        <button type="submit" className="pm-pilule" disabled={part || memeMonde(la, pose)} data-envoyer-ciel>
-          Montrer à {prenom}
-        </button>
+        {onglet === "film" ? null : (
+          <button type="submit" className="pm-pilule" disabled={part || memeMonde(la, pose)} data-envoyer-ciel>
+            Montrer à {prenom}
+          </button>
+        )}
       </form>
     </div>
   );
@@ -338,7 +346,7 @@ const STYLES = `
 .pm-pastille.orage{background:linear-gradient(115deg,#0000 47%,#fff3a0 48% 51%,#0000 52%),linear-gradient(#0c1226,#3c4a72)}
 .pm-choisir{border-radius:26px;padding:8px 0 12px;display:flex;flex-direction:column;gap:10px;animation:pm-verre .2s cubic-bezier(.2,.9,.3,1.1)}
 .pm-choisir .tetes{display:flex;gap:2px;padding:0 8px}
-.pm-choisir .tetes button{min-height:44px;border:0;border-radius:22px;padding:0 14px;background:none;color:#ffffffb8;cursor:pointer;font:800 15px var(--pm-texte),sans-serif}
+.pm-choisir .tetes button{min-height:44px;border:0;border-radius:22px;padding:0 12px;background:none;color:#ffffffb8;cursor:pointer;font:800 15px var(--pm-texte),sans-serif}
 .pm-choisir .tetes [aria-pressed=true]{background:#ffffff26;color:#fff}
 .pm-choisir .tetes .ferme{margin-left:auto;width:44px;padding:0;display:flex;align-items:center;justify-content:center}
 .pm-choisir .rangee{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 2px;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -352,4 +360,4 @@ const STYLES = `
 .pm-choisir .pm-pilule{margin:0 12px}
 @media (prefers-reduced-motion:reduce){.pm-decor.monde i,.pm-decor.monde i:after,.pm-air>*,.pm-objet,.pm-objet .fume,.pm .pm-petit-mot{animation:none!important}.pm .pm-petit-mot{transform:translateX(-50%)}.pm-air .monte{opacity:1}.monde.arrive{animation-duration:.01s!important}}
 `;
-export const StylesDuMonde = () => <style>{STYLES}</style>;
+export const StylesDuMonde = () => <style>{STYLES + STYLES_FILM}</style>;

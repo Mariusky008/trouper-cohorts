@@ -100,7 +100,7 @@ function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: strin
 }
 
 /** La scène : le décor, un titre, sa bulle, et lui, assis au bord. `cache` : un costume encore fermé, sans son visage. */
-export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, geste, monde, children }: { /** 🌤️ leur monde à deux : son fond remplace le décor du rôle, tous deux sur le nuage ; `null` : rien de posé encore */ monde?: Monde | null; /** 😆 */ geste?: GesteJoue; /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
+export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, geste, monde, film, children }: { /** 🎬 leur film, à la place de tout le reste (un geste ou une voix : la scène revient) */ film?: ReactNode; /** 🌤️ leur monde à deux : son fond remplace le décor du rôle, tous deux sur le nuage ; `null` : rien de posé encore */ monde?: Monde | null; /** 😆 */ geste?: GesteJoue; /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
   // (il parle le temps de lire sa bulle)
   const [dite, setDite] = useState("");
   useEffect(() => {
@@ -136,6 +136,7 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
   const pend = -Math.round(hauteur * (1 - ASSISE));
   const leur = fondDuMonde(monde?.fond);
   const surNuage = role === "ange" || Boolean(leur);
+  if (film && !geste && !voix) return <section className="pm-bord decor">{film}</section>;
   return (
     <section className="pm-bord decor">
       {fond ?? (monde === undefined ? <Decor role={role} /> : <FondDuMonde cle={leur?.cle ?? ""} decor={<Decor role={role} />} />)}

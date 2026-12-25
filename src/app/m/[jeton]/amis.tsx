@@ -4,7 +4,7 @@
  * 👯 AVEC SES AMIS (lot MC5, maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 30 à 43) : ses amis et ce qu'ils
  * prêtent, prêter les siens, la surprise (celui qu'on surprend la voit d'abord), les messages.
  */
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MOT_MAX, costume, deQui, ilYA, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type MessagePublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { PHRASE_MAX, REPONSE_MAX, type Decision, type DroitLettres, type MotLettre, type ReponsePublique } from "@/lib/direct/mini-lettres";
 import { nomDeLaPiece } from "@/lib/direct/mini-pieces";
@@ -15,6 +15,7 @@ import { Cadenas, EcranMini, Trace } from "../ecrans";
 import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../messagerie";
 import { gesteMini } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes } from "../gestes";
+import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
 import { BoutonCiel, ChoisirCiel, LigneDuCiel, StylesDuMonde, useMonde } from "../monde";
 import { aProposer, useArrivee } from "../notif";
 import { usePieces, type Depot } from "../pieces";
@@ -213,7 +214,7 @@ const dernierMot = (a: AmiPublic): string => {
   if (a.vue) return `${a.prenom} a vu ta surprise`;
   const d = a.dernier;
   if (!d || d.quoi === "ami") return "Vous êtes amis";
-  if (d.quoi === "mot" || d.quoi === "piece") return `${d.moi ? "Toi : " : ""}${d.texte}`;
+  if (d.quoi === "mot" || d.quoi === "piece" || d.quoi === "film") return `${d.moi ? "Toi : " : ""}${d.texte}`;
   if (d.quoi === "geste" || d.quoi === "ciel") return d.moi ? d.texte : `${a.prenom} ${d.texte}`;
   if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
   if (d.quoi === "scene") return d.moi ? "Ta scène est partie" : "T’a envoyé une scène";
@@ -505,21 +506,30 @@ export function UneReponse({ x, decider, retour, jeton, email, previens, moi, ap
 
 export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, preter, meVenger, payer, quitter, signaler, ...ecran }: Commun & { /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; quitter: () => void; signaler: () => void }) {
   const [fil, setFil] = useState<FilPublic | null>(null);
-  const relire = useCallback(() => appel("fil", { ami: a.id }).then((j) => j?.fil && setFil(j.fil)), [appel, a.id]);
+  // (une relecture partie avant ce qu'il vient de faire raconte le passé : elle ne compte plus)
+  const faits = useRef(0);
+  const relire = useCallback(() => {
+    const avant = faits.current;
+    return appel("fil", { ami: a.id }).then((j) => j?.fil && avant === faits.current && setFil(j.fil));
+  }, [appel, a.id]);
   const gestes = useGestes(fil, a.prenom);
   const monde = useMonde(fil);
   useEffect(() => void relire(), [relire]);
   // (un geste se filme : il se joue dès qu'il est prêt)
-  const pause = gestes.vite ? 4_000 : 20_000;
+  const pause = gestes.vite || fil?.film?.etat === "tourne" ? 4_000 : 20_000;
   useEffect(() => {
     const t = window.setInterval(() => document.visibilityState === "visible" && void relire(), pause);
     return () => window.clearInterval(t);
   }, [relire, pause]);
   useArrivee((x) => void (x.mini === "nouveau" && relire()));
   const recu = (j: { fil?: FilPublic } | null) => {
-    if (j?.fil) setFil(j.fil);
+    if (j?.fil) {
+      faits.current++;
+      setFil(j.fil);
+    }
     return Boolean(j?.fil);
   };
+  const film = useFilm(fil, (message) => void appel("retirer-piece", { ami: a.id, message }).then(recu));
   const pret = a.prets[0];
   const pieces = usePieces({
     moi,
@@ -563,6 +573,7 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
       );
     }
     if (m.quoi === "geste") return gestes.seul(m);
+    if (m.quoi === "film") return <CarteFilm film={m.film} voir={() => film.voir(m.film)} />;
     if (m.quoi === "ciel") return <LigneDuCiel m={m} prenom={a.prenom} />;
     if (m.quoi === "ami") return <p className="pm-sous">Vous êtes amis</p>;
     if (m.quoi === "demande") {
@@ -598,13 +609,14 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
     <EcranFil
       {...ecran}
       {...moi}
-      erreur={ecran.erreur || pieces.erreur}
+      erreur={ecran.erreur || pieces.erreur || (film.rate ? "Le film n’a pas pu se faire. Tes crédits te sont rendus." : "")}
       attente={ecran.attente || pieces.attente}
-      dessus={pieces.dessus}
+      dessus={film.dessus ?? pieces.dessus}
       voix={pieces.voix}
+      film={film.haut && !monde.ouvert ? <FilmEnHaut key={film.haut.id} film={film.haut} voir={() => film.voir(film.haut)} /> : undefined}
       monde={monde.la}
       droite={fil?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!fil.monde} faire={monde.ouvrir} /> : null}
-      dit={gestes.dit || (monde.ouvert ? "" : mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
+      dit={gestes.dit || film.dit || (monde.ouvert ? "" : mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
       geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, dit: gesteMini(joue.geste)?.dit, vers: joue.geste !== "rire", fini: gestes.fini } : undefined}
       voisin={joue && !joue.moi ? { image: joue.image } : joue?.effet?.image ? { image: joue.effet.image } : pret ? { image: pret.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
       nom={a.prenom}
@@ -617,7 +629,9 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
       ]}
       suivre={fil?.messages.length}
       bas={monde.ouvert ? (
-          <ChoisirCiel la={monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} envoyer={async () => recu(await appel("ciel", { ami: a.id, monde: monde.la })) && monde.fermer()} />
+          <ChoisirCiel la={monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} film={fil?.studio ? (
+              <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
+            ) : null} envoyer={async () => recu(await appel("ciel", { ami: a.id, monde: monde.la })) && monde.fermer()} />
         ) : (
         <div className="pm-bas">
           {fil?.messages.some((m) => m.moi && m.quoi !== "ami") ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${a.prenom} répond\u00a0?`} email={Boolean(c.compte.email)} ouvrir={previens} /> : null}

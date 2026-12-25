@@ -95,6 +95,8 @@ await t.waitForSelector("[data-fond=etoiles]");
 vrai((await fil(TOM)).monde.neuf === false, "déjà vu : il est là tout de suite");
 
 // ─── il répond par un lieu, des fleurs, de la musique ───
+// (Lina n'est plus devant sa conversation : restée ouverte, elle verrait le nouveau ciel toute seule)
+await l.goto("about:blank");
 await mini(TOM, "essayer-gestes");
 await t.ouvrir();
 await t.click("[data-changer-ciel]");

@@ -1,0 +1,206 @@
+// 🎬 LE PETIT CLIKME : NOTRE FILM (`docs/univers/album.md` § 21), contre le faux Supabase et ses faux moteurs (0 $).
+//
+// Lina demande un film d'une phrase ; Tom ne sait rien tant qu'il n'est pas prêt ; il s'ouvre en grand chez les deux, reste en haut,
+// puis un ciel le remplace. Les crédits : comptés avant, rendus s'il rate, jamais négatifs. Les gardes : pas prêté, un adulte et une
+// mineure, un seul à la fois, un gros mot, retiré, plus amis.
+import fs from "node:fs";
+import { BASE, D, lancer } from "./commun.mjs";
+import { FAUX, ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
+
+const le = new Date(Date.now() - 60_000).toISOString();
+const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
+const [LINA, TOM, EVE] = ["lina", "tomm", "evee"].map((x) => `essai-films-${x}-0123456789abcde`);
+const ID = { LINA: "5f5f5f5f5f5f", TOM: "6f6f6f6f6f6f", EVE: "7f7f7f7f7f7f" };
+const an = new Date().getFullYear();
+const carnet = (id, prenom, role, amis, plus = {}) => ({ id, prenom, ville: "Dax", naissance: "1990-04", role, roles: { [role]: { le, par: "achat" } }, pretes: [role], amis: amis.map(([x, p]) => ({ id: x, prenom: p, le })), ...plus });
+await poserCarnet(LINA, carnet(ID.LINA, "Lina", "ange", [[ID.TOM, "Tom"], [ID.EVE, "Ève"]], { essaiGestes: true, naissance: undefined }), { ange: costume("ange") });
+await poserCarnet(TOM, carnet(ID.TOM, "Tom", "demon", [[ID.LINA, "Lina"]], { pretes: [] }), { demon: costume("demon") });
+await poserCarnet(EVE, carnet(ID.EVE, "Ève", "normal", [[ID.LINA, "Lina"]], { naissance: `${an - 16}-01` }), { normal: costume("normal") });
+const appels = async (quoi) => (await ia()).filter((x) => x.startsWith(quoi));
+const fil = async (j, ami = j === LINA ? ID.TOM : ID.LINA) => (await mini(j, "fil", { ami })).fil;
+const films = (f) => f.messages.filter((m) => m.quoi === "film");
+const garde = (chemin) => fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${chemin}`).then((r) => r.ok);
+const coffre = `_films/${[ID.LINA, ID.TOM].sort().join("-")}`;
+/** Il attend que le film ne se tourne plus. */
+const attendre = async () => {
+  for (let i = 0; i < 60; i++) {
+    const f = await fil(LINA);
+    if (f.film?.etat !== "tourne") return f;
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+  return vrai(false, "le film n'est jamais arrivé");
+};
+
+const b = await lancer();
+const erreurs = [];
+/** (le faux film n'est pas une vraie vidéo : la page en reçoit une, courte, fabriquée ici ; `FILM_ESSAI` : un vrai film, pour l'œil) */
+const faux = async () => {
+  if (process.env.FILM_ESSAI) return fs.readFileSync(process.env.FILM_ESSAI);
+  const p = await b.newPage();
+  const x = await p.evaluate(
+    () =>
+      new Promise((ok) => {
+        const c = Object.assign(document.createElement("canvas"), { width: 180, height: 320 });
+        const g = c.getContext("2d");
+        const r = new MediaRecorder(c.captureStream(24), { mimeType: "video/webm" });
+        const bouts = [];
+        r.ondataavailable = (e) => bouts.push(e.data);
+        r.onstop = async () => ok([...new Uint8Array(await new Blob(bouts).arrayBuffer())]);
+        const t = setInterval(() => {
+          g.fillStyle = `hsl(${performance.now() / 6} 60% 40%)`;
+          g.fillRect(0, 0, 180, 320);
+        }, 40);
+        r.start();
+        setTimeout(() => (clearInterval(t), r.stop()), 1500);
+      }),
+  );
+  await p.close();
+  return Buffer.from(x);
+};
+const FILM = await faux();
+const telephone = async (jeton, o = {}) => {
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, ...o })).newPage();
+  p.on("pageerror", (x) => erreurs.push(String(x)));
+  p.on("console", (x) => x.type() === "error" && !/Failed to load resource|favicon/i.test(x.text()) && erreurs.push(x.text()));
+  p.on("dialog", (x) => x.accept());
+  await p.route(/_films\/.*\.mp4/, (r) => r.fulfill({ status: 200, contentType: "video/webm", body: FILM }));
+  p.ouvrir = async (ami = jeton === LINA ? ID.TOM : ID.LINA) => {
+    await p.goto(`${BASE}/m/${jeton}`, { waitUntil: "networkidle" });
+    await p.click("[data-onglet-mini=messages]");
+    await p.click(`[data-fil="${ami}"]`);
+    await p.waitForSelector(`[data-conversation="${ami}"] > div`);
+  };
+  return p;
+};
+const vue = async (p, nom) => {
+  vrai((await p.evaluate(() => document.documentElement.scrollWidth)) <= p.viewportSize().width && !/figurine|exemple/i.test(await p.innerText("body")), `${nom} : rien ne déborde, ni « figurine » ni « exemple »`);
+  await p.screenshot({ path: `${D}/film-${nom}.png` });
+};
+const demander = async (p) => {
+  await p.click("[data-changer-ciel]");
+  await p.click("[data-onglet-ciel=film]");
+};
+
+// ─── avant : son âge, son Mini-moi à lui ───
+await mini(TOM, "mot", { ami: ID.LINA, texte: "On fait quoi ce soir ?" });
+const l = await telephone(LINA);
+await l.ouvrir();
+await demander(l);
+await l.click("[data-film-age]");
+await l.selectOption("[data-naissance-mois]", "01");
+await l.selectOption("[data-naissance-annee]", String(an - 30));
+await vue(l, "0-age");
+await l.click("[data-dire-mon-age]");
+await l.waitForSelector("[data-demander-film]");
+vrai(true, "elle dit son âge : elle peut demander un film");
+vrai((await mini(EVE, "film", { ami: ID.LINA, secondes: 8 })).statut === 409, "Ève n'est pas dans l'essai : pas de film");
+vrai((await fil(LINA, ID.EVE)).studio.droit === "non" && (await mini(LINA, "film", { ami: ID.EVE, secondes: 8 })).statut === 403, "un adulte et une mineure : jamais de film");
+let r = await mini(LINA, "film", { ami: ID.TOM, secondes: 8 });
+vrai(r.statut === 409 && /reçu ta demande/.test(r.error) && (await fil(LINA)).studio.solde === 24, "Tom n'a pas prêté son Mini-moi : la demande part, aucun crédit n'est pris");
+await mini(TOM, "preter", { role: "demon", oui: true });
+
+// ─── elle demande ───
+await l.ouvrir();
+await demander(l);
+await l.waitForSelector("[data-demander-film]");
+vrai(/8\scrédits · 2\s*€/.test(await l.innerText("[data-duree='8']")) && /15\scrédits · 3,75\s*€/.test(await l.innerText("[data-duree='15']")) && (await l.getAttribute("[data-solde]", "data-solde")) === "24", "8 ou 15 secondes, en crédits et en euros ; elle en a 24");
+await l.fill("[data-idee-film]", "On prépare des crêpes");
+await vue(l, "1-elle-demande");
+await l.click("[data-tourner]");
+await l.waitForFunction(() => /on tourne/i.test(document.body.innerText));
+await vue(l, "2-on-tourne");
+let f = await fil(LINA);
+vrai(f.film.etat === "tourne" && f.studio.solde === 16 && (await fil(TOM)).film === null, "8 crédits partis ; Tom ne sait encore rien");
+vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8 })).statut === 409 && (await fil(LINA)).studio.solde === 16, "un seul tournage à la fois, et rien de plus n'est pris");
+f = await attendre();
+vrai(f.film.etat === "pret" && f.film.enHaut && films(f).length === 1 && f.studio.solde === 16, "il est prêt : dans leur conversation, et en haut");
+const [texte, image, video] = [await appels("GTEXTE"), await appels("GIMAGE"), await appels("OMNI")].map((x) => x.at(-1));
+vrai(texte.includes("On prépare des crêpes") && image.includes("Character B, a little devil") && /9:16 8s? 720p/.test(video) && video.includes("720x1280") && video.includes("[6-8s]"), "son idée, leurs deux Mini-moi, huit secondes découpées");
+
+// ─── il s'ouvre chez elle, puis reste en haut ───
+await l.waitForSelector("[data-cinema]", { timeout: 15_000 });
+await l.waitForTimeout(700);
+await vue(l, "3-en-grand");
+if (!process.env.FILM_ESSAI) {
+  await l.waitForSelector("[data-revoir-film]", { timeout: 15_000 });
+  await l.click("[data-revoir-film]");
+  await l.waitForSelector("[data-cinema=joue]");
+}
+await l.click("[data-fermer-film]");
+await l.waitForSelector("[data-film-en-haut]");
+await l.waitForSelector("[data-carte-film]");
+await l.waitForTimeout(900);
+await vue(l, "4-en-haut");
+await l.click("[data-voir-film]");
+await l.waitForSelector("[data-cinema]");
+await l.keyboard.press("Escape");
+await l.waitForFunction(() => !document.querySelector("[data-cinema]"));
+vrai(true, "un toucher le remontre en grand");
+
+// ─── chez Tom ───
+const t = await telephone(TOM);
+await t.goto(`${BASE}/m/${TOM}`, { waitUntil: "networkidle" });
+await t.click("[data-onglet-mini=messages]");
+vrai((await t.innerText(`[data-fil="${ID.LINA}"]`)).includes("Un film de vous deux"), "dans sa liste : « Un film de vous deux »");
+await t.click(`[data-fil="${ID.LINA}"]`);
+await t.waitForSelector("[data-cinema]");
+await vue(t, "5-chez-tom");
+await t.click("[data-fermer-film]");
+vrai(!/crédit|€/.test(await t.innerText("body")), "il ne voit jamais de prix");
+await t.ouvrir();
+await t.waitForSelector("[data-film-en-haut]");
+vrai(!(await t.locator("[data-cinema]").count()), "la fois d'après, il ne s'ouvre plus tout seul");
+
+// ─── un ciel le remplace ; il reste dans la conversation ───
+await mini(LINA, "ciel", { ami: ID.TOM, monde: { fond: "arc" } });
+f = await fil(LINA);
+vrai(!f.film.enHaut && films(f).length === 1, "un nouveau ciel prend sa place ; le film reste dans la conversation");
+
+// ─── raté : rendu ───
+r = await mini(LINA, "film", { ami: ID.TOM, secondes: 8, idee: "REFUS-ESSAI" });
+vrai(r.ok, "un film qui va rater");
+f = await attendre();
+vrai(f.studio.solde === 16 && films(f).length === 1, "raté : ses 8 crédits sont revenus, rien dans la conversation");
+vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8, idee: "connard" })).statut === 400 && (await mini(LINA, "film", { ami: ID.TOM, secondes: 60 })).statut === 400 && (await mini(LINA, "film", { ami: "aaaaaaaaaaaa", secondes: 8 })).statut === 404, "un gros mot, une minute, quelqu'un qui n'est pas son ami : refusés");
+const n = (await appels("OMNI")).length;
+await l.ouvrir();
+await demander(l);
+await l.click("[data-duree='15']");
+await l.click("[data-tourner]");
+await l.waitForFunction(() => /on tourne/i.test(document.body.innerText));
+f = await attendre();
+vrai(f.studio.solde === 1 && f.film.secondes === 15 && (await appels("OMNI")).length === n + 1 && (await appels("OMNI")).at(-1).includes("[12-15s]"), "« Surprends-nous », 15 secondes : 15 crédits");
+vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8 })).statut === 402 && (await fil(LINA)).studio.solde === 1 && (await appels("OMNI")).length === n + 1, "plus assez de crédits : rien ne part");
+await l.waitForSelector("[data-cinema]", { timeout: 15_000 });
+await l.click("[data-fermer-film]");
+await demander(l);
+vrai(await l.locator("[data-tourner]").isDisabled(), "à l'écran : il en faut plus");
+await vue(l, "6-plus-assez");
+await l.click("[data-fermer-ciel]");
+
+// ─── un petit écran, un ordinateur ───
+for (const [nom, width, height] of [["7-petit", 360, 640], ["8-ordinateur", 1280, 800]]) {
+  const p = await telephone(LINA, { viewport: { width, height } });
+  await p.ouvrir();
+  await p.waitForSelector("[data-film-en-haut]");
+  await p.waitForTimeout(700);
+  await vue(p, nom);
+  await demander(p);
+  await p.waitForTimeout(500);
+  await vue(p, `${nom}-demande`);
+}
+
+// ─── retirer, ne plus être amis ───
+const dernier = f.film.id;
+// (sa conversation était restée ouverte : le deuxième film s'y est ouvert tout seul)
+await t.waitForSelector("[data-cinema]");
+await t.click("[data-retirer-film]");
+await t.waitForFunction((x) => !document.querySelector(`[data-carte-film="${x}"]`), dernier);
+vrai(!(await garde(`${coffre}/${dernier}.mp4`)) && films(await fil(LINA)).length === 1, "Tom en retire un : il disparaît pour les deux");
+const reste = films(await fil(LINA))[0].film.id;
+vrai(await garde(`${coffre}/${reste}.mp4`), "l'autre est toujours là");
+await mini(LINA, "quitter-ami", { ami: ID.TOM });
+vrai(!(await garde(`${coffre}/${reste}.mp4`)) && !(await garde(`${coffre}/${reste}.json`)), "plus amis : leurs films disparaissent");
+vrai(erreurs.length === 0, `aucune erreur dans la page ${erreurs.join(" | ").slice(0, 300)}`);
+await b.close();
+console.log("✅ notre film : tout va bien");

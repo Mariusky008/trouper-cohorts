@@ -534,3 +534,23 @@ https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH. Plan en quatre lots, validé 
 
 Code : `src/app/m/monde.tsx`, `mini-monde.ts`, `changerMonde` dans `mini-amis-serveur.ts`, les lieux dans `public/mini/mondes/`. Essai :
 `mini-monde.mjs`.
+
+## 21. Notre film (lot 2 du monde à deux, 25 décembre 2026)
+
+Décidé par le propriétaire le 25 décembre 2026 : contre des crédits, un vrai petit film animé des deux Mini-moi, avec ses sons. Il prend
+le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui reste dans la conversation.
+
+- **Les crédits.** 1 crédit = 1 seconde = 0,25 € TTC. 8 secondes : le film normal ; 15 secondes : les grandes occasions. Le prix en euros
+  est toujours écrit à côté des crédits. L'autre ne voit jamais de prix. Les crédits partent avant le tournage et reviennent tout seuls,
+  une seule fois, s'il rate pour n'importe quelle raison (`mini-credits-serveur.ts` : un fichier par mouvement, rien ne se réécrit).
+- **Demander.** Le nuage, onglet « Film » : une phrase, ou rien (« Surprends-nous »). L'autre ne sait rien tant que le film n'est pas prêt.
+- **Qui.** Deux amis du même côté des 18 ans (la règle des photos, § 17), et un Mini-moi PRÊTÉ par l'autre ; sinon la demande de prêt
+  part, et rien n'est pris. Chacun des deux peut retirer un film : il disparaît pour les deux.
+- **Fabriquer** (`mini-film-serveur.ts`), une à deux minutes, téléphone fermé ou non : l'histoire (`gemini-3.8-flash`, découpée par
+  tranches de secondes ; elle refuse ce qui n'est pas montrable), l'image de départ (`gemini-3.1-flash-image`, le lieu et les deux Mini-moi),
+  la vidéo 720p (`gemini-omni-1.2-flash`). Coût : ≈ 0,63 $ pour 8 s, ≈ 1,12 $ pour 15 s. Un seul tournage à la fois par conversation ; au bout
+  de douze minutes, il est rendu.
+- **L'essai.** Les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) partagent 24 crédits offerts (trois films de 8 s, ≈ 1,90 $), et
+  huit tournages au plus, ratés compris. Personne d'autre ne voit l'onglet. Avant d'ouvrir : l'achat des crédits (lot 3), l'avis du juriste,
+  et la limite de vidéos par jour du compte Google.
+- Essai : `scripts/navigateur/mini-film.mjs` (faux moteurs, 0 $).
