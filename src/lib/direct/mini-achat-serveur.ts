@@ -23,7 +23,7 @@ const COMMANDES = "mini/_commandes";
 /** Une page de paiement Stripe s'éteint toute seule au bout d'un jour. */
 const ATTENTE_MAX = 25 * 3_600_000;
 
-export const venteMiniOuverte = venteProOuverte;
+export const venteMiniOuverte = () => venteProOuverte();
 
 const ranger = async (supabase: Supabase, id: string, c: Commande) => {
   if (!(await depotDans(supabase, COMMANDES).ecrire(`${id}.json`, Buffer.from(JSON.stringify(c)), "application/json"))) throw new Error("commande refusée par le stockage");
