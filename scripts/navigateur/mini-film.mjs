@@ -93,7 +93,7 @@ await vue(l, "0-age");
 await l.click("[data-dire-mon-age]");
 await l.waitForSelector("[data-demander-film]");
 vrai(true, "elle dit son âge : elle peut demander un film");
-vrai((await mini(EVE, "film", { ami: ID.LINA, secondes: 8 })).statut === 409, "Ève n'est pas dans l'essai : pas de film");
+vrai((await fil(EVE)).studio.solde === 0 && (await fil(TOM)).studio.solde === 0, "les 24 crédits offerts : seulement aux Mini-moi du propriétaire");
 vrai((await fil(LINA, ID.EVE)).studio.droit === "non" && (await mini(LINA, "film", { ami: ID.EVE, secondes: 8 })).statut === 403, "un adulte et une mineure : jamais de film");
 let r = await mini(LINA, "film", { ami: ID.TOM, secondes: 8 });
 vrai(r.statut === 409 && /reçu ta demande/.test(r.error) && (await fil(LINA)).studio.solde === 24, "Tom n'a pas prêté son Mini-moi : la demande part, aucun crédit n'est pris");
@@ -199,7 +199,7 @@ const { url } = await mini(LINA, "acheter-credits", { ami: ID.TOM, credits: 8, a
 vrai((await fil(LINA)).studio.solde === 12 && /pas passé/.test(await (await fetch(url)).text()), "pas payé : aucun crédit");
 await fetch(`${FAUX}/__stripe?paye=1`);
 vrai((await fil(LINA)).studio.solde === 20, "payé, puis la page fermée trop tôt : on retrouve ses crédits");
-vrai((await mini(LINA, "acheter-credits", { credits: 7, accord: "majeur" })).statut === 400 && (await mini(LINA, "acheter-credits", { credits: 9.5, accord: "majeur" })).statut === 400 && (await mini(LINA, "acheter-credits", { credits: 8 })).statut === 400 && (await mini(TOM, "acheter-credits", { credits: 8, accord: "majeur" })).statut === 409, "7 crédits, une moitié de crédit, sans dire son âge, hors de l'essai : refusés");
+vrai((await mini(LINA, "acheter-credits", { credits: 7, accord: "majeur" })).statut === 400 && (await mini(LINA, "acheter-credits", { credits: 9.5, accord: "majeur" })).statut === 400 && (await mini(LINA, "acheter-credits", { credits: 8 })).statut === 400, "7 crédits, une moitié de crédit, sans dire son âge : refusés");
 r = await mini(LINA, "film", { ami: ID.TOM, secondes: 8, idee: "REFUS-ESSAI" });
 vrai(r.fil?.studio.solde === 12, "un film pris un peu dans les crédits offerts, un peu dans les achetés");
 f = await attendre();
@@ -208,7 +208,7 @@ vrai(f.studio.solde === 20, "raté : tout est revenu");
 // ─── un code offert par le propriétaire ───
 await poser("_codes/ABCD2345.json", { le, pour: "Lina", credits: 8 });
 await poser("_codes/ABCD2346.json", { le, pour: "" });
-vrai((await mini(LINA, "utiliser-code", { role: "demon", code: "ABCD2345" })).statut === 409 && (await mini(LINA, "code-credits", { ami: ID.TOM, code: "ABCD2346" })).statut === 409 && (await mini(TOM, "code-credits", { ami: ID.LINA, code: "ABCD2345" })).statut === 409, "chaque code à sa place ; hors de l'essai, il ne se perd pas");
+vrai((await mini(LINA, "utiliser-code", { role: "demon", code: "ABCD2345" })).statut === 409 && (await mini(LINA, "code-credits", { ami: ID.TOM, code: "ABCD2346" })).statut === 409, "chaque code à sa place");
 await l.ouvrir();
 await demander(l);
 await l.click("[data-acheter]");
@@ -229,6 +229,10 @@ for (const [nom, width, height] of [["7-petit", 360, 640], ["8-ordinateur", 1280
   await p.waitForTimeout(500);
   await vue(p, `${nom}-demande`);
 }
+
+// ─── cinq films par personne et par jour, ratés compris ───
+for (let k = 0; k < 5; k++) await poser(`_films-comptes/${new Date().toISOString().slice(0, 10)}/${ID.LINA}-${k}.json`, { le });
+vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8 })).statut === 429 && (await fil(LINA)).studio.solde === 28, "cinq films aujourd'hui : la suite demain, aucun crédit n'est pris");
 
 // ─── retirer, ne plus être amis ───
 const dernier = f.film.id;

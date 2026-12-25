@@ -11,8 +11,8 @@ import type { Carnet, RoleMini } from "./mini-clikme";
 import { dossier, lireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { rattraperCredits } from "./mini-credits-achat-serveur";
 import { ajouterCredits, depenserCredits, rendreCredits, solde } from "./mini-credits-serveur";
-import { CREDITS_ESSAI, FILMS_PAR_JOUR, IDEE_MAX, estDuree, type Duree } from "./mini-film";
-import { FONDS, MONDE_OUVERT, fondDuMonde, mondeOuvert } from "./mini-monde";
+import { CREDITS_ESSAI, FILMS_PAR_JOUR, FILMS_PAR_PERSONNE, IDEE_MAX, estDuree, type Duree } from "./mini-film";
+import { FONDS, MONDE_OUVERT, fondDuMonde } from "./mini-monde";
 import { motInterdit } from "./mots-interdits";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import { court, jsonSouple } from "./serie-pro-semaine";
@@ -23,8 +23,6 @@ export type FicheFilm = { id: string; de: string; a: string; roles: Record<strin
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
 const coffre = (a: string, b: string) => `mini/_films/${[a, b].sort().join("-")}`;
 const COMPTES = "mini/_films-comptes";
-/** (les tournages ratés comptent aussi : une panne ne doit pas payer des images sans fin) */
-const TOURNAGES_ESSAI = 8;
 const TOURNAGE_MAX = 12 * 60_000;
 const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
 
@@ -43,8 +41,8 @@ const poserUneFois = async (supabase: Supabase, chemin: string, o: unknown) => !
 
 // ─── les crédits de chacun ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/** 🧪 Pendant l'essai, les deux Mini-moi du propriétaire partagent une bourse offerte, dépensée d'abord ; puis la sienne, achetée. */
-const boursesDe = (c: Carnet) => (MONDE_OUVERT === "essai" ? ["essai", c.id] : [c.id]);
+/** 🧪 Les deux Mini-moi du propriétaire partagent une bourse offerte, dépensée d'abord ; puis la sienne, achetée. */
+const boursesDe = (c: Carnet) => (c.essaiGestes ? ["essai", c.id] : [c.id]);
 export async function creditsDe(supabase: Supabase, c: Carnet): Promise<number> {
   await rattraperCredits(supabase, c).catch(() => undefined);
   const bourses = boursesDe(c);
@@ -68,7 +66,7 @@ async function prendre(supabase: Supabase, bourses: string[], quoi: string, comb
 
 /** 🎬 Il demande un film (les droits entre eux deux se sont décidés avant, dans `mini-amis-serveur.ts`). Rend la fiche à tourner. */
 export async function preparerFilm(supabase: Supabase, c: Carnet, ami: Carnet, cible: RoleMini, o: { idee: unknown; secondes: unknown }): Promise<{ film: FicheFilm } | Refus> {
-  if (!mondeOuvert(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
+  if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
   const secondes = Number(o.secondes);
   if (!estDuree(secondes)) return { erreur: "8 ou 15 secondes ?", statut: 400 };
   const idee = court(o.idee, IDEE_MAX);
@@ -80,8 +78,11 @@ export async function preparerFilm(supabase: Supabase, c: Carnet, ami: Carnet, c
   if (deja) await depotDans(supabase, d).effacer("encours.json");
   const le = new Date().toISOString();
   const id = nouvelId(12);
-  const compte = `${COMPTES}/${MONDE_OUVERT === "essai" ? "essai" : le.slice(0, 10)}`;
-  if ((await depotDans(supabase, compte).lister()).length >= (MONDE_OUVERT === "essai" ? TOURNAGES_ESSAI : FILMS_PAR_JOUR)) return { erreur: "Le studio est plein aujourd’hui. Reviens demain !", statut: 429 };
+  const compte = `${COMPTES}/${le.slice(0, 10)}`;
+  // (les tournages ratés comptent aussi : une panne ne doit pas payer des images sans fin)
+  const duJour = await depotDans(supabase, compte).lister();
+  if (duJour.filter((n) => n.startsWith(`${c.id}-`)).length >= FILMS_PAR_PERSONNE) return { erreur: "Que de films aujourd’hui ! La suite demain.", statut: 429 };
+  if (duJour.length >= FILMS_PAR_JOUR) return { erreur: "Le studio est plein aujourd’hui. Reviens demain !", statut: 429 };
   if (!(await poserUneFois(supabase, `${d}/encours.json`, { id, le }))) return { erreur: "Un film se tourne déjà. Réessaie dans deux minutes.", statut: 409 };
   const film: FicheFilm = { id, de: c.id, a: ami.id, roles: { [c.id]: c.role, [ami.id]: cible }, idee, secondes, bourses: boursesDe(c), le, etat: "tourne", titre: "" };
   try {
@@ -91,7 +92,7 @@ export async function preparerFilm(supabase: Supabase, c: Carnet, ami: Carnet, c
       return { erreur: `Il te faut ${secondes} crédits.`, statut: 402 };
     }
     await ranger(supabase, film);
-    await poserUneFois(supabase, `${compte}/${id}.json`, { le });
+    await poserUneFois(supabase, `${compte}/${c.id}-${id}.json`, { le });
   } catch (e) {
     await rater(supabase, film, e instanceof Error ? e.message : String(e));
     return { erreur: "Ça n’a pas marché. Tes crédits te sont rendus.", statut: 500 };

@@ -1,7 +1,7 @@
 // 🪑 LE PETIT CLIKME : LA PLACE DE L'AMI SANS MINI-MOI (`docs/univers/album.md` § 25), contre le faux Supabase et son faux Stripe (0 $).
 //
 // Léo a seulement répondu par le lien. Sa place l'attend à côté de Jade, chez les deux ; elle l'invite à s'asseoir, puis lui offre son
-// Mini-moi (2,99 €). Il la prend : un selfie, sans rien payer, et il demande à être ami. Puis les gardes : hors de l'essai, sans la
+// Mini-moi (2,99 €). Il la prend : un selfie, sans rien payer, et il demande à être ami. Puis les gardes : sans la
 // case, un adulte et un mineur, deux fois, pas payé, payé puis la page fermée.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -54,14 +54,14 @@ const aHauteur = (p) =>
     return Math.abs(m.top + m.height / 2 - (lui.top + lui.height * 0.71)) < 16;
   });
 
-// ─── hors de l'essai : la place se voit, rien à payer ───
+// ─── la place de Léo, et l'inviter sans rien payer ───
 const j = await telephone([["clikme-mini", JADE]]);
 await ouvrirJade(j);
 vrai((await j.innerText("[data-place=sienne]")).replace(/\s+/g, " ").trim() === "La place de Léo Inviter Léo" && (await aHauteur(j)), "chez Jade : la place de Léo, à la hauteur où elle est assise");
 await vue(j, "1-chez-jade");
 await j.click("[data-place]");
 await j.waitForSelector("[data-garder-sa-place=inviter]");
-vrai((await j.locator("[data-offrir]").count()) === 0 && (await offrir(leo)).statut === 409, "hors de l'essai : pas de cadeau à payer");
+vrai((await j.locator("[data-offrir]").count()) === 1, "elle peut l'inviter, ou le lui offrir");
 await j.click("[data-inviter-a-s-asseoir]");
 await j.waitForSelector("[data-place]:has-text('Place gardée')");
 vrai((await leo.suite()).mots.at(-1).texte === "Viens t’asseoir à côté de moi !", "invité : Léo a reçu le message");
@@ -78,7 +78,6 @@ vrai((await l.locator(".etapes li").count()) === 3 && (await l.innerText("[data-
 await vue(l, "3-trois-etapes");
 
 // ─── Jade le lui offre ───
-await mini(JADE, "essayer-gestes");
 vrai((await offrir(leo, { renonce: false })).statut === 400 && (await offrir(leo, { accord: "" })).statut === 400, "sans la case ou sans son âge : pas de paiement");
 await ouvrirJade(j);
 await j.click("[data-place]");

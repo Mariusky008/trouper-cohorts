@@ -12,7 +12,7 @@ import type { Carnet } from "./mini-clikme";
 import { lireCarnet } from "./mini-clikme-serveur";
 import { ajouterCredits } from "./mini-credits-serveur";
 import { CREDIT_CENTIMES, achatPossible, enCredits, enEuros } from "./mini-film";
-import { mondeOuvert } from "./mini-monde";
+import { MONDE_OUVERT } from "./mini-monde";
 import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
 import { TVA_POURCENT } from "./serie-pro";
 
@@ -39,7 +39,7 @@ async function lireCommande(supabase: Supabase, id: string): Promise<Commande | 
 
 /** 💳 La page de paiement. */
 export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: unknown; credits: unknown; accord: unknown; origine: string }): Promise<{ url: string } | Refus> {
-  if (!mondeOuvert(c)) return { erreur: "Pas encore ouvert.", statut: 409 };
+  if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
   if (!venteProOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
   const credits = Number(o.credits);
   if (!achatPossible(credits)) return { erreur: "Choisis combien de crédits.", statut: 400 };

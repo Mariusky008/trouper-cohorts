@@ -7,9 +7,8 @@
 import { DECORS } from "./mini-decors";
 import type { RoleMini } from "./mini-clikme";
 
-/** « essai » (le propriétaire, 25 décembre 2026) : les deux Mini-moi de l'essai des gestes (`?gestes=1`) ; « tous » : seulement avec son accord. */
-export const MONDE_OUVERT = "essai" as "non" | "essai" | "tous";
-export const mondeOuvert = (c: { essaiGestes?: boolean }) => MONDE_OUVERT === "tous" || (MONDE_OUVERT === "essai" && c.essaiGestes === true);
+/** Le ciel, les films, les crédits et le cadeau : ouverts à tous (le propriétaire, 25 décembre 2026, 16 h 20). `false` : tout se referme. */
+export const MONDE_OUVERT = true as boolean;
 
 type Fond = { cle: string; nom: string; sorte: "ciel" | "lieu"; /** l'image, et sa boucle muette s'il y en a une */ image: string; film?: string; haut?: number; /** la couleur sous les messages */ sol: string; /** posée sur les Mini-moi, et sur leur nuage */ lumiere: string; nuage: string };
 const OMBRE = "drop-shadow(0 4px 4px #0006)";

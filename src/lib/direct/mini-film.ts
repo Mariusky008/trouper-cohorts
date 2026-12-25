@@ -18,10 +18,12 @@ export const ACHAT_MIN = 8;
 /** (100 € d'un coup, pas plus : c'est souvent un doigt qui a glissé) */
 export const ACHAT_MAX = 400;
 export const achatPossible = (n: number) => Number.isInteger(n) && n >= ACHAT_MIN && n <= ACHAT_MAX;
-/** 🧪 L'essai du propriétaire : 24 secondes offertes en tout (trois films de 8 s, ≈ 1,90 $), pour ses deux Mini-moi ensemble. */
+/** 🧪 Les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) partagent 24 secondes offertes (≈ 1,90 $). Personne d'autre n'en reçoit. */
+export const ESSAYEURS = 2;
 export const CREDITS_ESSAI = 24;
-/** Ouvert à tous : au plus tant de films par jour pour toute l'appli (la limite de Google est au-dessus de ce nombre). */
-export const FILMS_PAR_JOUR = 30;
+/** Par jour, pour toute l'appli (avec `VIDEOS_PAR_JOUR`, sous la limite de Google), et pour une même personne : un film raté est rendu, mais il a coûté. */
+export const FILMS_PAR_JOUR = 15;
+export const FILMS_PAR_PERSONNE = 5;
 export const IDEE_MAX = 140;
 export const EN_HAUT_MS = 24 * 3_600_000;
 
