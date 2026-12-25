@@ -138,23 +138,24 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
   const parle = voix ? !parleur : dit !== dite && !parleur;
   const pend = -Math.round(hauteur * (1 - ASSISE));
   const leur = fondDuMonde(monde?.fond);
-  // (sa place est un bout de nuage : elle se pose sur le leur)
-  const surNuage = role === "ange" || Boolean(leur) || Boolean(voisin?.place);
+  // (dans le ciel, un nuage ; partout ailleurs, le rebord du lieu, la place d'un ami aussi)
+  const surNuage = leur ? leur.sorte === "ciel" : role === "ange";
+  const rebord = surNuage ? "" : (leur?.muret ?? decorDe(role).muret);
   if (film && !geste && !voix) return <section className="pm-bord decor">{film}</section>;
   return (
     <section className="pm-bord decor">
       {fond ?? (monde === undefined ? <Decor role={role} /> : <FondDuMonde cle={leur?.cle ?? ""} decor={<Decor role={role} />} />)}
       {/* (le devant du muret : ses jambes pendent devant la pierre, pas dans le vide) */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {surNuage ? null : <img className="pm-muret" src={decorDe(role).muret} alt="" />}
+      {rebord ? <img key={rebord} className="pm-muret" src={rebord} alt="" data-rebord /> : null}
       {titre}
       <div className="pm-pousse" />
       {monde ? <Attentions monde={monde} seul={!voisin} /> : null}
       {mot ? <PetitMot texte={mot} /> : null}
-      <div className={surNuage ? "pm-pose vogue" : "pm-pose"} style={{ marginBottom: pend }}>
+      <div className={surNuage ? "pm-pose vogue" : "pm-pose rebord"} style={{ marginBottom: pend }}>
         {surNuage ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * (voisin?.place ? 2.2 : voisin ? 1.9 : 1.36), bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * (voisin?.place ? 0.68 : 0.62)), filter: leur ? leur.nuage : role === "ange" ? undefined : decorDe(role).nuage }} />
+          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * (voisin?.place ? 2.2 : voisin ? 1.9 : 1.36), bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * (voisin?.place ? 0.68 : 0.62)), filter: leur?.nuage }} />
         ) : null}
         <div className={`pm-duo${parleur === undefined ? "" : " fixe"}${vol && envole === id ? " envole" : ""}`}>
           {vol ? <Envol key={id} src={vol.clip} hauteur={hauteur} miroir={vol.parleur === 1} pret={() => setEnvole(id)} fini={vol.fini} /> : null}

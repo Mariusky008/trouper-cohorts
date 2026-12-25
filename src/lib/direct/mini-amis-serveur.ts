@@ -14,11 +14,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
-import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
+import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type Montre, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { GESTES_OUVERTS, effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
 import { clipsDe, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
-import { EN_HAUT_MS, type Duree, type FilmPublic } from "./mini-film";
+import { EN_HAUT_MS, partageDuFilm, partageEnMots, type Duree, type FilmPublic, type MotDuPartage } from "./mini-film";
 import { adressesDuFilm, avancerFilm, creditsDe, effacerFilm, encoreLa, filmEnCours, finirFilm, libererPlateau, oublierFilms, preparerFilm, tournerFilm, type FicheFilm } from "./mini-film-serveur";
 import { jourDeParis, sceneDuJour } from "./mini-jour";
 import { venteMiniOuverte } from "./mini-achat-serveur";
@@ -33,7 +33,7 @@ import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree });
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage });
 type Fil = { messages: Message[]; /** jusqu'où chacun a lu */ lu: Record<string, string> };
 type Surprise = {
   version: 1;
@@ -109,14 +109,15 @@ function motDeLaNotif(m: SansDate<Message>, prenom: string): { titre: string; co
   if (m.quoi === "demande") return { titre: `${prenom} voudrait jouer avec un de tes Mini-moi`, corps: "Touche pour lui répondre." };
   if (m.quoi === "geste") return { titre: `${prenom} ${gesteMini(m.geste)?.lui ?? "a réagi"}${m.geste === "tomate" ? " 🍅" : ""}`, corps: "Touche pour voir." };
   if (m.quoi === "film") return { titre: `${prenom} a fait un film de vous deux`, corps: m.titre };
-  if (m.quoi === "ciel") return { titre: `${prenom} ${mondeEnMots(false, ceQuiChange(m.avant, m.monde))}`, corps: "Touche pour voir." };
+  if (m.quoi === "partage") return { titre: `${prenom} ${partageEnMots(false, m.mot)}`, corps: m.mot === "demande" ? "Touche pour lui répondre." : "Touche pour voir." };
+  if (m.quoi === "ciel") return { titre: `${prenom} ${mondeEnMots(false, ceQuiChange(m.avant, m.monde), m.role)}`, corps: "Touche pour voir." };
   // (un nouveau message doit avoir ses mots à lui, ci-dessus)
   m satisfies { quoi: "ami" };
   return { titre: `${prenom} et toi, vous êtes amis`, corps: "Touche pour lui écrire." };
 }
 
 /** 📬 Ce qu'ils s'étaient dit par un lien, avant d'être amis : leur conversation commence avec. */
-export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece; ciel?: { monde: Monde; avant: Monde | null } }[]): Promise<void> {
+export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece; ciel?: { monde: Monde; avant: Monde | null; role?: RoleMini } }[]): Promise<void> {
   const f = await lireFil(supabase, a, b);
   const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, ...(m.piece ? { quoi: "piece" as const, piece: m.piece } : m.ciel ? { quoi: "ciel" as const, ...m.ciel } : { quoi: "mot" as const, texte: m.texte }) })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
   await ecrire(supabase, FILS, nomDuFil(a, b), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [a]: new Date().toISOString() } });
@@ -189,7 +190,19 @@ export async function demanderRole(supabase: Supabase, c: Carnet, ami: unknown, 
 
 // ─── ce qu'il voit ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const imagesPretees = (supabase: Supabase, x: Carnet) => Promise.all((x.pretes ?? []).filter((r) => x.roles[r]).map(async (cle) => ({ cle, image: await signer(supabase, `${dossier(x.id)}/roles/${cle}/mini.webp`, 86_400).catch(() => "") })));
+const sonImage = (supabase: Supabase, x: Carnet, cle: RoleMini) => signer(supabase, `${dossier(x.id)}/roles/${cle}/mini.webp`, 86_400).catch(() => "");
+const imagesPretees = (supabase: Supabase, x: Carnet) => Promise.all((x.pretes ?? []).filter((r) => x.roles[r]).map(async (cle) => ({ cle, image: await sonImage(supabase, x, cle) })));
+/** 🎭 Le Mini-moi sous lequel `x` se montre ici : le dernier qu'il y a mis lui-même (en changeant leur ciel, ou par un geste) ; sinon un de ceux qu'il prête, et d'abord celui qu'il joue. */
+function roleMontre(f: Fil, x: Carnet): RoleMini | null {
+  const m = f.messages.findLast((y) => y.de === x.id && (y.quoi === "geste" || (y.quoi === "ciel" && y.role)) && x.roles[(y as { role: RoleMini }).role]);
+  if (m && "role" in m && m.role) return m.role;
+  const pretes = (x.pretes ?? []).filter((r) => x.roles[r]);
+  return pretes.includes(x.role) ? x.role : (pretes[0] ?? null);
+}
+async function montre(supabase: Supabase, f: Fil, x: Carnet | null): Promise<Montre | null> {
+  const role = x && roleMontre(f, x);
+  return x && role ? { role, image: await sonImage(supabase, x, role) } : null;
+}
 /** 👯 Ses amis : ce qu'ils prêtent, le dernier message, la surprise qui l'attend. */
 export async function amisPublics(supabase: Supabase, c: Carnet): Promise<AmiPublic[]> {
   const tous = await Promise.all(
@@ -212,8 +225,9 @@ export async function amisPublics(supabase: Supabase, c: Carnet): Promise<AmiPub
         id: a.id,
         prenom: x.prenom,
         prets,
+        montre: await montre(supabase, f, x),
         fermes: (Object.keys(x.roles) as RoleMini[]).filter((r) => !x.pretes?.includes(r)),
-        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "ciel" ? mondeEnMots(m.de === c.id, ceQuiChange(m.avant, m.monde)) : m.quoi === "film" ? "Un film de vous deux" : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : m.quoi === "geste" ? (gesteMini(m.geste)?.[m.de === c.id ? "moi" : "lui"] ?? "") : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
+        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "ciel" ? mondeEnMots(m.de === c.id, ceQuiChange(m.avant, m.monde), m.role) : m.quoi === "film" ? "Un film de vous deux" : m.quoi === "partage" ? partageEnMots(m.de === c.id, m.mot) : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : m.quoi === "geste" ? (gesteMini(m.geste)?.[m.de === c.id ? "moi" : "lui"] ?? "") : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
         nouveaux: nouveaux.length + vues.length,
         surprise,
         vue: vues.at(-1) ?? null,
@@ -242,13 +256,13 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
   if (f.messages.length) await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, lu: { ...f.lu, [c.id]: new Date().toISOString() } });
   const autre = await lireCarnet(supabase, a.id);
   const fichiers = droitsEntre(c, autre);
-  const [mienne, sienne] = await Promise.all([c, autre].map(async (x) => (x ? ((await imagesPretees(supabase, x))[0]?.image ?? "") : "")));
+  const [mien, lui] = await Promise.all([c, autre].map((x) => montre(supabase, f, x)));
   const sansGestes = Boolean(c.sansGestes?.includes(a.id));
   const gestes = new Map([c.id, a.id].map((id) => [id, clipsDe(supabase, id)] as const));
   const dernierFilm = f.messages.findLastIndex((m) => m.quoi === "film");
   // (il laisse la place après un jour, ou dès que l'un des deux change le ciel)
   const enHaut = dernierFilm >= 0 && Date.now() - Date.parse(f.messages[dernierFilm].le) < EN_HAUT_MS && !f.messages.slice(dernierFilm + 1).some((m) => m.quoi === "ciel");
-  const leFilm = async (m: Extract<Message, { quoi: "film" }>): Promise<FilmPublic> => ({ id: m.film, moi: m.de === c.id, etat: "pret", titre: m.titre, secondes: m.secondes, ...(await adressesDuFilm(supabase, c.id, a.id, m.film)), le: m.le, enHaut: enHaut && m === f.messages[dernierFilm], neuf: m.de !== c.id && m.le > (f.lu[c.id] ?? "") });
+  const leFilm = async (m: Extract<Message, { quoi: "film" }>): Promise<FilmPublic> => ({ id: m.film, moi: m.de === c.id, etat: "pret", titre: m.titre, secondes: m.secondes, ...(await adressesDuFilm(supabase, c.id, a.id, m.film)), le: m.le, enHaut: enHaut && m === f.messages[dernierFilm], neuf: m.de !== c.id && m.le > (f.lu[c.id] ?? ""), partage: partageDe(f, c.id, m.film) });
   const monde = mondeDe(f, c.id);
   const poseLe = f.messages.findLast((m) => m.quoi === "ciel")?.le ?? "2020-01-01";
   const messages = await Promise.all(
@@ -256,10 +270,11 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       const base = { id: m.id, moi: m.de === c.id, le: m.le };
       if (m.quoi === "surprise") return { ...base, quoi: "surprise", surprise: await surprisePublique(supabase, m.surprise, c) };
       if (m.quoi === "scene") return { ...base, quoi: "scene", image: await signer(supabase, `${FILS}/${m.image}`, 86_400).catch(() => "") };
-      if (m.quoi === "piece") return { ...base, quoi: "piece", piece: await piecePublique(supabase, m.piece, { mienne: base.moi, fichiers, auteur: m.de, face: base.moi ? sienne : mienne }) };
+      if (m.quoi === "piece") return { ...base, quoi: "piece", piece: await piecePublique(supabase, m.piece, { mienne: base.moi, fichiers, auteur: m.de, face: (base.moi ? lui : mien)?.image ?? "" }) };
       if (m.quoi === "demande") return { ...base, quoi: "demande", role: m.role };
       if (m.quoi === "film") return { ...base, quoi: "film", film: await leFilm(m) };
-      if (m.quoi === "ciel") return { ...base, quoi: "ciel", change: ceQuiChange(m.avant, m.monde), fond: m.monde.fond };
+      if (m.quoi === "partage") return { ...base, quoi: "partage", mot: m.mot, attend: !base.moi && m.mot === "demande" && f.messages.findLast((x) => x.quoi === "partage" && x.film === m.film) === m, film: m.film };
+      if (m.quoi === "ciel") return { ...base, quoi: "ciel", change: ceQuiChange(m.avant, m.monde), fond: m.monde.fond, role: m.role };
       if (m.quoi === "geste") {
         const un = async (id: string, role: RoleMini, quoi: Rush | null, avec?: Passager) => {
           const [clip, image] = await Promise.all([quoi ? gestes.get(id)!(role, quoi, m.le, avec) : { clip: "", attend: false }, signer(supabase, `${dossier(id)}/roles/${role}/mini.webp`, 86_400).catch(() => "")]);
@@ -276,7 +291,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
   );
-  return { fil: { ami: a.id, prenom: a.prenom, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: MONDE_OUVERT, film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: MONDE_OUVERT ? { droit: fichiers, solde: await creditsDe(supabase, c), vente: venteMiniOuverte() } : null, jour: MONDE_OUVERT && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
+  return { fil: { ami: a.id, prenom: a.prenom, lui, mien: mien?.role ?? null, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: MONDE_OUVERT, film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: MONDE_OUVERT ? { droit: fichiers, solde: await creditsDe(supabase, c), vente: venteMiniOuverte() } : null, jour: MONDE_OUVERT && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
 }
 /** 🎬 Le film qui se tourne, vu par celui qui l'a demandé (l'autre aura la surprise). Resté en route, il avance ou il est remboursé ici. */
 async function filmQuiSeTourne(supabase: Supabase, c: Carnet, ami: string): Promise<FilmPublic | null> {
@@ -331,13 +346,27 @@ export async function demanderFilm(supabase: Supabase, c: Carnet, ami: unknown, 
   const suite = await filPublic(supabase, c, a.id);
   return "erreur" in suite ? suite : { fil: suite.fil, tourner };
 }
+const partageDe = (f: Fil, moi: string, film: string) => partageDuFilm(f.messages.flatMap((m) => (m.quoi === "partage" && m.film === film ? [{ moi: m.de === moi, mot: m.mot }] : [])));
+/** 📤 Montrer leur film ailleurs : il le demande, ou répond à l'autre. */
+export async function partagerFilm(supabase: Supabase, c: Carnet, ami: unknown, film: unknown, oui: boolean): Promise<Resultat<{ fil: FilPublic }>> {
+  const a = c.amis?.find((x) => x.id === ami);
+  if (!a) return PLUS_LA;
+  const f = await lireFil(supabase, c.id, a.id);
+  if (typeof film !== "string" || !f.messages.some((m) => m.quoi === "film" && m.film === film)) return { erreur: "Ce film n’est plus là.", statut: 404 };
+  const la = partageDe(f, c.id, film);
+  if (la === "refuse") return { erreur: `${a.prenom} préfère le garder pour vous deux.`, statut: 409 };
+  // (deux touchers de suite : une seule demande)
+  const mot = !oui ? (la === "demander" ? null : "non") : la === "repondre" ? "oui" : la === "demander" ? "demande" : null;
+  if (mot) await dire(supabase, c.id, a.id, { quoi: "partage", film, mot });
+  return filPublic(supabase, c, a.id);
+}
 /** 🌤️ Leur monde : le dernier que l'un des deux a posé. */
 function mondeDe(f: Fil, moi: string): MondePublic | null {
   const m = f.messages.findLast((x) => x.quoi === "ciel");
   return m?.quoi === "ciel" ? { id: m.id, moi: m.de === moi, neuf: m.de !== moi && m.le > (f.lu[moi] ?? ""), la: m.monde, avant: m.avant } : null;
 }
 /** 🌤️ Il change leur ciel, pose ou retire une attention. Encore à lui, sans rien entre les deux : une seule ligne dans la conversation, et son ami n'est prévenu qu'une fois. */
-export async function changerMonde(supabase: Supabase, c: Carnet, ami: unknown, recu: unknown): Promise<Resultat<{ fil: FilPublic }>> {
+export async function changerMonde(supabase: Supabase, c: Carnet, ami: unknown, recu: unknown, voulu?: unknown): Promise<Resultat<{ fil: FilPublic }>> {
   const a = c.amis?.find((x) => x.id === ami);
   if (!a) return PLUS_LA;
   if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
@@ -346,13 +375,19 @@ export async function changerMonde(supabase: Supabase, c: Carnet, ami: unknown, 
   const f = await lireFil(supabase, c.id, a.id);
   const m = f.messages.findLast((x) => x.quoi === "ciel");
   const la = m?.quoi === "ciel" ? m.monde : null;
-  if (memeMonde(la, monde)) return filPublic(supabase, c, a.id);
+  // (🎭 il y met un autre de ses Mini-moi ; sans rien dire : celui qu'on y voyait déjà)
+  const vuAvant = roleMontre(f, c);
+  const role = estRoleMini(voulu) && c.roles[voulu] ? voulu : undefined;
+  if (memeMonde(la, monde) && (!role || role === vuAvant)) return filPublic(supabase, c, a.id);
   const aussitot = m?.quoi === "ciel" && m.de === c.id && m === f.messages.at(-1) ? m : null;
   if (aussitot) await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, messages: f.messages.filter((x) => x !== aussitot) });
   // (il a remis comme avant, sans que l'autre ait rien vu : il ne s'est rien passé)
   const vu = !aussitot || (f.lu[a.id] ?? "") > aussitot.le;
-  if (aussitot && !vu && memeMonde(aussitot.avant, monde)) return filPublic(supabase, c, a.id);
-  await dire(supabase, c.id, a.id, { quoi: "ciel", monde, avant: aussitot && !vu ? aussitot.avant : la }, !vu);
+  // (il retouche le ciel juste après : le Mini-moi qu'il venait d'y mettre reste)
+  const garde = role ?? aussitot?.role;
+  const sans = aussitot ? roleMontre({ ...f, messages: f.messages.filter((x) => x !== aussitot) }, c) : vuAvant;
+  if (aussitot && !vu && memeMonde(aussitot.avant, monde) && (!garde || garde === sans)) return filPublic(supabase, c, a.id);
+  await dire(supabase, c.id, a.id, { quoi: "ciel", monde, avant: aussitot && !vu ? aussitot.avant : la, role: garde }, !vu);
   return filPublic(supabase, c, a.id);
 }
 const coupsEntre = (c: Carnet, fichiers: DroitFichiers): DroitCoups => (fichiers !== "oui" ? fichiers : toutFaire(c) ? "oui" : "payer");
@@ -383,7 +418,7 @@ export async function retirerPiece(supabase: Supabase, c: Carnet, ami: unknown, 
   const f = await lireFil(supabase, c.id, a.id);
   const m = f.messages.find((x) => x.id === message || (x.quoi === "film" && x.film === message));
   if (m?.quoi === "piece" || m?.quoi === "scene" || m?.quoi === "film") {
-    await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, messages: f.messages.filter((x) => x !== m) });
+    await ecrire(supabase, FILS, nomDuFil(c.id, a.id), { ...f, messages: f.messages.filter((x) => x !== m && !(m.quoi === "film" && x.quoi === "partage" && x.film === m.film)) });
     await effacerMessage(supabase, m, c.id, a.id);
   }
   return filPublic(supabase, c, a.id);

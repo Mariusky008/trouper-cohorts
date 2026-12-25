@@ -33,12 +33,15 @@ for essai in "${ESSAIS[@]}"; do
   rang=$((rang + 1))
   [ $(((rang - 1) % GROUPES + 1)) = "$GROUPE" ] || continue
   neuf
+  avant=$(wc -l < /tmp/next.log 2> /dev/null || echo 0)
   if node "$essai" > /tmp/essai.log 2>&1; then
     echo "  ok   $essai ($(grep -c '^  ok' /tmp/essai.log) vérifications)"
   else
     echo "ÉCHEC $essai :"
     grep -E 'ÉCHEC|Error|Timeout' /tmp/essai.log | head -10
     tail -15 /tmp/essai.log
+    # (ce que l'app a dit pendant cet essai : sans lui, un échec qui ne se répète pas ne s'explique jamais)
+    if [ -f /tmp/next.log ]; then echo "  … le journal de l'app pendant cet essai :"; tail -n +"$((avant + 1))" /tmp/next.log | cut -c1-300 | tail -30; fi
     echec=1
   fi
 done

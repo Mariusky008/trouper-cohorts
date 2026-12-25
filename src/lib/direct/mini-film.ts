@@ -31,7 +31,22 @@ export const EN_HAUT_MS = 24 * 3_600_000;
 export const IDEES_FILM = ["On danse sur la Lune", "On fait la course à New York", "Un pique-nique sur la plage", "On devient des stars"] as const;
 
 /** Où en est leur film. `attend` : l'autre doit d'abord prêter un Mini-moi. */
-export type FilmPublic = { id: string; moi: boolean; etat: "tourne" | "pret"; titre: string; secondes: Duree; adresse: string; affiche: string; /** quand il a été demandé */ le: string; /** il prend encore le haut de la conversation */ enHaut: boolean; neuf: boolean };
+export type FilmPublic = { id: string; moi: boolean; etat: "tourne" | "pret"; titre: string; secondes: Duree; adresse: string; affiche: string; /** quand il a été demandé */ le: string; /** il prend encore le haut de la conversation */ enHaut: boolean; neuf: boolean; partage?: PartageFilm };
+/**
+ * 📤 Le montrer ailleurs que sur ClikMe : il faut que les deux le veuillent, leurs deux visages y sont. `oui` : c'est bon ; `attend` : il l'a
+ * demandé ; `repondre` : l'autre le lui demande ; `refuse` : l'autre préfère le garder pour eux.
+ */
+export type PartageFilm = "demander" | "attend" | "repondre" | "oui" | "refuse";
+export type MotDuPartage = "demande" | "oui" | "non";
+/** D'après ce qu'ils se sont dit : le dernier mot de chacun compte. */
+export function partageDuFilm(mots: { moi: boolean; mot: MotDuPartage }[]): PartageFilm {
+  const [moi, lui] = [true, false].map((x) => mots.findLast((m) => m.moi === x)?.mot);
+  if (lui === "non") return "refuse";
+  if (moi && moi !== "non") return lui ? "oui" : "attend";
+  return lui ? "repondre" : "demander";
+}
+export const partageEnMots = (moi: boolean, mot: MotDuPartage) =>
+  ({ demande: moi ? "Tu veux montrer votre film ailleurs" : "voudrait montrer votre film ailleurs", oui: moi ? "Tu es d’accord pour montrer votre film" : "est d’accord pour montrer votre film", non: moi ? "Tu gardes votre film pour vous deux" : "préfère garder votre film pour vous deux" })[mot];
 export type DroitFilm = "oui" | "non" | "age";
 /** Ce qu'il peut faire : `null`, les films ne sont pas ouverts pour lui. */
 export type StudioPublic = { droit: DroitFilm; solde: number; /** on peut en acheter */ vente: boolean } | null;

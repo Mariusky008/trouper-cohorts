@@ -95,7 +95,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     if (!r.cle) return;
     garderIci(cleDe(jeton), r.cle);
     setCle(r.cle);
-    setSuite({ texte: f.texte, lue: false, amis: false, propose: false, mots: [], fichiers: "non", monde: null, ciel: false, prenom: f.prenom, cadeau: "" });
+    setSuite({ lui: null, texte: f.texte, lue: false, amis: false, propose: false, mots: [], fichiers: "non", monde: null, ciel: false, prenom: f.prenom, cadeau: "" });
     setVue("suite");
   };
 
@@ -105,9 +105,11 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     return true;
   };
   const monde = useMonde(suite?.lue ? { monde: suite.monde, jour: null } : null);
+  // (🎭 comme il se montre maintenant ; au départ, comme sur sa lettre)
+  const lui = suite?.lui ?? (x ? { role: x.role, image: x.image } : null);
   const pieces = usePieces({
     moi: sien ? { role: "normal", image: sien } : null,
-    lui: x ? { role: x.role, image: x.image } : null,
+    lui,
     gauche: "lui",
     nom: x?.prenom ?? "",
     fichiers: suite?.fichiers ?? "non",
@@ -248,8 +250,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     );
   return (
     <EcranFil
-      role={x.role}
-      image={x.image}
+      role={(lui ?? x).role}
+      image={(lui ?? x).image}
       alt={`Le Mini-moi ${deQui(x.prenom)}, assis`}
       monde={vue === "suite" ? monde.la : null}
       droite={vue === "suite" && lue && suite?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!suite.monde} faire={() => {
@@ -261,7 +263,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       voisin={vue === "suite" ? (sien ? { image: sien } : { place: <PlaceLibre mienne prenom={suite?.prenom || f.prenom} bouton="Prendre ma place" faire={prendre} /> }) : undefined}
       nom={x.prenom}
       sous={vue !== "suite" ? "t’a écrit" : suite?.amis ? "Vous êtes amis" : undefined}
-      tete={<Tete image={x.image} taille={42} />}
+      tete={<Tete image={(lui ?? x).image} taille={42} />}
       retour={vue === "qui" ? () => setVue("scene") : vue === "adulte" ? () => setVue("qui") : undefined}
       choix={vue === "suite" ? (suite?.amis ? [] : [effacer, signaler]) : [signaler]}
       suivre={`${vue} ${suite?.mots.length ?? 0}`}

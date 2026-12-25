@@ -2,13 +2,14 @@
 
 /**
  * 🎬 NOTRE FILM (`docs/univers/album.md` § 21) : le demander d'une phrase (ou sans rien dire), le voir en grand quand il est prêt, puis
- * en haut de la conversation pendant 24 heures.
+ * sa dernière image pour décor de la conversation, pendant 24 heures.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { codeDansTexte } from "@/lib/direct/mini-clikme";
 import type { FilPublic } from "@/lib/direct/mini-clikme";
 import { ACHAT_MAX, ACHAT_MIN, DUREES, IDEES_FILM, IDEE_MAX, PACKS, achatPossible, enCredits, enEuros, type Duree, type FilmPublic, type StudioPublic } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
+import { partagerFichier } from "./partage";
 
 /** Ce qu'on demande, sous les ciels. */
 export function DemanderUnFilm({ studio, prenom, demander, payer, offrir, direAge }: { offrir: (code: string) => Promise<boolean>; /** 🪙 vers la page de paiement */ payer: (credits: number, accord: "majeur" | "parent") => Promise<unknown>; studio: NonNullable<StudioPublic>; prenom: string; demander: (o: { idee: string; secondes: Duree }) => Promise<unknown>; direAge: () => void }) {
@@ -134,7 +135,7 @@ function AcheterDesCredits({ manque, retour, payer, offrir }: { /** 🎁 un code
 }
 
 /** Le film qui se joue en grand, avec ses sons. */
-function EnGrand({ film, fermer, retirer }: { film: FilmPublic; fermer: () => void; retirer: () => void }) {
+function EnGrand({ film, prenom, fermer, retirer, partager }: { film: FilmPublic; prenom: string; fermer: () => void; retirer: () => void; /** 📤 il veut le montrer ailleurs */ partager: () => Promise<boolean> }) {
   const video = useRef<HTMLVideoElement>(null);
   const [src] = useState(film.adresse);
   const [muet, setMuet] = useState(false);
@@ -195,8 +196,45 @@ function EnGrand({ film, fermer, retirer }: { film: FilmPublic; fermer: () => vo
             Revoir
           </button>
         ) : null}
+        <Partager film={film} prenom={prenom} demander={partager} />
       </div>
     </div>
+  );
+}
+
+/** 📤 Le montrer ailleurs : à deux, il faut deux oui (`partageDuFilm`). */
+function Partager({ film, prenom, demander }: { film: FilmPublic; prenom: string; demander: () => Promise<boolean> }) {
+  const [part, setPart] = useState(false);
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [src] = useState(film.adresse);
+  const la = film.partage ?? "demander";
+  // (chargé avant qu'il touche : le téléphone n'ouvre sa feuille de partage que tout de suite après un geste)
+  useEffect(() => {
+    if (la !== "oui") return;
+    const fin = new AbortController();
+    fetch(src, { signal: fin.signal })
+      .then(async (r) => r.ok && setFichier(new File([await r.blob()], "notre-film.mp4", { type: "video/mp4" })))
+      .catch(() => undefined);
+    return () => fin.abort();
+  }, [la, src]);
+  if (la === "refuse") return <p className="pm-film-dit">{prenom} préfère le garder pour vous deux.</p>;
+  if (la === "attend") return <p className="pm-film-dit" data-partage="attend">Demande envoyée. Il manque le oui de {prenom}.</p>;
+  return (
+    <>
+      <button
+        type="button"
+        className="pm-pilule b pm-verre"
+        disabled={part || (la === "oui" && !fichier)}
+        onClick={() => {
+          setPart(true);
+          void (fichier ? partagerFichier(fichier) : demander()).finally(() => setPart(false));
+        }}
+        data-partage={la}
+      >
+        <Trace t="partager" taille={18} /> Partager
+      </button>
+      {la === "oui" ? null : <p className="pm-film-dit">{la === "repondre" ? `${prenom} est d’accord.` : `Il faudra le oui de ${prenom}.`}</p>}
+    </>
   );
 }
 
@@ -205,7 +243,7 @@ const ATTENTES = ["Silence… on tourne !", "On répète notre scène.", "Et… 
  * Le film de leur conversation. `haut` : à montrer en haut ; `dit` : ce que dit son Mini-moi pendant le tournage ; `dessus` : le film en
  * grand. Il s'ouvre tout seul la première fois qu'on peut le voir. `rate` : celui qu'on attendait n'est jamais arrivé.
  */
-export function useFilm(fil: FilPublic | null, retirer: (message: string) => void) {
+export function useFilm(fil: FilPublic | null, { retirer, partager }: { retirer: (message: string) => void; partager: (film: string) => Promise<boolean> }) {
   const film = fil?.film ?? null;
   const [ouvert, setOuvert] = useState<FilmPublic | null>(null);
   const [vus, setVus] = useState<ReadonlySet<string>>(new Set());
@@ -232,37 +270,60 @@ export function useFilm(fil: FilPublic | null, retirer: (message: string) => voi
     return () => window.clearInterval(t);
   }, [tourne]);
   const fermer = useCallback(() => setOuvert(null), []);
+  // (ouvert en grand, il suit ce que l'autre répond)
+  const enGrand = ouvert && (fil?.messages.flatMap((m) => (m.quoi === "film" && m.film.id === ouvert.id ? [m.film] : []))[0] ?? ouvert);
   return {
     haut: pret?.enHaut ? pret : null,
     tourne: Boolean(tourne),
     dit: tourne ? ATTENTES[Math.min(tour, ATTENTES.length - 1)] : "",
     rate,
     voir: setOuvert,
-    dessus: ouvert ? (
+    dessus: enGrand ? (
       <EnGrand
-        key={ouvert.id}
-        film={ouvert}
+        key={enGrand.id}
+        film={enGrand}
+        prenom={fil?.prenom ?? ""}
         fermer={fermer}
+        partager={() => partager(enGrand.id)}
         retirer={() => {
           fermer();
-          retirer(ouvert.id);
+          retirer(enGrand.id);
         }}
       />
     ) : null,
   };
 }
 
-/** En haut de la conversation, à la place de leur scène : il tourne sans le son ; un toucher le montre en grand. */
+/**
+ * 🖼️ Vu, il devient leur décor : sa dernière image, en grand derrière la conversation, tous les deux comme le film les a laissés. Un toucher
+ * le rejoue. (Sa première image attend dessous, et reste si la vidéo ne se lit pas ; floue, elle prolonge le lieu sur les côtés.)
+ */
 export function FilmEnHaut({ film, voir }: { film: FilmPublic; voir: () => void }) {
   const [src] = useState(film.adresse);
+  const [la, setLa] = useState(false);
   return (
     <>
-      <div className="pm-decor ciel pm-film-haut" data-film-en-haut={film.id}>
-        <video src={src} poster={film.affiche} autoPlay muted loop playsInline aria-hidden="true" />
+      <div className="pm-decor ciel pm-film-haut" data-film-en-haut={la ? "fin" : "charge"}>
+        <div className="autour">
+          <Affiche src={film.affiche} />
+        </div>
+        <div className="image">
+          <Affiche src={film.affiche} />
+          <video
+            src={`${src}#t=${film.secondes - 0.2}`}
+            className={la ? "la" : ""}
+            muted
+            playsInline
+            preload="auto"
+            aria-hidden="true"
+            onLoadedMetadata={({ currentTarget: v }) => void (v.currentTime = Math.max(0, Math.min(film.secondes, Number.isFinite(v.duration) ? v.duration : film.secondes) - 0.12))}
+            onSeeked={({ currentTarget: v }) => v.currentTime > 0 && setLa(true)}
+          />
+        </div>
       </div>
-      <button type="button" className="pm-voir-film" onClick={voir} aria-label={`Voir « ${film.titre} » en grand`} data-voir-film>
+      <button type="button" className="pm-voir-film" onClick={voir} aria-label={`Revoir « ${film.titre} »`} data-voir-film>
         <i>
-          <Trace t="parle" taille={19} />
+          <Trace t="lire" taille={19} />
         </i>
       </button>
     </>
@@ -300,9 +361,19 @@ export const STYLES_FILM = `
 .pm-choisir .durees button:not(:has(small)){font-size:14px;min-height:48px}
 .pm .pm-film-dit .lien{min-height:44px;padding:0 6px;border:0;background:none;color:#ffe27a;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .pm .pm-film-dit{margin:0;padding:0 14px;text-align:center;font:700 14px/1.3 var(--pm-texte),sans-serif;color:#ffffffd0}
-.pm-c.tchat .pm-decor.pm-film-haut video{object-position:50% 40%}
 @media (max-height:700px){.pm-choisir .rangee.idees{display:none}}
-.pm-film-haut video{animation:pm-se-leve 1s ease both}
+.pm-c.fil .pm-bord:has(.pm-film-haut){min-height:min(390px,44dvh)}
+.pm-c.fil .pm-decor.pm-film-haut{position:fixed;inset:0;-webkit-mask-image:none;mask-image:none;animation:pm-se-leve 1s ease both}
+.pm-c.fil .pm-film-haut .autour{position:absolute;inset:-40px;filter:blur(26px) brightness(.4)}
+.pm-c.fil .pm-film-haut img,.pm-c.fil .pm-film-haut video{position:absolute;inset:0;transform:none;width:100%;height:100%;min-height:0;max-width:none;aspect-ratio:auto;object-fit:cover}
+.pm-c.fil .pm-film-haut .image{position:absolute;left:0;right:0;top:min(0px,calc(44dvh - 100vw));aspect-ratio:9/16;-webkit-mask-image:linear-gradient(#000 62%,#0000);mask-image:linear-gradient(#000 62%,#0000)}
+.pm-film-haut video{opacity:0;transition:opacity .8s}
+.pm-film-haut video.la{opacity:1}
+.pm-film-haut .image:after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 52%,#160d1fb3 78%)}
+.pm-c.fil:has(.pm-film-haut) :is(.pm-sous,.pm-jour){color:#fff;text-shadow:0 1px 6px #0b0610,0 0 3px #0b0610}
+.pm-cinema .pm-pilule svg{vertical-align:-3px}
+.pm-oui-non{display:flex;gap:8px;margin-top:10px}
+.pm-oui-non .pm-pilule{flex:1}
 .pm-voir-film{position:absolute;inset:0;z-index:4;border:0;background:none;cursor:pointer}
 .pm-voir-film i{position:absolute;right:12px;bottom:-14px;width:44px;height:44px;border-radius:50%;background:#160d1f66;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;display:flex;align-items:center;justify-content:center}
 .pm-cinema video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#05060c}
@@ -310,6 +381,6 @@ export const STYLES_FILM = `
 @keyframes pm-titre{0%{opacity:0;transform:scale(.7)}14%,70%{opacity:1;transform:none}to{opacity:0;visibility:hidden}}
 .pm-piece.pm-carte-film{width:172px;height:240px}
 .pm-carte-film b{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:26px 12px 11px;background:linear-gradient(#0000,#0b0610d9);color:#fff;font:800 15px/1.2 var(--pm-texte),sans-serif;text-align:left}
-@media (min-width:900px){.pm-cinema video{object-fit:contain}.pm-c.tchat .pm-decor.pm-film-haut{position:absolute;left:50%;right:auto;width:225px;transform:translateX(-50%);border-radius:18px;-webkit-mask-image:none;mask-image:none}.pm-voir-film i{right:calc(50% - 104px);bottom:8px}}
-@media (prefers-reduced-motion:reduce){.pm-decor.pm-film-haut video{display:block}.pm-cinema h2{animation-timing-function:step-end}}
+@media (min-width:900px){.pm-cinema video{object-fit:contain}.pm-c.tchat .pm-film-haut{left:var(--col)}.pm-c.fil .pm-film-haut .image{left:calc(var(--col)/2 + 50vw - 230px);right:auto;width:460px;top:calc(min(400px,46dvh) - 460px);-webkit-mask-image:linear-gradient(90deg,#0000,#000 14% 86%,#0000),linear-gradient(#000 62%,#0000);mask-image:linear-gradient(90deg,#0000,#000 14% 86%,#0000),linear-gradient(#000 62%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}.pm-voir-film i{right:calc(50% - 200px);bottom:8px}}
+@media (prefers-reduced-motion:reduce){.pm-decor.pm-film-haut video{display:block;transition:none}.pm-cinema h2{animation-timing-function:step-end}}
 `;

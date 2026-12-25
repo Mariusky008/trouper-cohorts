@@ -63,7 +63,14 @@ const telephone = async (jeton, o = {}) => {
   p.on("pageerror", (x) => erreurs.push(String(x)));
   p.on("console", (x) => x.type() === "error" && !/Failed to load resource|favicon/i.test(x.text()) && erreurs.push(x.text()));
   p.on("dialog", (x) => x.accept());
-  await p.route(/_films\/.*\.mp4/, (r) => r.fulfill({ status: 200, contentType: "video/webm", body: FILM }));
+  // (par morceaux, comme le vrai stockage : sans eux, une vidéo ne s'avance pas jusqu'à sa fin)
+  await p.route(/_films\/.*\.mp4/, (r) => {
+    const x = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range ?? "");
+    if (!x) return r.fulfill({ status: 200, contentType: "video/webm", headers: { "accept-ranges": "bytes" }, body: FILM });
+    const [de, a] = [Number(x[1]), x[2] ? Number(x[2]) : FILM.length - 1];
+    return r.fulfill({ status: 206, contentType: "video/webm", headers: { "accept-ranges": "bytes", "content-range": `bytes ${de}-${a}/${FILM.length}` }, body: FILM.subarray(de, a + 1) });
+  });
+  if (process.env.AFFICHE_ESSAI) await p.route(/_films\/.*\.jpg/, (r) => r.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync(process.env.AFFICHE_ESSAI) }));
   p.ouvrir = async (ami = jeton === LINA ? ID.TOM : ID.LINA) => {
     await p.goto(`${BASE}/m/${jeton}`, { waitUntil: "networkidle" });
     await p.click("[data-onglet-mini=messages]");
@@ -127,29 +134,65 @@ if (!process.env.FILM_ESSAI) {
   await l.waitForSelector("[data-cinema=joue]");
 }
 await l.click("[data-fermer-film]");
-await l.waitForSelector("[data-film-en-haut]");
+await l.waitForSelector("[data-film-en-haut=fin]", { timeout: 15_000 });
 await l.waitForSelector("[data-carte-film]");
-await l.waitForTimeout(900);
+await l.waitForTimeout(1200);
+const arret = () => l.evaluate(() => (({ paused, currentTime, duration }) => ({ paused, avance: currentTime / (Number.isFinite(duration) ? duration : currentTime) }))(document.querySelector("[data-film-en-haut] video")));
+const [un, deux] = [await arret(), (await l.waitForTimeout(400), await arret())];
+vrai(un.paused && un.avance > 0.85 && un.avance === deux.avance, `leur décor : la dernière image du film, arrêtée (${JSON.stringify(un)})`);
 await vue(l, "4-en-haut");
 await l.click("[data-voir-film]");
 await l.waitForSelector("[data-cinema]");
 await l.keyboard.press("Escape");
 await l.waitForFunction(() => !document.querySelector("[data-cinema]"));
-vrai(true, "un toucher le remontre en grand");
+vrai(true, "un toucher le rejoue en grand");
+
+// ─── le montrer ailleurs : il faut les deux oui ───
+vrai((await mini(TOM, "etat")).carnet.amis[0].dernier.texte === "Un film de vous deux", "dans la liste de Tom : « Un film de vous deux »");
+const partage = async (j) => films(await fil(j)).at(-1).film.partage;
+await l.click("[data-voir-film]");
+await l.click("[data-partage=demander]");
+await l.waitForSelector("[data-partage=attend]");
+await vue(l, "4b-demande");
+await l.click("[data-fermer-film]");
+const leFilm = films(await fil(LINA)).at(-1).film.id;
+await mini(LINA, "partager-film", { ami: ID.TOM, film: leFilm });
+vrai((await partage(LINA)) === "attend" && (await fil(LINA)).messages.filter((m) => m.quoi === "partage").length === 1, "Lina demande : une seule fois, et rien ne se partage encore");
+vrai((await mini(EVE, "partager-film", { ami: ID.LINA, film: leFilm })).statut === 404 && (await mini(LINA, "partager-film", { ami: ID.TOM, film: "inconnu" })).statut === 404, "le film des autres, un film inconnu : refusés");
 
 // ─── chez Tom ───
 const t = await telephone(TOM);
 await t.goto(`${BASE}/m/${TOM}`, { waitUntil: "networkidle" });
 await t.click("[data-onglet-mini=messages]");
-vrai((await t.innerText(`[data-fil="${ID.LINA}"]`)).includes("Un film de vous deux"), "dans sa liste : « Un film de vous deux »");
+vrai((await t.innerText(`[data-fil="${ID.LINA}"]`)).includes("Lina voudrait montrer votre film ailleurs"), "dans sa liste : « Lina voudrait montrer votre film ailleurs »");
 await t.click(`[data-fil="${ID.LINA}"]`);
 await t.waitForSelector("[data-cinema]");
 await vue(t, "5-chez-tom");
 await t.click("[data-fermer-film]");
 vrai(!/crédit|€/.test(await t.innerText("body")), "il ne voit jamais de prix");
 await t.ouvrir();
-await t.waitForSelector("[data-film-en-haut]");
+await t.waitForSelector("[data-film-en-haut=fin]", { timeout: 15_000 });
 vrai(!(await t.locator("[data-cinema]").count()), "la fois d'après, il ne s'ouvre plus tout seul");
+await t.waitForSelector("[data-partage-film=attend]");
+await t.waitForTimeout(900);
+await vue(t, "5b-tom-repond");
+await t.click("[data-partage-non]");
+await t.waitForSelector("[data-partage-film=non]");
+vrai((await partage(LINA)) === "refuse" && (await mini(LINA, "partager-film", { ami: ID.TOM, film: leFilm })).statut === 409, "Tom dit non : le film reste entre eux");
+await t.click("[data-voir-film]");
+await t.click("[data-partage=repondre]");
+await t.waitForSelector("[data-partage=oui]:not([disabled])");
+vrai((await partage(LINA)) === "oui", "il change d'avis : tous les deux peuvent le montrer");
+await t.evaluate(() => {
+  navigator.canShare = () => true;
+  navigator.share = async (x) => void (window.partage = [x.files[0].name, x.files[0].type, x.files[0].size]);
+});
+await t.click("[data-partage=oui]");
+await t.waitForFunction(() => window.partage);
+const envoi = await t.evaluate(() => window.partage);
+vrai(envoi[0] === "notre-film.mp4" && envoi[1] === "video/mp4" && envoi[2] === FILM.length, "« Partager » : le film part par la feuille de partage du téléphone");
+await vue(t, "5c-partager");
+await t.click("[data-fermer-film]");
 
 // ─── un ciel le remplace ; il reste dans la conversation ───
 await mini(LINA, "ciel", { ami: ID.TOM, monde: { fond: "arc" } });
@@ -222,7 +265,7 @@ vrai((await mini(LINA, "code-credits", { ami: ID.TOM, code: "ABCD2345" })).statu
 for (const [nom, width, height] of [["7-petit", 360, 640], ["8-ordinateur", 1280, 800]]) {
   const p = await telephone(LINA, { viewport: { width, height } });
   await p.ouvrir();
-  await p.waitForSelector("[data-film-en-haut]");
+  await p.waitForSelector("[data-film-en-haut=fin]", { timeout: 15_000 });
   await p.waitForTimeout(700);
   await vue(p, nom);
   await demander(p);

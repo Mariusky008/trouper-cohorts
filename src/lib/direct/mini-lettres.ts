@@ -3,8 +3,8 @@
  * Son Mini-moi part chez un ami avec un lien ; l'ami lui répond là ; lui, il accepte ou refuse avant de lire. Accepté, le même lien
  * reste leur conversation (§ 16).
  */
-import type { RoleMini } from "./mini-clikme";
-import type { Monde, MondePublic } from "./mini-monde";
+import type { Montre, RoleMini } from "./mini-clikme";
+import type { Change, Monde, MondePublic } from "./mini-monde";
 import type { DroitFichiers, PiecePublique } from "./mini-pieces";
 
 /** Ouvert le 24 décembre 2026 (le propriétaire : « oui », le juriste a validé, 15-17 ans compris) ; `false` : l'image seule, comme avant. */
@@ -32,13 +32,13 @@ export function ageDuMois(v: unknown, maintenant = new Date()): number | null {
 /** Peut-on lui répondre ici ? `demander` : on ne connaît pas encore son âge. */
 export type DroitLettres = "demander" | "oui" | "non";
 /** Un mot de leur conversation, après la première réponse. `moi` : celui qui regarde l'a écrit. */
-export type MotLettre = { id: string; moi: boolean; texte: string; le: string; /** à la place des mots (§ 17) */ piece?: PiecePublique; /** 🌤️ l'un des deux a changé leur monde (§ 24) */ ciel?: { change: "ciel" | "attention"; fond: Monde["fond"] } };
+export type MotLettre = { id: string; moi: boolean; texte: string; le: string; /** à la place des mots (§ 17) */ piece?: PiecePublique; /** 🌤️ l'un des deux a changé leur monde (§ 24) */ ciel?: { change: Change; fond: Monde["fond"]; role?: RoleMini } };
 export type ReponsePublique = { id: string; phrase: string; role: RoleMini; prenom: string; le: string; /** dit seulement à qui n'a pas dit avoir 18 ans */ majeur: boolean; /** `null` : pas encore acceptée */ texte: string | null; /** il a son Mini-moi, et propose d’être amis dans l’appli */ ami: boolean; /** la suite, une fois acceptée */ mots: MotLettre[]; nouveaux: number; fichiers: DroitFichiers; /** 🌤️ leur monde à deux ; `ciel` : on peut le changer */ monde: MondePublic | null; ciel: boolean; /** 🎁 lui offrir son Mini-moi */ cadeau: EtatCadeau; /** de quoi lui renvoyer son lien (il n'a pas l'appli) ; vide : on ne l'a pas gardé */ lien: string };
 export type LettresPubliques = { droit: DroitLettres; reponses: ReponsePublique[] };
 /** Ce que voit l'ami qui ouvre le lien. */
 export type LettrePublique = { prenom: string; role: RoleMini; image: string; phrase: string; etat: "ouverte" | "fermee" };
 /** Ce que voit l'ami qui a répondu, depuis son téléphone. `amis` : ils le sont devenus, ça continue dans « Messages ». */
-export type SuitePublique = { texte: string; lue: boolean; amis: boolean; propose: boolean; mots: MotLettre[]; fichiers: DroitFichiers; /** 🌤️ */ monde: MondePublic | null; ciel: boolean; /** son prénom, tel qu'il l'a dit */ prenom: string; /** 🎁 le code de son Mini-moi, déjà payé par celui qui lui écrit ; vide : pas de cadeau */ cadeau: string };
+export type SuitePublique = { /** 🎭 comme il a choisi de se montrer depuis (sans rien : comme sur sa lettre) */ lui: Montre | null; texte: string; lue: boolean; amis: boolean; propose: boolean; mots: MotLettre[]; fichiers: DroitFichiers; /** 🌤️ */ monde: MondePublic | null; ciel: boolean; /** son prénom, tel qu'il l'a dit */ prenom: string; /** 🎁 le code de son Mini-moi, déjà payé par celui qui lui écrit ; vide : pas de cadeau */ cadeau: string };
 /** 🎁 § 25 : `possible` : il peut le lui offrir ; `offert` : payé, l'ami ne l'a pas encore pris ; `pris` : il l'a. */
 export type EtatCadeau = "non" | "possible" | "offert" | "pris";
 /** Ce que dit son Mini-moi quand il l'invite à s'asseoir (un message comme un autre). */

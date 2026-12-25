@@ -110,7 +110,9 @@ ok((await scenes(MAX)).amis?.length === 0, "Max (qui ne l'a pas ajoutée) ne la 
 const notifsTom = await attendreNotifs(telTom);
 if (SOIR) ok(notifsTom.length === 0, "après 21 h : personne n'est invité dans une scène fermée (pas de notification)");
 else ok(notifsTom.length === 1 && notifsTom[0].title === "😂 Zoé a posé sa scène du jour" && notifsTom[0].body === "Entre dans sa scène avant 21 h pour être dans son clip." && notifsTom[0].url === "/collection#figurines", `Tom est prévenu (« ${notifsTom[0]?.title} »)`);
-ok((await appel(ZOE, "rituel", { action: "humeur", visage: "joie" })).statut === 200 && (await scenes(ZOE)).mienne?.humeur === "joie", "elle change d'humeur : la scène suit");
+const change = await appel(ZOE, "rituel", { action: "humeur", visage: "joie" });
+const z1b = await scenes(ZOE);
+ok(change.statut === 200 && z1b.mienne?.humeur === "joie", `elle change d'humeur : la scène suit (${change.statut} ${change.error ?? ""}, puis ${z1b.statut} ${z1b.humeur} ${z1b.mienne?.humeur ?? "sans carte"})`);
 await pause(800);
 ok((await recus(telTom)).length === (SOIR ? 0 : 1), "… et Tom n'est pas prévenu deux fois");
 
