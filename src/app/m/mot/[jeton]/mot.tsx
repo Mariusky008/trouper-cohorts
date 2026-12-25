@@ -16,6 +16,7 @@ import { DEVENIR_AMIS, EcranMini, garderIci, lireIci, miniDuTelephone } from "..
 import { useArrivee } from "../../notif";
 import { usePieces, type Depot } from "../../pieces";
 import { LignePrevenir } from "../../previens";
+import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useMonde } from "../../monde";
 import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../../messagerie";
 
 const cleDe = (jeton: string) => `clikme-mot-${jeton}`;
@@ -91,7 +92,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     if (!r.cle) return;
     garderIci(cleDe(jeton), r.cle);
     setCle(r.cle);
-    setSuite({ texte: f.texte, lue: false, amis: false, propose: false, mots: [], fichiers: "non" });
+    setSuite({ texte: f.texte, lue: false, amis: false, propose: false, mots: [], fichiers: "non", monde: null, ciel: false });
     setVue("suite");
   };
 
@@ -100,6 +101,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     if (r.suite) setSuite(r.suite);
     return true;
   };
+  const monde = useMonde(suite?.lue ? { monde: suite.monde, jour: null } : null);
   const pieces = usePieces({
     moi: sien ? { role: "normal", image: sien } : null,
     lui: x ? { role: x.role, image: x.image } : null,
@@ -212,6 +214,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
           Ouvrir mes messages
         </a>
       </div>
+    ) : monde.ouvert ? (
+      <ChoisirCiel la={monde.la} pose={suite?.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} film={<FilmADeux quand={aMini ? "vous êtes amis sur ClikMe" : "tu as ton Mini-moi"} />} envoyer={async () => recu(await agir("ciel", { cle, monde: monde.la })) && monde.fermer()} />
     ) : lue ? (
       <div className="pm-bas">
         <div className="pm-pilules">{aMini ? amis : creer}</div>
@@ -237,7 +241,9 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       role={x.role}
       image={x.image}
       alt={`Le Mini-moi ${deQui(x.prenom)}, assis`}
-      dit={vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Et toi, tu es où ?"}
+      monde={vue === "suite" ? monde.la : null}
+      droite={vue === "suite" && lue && suite?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!suite.monde} faire={monde.ouvrir} /> : null}
+      dit={monde.ouvert ? "" : vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Et toi, tu es où ?"}
       grand={vue === "scene"}
       voisin={vue === "suite" ? (sien ? { image: sien } : { image: costume("normal"), ombre: true }) : undefined}
       nom={x.prenom}
@@ -253,11 +259,14 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       bas={bas}
     >
       <div style={{ display: "contents" }} data-vue={vue === "suite" ? (suite?.amis ? "amis" : lue ? "conversation" : "partie") : vue}>
+        <StylesDuMonde />
         {vue === "suite" ? <Bulle moi={false}>{x.phrase}</Bulle> : null}
         {(vue === "suite" ? suite?.texte : f.texte) ? <Bulle moi>{vue === "suite" ? suite!.texte : f.texte}</Bulle> : null}
         {suite?.mots.map((m) =>
           m.piece ? (
             <Fragment key={m.id}>{pieces.une(m.id, m.moi, m.piece.quoi === "joue" && !m.moi && sien ? { ...m.piece, images: [m.piece.images[0], sien] } : m.piece)}</Fragment>
+          ) : m.ciel ? (
+            <LigneDuCiel key={m.id} m={{ moi: m.moi, ...m.ciel }} prenom={x.prenom} />
           ) : (
             <Bulle key={m.id} moi={m.moi}>
               {m.texte}

@@ -116,9 +116,9 @@ function motDeLaNotif(m: SansDate<Message>, prenom: string): { titre: string; co
 }
 
 /** 📬 Ce qu'ils s'étaient dit par un lien, avant d'être amis : leur conversation commence avec. */
-export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece }[]): Promise<void> {
+export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece; ciel?: { monde: Monde; avant: Monde | null } }[]): Promise<void> {
   const f = await lireFil(supabase, a, b);
-  const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, ...(m.piece ? { quoi: "piece" as const, piece: m.piece } : { quoi: "mot" as const, texte: m.texte }) })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
+  const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, ...(m.piece ? { quoi: "piece" as const, piece: m.piece } : m.ciel ? { quoi: "ciel" as const, ...m.ciel } : { quoi: "mot" as const, texte: m.texte }) })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
   await ecrire(supabase, FILS, nomDuFil(a, b), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [a]: new Date().toISOString() } });
 }
 

@@ -571,3 +571,27 @@ Quand personne n'a changé leur ciel depuis un jour et qu'aucun film n'est en ha
 § 20 et trois répliques (`mini-jour.ts`, dix-sept scènes écrites à la main). La même pour les deux, une autre chaque jour, toutes avant de
 revenir. Elle se dit une fois par jour et par conversation, si l'autre a prêté un Mini-moi ; son fond reste jusqu'au prochain ciel. Rien
 n'est envoyé, rien ne se génère : 0 $. Fermée comme le reste (`mondeOuvert`).
+
+## 24. Quand l'ami n'a pas encore de Mini-moi (25 décembre 2026)
+
+Le propriétaire, après son essai : son ami a « juste répondu à la question que je lui posais sur la messagerie », sans créer de compte,
+« ce qui risque de se produire assez régulièrement ». Sa conversation (§ 12, § 16) n'avait ni petit nuage ni monde à deux. Il valide
+quatre points : le ciel et les attentions marchent sans l'ami ; sa place vide se voit ; on peut lui offrir son Mini-moi (2,99 €) ; le
+film et le bisou l'attendent, et l'appli le dit.
+
+**Fait** : le petit nuage dans la conversation avec un ami sans compte. Celui qui a écrit change le ciel, le lieu, pose une attention ;
+l'ami le voit changer en rouvrant son lien, et peut répondre pareil. L'onglet « Film » dit ce qu'il attend. Rien ne se génère : 0 $.
+
+| Règle | Comment |
+|---|---|
+| Ouvert | si celui qui a envoyé le lien a l'essai (`mondeOuvert`) ; l'ami n'a besoin de rien, ni de `?gestes=1` |
+| Quand | une fois sa réponse lue et acceptée, jamais avant |
+| Le petit mot | les filtres de ces conversations (gros mots, numéros, réseaux, adresses), relu en cas de signalement |
+| Rangé | un mot de la conversation, `ciel` : le monde et celui d'avant ; `<empreinte>-vu.json` : ce que l'ami a déjà vu |
+| Amis ensuite | leur monde passe dans leur fil d'amis avec leurs mots |
+
+**Pas encore** (maquette https://claude.ai/artifact/TmGD7NPNX8CK5rYtYY1ZcD, à valider avant de coder) : la place éclairée sans
+silhouette, « Lui offrir son Mini-moi », les gestes joués seul avec un ami sans compte.
+
+Code : `mini-lettres-serveur.ts` (`poserMonde`, `cielDansLaLettre`, `cielParLAmi`), `amis.tsx` (`UneReponse`), `mot.tsx`. Essai :
+`mini-lettre-ciel.mjs`.
