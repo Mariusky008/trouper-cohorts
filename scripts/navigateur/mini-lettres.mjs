@@ -91,7 +91,7 @@ await q.selectOption("[data-naissance-annee]", String(an - 20));
 await vue(q, "3-qui-es-tu");
 await q.click("[data-envoyer-reponse]");
 await q.waitForSelector("[data-vue=partie]");
-vrai((await q.innerText("[data-creer-le-mien]")) === "Crée ton Mini-moi comme Jade" && (await q.locator("[data-voisin=place-libre]").count()), "c'est parti ; à côté de Jade, une place libre : la sienne");
+vrai((await q.innerText("[data-place=mienne]")).includes("Prendre ma place") && (await q.locator("[data-voisin=place-libre]").count()), "c'est parti ; à côté de Jade, une place libre : la sienne");
 vrai(!/18 ans|moins de/.test(await q.innerText("body")), "on ne lui dit pas que Jade a moins de 18 ans");
 await vue(q, "4-partie");
 await q.reload({ waitUntil: "networkidle" });

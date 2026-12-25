@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { costume, deQui, type CarnetPublic } from "@/lib/direct/mini-clikme";
+import { deQui, type CarnetPublic } from "@/lib/direct/mini-clikme";
 import { REPONSE_MAX, type LettrePublique, type SuitePublique } from "@/lib/direct/mini-lettres";
 import { SceneMoi } from "../../[jeton]/moi-vivant";
 import { appelMini } from "../../appel";
@@ -16,6 +16,7 @@ import { DEVENIR_AMIS, EcranMini, garderIci, lireIci, miniDuTelephone } from "..
 import { useArrivee } from "../../notif";
 import { usePieces, type Depot } from "../../pieces";
 import { LignePrevenir } from "../../previens";
+import { PlaceLibre, PrendreMaPlace } from "../../place-libre";
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useMonde } from "../../monde";
 import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../../messagerie";
 
@@ -46,6 +47,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
   const [suite, setSuite] = useState<SuitePublique | null>(null);
   const [attente, setAttente] = useState("");
   const [erreur, setErreur] = useState("");
+  /** « Prendre ma place » est ouvert */
+  const [place, setPlace] = useState(false);
 
   const relire = useCallback(
     async (avec: string) => {
@@ -92,7 +95,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     if (!r.cle) return;
     garderIci(cleDe(jeton), r.cle);
     setCle(r.cle);
-    setSuite({ texte: f.texte, lue: false, amis: false, propose: false, mots: [], fichiers: "non", monde: null, ciel: false });
+    setSuite({ texte: f.texte, lue: false, amis: false, propose: false, mots: [], fichiers: "non", monde: null, ciel: false, prenom: f.prenom, cadeau: "" });
     setVue("suite");
   };
 
@@ -154,12 +157,12 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         setVue("effacee");
       }),
   };
-  /** (il crée son Mini-moi : la demande d'ami l'attend de l'autre côté, `petit.tsx`) */
-  const creer = (
-    <Link className={lue ? "pm-pilule" : "pm-btn"} href="/m" onClick={() => garderIci(DEVENIR_AMIS, JSON.stringify({ lettre: jeton, cle }))} data-creer-le-mien>
-      Crée ton Mini-moi comme {x.prenom}
-    </Link>
-  );
+  /** (il a commencé son Mini-moi sans le finir : il y retourne) */
+  const prendre = () => {
+    monde.fermer();
+    if (aMini) window.location.assign(`/m/${aMini}`);
+    else setPlace(true);
+  };
   const amis = (
     <button type="button" className={lue ? "pm-pilule" : "pm-btn"} disabled={suite?.propose} onClick={() => void agir("proposer-amis", { cle, jeton: aMini }, "Un instant…").then((r) => r.erreur === undefined && setSuite((y) => y && { ...y, propose: true }))} data-proposer-amis>
       {suite?.propose ? "C’est demandé" : "Devenir amis sur ClikMe"}
@@ -215,10 +218,13 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         </a>
       </div>
     ) : monde.ouvert ? (
-      <ChoisirCiel la={monde.la} pose={suite?.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} film={<FilmADeux quand={aMini ? "vous êtes amis sur ClikMe" : "tu as ton Mini-moi"} />} envoyer={async () => recu(await agir("ciel", { cle, monde: monde.la })) && monde.fermer()} />
+      <ChoisirCiel la={monde.la} pose={suite?.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} film={<FilmADeux quand={aMini ? "vous êtes amis sur ClikMe" : "tu as ton Mini-moi"} place={aMini ? undefined : { nom: "Prendre ma place", faire: prendre }} />} envoyer={async () => recu(await agir("ciel", { cle, monde: monde.la })) && monde.fermer()} />
+    ) : place && !aMini ? (
+      // (la demande d'ami l'attend de l'autre côté, `petit.tsx`)
+      <PrendreMaPlace de={x.prenom} image={x.image} code={suite?.cadeau ?? ""} fermer={() => setPlace(false)} partir={() => garderIci(DEVENIR_AMIS, JSON.stringify({ lettre: jeton, cle }))} />
     ) : lue ? (
       <div className="pm-bas">
-        <div className="pm-pilules">{aMini ? amis : creer}</div>
+        {aMini ? <div className="pm-pilules">{amis}</div> : null}
         {previens}
         <Barre
           label={`Écris à ${x.prenom}`}
@@ -230,10 +236,14 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     ) : (
       <div className="pm-bas">
         {previens}
-        {aMini ? amis : creer}
-        <p className="pm-sous" style={{ margin: 0 }}>
-          {aMini ? `${x.prenom} devra dire oui.` : "Et retrouvez-vous sur ClikMe."}
-        </p>
+        {aMini ? (
+          <>
+            {amis}
+            <p className="pm-sous" style={{ margin: 0 }}>
+              {x.prenom} devra dire oui.
+            </p>
+          </>
+        ) : null}
       </div>
     );
   return (
@@ -242,10 +252,13 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       image={x.image}
       alt={`Le Mini-moi ${deQui(x.prenom)}, assis`}
       monde={vue === "suite" ? monde.la : null}
-      droite={vue === "suite" && lue && suite?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!suite.monde} faire={monde.ouvrir} /> : null}
-      dit={monde.ouvert ? "" : vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Et toi, tu es où ?"}
+      droite={vue === "suite" && lue && suite?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!suite.monde} faire={() => {
+        setPlace(false);
+        monde.ouvrir();
+      }} /> : null}
+      dit={monde.ouvert ? "" : vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Viens t’asseoir !"}
       grand={vue === "scene"}
-      voisin={vue === "suite" ? (sien ? { image: sien } : { image: costume("normal"), ombre: true }) : undefined}
+      voisin={vue === "suite" ? (sien ? { image: sien } : { place: <PlaceLibre mienne prenom={suite?.prenom || f.prenom} bouton="Prendre ma place" faire={prendre} /> }) : undefined}
       nom={x.prenom}
       sous={vue !== "suite" ? "t’a écrit" : suite?.amis ? "Vous êtes amis" : undefined}
       tete={<Tete image={x.image} taille={42} />}
@@ -273,6 +286,11 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
             </Bulle>
           ),
         )}
+        {suite?.cadeau ? (
+          <p className="pm-ligne-ciel" data-cadeau-recu>
+            {x.prenom} t’offre ton Mini-moi
+          </p>
+        ) : null}
         {vue === "suite" && suite?.texte && !lue && !suite.amis ? (
           <small className="pm-etat">Envoyé</small>
         ) : null}

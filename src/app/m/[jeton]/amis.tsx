@@ -6,9 +6,10 @@
  */
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MOT_MAX, costume, deQui, ilYA, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type MessagePublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
-import { PHRASE_MAX, REPONSE_MAX, type Decision, type DroitLettres, type MotLettre, type ReponsePublique } from "@/lib/direct/mini-lettres";
+import { INVITATION, PHRASE_MAX, REPONSE_MAX, type Decision, type DroitLettres, type MotLettre, type ReponsePublique } from "@/lib/direct/mini-lettres";
 import { nomDeLaPiece } from "@/lib/direct/mini-pieces";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
+import { appelMini } from "../appel";
 import { carteDuMot } from "../carte-du-mot";
 import { DateNaissance } from "../date-naissance";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
@@ -18,6 +19,7 @@ import { Bibliotheque, useGestes } from "../gestes";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
 import { mondeEnMots } from "@/lib/direct/mini-monde";
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useJour, useMonde } from "../monde";
+import { GarderSaPlace, PlaceLibre } from "../place-libre";
 import { aProposer, useArrivee } from "../notif";
 import { usePieces, type Depot } from "../pieces";
 import { LignePrevenir, Previens } from "../previens";
@@ -418,6 +420,12 @@ export function UneReponse({ x, decider, retour, jeton, email, previens, moi, ap
   }, [appel]);
   const dernier = x.mots.at(-1);
   const monde = useMonde(lue ? { monde: x.monde, jour: null } : null);
+  const invite = x.mots.some((m) => m.moi && m.texte === INVITATION);
+  const [place, setPlace] = useState(false);
+  const versSaPlace = () => {
+    monde.fermer();
+    setPlace(true);
+  };
   const pieces = usePieces({
     moi,
     lui: null,
@@ -442,9 +450,12 @@ export function UneReponse({ x, decider, retour, jeton, email, previens, moi, ap
       attente={ecran.attente || pieces.attente}
       dessus={pieces.dessus}
       voix={pieces.voix}
-      voisin={pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
+      voisin={lue ? { place: <PlaceLibre prenom={x.prenom} bouton={x.ami ? `Faire asseoir ${x.prenom}` : x.cadeau === "offert" ? "Place offerte" : invite ? "Place gardée" : `Inviter ${x.prenom}`} faire={x.ami ? () => decider("amis") : versSaPlace} /> } : undefined}
       monde={monde.la}
-      droite={x.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!x.monde} faire={monde.ouvrir} /> : null}
+      droite={x.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!x.monde} faire={() => {
+        setPlace(false);
+        monde.ouvrir();
+      }} /> : null}
       dit={monde.ouvert ? "" : lue ? enBref(x.mots.filter((m) => m.moi && m.texte).at(-1)?.texte ?? x.phrase) : "On lit ?"}
       nom={x.prenom}
       sous={x.majeur ? "18 ans ou plus" : undefined}
@@ -454,7 +465,23 @@ export function UneReponse({ x, decider, retour, jeton, email, previens, moi, ap
       suivre={`${lue} ${x.mots.length}`}
       bas={
         monde.ouvert ? (
-          <ChoisirCiel la={monde.la} pose={x.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} film={<FilmADeux quand={`${x.prenom} a son Mini-moi`} />} envoyer={async () => (await appel("ciel", { id, monde: monde.la })) && monde.fermer()} />
+          <ChoisirCiel la={monde.la} pose={x.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} film={<FilmADeux quand={`${x.prenom} a son Mini-moi`} place={x.ami ? undefined : { nom: `Garder la place ${deQui(x.prenom)}`, faire: versSaPlace }} />} envoyer={async () => (await appel("ciel", { id, monde: monde.la })) && monde.fermer()} />
+        ) : place && !x.ami ? (
+          <GarderSaPlace
+            prenom={x.prenom}
+            cadeau={x.cadeau}
+            ciel={x.ciel}
+            invite={invite}
+            lien={x.lien ? `${window.location.origin}/m/mot/${x.lien}` : ""}
+            inviter={async () => Boolean(await appel("mot-lettre", { id, texte: INVITATION }))}
+            offrir={async (accord) => {
+              const r = await appelMini<{ url: string }>({ jeton, action: "offrir", id, renonce: true, accord });
+              if (r.erreur !== undefined || !r.url) return r.erreur ?? "Le paiement ne répond pas. Réessaie dans un instant.";
+              window.location.assign(r.url);
+              return "";
+            }}
+            fermer={() => setPlace(false)}
+          />
         ) : lue ? (
           <div className="pm-bas">
             {x.ami ? (
@@ -502,6 +529,11 @@ export function UneReponse({ x, decider, retour, jeton, email, previens, moi, ap
             </Bulle>
           ),
         )}
+        {x.cadeau === "offert" || x.cadeau === "pris" ? (
+          <p className="pm-ligne-ciel" data-cadeau={x.cadeau}>
+            Tu as offert son Mini-moi à {x.prenom}
+          </p>
+        ) : null}
         {dernier?.moi && x.lien ? (
           <a className="pm-par-wa" href={`https://wa.me/?text=${encodeURIComponent(`Je t’ai répondu ici : ${window.location.origin}/m/mot/${x.lien}`)}`} target="_blank" rel="noreferrer" data-lui-envoyer>
             <Trace t="whatsapp" taille={20} />

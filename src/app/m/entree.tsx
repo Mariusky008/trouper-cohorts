@@ -23,9 +23,10 @@ export function Entree({ vente, code }: { vente: boolean; code: string }) {
   useEffect(() => {
     const jeton = miniDuTelephone();
     if (jeton) return window.location.replace(`/m/${jeton}${window.location.hash}`);
-    const t = window.setTimeout(() => setVue("accueil"), 0);
+    // (`#selfie` : il vient prendre sa place à côté d'un ami, `place-libre.tsx`)
+    const t = window.setTimeout(() => setVue(window.location.hash === "#selfie" && (vente || code) ? "selfie" : "accueil"), 0);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [vente, code]);
   const aller = (v: typeof vue) => {
     setErreur("");
     setVue(v);
