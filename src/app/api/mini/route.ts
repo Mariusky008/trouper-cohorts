@@ -28,7 +28,7 @@ import { abonnerMini, apres, couperMini, estRevenu } from "@/lib/direct/mini-not
 import { createAdminClient } from "@/lib/supabase/admin";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
-import { changerMonde, demanderFilm, demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
+import { changerMonde, demanderFilm, demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, partagerFilm, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
 import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
@@ -226,10 +226,10 @@ export async function POST(request: Request) {
       after(() => Promise.all(r.films.map((x) => filmerGeste(supabase, x.carnet, x.role, x.rush, x.avec).catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))))));
       return NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "ciel" && p?.id) {
-      const r = await cielDansLaLettre(supabase, c, p.id, p.monde);
+      const r = await cielDansLaLettre(supabase, c, p.id, p.monde, p.role);
       if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "ciel") {
-      const r = await changerMonde(supabase, c, p?.ami, p?.monde);
+      const r = await changerMonde(supabase, c, p?.ami, p?.monde, p?.role);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "offrir") {
       const r = await offrirSonMiniMoi(supabase, c, p?.id, { renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
@@ -239,6 +239,9 @@ export async function POST(request: Request) {
       if ("erreur" in r) return non(r.erreur, r.statut);
       after(() => r.tourner().catch((e) => console.warn("[mini] film", e instanceof Error ? e.message : String(e))));
       return NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "partager-film") {
+      const r = await partagerFilm(supabase, c, p?.ami, p?.film, p?.oui !== false);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "acheter-credits") {
       const r = await acheterCredits(supabase, c, { ami: p?.ami, credits: p?.credits, accord: p?.accord, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });

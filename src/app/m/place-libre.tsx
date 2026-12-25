@@ -181,6 +181,9 @@ export const STYLES_PLACE = `
 .pm-place .mots{position:absolute;left:14px;right:14px;top:29px;display:flex;flex-direction:column;align-items:center;font:900 17px/1.02 var(--pm-texte),sans-serif;color:#5a3719;text-shadow:0 1px 0 #fffaf0;white-space:nowrap;transform:perspective(320px) rotateX(32deg)}
 .pm-place .faire{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:36px;padding:0 15px;border-radius:99px;background:#ffe27a;color:#1c1026;font:900 15px/36px var(--pm-texte),sans-serif;white-space:nowrap;box-shadow:0 4px 12px #0004}
 .pm-place.lui .faire{background:#1c102680;color:#fff;font-weight:800;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none}
+.pm-pose.rebord .pm-place>img{display:none}
+.pm-pose.rebord .pm-place .lueur{top:30px;aspect-ratio:auto;height:44px;background:radial-gradient(50% 50% at 50% 50%,#ffe9ade0,#ffd77a80 45%,#ffd27a00)}
+.pm-pose.rebord .pm-place .mots{top:9px;color:#fff6dd;text-shadow:0 1px 3px #000,0 0 9px #000c}
 .pm-place:focus-visible{outline:3px solid #ffe27a;outline-offset:2px;border-radius:24px}
 .pm-place .rayons{position:absolute;left:0;right:0;bottom:54px;height:306px;pointer-events:none;filter:blur(6px);-webkit-mask:linear-gradient(#0000,#000 26%,#000 80%,#0000 99%);mask:linear-gradient(#0000,#000 26%,#000 80%,#0000 99%)}
 .pm-place .rayons i{position:absolute;inset:0;background:linear-gradient(#fffbe9,#fff0cf);animation:pm-rayon 6s ease-in-out infinite alternate}

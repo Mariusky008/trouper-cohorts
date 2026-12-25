@@ -617,6 +617,17 @@ assis**, des rayons qui tombent dessus, son prénom dans le coton, et un petit b
 Code : `place-libre.tsx`, `mini-cadeau-serveur.ts`, `mini-lettres-serveur.ts` (`offrirSonMiniMoi`, `cadeauPaye`), `/m/cadeau`. Essai :
 `mini-place.mjs`.
 
+## 21 bis. Le film devient leur décor (25 décembre 2026)
+
+Le propriétaire, à 17 h 11 : une fois vu, « que le décor reste celui de la vidéo et les personnages dans la position de la dernière frame »,
+avec la possibilité de le rejouer et de le partager.
+
+- **Sa dernière image** est le fond de toute la conversation, pendant 24 heures ou jusqu'au prochain ciel. C'est la vraie image du film
+  (la vidéo, arrêtée à la fin) : personne n'est replacé à la main. Un toucher le rejoue en grand, avec ses sons.
+- **« Partager »**, sur le film en grand : le fichier part par la feuille de partage du téléphone. Leurs deux visages y sont : il faut les
+  **deux oui**. Le premier demande, l'autre reçoit la question dans la conversation (« D'accord » / « Non ») ; un non se respecte, et celui
+  qui l'a dit peut changer d'avis. Rangé comme des messages (`quoi: "partage"`) ; retirer le film les retire aussi.
+
 ## 25 bis. Ouvert à tous (25 décembre 2026)
 
 Le propriétaire, à 16 h 20 : « tu peux ouvrir à tout le monde », puisqu'il est encore le seul à s'en servir. Le ciel, la place, le cadeau, les
@@ -655,3 +666,24 @@ et le Démon soufflent une réponse), à essayer avec cinq amis avant de coder.
 
 Code : `mini-garde.ts`, `mini-garde-serveur.ts`, `src/app/m/garde.tsx`. Rangé dans `mini/<id>/garde.json` et `mini/<id>/garde/`. Essai :
 `mini-garde.mjs`.
+
+## 27. Dans les vrais lieux, un rebord (25 décembre 2026)
+
+Le propriétaire : « les personnages ne peuvent pas être sur des nuages quand ils sont sur le pont de New York ou dans la rue ».
+Dans un **ciel**, ils sont sur leur nuage. Dans un **lieu**, ils sont assis sur son rebord, la place d'un ami sans Mini-moi aussi
+(la lumière et son prénom, posés sur la pierre : plus de matelas de nuage).
+
+- Les cinq lieux filmés ont celui de leur décor (`public/mini/decors/<rôle>-muret.webp`). Les cinq autres (plage, Lune, toit,
+  Tokyo, espace) ont le leur : `public/mini/mondes/<lieu>.jpg` (780 × 720, le dessus du rebord est tout en bas) et
+  `<lieu>-muret.webp` (780 × 230, son devant). Faits à partir d'images déjà là, sans IA, 0 $.
+- **Un nouveau lieu** a toujours son `muret` (`mini-monde.ts`).
+
+## 28. Lequel de ses Mini-moi s'y assoit (25 décembre 2026)
+
+Le propriétaire : « il pleut et elle est encore en Ange ». En haut du panneau du ciel, ses Mini-moi : il en touche un, la scène
+change chez lui, et « Montrer à Léo » l'envoie avec le ciel. **Jamais automatique** : on peut être triste en Ange.
+
+- Le message « ciel » porte `role`. L'autre le voit sous ce Mini-moi jusqu'au prochain qu'il y met (ou qu'il fait jouer dans un
+  geste) : `roleMontre`, `mini-amis-serveur.ts`. Sans rien de tel : un de ceux qu'il prête, d'abord celui qu'il joue.
+- **Montrer n'est pas prêter** : l'autre le voit, il ne peut pas le faire jouer.
+- Le même ciel, un autre Mini-moi : « Léo arrive en Démon ». Par un lien (§ 24), pareil pour celui qui a écrit.

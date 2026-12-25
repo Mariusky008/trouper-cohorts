@@ -10,13 +10,11 @@ import type { RoleMini } from "./mini-clikme";
 /** Le ciel, les films, les crédits et le cadeau : ouverts à tous (le propriétaire, 25 décembre 2026, 16 h 20). `false` : tout se referme. */
 export const MONDE_OUVERT = true as boolean;
 
-type Fond = { cle: string; nom: string; sorte: "ciel" | "lieu"; /** l'image, et sa boucle muette s'il y en a une */ image: string; film?: string; haut?: number; /** la couleur sous les messages */ sol: string; /** posée sur les Mini-moi, et sur leur nuage */ lumiere: string; nuage: string };
+type Fond = { cle: string; nom: string; sorte: "ciel" | "lieu"; /** l'image, et sa boucle muette s'il y en a une */ image: string; film?: string; /** la couleur sous les messages */ sol: string; /** posée sur les Mini-moi */ lumiere: string; /** un ciel : posée sur leur nuage */ nuage?: string; /** un lieu : le devant du rebord où ils sont assis (son dessus est au bas de l'image) */ muret?: string };
 const OMBRE = "drop-shadow(0 4px 4px #0006)";
 const ciel = (cle: string, nom: string, sol: string, lumiere: string, nuage = "none") => ({ cle, nom, sorte: "ciel" as const, image: "/mini/decors/ange.jpg", film: "/mini/decors/ange.mp4", sol, lumiere: `${lumiere} ${OMBRE}`.trim(), nuage });
-const filme = (cle: string, nom: string, role: RoleMini, sol: string, nuage: string) => ({ cle, nom, sorte: "lieu" as const, image: `/mini/decors/${role}.jpg`, film: `/mini/decors/${role}.mp4`, sol, lumiere: DECORS[role].lumiere, nuage });
-const NUIT = "brightness(.62) saturate(.4)";
-/** `haut` : ce qu'on garde de l'image, plus haute que la scène (0 : son haut, 100 : son bas). */
-const peint = (cle: string, nom: string, sol: string, lumiere: string, haut: number) => ({ cle, nom, sorte: "lieu" as const, image: `/mini/mondes/${cle}.webp`, haut, sol, lumiere: `${lumiere} ${OMBRE}`, nuage: NUIT });
+const filme = (cle: string, nom: string, role: RoleMini, sol: string) => ({ cle, nom, sorte: "lieu" as const, image: `/mini/decors/${role}.jpg`, film: `/mini/decors/${role}.mp4`, sol, lumiere: DECORS[role].lumiere, muret: `/mini/decors/${role}-muret.webp` });
+const peint = (cle: string, nom: string, sol: string, lumiere: string) => ({ cle, nom, sorte: "lieu" as const, image: `/mini/mondes/${cle}.jpg`, sol, lumiere: `${lumiere} ${OMBRE}`, muret: `/mini/mondes/${cle}-muret.webp` });
 export const FONDS = [
   ciel("soleil", "Soleil", "#27486f", "brightness(1.04)"),
   ciel("couchant", "Soir doux", "#5a2743", "sepia(.22) saturate(1.2)", "sepia(.45) saturate(1.7) hue-rotate(-18deg)"),
@@ -25,16 +23,16 @@ export const FONDS = [
   ciel("neige", "Neige", "#3a4d6b", "brightness(.98) saturate(.88)"),
   ciel("pluie", "Pluie", "#1b2440", "brightness(.84) saturate(.8)", "brightness(.62) saturate(.5)"),
   ciel("orage", "Orage", "#141a30", "brightness(.74) saturate(.72)", "brightness(.5) saturate(.4)"),
-  filme("ville", "New York", "heros", "#101528", NUIT),
-  peint("plage", "La plage", "#2c2a35", "brightness(.94) sepia(.12)", 16),
-  peint("lune", "La Lune", "#14151b", "brightness(.94) saturate(.95)", 24),
-  peint("toit", "Sur le toit", "#16263c", "brightness(.88)", 22),
-  filme("pont", "Le pont", "normal", "#4a3038", "brightness(.9) sepia(.2)"),
-  peint("tokyo", "Tokyo", "#1a1214", "brightness(.92) saturate(1.1)", 28),
-  filme("volcan", "Volcan", "demon", "#2d0f12", NUIT),
-  filme("theatre", "Théâtre", "showman", "#3d0a14", "brightness(.9) sepia(.2)"),
-  filme("rue", "Vieille rue", "detective", "#21170f", NUIT),
-  peint("espace", "L’espace", "#0c1420", "brightness(.9)", 18),
+  filme("ville", "New York", "heros", "#101528"),
+  peint("plage", "La plage", "#2c2a35", "brightness(.94) sepia(.12)"),
+  peint("lune", "La Lune", "#14151b", "brightness(.94) saturate(.95)"),
+  peint("toit", "Sur le toit", "#16263c", "brightness(.88)"),
+  filme("pont", "Le pont", "normal", "#4a3038"),
+  peint("tokyo", "Tokyo", "#1a1214", "brightness(.92) saturate(1.1)"),
+  filme("volcan", "Volcan", "demon", "#2d0f12"),
+  filme("theatre", "Théâtre", "showman", "#3d0a14"),
+  filme("rue", "Vieille rue", "detective", "#21170f"),
+  peint("espace", "L’espace", "#0c1420", "brightness(.9)"),
 ] as const satisfies readonly Fond[];
 export type CleFond = (typeof FONDS)[number]["cle"];
 export const fondDuMonde = (cle: unknown): (Fond & { cle: CleFond }) | null => FONDS.find((f) => f.cle === cle) ?? null;
@@ -73,7 +71,9 @@ export function mondeRecu(v: unknown, court: (v: unknown, max: number) => string
   return { fond: fondDuMonde(x.fond)?.cle ?? "", ...(objet ? { objet } : {}), ...(air ? { air } : {}), ...(musique ? { musique } : {}), ...(mot ? { mot } : {}) };
 }
 export const memeMonde = (a: Monde | null, b: Monde | null) => (["fond", "objet", "air", "musique", "mot"] as const).every((k) => (a?.[k] ?? "") === (b?.[k] ?? ""));
-/** Ce qui a changé depuis celui d'avant. */
-export const ceQuiChange = (avant: Monde | null, la: Monde) => ((avant?.fond ?? "") !== la.fond ? "ciel" : "attention");
-/** « Tu as changé votre ciel » ; « (Léo) a changé votre ciel ». */
-export const mondeEnMots = (moi: boolean, quoi: "ciel" | "attention") => `${moi ? "Tu as" : "a"} ${quoi === "ciel" ? "changé votre ciel" : "ajouté une attention"}`;
+/** Ce qui a changé depuis celui d'avant (rien : seulement le Mini-moi qu'il y met, § 28). */
+export type Change = "ciel" | "attention" | "role";
+export const ceQuiChange = (avant: Monde | null, la: Monde): Change => (memeMonde(avant, la) ? "role" : (avant?.fond ?? "") !== la.fond ? "ciel" : "attention");
+const EN_ROLE: Record<RoleMini, string> = { normal: "au naturel", ange: "en Ange", demon: "en Démon", heros: "en Héros", detective: "en Détective", showman: "en Showman" };
+/** « Tu as changé votre ciel » ; « (Léo) a changé votre ciel » ; « (Léo) arrive en Démon ». */
+export const mondeEnMots = (moi: boolean, quoi: Change, role: RoleMini = "normal") => (quoi === "role" ? `${moi ? "Tu arrives" : "arrive"} ${EN_ROLE[role]}` : `${moi ? "Tu as" : "a"} ${quoi === "ciel" ? "changé votre ciel" : "ajouté une attention"}`);

@@ -20,6 +20,7 @@
 import { NextResponse, after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { habitantCourant } from "@/lib/direct/habitant";
+import { signaler } from "@/lib/signaler";
 import { choisirHumeur, choisirParle, ecrireLesMots, effacerFin, effacerMot, monRituel, preparerSesFins, rituelAvec } from "@/lib/direct/rituel-serveur";
 import { repondreAHumeur, reponseDuJour } from "@/lib/direct/humeur-reponse-serveur";
 import { noterMesConversations } from "@/lib/direct/etagere-serveur";
@@ -63,7 +64,10 @@ export async function POST(request: Request) {
     if (r.ecrire) after(() => ecrireLesMots(supabase, moi, humeur).catch(() => 0));
     // 🎭 (la scène du jour, `docs/univers/scene-du-jour.md`) un toucher : sa scène part chez tous ses amis
     // (🎬 lot SM1 : « Partager ma scène » l'envoie toute habillée, `scene` ; la feuille du matin, sans)
-    const scene = await poserScene(supabase, moi, humeur, p.scene).catch(() => ({ nouvelle: false }));
+    const scene = await poserScene(supabase, moi, humeur, p.scene).catch((e) => {
+      signaler("scène du jour · pas posée", e);
+      return { nouvelle: false };
+    });
     if (scene.nouvelle) after(() => prevenirDeLaScene(supabase, moi).catch(() => 0));
     // ☀️ et SA figurine lui répond, tout de suite (des phrases écrites d'avance : ni IA, ni attente)
     const reponse = await repondreAHumeur(supabase, moi.id, humeur).catch(() => null);

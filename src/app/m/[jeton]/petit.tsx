@@ -149,7 +149,7 @@ export function Petit({ jeton }: { jeton: string }) {
   /** 👯 Ses amis de « Messages », proposés quand il partage une scène (`partage.tsx`). */
   const mesAmis = c?.amis;
   useEffect(() => {
-    AVEC_MES_AMIS.current = mesAmis?.length ? { liste: mesAmis.map((a) => ({ id: a.id, prenom: a.prenom, image: a.prets[0]?.image ?? "" })), envoyer: async (ami, image) => Boolean(await appel("envoyer-scene", { ami, image })) } : null;
+    AVEC_MES_AMIS.current = mesAmis?.length ? { liste: mesAmis.map((a) => ({ id: a.id, prenom: a.prenom, image: a.montre?.image ?? "" })), envoyer: async (ami, image) => Boolean(await appel("envoyer-scene", { ami, image })) } : null;
     return () => {
       AVEC_MES_AMIS.current = null;
     };
@@ -463,6 +463,7 @@ export function Petit({ jeton }: { jeton: string }) {
     return (
       <UneReponse
         key={reponse.id}
+        roles={c.roles}
         {...deMessages}
         email={Boolean(c.compte.email)}
         x={reponse}

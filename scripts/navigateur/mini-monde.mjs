@@ -166,6 +166,58 @@ await l.ouvrir();
 await l.waitForSelector("[data-fond=neige]");
 vrai((await fil(LINA)).jour === null, "Tom change leur ciel : c'est lui qu'on voit");
 
+// ─── lequel de ses Mini-moi s'y assoit ───
+// (son Démon n'est pas prêté : elle le montre, Tom ne peut pas le faire jouer)
+const roles = Object.fromEntries(["ange", "demon"].map((r) => [r, { le, par: "achat" }]));
+await poserCarnet(LINA, carnet(ID.LINA, "Lina", "ange", { id: ID.TOM, prenom: "Tom", le }, { roles }), { ange: costume("ange"), demon: costume("demon") });
+vrai((await fil(TOM)).lui.role === "ange", "Tom voit l'Ange de Lina, celui qu'elle prête");
+await l.ouvrir();
+await l.click("[data-changer-ciel]");
+await l.click("[data-poser=pluie]");
+await l.click("[data-mon-mini=demon]");
+await l.waitForFunction(() => document.querySelector("[data-mon-mini=demon]").getAttribute("aria-pressed") === "true");
+await l.waitForTimeout(900);
+await vue(l, "10-son-demon");
+vrai((await fil(TOM)).lui.role === "ange", "elle essaie : Tom ne voit rien");
+await l.click("[data-envoyer-ciel]");
+await l.waitForSelector("[data-choisir-ciel]", { state: "detached" });
+f = await fil(TOM);
+vrai(f.lui.role === "demon" && f.monde.la.fond === "pluie" && !(await mini(TOM, "etat")).carnet.amis[0].prets.some((r) => r.cle === "demon"), "elle le montre : Tom voit la pluie et son Démon, qui n'est pas prêté pour autant");
+await change(LINA, { fond: "orage" });
+vrai((await fil(TOM)).lui.role === "demon", "elle retouche le ciel : son Démon reste");
+await mini(LINA, "ciel", { ami: ID.TOM, monde: { fond: "orage" }, role: "heros" });
+vrai((await fil(TOM)).lui.role === "demon", "un Mini-moi qu'elle n'a pas : ignoré");
+await mini(LINA, "ciel", { ami: ID.TOM, monde: { fond: "orage" }, role: "ange" });
+f = await fil(TOM);
+vrai(f.lui.role === "ange" && f.messages.at(-1).change === "role", "le même ciel, un autre Mini-moi : ça part aussi");
+await t.goto(`${BASE}/m/${TOM}`, { waitUntil: "networkidle" });
+await t.click("[data-onglet-mini=messages]");
+vrai((await t.innerText(`[data-fil="${ID.LINA}"]`)).includes("Lina arrive en Ange"), "dans sa liste : « Lina arrive en Ange »");
+await t.click(`[data-fil="${ID.LINA}"]`);
+await t.waitForSelector("[data-fond=orage]");
+await t.waitForTimeout(1700);
+await vue(t, "11-tom-voit-son-ange");
+
+// ─── dans le ciel, un nuage ; dans un lieu, son rebord ───
+await l.ouvrir();
+await l.click("[data-changer-ciel]");
+const assise = () => l.evaluate(() => `${document.querySelectorAll(".pm-nuage").length} ${document.querySelector("[data-rebord]")?.getAttribute("src") ?? ""}`);
+vrai((await assise()) === "1 ", "sous l'orage : ils sont sur un nuage");
+await l.click("[data-onglet-ciel=lieu]");
+for (const x of ["ville", "plage", "lune", "toit", "pont", "tokyo", "volcan", "theatre", "rue", "espace"]) {
+  await l.click(`[data-poser=${x}]`);
+  await l.waitForFunction((y) => document.querySelectorAll("[data-fond]").length === 1 && document.querySelector(`[data-fond=${y}]`), x);
+  const [n, src] = (await assise()).split(" ");
+  const pose = await l.evaluate(() => {
+    const i = document.querySelector("[data-rebord]");
+    const lui = document.querySelector(".pm-vivant").getBoundingClientRect();
+    return { la: i.complete && i.naturalWidth > 0, ecart: Math.round(lui.top + lui.height * 0.71 - i.getBoundingClientRect().top) };
+  });
+  vrai(n === "0" && src && pose.la && Math.abs(pose.ecart) <= 6, `${x} : assis sur le rebord, plus de nuage (${pose.ecart} px)`);
+  await l.screenshot({ path: `${D}/monde-lieu-${x}.png` });
+}
+await l.click("[data-fermer-ciel]");
+
 // ─── un petit écran, un ordinateur ───
 for (const [n, width, height] of [["6-petit", 360, 640], ["7-ordinateur", 1280, 800]]) {
   const p = await telephone(LINA, ID.TOM, { viewport: { width, height } });
@@ -173,6 +225,12 @@ for (const [n, width, height] of [["6-petit", 360, 640], ["7-ordinateur", 1280, 
   await p.click("[data-changer-ciel]");
   await p.waitForTimeout(700);
   await vue(p, n);
+  await p.click("[data-onglet-ciel=lieu]");
+  await p.click("[data-poser=ville]");
+  await p.waitForFunction(() => document.querySelectorAll("[data-fond]").length === 1 && document.querySelector("[data-fond=ville]"));
+  const [d, r] = await p.evaluate(() => ["[data-fond=ville]", "[data-rebord]"].map((x) => document.querySelector(x).getBoundingClientRect()).map((x) => ({ x: Math.round(x.x), l: Math.round(x.width), y: Math.round(x.y), bas: Math.round(x.bottom) })));
+  vrai(d.x === r.x && d.l === r.l && Math.abs(r.y - d.bas) <= 2, `${n} : le rebord prolonge le lieu, d'un bord à l'autre`);
+  await vue(p, `${n}-lieu`);
 }
 
 // ─── ne plus être amis ───

@@ -5,7 +5,7 @@
  * posées dedans, le petit nuage en verre qui ouvre le choix. On essaie tout sans rien envoyer ; l'autre le voit changer en ouvrant.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { FilPublic, MessagePublic } from "@/lib/direct/mini-clikme";
+import type { FilPublic, MessagePublic, RoleMini } from "@/lib/direct/mini-clikme";
 import { AIRS, FONDS, MUSIQUES, OBJETS, PETIT_MOT_MAX, fondDuMonde, memeMonde, mondeEnMots, type Monde } from "@/lib/direct/mini-monde";
 import { tempsDeLire } from "@/lib/direct/mini-pieces";
 import { Trace, garderIci, lireIci } from "./ecrans";
@@ -18,9 +18,9 @@ function UnFond({ cle, arrive, fini }: { cle: string; arrive: boolean; fini: () 
   const f = fondDuMonde(cle);
   if (!f) return null;
   return (
-    <div className={`pm-decor ciel monde ${f.cle}${arrive ? " arrive" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && fini()} data-fond={f.cle}>
+    <div className={`pm-decor${f.sorte === "ciel" ? " ciel" : ""} monde ${f.cle}${arrive ? " arrive" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && fini()} data-fond={f.cle}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={f.image} alt="" style={f.haut === undefined ? undefined : { objectPosition: `50% ${f.haut}%` }} />
+      <img src={f.image} alt="" />
       {f.film ? <video src={f.film} poster={f.image} autoPlay muted loop playsInline aria-hidden="true" /> : null}
       {f.sorte === "ciel" ? (
         <>
@@ -167,6 +167,8 @@ export function useMonde(fil: Pick<FilPublic, "monde" | "jour"> | null) {
   if (m?.neuf && arrive !== m.id) setArrive(m.id);
   const [vu, setVu] = useState("");
   const [essai, setEssai] = useState<Monde | null>(null);
+  // (🎭 celui de ses Mini-moi qu'il y met : il se voit tout de suite, chez lui seulement)
+  const [mini, setMini] = useState<RoleMini | null>(null);
   const [ouvert, setOuvert] = useState(false);
   const attend = m && arrive === m.id && vu !== m.id ? m.id : "";
   const image = fondDuMonde(m?.la.fond)?.image ?? "";
@@ -179,12 +181,14 @@ export function useMonde(fil: Pick<FilPublic, "monde" | "jour"> | null) {
   const fermer = () => {
     setOuvert(false);
     setEssai(null);
+    setMini(null);
   };
   // (🎭 rien de neuf depuis un jour : le fond de leur scène du jour, choisi en ouvrant ; un ciel qui arrive le remplace)
   const [matin, setMatin] = useState<{ fond: Monde["fond"]; sur: string } | null | undefined>(undefined);
   if (fil && matin === undefined) setMatin(fil.jour ? { fond: fil.jour.fond, sur: m?.id ?? "" } : null);
-  if (essai === null && matin && matin.sur === (m?.id ?? "")) return { la: { fond: matin.fond } as Monde, duJour: true, ouvert, essayer: setEssai, ouvrir: () => (ouvert ? fermer() : setOuvert(true)), fermer };
-  return { duJour: false, la: essai ?? (attend ? m!.avant : (m?.la ?? null)), ouvert, essayer: setEssai, ouvrir: () => (ouvert ? fermer() : setOuvert(true)), fermer };
+  const reste = { ouvert, essayer: setEssai, ouvrir: () => (ouvert ? fermer() : setOuvert(true)), fermer, mini, prendre: setMini };
+  if (essai === null && matin && matin.sur === (m?.id ?? "")) return { la: { fond: matin.fond } as Monde, duJour: true, ...reste };
+  return { duJour: false, la: essai ?? (attend ? m!.avant : (m?.la ?? null)), ...reste };
 }
 
 /**
@@ -227,12 +231,12 @@ const Pastille = ({ fond }: { fond: string }) => {
   return <i className={`pm-pastille${f?.sorte === "ciel" ? ` ${f.cle}` : ""}`} style={f?.sorte === "lieu" ? { backgroundImage: `url(/mini/mondes/${f.cle}-petit.webp)` } : undefined} />;
 };
 /** Dans la conversation : « Léo a changé votre ciel ». */
-export function LigneDuCiel({ m, prenom }: { m: Pick<Extract<MessagePublic, { quoi: "ciel" }>, "moi" | "change" | "fond">; prenom: string }) {
+export function LigneDuCiel({ m, prenom }: { m: Pick<Extract<MessagePublic, { quoi: "ciel" }>, "moi" | "change" | "fond" | "role">; prenom: string }) {
   return (
     <p className="pm-ligne-ciel" data-ligne-ciel={m.fond}>
-      {m.fond ? <Pastille fond={m.fond} /> : null}
+      {m.fond && m.change !== "role" ? <Pastille fond={m.fond} /> : null}
       {m.moi ? "" : `${prenom} `}
-      {mondeEnMots(m.moi, m.change)}
+      {mondeEnMots(m.moi, m.change, m.role)}
     </p>
   );
 }
@@ -257,7 +261,7 @@ export const FilmADeux = ({ quand, place }: { quand: string; /** la place à pre
   </>
 );
 /** Le choix, à la place de quoi écrire : tout se voit au-dessus, rien ne part avant le bouton. */
-export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer, film }: { /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
+export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer, film, minis }: { /** 🎭 lequel de ses Mini-moi s'y assoit (`vu` : celui que l'autre voit déjà) */ minis?: { tous: { cle: RoleMini; image: string }[]; la: RoleMini; /** touché */ choisi: RoleMini | null; vu: RoleMini | null; prendre: (r: RoleMini) => void }; /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
   const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]["cle"]>("ciel");
   const [part, setPart] = useState(false);
   const [ecrit, setEcrit] = useState(Boolean(la?.mot));
@@ -290,6 +294,16 @@ export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer, film }: {
         }}
         data-choisir-ciel
       >
+        {minis && minis.tous.length > 1 && onglet !== "film" ? (
+          <div className="minis" role="group" aria-label="Ton Mini-moi">
+            {minis.tous.map((r) => (
+              <button key={r.cle} type="button" aria-pressed={minis.la === r.cle} aria-label={mondeEnMots(true, "role", r.cle)} onClick={() => minis.prendre(r.cle)} data-mon-mini={r.cle}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={r.image} alt="" />
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="tetes">
           {ONGLETS.filter((o) => o.cle !== "film" || film).map((o) => (
             <button key={o.cle} type="button" aria-pressed={onglet === o.cle} onClick={() => setOnglet(o.cle)} data-onglet-ciel={o.cle}>
@@ -326,7 +340,7 @@ export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer, film }: {
         )}
         {ecrit && onglet === "attention" ? <input className="pm-champ" value={m.mot ?? ""} maxLength={PETIT_MOT_MAX} placeholder="Ton petit mot" aria-label="Ton petit mot" onChange={(e) => voir({ ...m, mot: e.target.value || undefined })} data-petit-mot-champ /> : null}
         {onglet === "film" ? null : (
-          <button type="submit" className="pm-pilule" disabled={part || memeMonde(la, pose)} data-envoyer-ciel>
+          <button type="submit" className="pm-pilule" disabled={part || (memeMonde(la, pose) && (!minis?.choisi || minis.choisi === minis.vu))} data-envoyer-ciel>
             Montrer à {prenom}
           </button>
         )}
@@ -395,6 +409,10 @@ const STYLES = `
 .pm-pastille.pluie{background:repeating-linear-gradient(105deg,#0000 0 6px,#dfe8ff70 6px 7px),linear-gradient(#27324f,#6a7da6)}
 .pm-pastille.orage{background:linear-gradient(115deg,#0000 47%,#fff3a0 48% 51%,#0000 52%),linear-gradient(#0c1226,#3c4a72)}
 .pm-choisir{border-radius:26px;padding:8px 0 12px;display:flex;flex-direction:column;gap:10px;animation:pm-verre .2s cubic-bezier(.2,.9,.3,1.1)}
+.pm-choisir .minis{display:flex;gap:8px;overflow-x:auto;padding:6px 12px 5px;margin-bottom:-5px;scrollbar-width:none}
+.pm-choisir .minis button{flex:none;width:48px;height:48px;border:0;border-radius:50%;padding:0;background:#ffffff1f;overflow:hidden;cursor:pointer;opacity:.72}
+.pm-choisir .minis [aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px #2a1d38,0 0 0 4.500px #fff}
+.pm-choisir .minis img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 8%}
 .pm-choisir .tetes{display:flex;gap:2px;padding:0 8px}
 .pm-choisir .tetes button{min-height:44px;border:0;border-radius:22px;padding:0 12px;background:none;color:#ffffffb8;cursor:pointer;font:800 15px var(--pm-texte),sans-serif}
 .pm-choisir .tetes [aria-pressed=true]{background:#ffffff26;color:#fff}

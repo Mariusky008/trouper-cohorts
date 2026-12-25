@@ -204,6 +204,7 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-decor img,.pm-decor video{position:absolute;left:50%;bottom:0;transform:translateX(-50%);max-width:none;width:max(100%,360px);aspect-ratio:780/720;min-height:100%;object-fit:cover}
 .pm-decor:after{content:"";position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(#160d1fd9,#160d1f00)}
 .pm-muret{position:absolute;z-index:-1;left:0;top:100%;width:100%;aspect-ratio:780/230;margin-top:-1px}
+.pm-c.fil .pm-muret{-webkit-mask-image:linear-gradient(#000 45%,#0000);mask-image:linear-gradient(#000 45%,#0000)}
 .pm-pose{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .pm-pose .pm-bulle{position:relative;left:auto;transform:none;margin:14px 0 16px;max-width:320px;background:#ffe27a;overflow-wrap:anywhere}
 .pm-vivant{position:relative}
@@ -519,9 +520,9 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 .pm-c.tchat{--col:404px;padding:0 max(32px,calc(50vw - 482px)) 0 calc(var(--col) + max(32px,calc(50vw - 482px)));height:100dvh;min-height:0;overflow:hidden;justify-content:flex-start}
 .pm-c.tchat .pm-bord{position:relative;width:auto;bottom:auto;flex:none;height:min(400px,46dvh);margin:0;padding-top:56px}
 .pm-c.tchat.grand .pm-bord,.pm-c.tchat.liste .pm-bord{flex:1;height:auto;margin-bottom:min(230px,26dvh)}
-.pm-c.tchat .pm-decor{left:-100vw;right:-100vw}
-.pm-c.tchat .pm-decor.ciel{position:fixed;inset:0}
-.pm-c.tchat .pm-muret{left:-100vw;width:200vw;height:260px}
+.pm-c.tchat :is(.pm-decor,.pm-muret){left:50%;right:auto;width:min(calc(100vw - var(--col)),1000px);max-width:none;transform:translateX(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
+.pm-c.tchat.fil .pm-muret{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 45%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 45%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
+.pm-c.tchat .pm-decor.ciel{position:fixed;inset:0;width:auto;transform:none;-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}
 .pm-c.tchat .pm-pose{zoom:1.1}
 .pm-c.tchat.grand .pm-pose,.pm-c.tchat.liste .pm-pose{zoom:1.45}
 .pm-c.tchat .pm-haut{left:calc(var(--col) + 14px);right:18px;padding-left:0}
