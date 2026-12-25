@@ -20,12 +20,13 @@ import { ceQuIlADit, devenirAmis, quitterAmi, reprendreLesMots } from "./mini-am
 import { ditOuLeTrouver } from "./mini-album";
 import { JETON_MINI, estRoleMini, prenomMini, type Carnet, type RoleMini } from "./mini-clikme";
 import { carnetDuLien, dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE_MAX, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
+import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE_MAX, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type EtatCadeau, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, mondeOuvert, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
 import type { DroitFichiers, Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
 import { joindreAilleurs } from "./salons-ouverts";
+import { cadeauEnAttente, cadeauOuvert, cadeauPris, motDuCadeau, payerCadeau, verifierCadeau, type Cadeau } from "./mini-cadeau-serveur";
 import { abonneDeLaLettre, abonnerMini, apres, corpsDuMot, oublierNotif, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
 import { court } from "./serie-pro-semaine";
 
@@ -38,7 +39,7 @@ type Mot = { id: string; texte: string; le: string; piece?: Piece; /** 🌤️ l
 /** Ce que l'un des deux a dit, et ce qu'il a retiré chez l'autre. */
 type Mots = { mots: Mot[]; retires?: string[] };
 type Cote = "elle" | "lui";
-type Envoyee = { e: string; le: string; phrase: string; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string };
+type Envoyee = { e: string; le: string; phrase: string; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string; /** 🎁 (`mini-cadeau-serveur.ts`) */ cadeau?: Cadeau };
 type MesLettres = { envoyees: Envoyee[]; /** appareils et petits ClikMe qu'il ne veut plus lire */ bloques: string[] };
 type Signalement = { id: string; le: string; quoi: "reponse" | "lettre" | "ami"; texte: string; prenom: string; /** qui l'a écrit, qui l'a signalé */ auteur: string; par: string; /** ses photos, vidéos et voix, recopiées ici */ fichiers?: string[] };
 
@@ -231,10 +232,49 @@ export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<L
       const mots = x.lue ? await laSuite(supabase, x.e, "elle") : [];
       const dernier = mots.at(-1)?.le ?? r.le;
       if (x.lue && vieille(dernier, SILENCE_JOURS)) return null;
-      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur)), fichiers: fichiersEntre(majeur(c), r.majeur), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && mondeOuvert(c) };
+      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur)), fichiers: fichiersEntre(majeur(c), r.majeur), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && mondeOuvert(c), cadeau: await etatCadeau(supabase, c, x, r) };
     }),
   );
   return { droit: droit(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => (b.mots.at(-1)?.le ?? b.le).localeCompare(a.mots.at(-1)?.le ?? a.le)) };
+}
+/**
+ * 🎁 Peut-il lui offrir son Mini-moi ? Comme leurs photos, jamais entre un adulte et un mineur ; et pas à qui en a déjà un. (Fermé hors
+ * de l'essai : l'argent suit le monde à deux.)
+ */
+async function etatCadeau(supabase: Supabase, c: Carnet, x: Envoyee, r: Reponse): Promise<EtatCadeau> {
+  if (x.cadeau?.code) return (await cadeauPris(supabase, x.cadeau)) ? "pris" : "offert";
+  return x.lue && !r.carnet && mondeOuvert(c) && cadeauOuvert() && fichiersEntre(majeur(c), r.majeur) === "oui" ? "possible" : "non";
+}
+/** 💳 Il le lui offre : la page de paiement. */
+export async function offrirSonMiniMoi(supabase: Supabase, c: Carnet, id: unknown, o: { renonce: boolean; accord: unknown; origine: string }): Promise<{ url: string } | Refus> {
+  const miennes = await lireAvantDEcrire(supabase, c.id);
+  const x = miennes.envoyees.find((y) => y.e === id);
+  const r = x ? await lireReponse(supabase, x.e) : null;
+  if (!x?.lue || !r || r.ferme || r.efface || r.amis) return FINIE;
+  if ((await etatCadeau(supabase, c, x, r)) !== "possible") return { erreur: x.cadeau?.code ? "Tu le lui as déjà offert." : "Ce n’est pas possible ici.", statut: 409 };
+  const p = await payerCadeau(supabase, c, { lettre: x.e, pour: r.prenom, ...o });
+  if ("erreur" in p) return p;
+  await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: miennes.envoyees.map((y) => (y === x ? { ...y, cadeau: { commande: p.commande, le: new Date().toISOString() } } : y)) });
+  return { url: p.url };
+}
+/** ✓ Le retour du paiement : le code se range avec la lettre, et l'ami est prévenu, une fois. */
+export async function cadeauPaye(supabase: Supabase, commande: string): Promise<{ pour: string; lettre: string } | { erreur: string }> {
+  const p = await verifierCadeau(supabase, commande);
+  if ("erreur" in p) return p;
+  const c = await lireCarnet(supabase, p.carnet);
+  if (c) {
+    const miennes = await lireAvantDEcrire(supabase, c.id);
+    if (miennes.envoyees.some((y) => y.e === p.lettre && !y.cadeau?.code)) {
+      await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: miennes.envoyees.map((y) => (y.e === p.lettre ? { ...y, cadeau: { commande, le: p.le, code: p.code } } : y)) });
+      prevenirLAmi(supabase, c, p.lettre, { cadeau: true });
+    }
+  }
+  return { pour: p.pour, lettre: p.lettre };
+}
+/** 🔄 Il a payé puis fermé la page avant le retour : on le retrouve à sa visite suivante. */
+export async function rattraperCadeaux(supabase: Supabase, c: Carnet): Promise<void> {
+  if (!cadeauOuvert() || !mondeOuvert(c)) return;
+  for (const x of (await lireMiennes(supabase, c.id)).envoyees) if (x.cadeau && cadeauEnAttente(x.cadeau)) await cadeauPaye(supabase, x.cadeau.commande).catch(() => undefined);
 }
 /** ✅ Il la lit ; ou elle s'efface, et, s'il le veut, son auteur est bloqué (il n'en sait rien), ou signalé. */
 export async function deciderReponse(supabase: Supabase, c: Carnet, id: unknown, quoi: unknown): Promise<{ ok: true; carnet?: Carnet } | Refus> {
@@ -404,12 +444,14 @@ export async function suiteLettre(supabase: Supabase, jeton: unknown, cle: unkno
   const la = await laSienne(supabase, jeton, cle);
   if (!la) return null;
   const { e, x, r } = la;
-  const lue = !r.ferme && !r.amis && Boolean((await aEteLue(supabase, x.de, e))?.lue);
+  const envoyee = r.ferme || r.amis ? undefined : await aEteLue(supabase, x.de, e);
+  const lue = Boolean(envoyee?.lue);
+  const cadeau = lue && envoyee?.cadeau?.code && !(await cadeauPris(supabase, envoyee.cadeau)) ? envoyee.cadeau.code : "";
   const fichiers = fichiersEntre(x.majeur, r.majeur);
   const [suite, vu, c] = lue ? await Promise.all([laSuite(supabase, e, "lui"), jusquOu(supabase, e), lireCarnet(supabase, x.de)]) : [[], "", null];
   const monde = leurMonde(suite, vu);
   if (monde?.neuf) await ecrire(supabase, `${LETTRES}/${e}-vu.json`, { vu: new Date().toISOString() });
-  return { texte: r.texte, lue, amis: Boolean(r.amis), propose: Boolean(r.ami), mots: await enPublic(supabase, suite, x.de, fichiers), fichiers, monde, ciel: c !== null && mondeOuvert(c) };
+  return { texte: r.texte, lue, amis: Boolean(r.amis), propose: Boolean(r.ami), mots: await enPublic(supabase, suite, x.de, fichiers), fichiers, monde, ciel: c !== null && mondeOuvert(c), prenom: r.prenom, cadeau };
 }
 /** Il peut continuer : seulement quand l'autre a accepté de le lire. */
 const ilContinue = async (supabase: Supabase, jeton: unknown, cle: unknown) => {
@@ -494,9 +536,9 @@ async function garderSignalement(supabase: Supabase, x: Omit<Signalement, "id" |
 }
 const DE_CLIKME = () => s(process.env.RESEND_FROM || "Popey Academy <contact@popey.academy>");
 /** 🔔 Ce que dit la notification : ses mots, ou ce qu'il vient d'envoyer. */
-type Recu = { texte: unknown } | { piece: unknown } | { change: "ciel" | "attention" };
+type Recu = { texte: unknown } | { piece: unknown } | { change: "ciel" | "attention" } | { cadeau: true };
 const ceQuIlRecoit = (prenom: string, o: Recu) =>
-  "change" in o ? { titre: `${prenom} ${mondeEnMots(false, o.change)}`, corps: "Touche pour voir." } : "piece" in o ? pieceEnMots(prenom, s((o.piece as { quoi?: unknown } | null)?.quoi)) : { titre: prenom, corps: corpsDuMot(court(o.texte, REPONSE_MAX)) };
+  "cadeau" in o ? motDuCadeau(prenom) : "change" in o ? { titre: `${prenom} ${mondeEnMots(false, o.change)}`, corps: "Touche pour voir." } : "piece" in o ? pieceEnMots(prenom, s((o.piece as { quoi?: unknown } | null)?.quoi)) : { titre: prenom, corps: corpsDuMot(court(o.texte, REPONSE_MAX)) };
 /** 🔔 L'ami sans compte, s'il l'a demandé sur son téléphone : son lien rouvre leur conversation. */
 const prevenirLAmi = (supabase: Supabase, c: Carnet, e: string, o: Recu) =>
   apres(async () => {

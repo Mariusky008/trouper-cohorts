@@ -10,6 +10,7 @@ import { AIRS, FONDS, MUSIQUES, OBJETS, PETIT_MOT_MAX, fondDuMonde, memeMonde, m
 import { tempsDeLire } from "@/lib/direct/mini-pieces";
 import { Trace, garderIci, lireIci } from "./ecrans";
 import { STYLES_FILM } from "./film-a-deux";
+import { STYLES_PLACE } from "./place-libre";
 
 // ─── ce qu'on voit ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -243,10 +244,17 @@ const ONGLETS = [
   { cle: "film", nom: "Film" },
 ] as const;
 /** 🎬 À deux seulement : l'un des deux n'a pas encore de Mini-moi. */
-export const FilmADeux = ({ quand }: { quand: string }) => (
-  <p className="pm-film-dit" data-film-a-deux>
-    Un film se joue à deux. Il s’ouvre dès que {quand}.
-  </p>
+export const FilmADeux = ({ quand, place }: { quand: string; /** la place à prendre, ou à garder */ place?: { nom: string; faire: () => void } }) => (
+  <>
+    <p className="pm-film-dit" data-film-a-deux>
+      Un film se joue à deux. Il s’ouvre dès que {quand}.
+    </p>
+    {place ? (
+      <button type="button" className="pm-pilule" onClick={place.faire} data-film-place>
+        {place.nom}
+      </button>
+    ) : null}
+  </>
 );
 /** Le choix, à la place de quoi écrire : tout se voit au-dessus, rien ne part avant le bouton. */
 export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer, film }: { /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
@@ -402,4 +410,4 @@ const STYLES = `
 .pm-choisir .pm-pilule{margin:0 12px}
 @media (prefers-reduced-motion:reduce){.pm-decor.monde i,.pm-decor.monde i:after,.pm-air>*,.pm-objet,.pm-objet .fume,.pm .pm-petit-mot{animation:none!important}.pm .pm-petit-mot{transform:translateX(-50%)}.pm-air .monte{opacity:1}.monde.arrive{animation-duration:.01s!important}}
 `;
-export const StylesDuMonde = () => <style>{STYLES + STYLES_FILM}</style>;
+export const StylesDuMonde = () => <style>{STYLES + STYLES_FILM + STYLES_PLACE}</style>;

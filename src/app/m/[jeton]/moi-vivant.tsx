@@ -18,6 +18,9 @@ import { Attentions, FondDuMonde, PetitMot } from "../monde";
 /** 😆 Un geste filmé, joué une fois par lui (0) ou par celui d’à côté (1) ; `effet` : ce que l’autre reçoit, au même moment. */
 export type GesteJoue = { id: string; clip: string; parleur: 0 | 1; image: string; effet?: { quoi: Effet; clip: string; image: string }; /** ce qu’il dit en le faisant */ dit?: string; /** il se tourne vers l’autre */ vers: boolean; fini: () => void };
 
+/** Assis à côté : son ami, une silhouette (`ombre`), ou sa place, vide (`place-libre.tsx`). */
+export type Voisin = { image: string; ombre?: boolean; place?: undefined } | { place: ReactNode; image?: undefined; ombre?: undefined };
+
 /** Ses fesses sont aux 71 centièmes de son image assise ; ses jambes pendent sur la suite. */
 const ASSISE = 0.71;
 
@@ -100,7 +103,7 @@ function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: strin
 }
 
 /** La scène : le décor, un titre, sa bulle, et lui, assis au bord. `cache` : un costume encore fermé, sans son visage. */
-export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, geste, monde, film, children }: { /** 🎬 leur film, à la place de tout le reste (un geste ou une voix : la scène revient) */ film?: ReactNode; /** 🌤️ leur monde à deux : son fond remplace le décor du rôle, tous deux sur le nuage ; `null` : rien de posé encore */ monde?: Monde | null; /** 😆 */ geste?: GesteJoue; /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; /** assis à côté : son ami, ou la place vide (`ombre`) */ voisin?: { image: string; ombre?: boolean }; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
+export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, hauteur, titre, cache, voisin, fond, parleur, voix, geste, monde, film, children }: { /** 🎬 leur film, à la place de tout le reste (un geste ou une voix : la scène revient) */ film?: ReactNode; /** 🌤️ leur monde à deux : son fond remplace le décor du rôle, tous deux sur le nuage ; `null` : rien de posé encore */ monde?: Monde | null; /** 😆 */ geste?: GesteJoue; /** à la place de son décor (une photo) */ fond?: ReactNode; /** qui dit la bulle : lui (0), ou celui d'à côté (1) ; posé, ils ne bougent plus quand la bulle change de tête */ parleur?: 0 | 1; /** une vraie voix s'écoute : la bulle bat, sans mots */ voix?: boolean; voisin?: Voisin; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; hauteur: number; titre?: ReactNode; cache?: boolean; children?: ReactNode }) {
   // (il parle le temps de lire sa bulle)
   const [dite, setDite] = useState("");
   useEffect(() => {
@@ -135,7 +138,8 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
   const parle = voix ? !parleur : dit !== dite && !parleur;
   const pend = -Math.round(hauteur * (1 - ASSISE));
   const leur = fondDuMonde(monde?.fond);
-  const surNuage = role === "ange" || Boolean(leur);
+  // (sa place est un bout de nuage : elle se pose sur le leur)
+  const surNuage = role === "ange" || Boolean(leur) || Boolean(voisin?.place);
   if (film && !geste && !voix) return <section className="pm-bord decor">{film}</section>;
   return (
     <section className="pm-bord decor">
@@ -150,7 +154,7 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
       <div className={surNuage ? "pm-pose vogue" : "pm-pose"} style={{ marginBottom: pend }}>
         {surNuage ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * (voisin ? 1.9 : 1.36), bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * 0.62), filter: leur?.nuage }} />
+          <img className="pm-nuage" src={NUAGE} alt="" style={{ width: hauteur * (voisin?.place ? 2.2 : voisin ? 1.9 : 1.36), bottom: Math.round(hauteur * 0.3) - pend - Math.round(hauteur * (voisin?.place ? 0.68 : 0.62)), filter: leur ? leur.nuage : role === "ange" ? undefined : decorDe(role).nuage }} />
         ) : null}
         <div className={`pm-duo${parleur === undefined ? "" : " fixe"}${vol && envole === id ? " envole" : ""}`}>
           {vol ? <Envol key={id} src={vol.clip} hauteur={hauteur} miroir={vol.parleur === 1} pret={() => setEnvole(id)} fini={vol.fini} /> : null}
@@ -163,12 +167,14 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
             </div>
           </div>
           {voisin ? (
-            <div className={voisin.ombre ? "pm-voisin ombre" : "pm-voisin"} data-voisin={voisin.ombre ? "place-libre" : "la"}>
+            <div className={voisin.ombre ? "pm-voisin ombre" : "pm-voisin"} data-voisin={voisin.ombre || voisin.place ? "place-libre" : "la"}>
               {parleur ? bulle : null}
-              <AvecGeste geste={joue(1)} hauteur={hauteur * 0.94}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={voisin.image} alt={voisin.ombre ? "Une place libre, à côté" : "Son ami, assis à côté"} style={{ height: hauteur * 0.94 }} />
-              </AvecGeste>
+              {voisin.place ?? (
+                <AvecGeste geste={joue(1)} hauteur={hauteur * 0.94}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={voisin.image} alt={voisin.ombre ? "Une place libre, à côté" : "Son ami, assis à côté"} style={{ height: hauteur * 0.94 }} />
+                </AvecGeste>
+              )}
               {voisin.ombre ? <b aria-hidden="true">?</b> : null}
             </div>
           ) : null}
