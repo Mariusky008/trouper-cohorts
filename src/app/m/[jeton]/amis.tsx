@@ -16,7 +16,7 @@ import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../messagerie"
 import { gesteMini } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes } from "../gestes";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
-import { BoutonCiel, ChoisirCiel, LigneDuCiel, StylesDuMonde, useMonde } from "../monde";
+import { BoutonCiel, ChoisirCiel, LigneDuCiel, StylesDuMonde, useJour, useMonde } from "../monde";
 import { aProposer, useArrivee } from "../notif";
 import { usePieces, type Depot } from "../pieces";
 import { LignePrevenir, Previens } from "../previens";
@@ -275,7 +275,7 @@ export function MesConversations({ c, actif, ici, previens, ouvrir, voirReponse,
 
 /** Lui, dans son décor. */
 type Lui = { role: RoleMini; image: string; vie?: ViePublique };
-type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<{ carnet?: CarnetPublic; fil?: FilPublic; lettre?: string; autre?: string; depot?: Depot } | null>;
+type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<{ carnet?: CarnetPublic; fil?: FilPublic; lettre?: string; autre?: string; depot?: Depot; url?: string } | null>;
 /** Ce que tous les écrans de « Messages » reçoivent. `cote` : ses conversations, à gauche sur un ordinateur. */
 type Commun = { jeton: string; /** « Préviens-moi », en grand */ previens: () => void; moi: Lui; appel: Appel; erreur: string; attente: string; nav: ReactNode; cote: ReactNode };
 
@@ -531,6 +531,7 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
   };
   const film = useFilm(fil, (message) => void appel("retirer-piece", { ami: a.id, message }).then(recu));
   const pret = a.prets[0];
+  const jour = useJour(fil, a.id, Boolean(pret));
   const pieces = usePieces({
     moi,
     lui: pret ? { role: pret.cle, image: pret.image } : null,
@@ -603,6 +604,8 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
     );
   };
   const { joue } = gestes;
+  const libre = monde.duJour && !monde.ouvert && !film.haut && !film.dit && !gestes.dit && !joue && pieces.voix === null;
+  const scene = jour && libre ? jour : null;
   const mesGestes = c.gestes && [...c.gestes, ...(fil?.messages ?? []).flatMap((m) => (m.quoi === "geste" && m.moi && m.clip ? [m] : []))];
   const mien = fil?.messages.filter((m) => m.quoi === "mot" && m.moi).at(-1);
   return (
@@ -615,8 +618,9 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
       voix={pieces.voix}
       film={film.haut && !monde.ouvert ? <FilmEnHaut key={film.haut.id} film={film.haut} voir={() => film.voir(film.haut)} /> : undefined}
       monde={monde.la}
+      parleur={scene?.parleur}
       droite={fil?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!fil.monde} faire={monde.ouvrir} /> : null}
-      dit={gestes.dit || film.dit || (monde.ouvert ? "" : mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
+      dit={gestes.dit || film.dit || scene?.dit || (monde.ouvert ? "" : mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
       geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, dit: gesteMini(joue.geste)?.dit, vers: joue.geste !== "rire", fini: gestes.fini } : undefined}
       voisin={joue && !joue.moi ? { image: joue.image } : joue?.effet?.image ? { image: joue.effet.image } : pret ? { image: pret.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
       nom={a.prenom}
@@ -629,8 +633,11 @@ export function Conversation({ c, a, jeton, previens, moi, appel, retour, voir, 
       ]}
       suivre={fil?.messages.length}
       bas={monde.ouvert ? (
-          <ChoisirCiel la={monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} film={fil?.studio ? (
-              <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
+          <ChoisirCiel la={monde.duJour ? (fil?.monde?.la ?? null) : monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} film={fil?.studio ? (
+              <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} offrir={async (code) => recu(await appel("code-credits", { ami: a.id, code }))} payer={async (credits, accord) => {
+                const j = await appel("acheter-credits", { ami: a.id, credits, accord });
+                if (j?.url) window.location.assign(j.url);
+              }} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
             ) : null} envoyer={async () => recu(await appel("ciel", { ami: a.id, monde: monde.la })) && monde.fermer()} />
         ) : (
         <div className="pm-bas">

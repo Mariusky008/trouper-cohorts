@@ -3,6 +3,7 @@
  * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
+ * (🎬 § 21) `film` {ami, idee, secondes} ; (🪙 § 22) `acheter-credits` {ami, credits, accord} rend la page de paiement ; `code-credits` {ami, code}.
  * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `envoyer-scene` {ami, image} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
@@ -28,13 +29,15 @@ import { changerMonde, demanderFilm, demanderRole, deposerChezAmi, ecrireMot, en
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
 import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
+import { acheterCredits } from "@/lib/direct/mini-credits-achat-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
 import { deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
-import { codeBon, utiliserCode } from "@/lib/direct/mini-codes-serveur";
+import { mondeOuvert } from "@/lib/direct/mini-monde";
+import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { essayerGestes, filmerGeste } from "@/lib/direct/mini-gestes-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
@@ -222,6 +225,16 @@ export async function POST(request: Request) {
       if ("erreur" in r) return non(r.erreur, r.statut);
       after(() => r.tourner().catch((e) => console.warn("[mini] film", e instanceof Error ? e.message : String(e))));
       return NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "acheter-credits") {
+      const r = await acheterCredits(supabase, c, { ami: p?.ami, credits: p?.credits, accord: p?.accord, origine: new URL(request.url).origin });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
+    } else if (action === "code-credits") {
+      // (tant que les films ne sont pas ouverts pour lui, son code ne se perd pas)
+      if (!mondeOuvert(c)) return non("Pas encore ouvert.", 409);
+      const r = await utiliserCodeCredits(supabase, c, { code: p?.code, ip: adresse(request) });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      const f = await filPublic(supabase, c, p?.ami);
+      return "erreur" in f ? non(f.erreur, f.statut) : NextResponse.json({ ok: true, fil: f.fil });
     } else if (action === "gestes-ici") {
       const r = await gestesIci(supabase, c, p?.ami, p?.oui === true);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });

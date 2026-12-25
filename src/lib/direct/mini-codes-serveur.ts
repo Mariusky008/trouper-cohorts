@@ -11,10 +11,12 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { LETTRES_CODE, codeDansTexte, codeLisible, estRoleMini, lotDe, mouvementMini, mouvementsFermes, rolesFermes, type Carnet } from "./mini-clikme";
 import { ecrireCarnet } from "./mini-clikme-serveur";
+import { ajouterCredits } from "./mini-credits-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
-type Code = { le: string; pour: string };
+/** `credits` : il offre des secondes de film (`mini-credits-serveur.ts`), pas un Mini-moi */
+type Code = { le: string; pour: string; credits?: number };
 type Pris = { le: string; annule?: boolean; carnet?: string; prenom?: string; ville?: string; quoi?: string };
 export type CodeVu = Code & { code: string; pris: Pris | null };
 
@@ -42,13 +44,18 @@ const lirePris = async (supabase: Supabase, code: string) => {
 };
 
 /** Ce code peut-il servir ? (les essais ratés d'une même adresse sont comptés) */
-export async function codeBon(supabase: Supabase, v: unknown, ip: string): Promise<Resultat<{ code: string }>> {
+export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: "mini" | "credits" = "mini"): Promise<Resultat<{ code: string; credits: number }>> {
   const jour = new Date().toISOString().slice(0, 10);
   const compteur = `mini/_ip/${jour}-code-${createHash("sha256").update(`clikme-mini-ip:${ip}`).digest("hex").slice(0, 24)}.json`;
   const n = Number((await lireJson<{ n: number }>(supabase, compteur)).n) || 0;
   if (n >= RATES_PAR_JOUR) return { erreur: "Trop d’essais aujourd’hui. Reviens demain.", statut: 429 };
   const code = codeDansTexte(v);
-  if (code && (await lireCode(supabase, code)) && !(await lirePris(supabase, code))) return { code };
+  const x = code ? await lireCode(supabase, code) : null;
+  if (x && !(await lirePris(supabase, code))) {
+    const credits = x.credits ?? 0;
+    if ((credits > 0) === (pour === "credits")) return { code, credits };
+    return { erreur: credits ? "Ce code offre des crédits de film. Il se tape dans Messages, sur le nuage, onglet Film." : "Ce code offre un Mini-moi, pas des crédits.", statut: 409 };
+  }
   await ecrireJson(supabase, compteur, { n: n + 1 });
   return PAS_BON;
 }
@@ -74,13 +81,30 @@ export async function utiliserCode(supabase: Supabase, c: Carnet, o: { code: unk
   return { carnet };
 }
 
+/** 🪙 Le code offre des crédits : ils arrivent, une seule fois. */
+export async function utiliserCodeCredits(supabase: Supabase, c: Carnet, o: { code: unknown; ip: string }): Promise<Resultat<{ credits: number }>> {
+  const bon = await codeBon(supabase, o.code, o.ip, "credits");
+  if ("erreur" in bon) return bon;
+  if (!(await prendre(supabase, bon.code, { le: new Date().toISOString(), carnet: c.id, prenom: c.prenom, ville: c.ville, quoi: "credits" }))) return PAS_BON;
+  try {
+    await ajouterCredits(supabase, c.id, `code-${bon.code}`, bon.credits);
+  } catch (e) {
+    await depotDans(supabase, PRIS).effacer(`${bon.code}.json`);
+    throw e;
+  }
+  return { credits: bon.credits };
+}
+
 // ─── chez le propriétaire ───
-export async function creerCodes(supabase: Supabase, combien: number, pour: string): Promise<void> {
+export const CREDITS_OFFERTS_MAX = 100;
+/** `credits` : 0, le trio ; sinon, tant de crédits de film. */
+export async function creerCodes(supabase: Supabase, combien: number, pour: string, credits = 0): Promise<void> {
+  const offerts = Math.min(CREDITS_OFFERTS_MAX, Math.max(0, Math.round(credits) || 0));
   const n = Math.min(CODES_PAR_FOIS, Math.max(1, Math.round(combien) || 1));
   const le = new Date().toISOString();
   for (let i = 0; i < n; i++) {
     const code = Array.from({ length: 8 }, () => LETTRES_CODE[randomInt(LETTRES_CODE.length)]).join("");
-    if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le, pour: pour.trim().slice(0, 60) }))) throw new Error("code refusé par le stockage");
+    if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le, pour: pour.trim().slice(0, 60), ...(offerts ? { credits: offerts } : {}) }))) throw new Error("code refusé par le stockage");
   }
 }
 export async function annulerCode(supabase: Supabase, v: unknown): Promise<void> {

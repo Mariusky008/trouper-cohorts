@@ -15,7 +15,7 @@ export const metadata = { title: "Les codes gratuits — ClikMe" };
 async function creer(f: FormData) {
   "use server";
   if (!(await isCurrentUserAdmin())) return;
-  await creerCodes(createAdminClient(), Number(f.get("combien")), String(f.get("pour") ?? ""));
+  await creerCodes(createAdminClient(), Number(f.get("combien")), String(f.get("pour") ?? ""), Number(f.get("credits")));
   revalidatePath("/admin/humain/codes");
 }
 async function annuler(f: FormData) {
@@ -33,6 +33,7 @@ async function offrirLeTrio() {
 
 const quand = (le: string) => new Date(le).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 const nomDe = (quoi = "") => {
+  if (quoi === "credits") return "des crédits de film";
   const roles = quoi.split("+").filter(estRoleMini);
   return mouvementMini(quoi)?.nom ?? (roles.length ? nomLot(roles) : "un Mini-moi");
 };
@@ -50,7 +51,7 @@ export default async function PageCodes() {
         <Link href="/admin/humain">← Admin</Link>
       </p>
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🎁 Les codes gratuits</h1>
-      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Un code offre le trio : la personne, son Ange et son Démon. Il ne sert qu’une fois.</p>
+      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Un code offre le trio : la personne, son Ange et son Démon. Il ne sert qu’une fois. Les crédits de film ne servent qu’à ceux à qui les films sont ouverts.</p>
       {trios?.personnes ? (
         <form action={offrirLeTrio} style={{ border: "1px solid #ddd", borderRadius: 12, padding: "12px 14px", marginBottom: 22, lineHeight: 1.5 }} data-trios={trios.personnes}>
           <strong>{trios.personnes > 1 ? `${trios.personnes} personnes n’ont pas leur trio complet` : "Une personne n’a pas son trio complet"}</strong>
@@ -69,6 +70,15 @@ export default async function PageCodes() {
           Combien ?
           <input name="combien" type="number" min={1} max={CODES_PAR_FOIS} defaultValue={1} style={champ} data-combien />
         </label>
+        <label style={{ gridColumn: "1 / -1" }}>
+          Il offre
+          <select name="credits" defaultValue="0" style={champ} data-offre>
+            <option value="0">Le trio de Mini-moi</option>
+            <option value="8">8 crédits (un film de 8 secondes)</option>
+            <option value="15">15 crédits (un film de 15 secondes)</option>
+            <option value="24">24 crédits (trois films de 8 secondes)</option>
+          </select>
+        </label>
         <Creer />
       </form>
       {!codes && <p>La liste ne s’ouvre pas pour le moment. Recharge la page.</p>}
@@ -82,10 +92,11 @@ export default async function PageCodes() {
           <strong style={{ fontSize: 22, letterSpacing: 1 }}>{c.code}</strong>
           <br />
           <small style={{ color: "#555" }}>
-            {c.pour ? `Pour ${c.pour} · ` : ""}créé le {quand(c.le)}
+            {c.pour ? `Pour ${c.pour} · ` : ""}
+            {c.credits ? `${c.credits} crédits de film · ` : ""}créé le {quand(c.le)}
           </small>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-            <Envoyer code={c.code} />
+            <Envoyer code={c.code} credits={c.credits} />
             <form action={annuler}>
               <input type="hidden" name="code" value={c.code} />
               <button type="submit" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid #bbb", background: "#fff", color: "#555", cursor: "pointer" }} data-annuler>
