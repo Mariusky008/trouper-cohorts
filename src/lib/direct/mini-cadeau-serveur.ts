@@ -33,7 +33,8 @@ const lireCommande = async (supabase: Supabase, id: string): Promise<Commande | 
 const ranger = async (supabase: Supabase, id: string, x: Commande) => {
   if (!(await ecrireJson(supabase, `${COMMANDES}/${id}.json`, x))) throw new Error("commande refusée par le stockage");
 };
-export const cadeauOuvert = venteMiniOuverte;
+/** (une fonction, jamais une copie : ces fichiers s'importent en rond, et l'autre n'est pas toujours chargé avant) */
+export const cadeauOuvert = () => venteMiniOuverte();
 /** Pas encore payé, mais ça peut venir : on redemande à Stripe. */
 export const cadeauEnAttente = (x?: Cadeau) => Boolean(x && !x.code && Date.now() - Date.parse(x.le) < ATTENTE_MAX);
 
