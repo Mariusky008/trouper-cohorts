@@ -505,3 +505,52 @@ pendant qu'il est là (vu il y a moins de deux minutes).
 
 Code : `mini-notif-serveur.ts` (`mini/_notif/<carnet>.json`, cinq téléphones au plus), `public/mini-sw.js`, `src/app/m/notif.ts`,
 `previens.tsx`, le manifeste `src/app/m/[jeton]/manifest.webmanifest`. Clés et envoi : ceux de l'ancienne appli. Essai : `mini-notif.mjs`.
+
+## 20. Votre monde à deux : le ciel (25 décembre 2026)
+
+Les testeurs trouvaient l'appli « super cool », mais demandaient « à quoi ça sert ? ». Réponse choisie par le propriétaire : faire plaisir à
+quelqu'un sans chercher ses mots. Le **haut de chaque conversation** devient un monde partagé, le même sur les deux téléphones. Maquette :
+https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH. Plan en quatre lots, validé à 10 h 59 : https://claude.ai/artifact/BL11A89vDfqEW4ktiEwY9U.
+
+| Lot | Quoi | État |
+|---|---|---|
+| 1 | le ciel (sept), les lieux (dix), les attentions, le petit mot ; le bisou dans les gestes | codé, en essai |
+| 2 | le film des deux Mini-moi, 8 ou 15 secondes, 24 h en haut puis gardé dans la conversation | à faire |
+| 3 | les crédits : 1 crédit = 1 seconde = 0,25 € TTC | à faire |
+| 4 | la scène gratuite du jour, avec les gestes déjà filmés | à faire |
+
+- **Gratuit, 0 $** : tout est fait d'avance, rien ne se génère. Seul le bisou se filme, une fois par Mini-moi, comme les autres gestes (§ 18).
+- **Un petit nuage en verre**, à côté de « ··· ». Règle du propriétaire : rien de gros ni de blanc posé sur la scène. Il dit « Votre ciel » quatre
+  secondes tant que rien n'est posé, puis se tait.
+- **On essaie sans rien envoyer** : chaque toucher se voit chez soi ; « Montrer à Léo » l'envoie. Une attention de chaque sorte à la fois
+  (un objet, ce qui flotte, une musique, un petit mot de 40 lettres) ; la retoucher l'enlève.
+- **L'autre le voit changer** : à l'ouverture, d'abord celui d'avant, puis le nouveau se lève. Une ligne reste dans la conversation, une
+  notification part (« Lina a changé votre ciel »). Changer d'avis avant qu'il ait vu ne fait ni deuxième ligne ni deuxième notification.
+- Le petit mot s'accroche au-dessus d'eux et laisse la place quand son Mini-moi parle. La musique attend un toucher.
+- **Rangé** dans la conversation : le monde est son dernier message « ciel », en entier (`quoi: "ciel"`), avec celui d'avant. Il reste même
+  quand la conversation dépasse trois cents messages, et disparaît quand ils ne sont plus amis.
+- **L'essai** : `MONDE_OUVERT` = « essai » dans `mini-monde.ts`, ouvert aux deux mêmes Mini-moi que les gestes (`?gestes=1`). Un ami hors de l'essai
+  voit le monde, sans pouvoir le changer. « tous » : seulement avec l'accord du propriétaire.
+
+Code : `src/app/m/monde.tsx`, `mini-monde.ts`, `changerMonde` dans `mini-amis-serveur.ts`, les lieux dans `public/mini/mondes/`. Essai :
+`mini-monde.mjs`.
+
+## 21. Notre film (lot 2 du monde à deux, 25 décembre 2026)
+
+Décidé par le propriétaire le 25 décembre 2026 : contre des crédits, un vrai petit film animé des deux Mini-moi, avec ses sons. Il prend
+le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui reste dans la conversation.
+
+- **Les crédits.** 1 crédit = 1 seconde = 0,25 € TTC. 8 secondes : le film normal ; 15 secondes : les grandes occasions. Le prix en euros
+  est toujours écrit à côté des crédits. L'autre ne voit jamais de prix. Les crédits partent avant le tournage et reviennent tout seuls,
+  une seule fois, s'il rate pour n'importe quelle raison (`mini-credits-serveur.ts` : un fichier par mouvement, rien ne se réécrit).
+- **Demander.** Le nuage, onglet « Film » : une phrase, ou rien (« Surprends-nous »). L'autre ne sait rien tant que le film n'est pas prêt.
+- **Qui.** Deux amis du même côté des 18 ans (la règle des photos, § 17), et un Mini-moi PRÊTÉ par l'autre ; sinon la demande de prêt
+  part, et rien n'est pris. Chacun des deux peut retirer un film : il disparaît pour les deux.
+- **Fabriquer** (`mini-film-serveur.ts`), une à deux minutes, téléphone fermé ou non : l'histoire (`gemini-3.8-flash`, découpée par
+  tranches de secondes ; elle refuse ce qui n'est pas montrable), l'image de départ (`gemini-3.1-flash-image`, le lieu et les deux Mini-moi),
+  la vidéo 720p (`gemini-omni-1.2-flash`). Coût : ≈ 0,63 $ pour 8 s, ≈ 1,12 $ pour 15 s. Un seul tournage à la fois par conversation ; au bout
+  de douze minutes, il est rendu.
+- **L'essai.** Les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) partagent 24 crédits offerts (trois films de 8 s, ≈ 1,90 $), et
+  huit tournages au plus, ratés compris. Personne d'autre ne voit l'onglet. Avant d'ouvrir : l'achat des crédits (lot 3), l'avis du juriste,
+  et la limite de vidéos par jour du compte Google.
+- Essai : `scripts/navigateur/mini-film.mjs` (faux moteurs, 0 $).

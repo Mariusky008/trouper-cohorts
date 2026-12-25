@@ -1021,7 +1021,9 @@ http
         if (req.headers["x-goog-api-key"] !== "faux") return repondre(res, 401, { error: { code: 401, message: "API key not valid" } });
         const q = JSON.parse((await corps(req)).toString() || "{}");
         const parts = q.contents?.[0]?.parts ?? [];
-        const texte = String(parts.find((p) => p?.text)?.text ?? "");
+        const premier = String(parts.find((p) => p?.text)?.text ?? "");
+        // (l'image de départ d'un film à deux : ses mots sont en plusieurs morceaux, entre les images)
+        const texte = /^(The place \(keep|Character A,)/.test(premier) ? parts.map((p) => p?.text ?? "").join("\n") : premier;
         const img = parts.find((p) => p?.inlineData?.data)?.inlineData?.data ?? "";
         const cfg = q.generationConfig ?? {};
         // 🔊 (ClikMe Pro, lot P2) LA FAUSSE VOIX : 0,6 s d'un son doux (PCM 16 bits, 24 kHz) ; « GVOIX <moteur> <voix> <texte> »
@@ -1045,6 +1047,12 @@ http
         if (cfg.responseMimeType === "application/json") {
           consignesIA.push(`GTEXTE ${genere[1]} ${texte}`);
           if (texte.includes("TEXTE-ILLISIBLE")) return repondre(res, 200, { candidates: [{ content: { parts: [{ text: "pas du json" }] } }] });
+          // 🎬 L'HISTOIRE D'UN FILM À DEUX (`mini-film-serveur.ts`) : autant de moments que demandé, l'idée reprise
+          if (texte.startsWith("You are the director of tiny animated comedies")) {
+            const idee = /« ([^»]*) »/.exec(texte)?.[1] ?? "une surprise";
+            const temps = [...new Set(texte.split("starting with ")[1].split(";")[0].match(/\[\d+-\d+s\]/g))];
+            return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ titre: "Notre petite folie", lieu: "toit", depart: `They are ready: ${idee}.`, recit: temps.map((x) => `${x} They do something funny.`) }) }] } }] });
+          }
           const ids = [...new Set([...texte.matchAll(/\[id:([a-z0-9]{8})\]/g)].map((x) => x[1]))];
           // 📣 (lot P5) LES TROIS PROPOSITIONS D'UNE ANNONCE : chaque Mini-moi choisi reprend les mots du commerçant
           if (texte.includes("Tu écris une ANNONCE courte")) {

@@ -144,7 +144,7 @@ son Mini-moi et joue avec ; la place réservée, les cadenas, les surprises, les
 
 **Si vous touchez à l'onglet Moi ou Messages du petit ClikMe** (l'album que les amis remplissent avec leurs questions, le lien
 public, le Mini-moi qui répond, la conversation à trois, le compte par e-mail), lisez d'abord `docs/univers/album.md` : cahier
-du 23 décembre 2026, en six lots (AL1 à AL6), il l'emporte sur `mini-clikme.md` pour ces deux onglets.
+du 23 décembre 2026, en six lots (AL1 à AL6), il l'emporte sur `mini-clikme.md` pour ces deux onglets. Votre monde à deux (le ciel partagé, les films, les crédits) : ses § 20 et 21.
 
 **Si vous touchez à la page d'accueil de clikme.fr** (les deux portes « Créer mon Mini-moi » et « Je suis commerçant » vers
 pro.clikme.fr ; l'ancien accueil gardé à `/commercants`), lisez d'abord `docs/accueil.md` : décidée le 20 décembre 2026.

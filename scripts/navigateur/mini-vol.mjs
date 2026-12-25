@@ -67,7 +67,7 @@ const sait = async (role) => {
   return l.locator("[data-geste]").evaluateAll((x) => x.map((y) => y.dataset.geste).join());
 };
 await l.click("[data-reagir]");
-vrai((await sait("heros")) === "rire,vol" && (await sait("showman")) === "rire,bravo" && (await sait("detective")) === "rire,louche", "chacun sait ce qui est à lui ; « Tu as lu » n'est pas là : c'est à elle de répondre");
+vrai((await sait("heros")) === "rire,bisou,vol" && (await sait("showman")) === "rire,bisou,bravo" && (await sait("detective")) === "rire,bisou,louche", "chacun sait ce qui est à lui ; « Tu as lu » n'est pas là : c'est à elle de répondre");
 await l.waitForTimeout(300);
 await vue(l, "1-bibliotheque");
 vrai((await reagir("vu", "detective")).statut === 409, "« Tu as lu » : Tom a déjà parlé");

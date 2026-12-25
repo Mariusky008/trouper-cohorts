@@ -77,12 +77,12 @@ await mini(TOM, "mot", { ami: ID.LINA, texte: "J’ai mangé ta part de gâteau.
 await ouvrir(l, LINA, ID.TOM);
 await l.click("[data-reagir]");
 const sait = () => l.locator("[data-geste]").evaluateAll((x) => x.map((y) => y.dataset.geste).join());
-vrai((await sait()) === "rire,tomate,pousse", "le Démon : rire, tomate, pousser");
+vrai((await sait()) === "rire,bisou,tomate,pousse", "le Démon : rire, bisou, tomate, pousser");
 await l.waitForTimeout(300);
 await vue(l, "1-bibliotheque");
 await l.click("[data-changer=ange]");
 await l.waitForSelector("[data-decor=ange]");
-vrai((await sait()) === "rire", "l'Ange : seulement rire");
+vrai((await sait()) === "rire,bisou", "l'Ange : rire et bisou");
 vrai((await mini(LINA, "reagir", { ami: ID.TOM, geste: "tomate", role: "ange" })).statut === 400, "un Ange ne lance pas de tomate");
 await l.click("[data-changer=demon]");
 await l.waitForSelector("[data-decor=demon]");
@@ -172,14 +172,14 @@ vrai((await sait()) === "rire", "la tomate n'y est même pas montrée");
 
 // ─── « Plus de gestes ici » ───
 await ouvrir(t, TOM, ID.LINA);
-await t.click(".pm-points");
+await t.click("[data-points]");
 await t.click("text=Plus de gestes ici");
 await t.waitForFunction(() => !document.querySelector("[data-reaction]"));
 vrai(!(await t.locator("[data-reagir]").count()), "plus aucun geste chez Tom, ni le petit visage");
 const rire = await mini(LINA, "reagir", { ami: ID.TOM, geste: "rire", role: "demon" });
 const etat = (await mini(TOM, "etat")).carnet.amis.find((a) => a.id === ID.LINA);
 vrai(rire.fil && !("sansGestes" in rire.fil && rire.fil.sansGestes) && etat.dernier.quoi !== "geste" && etat.nouveaux === 0, "Lina n'en sait rien ; chez Tom, aucun signal");
-await t.click(".pm-points");
+await t.click("[data-points]");
 await t.click("text=Remettre les gestes");
 await t.waitForSelector("[data-reaction]");
 vrai(true, "il les remet quand il veut");

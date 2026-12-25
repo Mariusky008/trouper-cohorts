@@ -89,7 +89,7 @@ await l.click(`[data-fil="${ID.TOM}"]`);
 await l.click("[data-reagir]");
 
 // ─── la bibliothèque ───
-vrai((await l.locator("[data-changer]").evaluateAll((x) => x.map((y) => y.dataset.changer).join())) === "normal,ange,demon" && (await l.locator("[data-geste]").count()) === 1, "ses trois Mini-moi, et ce que l'Ange sait faire");
+vrai((await l.locator("[data-changer]").evaluateAll((x) => x.map((y) => y.dataset.changer).join())) === "normal,ange,demon" && (await l.locator("[data-geste]").count()) === 2, "ses trois Mini-moi, et ce que l'Ange sait faire");
 const ou = await l.evaluate(() => {
   const [t, v, m] = ["[data-bibliotheque]", "[data-reagir]", "[data-micro],[data-envoyer-mot]"].map((s) => document.querySelector(s).getBoundingClientRect());
   return { dessus: v.top - t.bottom, dedans: t.left >= 0 && t.right <= innerWidth, taille: Math.min(v.width, v.height), avantLeMicro: v.right <= m.left + 8 };
