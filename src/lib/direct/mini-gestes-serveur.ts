@@ -14,6 +14,7 @@ import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_EMMENES, CONSIGNES, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, VIDEOS_PAR_JOUR, VIDEOS_PAR_PERSONNE, rushDe, type MesGestes, type Rush } from "./mini-gestes";
 import { ESSAYEURS } from "./mini-film";
 import { TRIO, type Carnet, type RoleMini } from "./mini-clikme";
+import { FILMEES, type Moment, type MomentPublic } from "./mini-videos";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { MARGE_AILES } from "./photo-commentee";
 import { commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
@@ -165,6 +166,12 @@ export function clipsDe(supabase: Supabase, id: string) {
     vus.set(nom, x);
     return x;
   };
+}
+/** 📺 (§ 30) Un moment, avec la réaction de qui l'envoie si elle est déjà filmée ; rien ne se commande. */
+export async function momentPublic(supabase: Supabase, id: string, m: Moment): Promise<MomentPublic> {
+  if (!GESTES_OUVERTS || !FILMEES.includes(m.reaction)) return m;
+  const clip = await signerClip(supabase, id, nomDe(m.role, "rire"));
+  return clip ? { ...m, clip } : m;
 }
 export async function mesGestes(supabase: Supabase, c: Carnet): Promise<MesGestes> {
   if (!GESTES_OUVERTS) return null;

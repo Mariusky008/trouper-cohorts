@@ -14,6 +14,7 @@ import { dossier, nouvelId } from "./mini-clikme-serveur";
 import { AGE_LETTRES } from "./mini-lettres";
 import { CIELS, FILM_MAX_OCTETS, PHOTO_COTE, REPLIQUES, REPLIQUE_MAX, VOCAL_HZ, VOCAL_MAX_S, type DroitFichiers, type Piece, type PiecePublique } from "./mini-pieces";
 import { MOT_MOMENT_MAX } from "./mini-videos";
+import { momentPublic } from "./mini-gestes-serveur";
 import { momentRecu } from "./mini-videos-serveur";
 import { court } from "./serie-pro-semaine";
 import { extVideo } from "./video";
@@ -138,7 +139,7 @@ const imageDe = (supabase: Supabase, id: string, role: RoleMini) => signer(supab
 /** 👀 Une pièce, vue par l'un des deux. `auteur` : le petit ClikMe de qui l'envoie ; `face` : l'image de l'autre, s'il la prête. */
 export async function piecePublique(supabase: Supabase, p: Piece, o: { mienne: boolean; fichiers: DroitFichiers; auteur: string; face: string }): Promise<PiecePublique> {
   if (p.quoi === "joue") return { quoi: "joue", role: p.role, ciel: p.ciel, textes: p.textes, images: [await imageDe(supabase, o.auteur, p.role), o.face] };
-  if (p.quoi === "moment") return { ...p, image: await imageDe(supabase, o.auteur, p.role) };
+  if (p.quoi === "moment") return { ...p, ...(await momentPublic(supabase, o.auteur, p)), image: await imageDe(supabase, o.auteur, p.role) };
   if (!o.mienne && o.fichiers !== "oui") return { quoi: "cachee", de: p.quoi, pourquoi: o.fichiers };
   const adresse = await signer(supabase, p.fichier, 86_400).catch(() => "");
   return p.quoi === "vocal" ? { quoi: "vocal", adresse, duree: p.duree } : { quoi: p.quoi, adresse };
