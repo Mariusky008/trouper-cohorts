@@ -68,7 +68,13 @@ vrai(/\.(webm|mp4)$/.test(charge.suggestedFilename()) && fs.statSync(await charg
 await p.click("[data-envoyer-chez=garde]");
 await p.click("[data-envoyer-aux='1']");
 await p.waitForSelector("[data-conversation] video, video", { timeout: 20_000 });
-vrai((await mini(JETON, "garde")).garde[0]?.quoi === "video", "son clip est dans une conversation de Messages");
+// (l'aperçu est déjà une vidéo : on attend que l'envoi soit fini)
+let garde = [];
+for (let k = 0; k < 40 && !garde.length; k++) {
+  await p.waitForTimeout(250);
+  garde = (await mini(JETON, "garde")).garde;
+}
+vrai(garde[0]?.quoi === "video", "son clip est dans une conversation de Messages");
 await vue("3b-dans-messages");
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=jouer]");
