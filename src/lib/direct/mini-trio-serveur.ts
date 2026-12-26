@@ -10,6 +10,8 @@ import { ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { COUT_MINI_MOI } from "./serie-pro-mini-moi-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
+/** ≈ ce qu'un trio coûte, en dollars : ses images ; puis, au plus, tous ses gestes filmés un jour (`docs/univers/album.md` § 25 bis). */
+export const COUT_TRIO = { images: TRIO.length * COUT_MINI_MOI, gestes: 1.06 };
 const PAGE = 1000;
 const A_LA_FOIS = 20;
 

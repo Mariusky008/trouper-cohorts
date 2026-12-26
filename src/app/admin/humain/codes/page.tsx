@@ -5,9 +5,11 @@ import { revalidatePath } from "next/cache";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estRoleMini, mouvementMini, nomLot } from "@/lib/direct/mini-clikme";
-import { CODES_PAR_FOIS, annulerCode, creerCodes, lesCodes } from "@/lib/direct/mini-codes-serveur";
-import { compterTrios, offrirTrios } from "@/lib/direct/mini-trio-serveur";
-import { Creer, Envoyer, OffrirLeTrio } from "./envoyer";
+import { CODES_PAR_FOIS, CREDITS_OFFERTS_MAX, annulerCode, creerCodes, lesCodes } from "@/lib/direct/mini-codes-serveur";
+import { enCredits, enEuros } from "@/lib/direct/mini-film";
+import { COUT_TRIO, compterTrios, offrirTrios } from "@/lib/direct/mini-trio-serveur";
+import { coutEnMots } from "./cout";
+import { CreerDesCodes, Envoyer, OffrirLeTrio } from "./envoyer";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Les codes gratuits — ClikMe" };
@@ -15,7 +17,11 @@ export const metadata = { title: "Les codes gratuits — ClikMe" };
 async function creer(f: FormData) {
   "use server";
   if (!(await isCurrentUserAdmin())) return;
-  await creerCodes(createAdminClient(), Number(f.get("combien")), String(f.get("pour") ?? ""), Number(f.get("credits")));
+  const offre = String(f.get("offre") ?? "trio");
+  const credits = offre === "trio" ? 0 : Math.round(Number(offre === "autre" ? f.get("autre") : offre)) || 0;
+  // (« un autre nombre » laissé vide : surtout pas un trio)
+  if (offre !== "trio" && credits < 1) return;
+  await creerCodes(createAdminClient(), Number(f.get("combien")), String(f.get("pour") ?? ""), credits);
   revalidatePath("/admin/humain/codes");
 }
 async function annuler(f: FormData) {
@@ -37,7 +43,6 @@ const nomDe = (quoi = "") => {
   const roles = quoi.split("+").filter(estRoleMini);
   return mouvementMini(quoi)?.nom ?? (roles.length ? nomLot(roles) : "un Mini-moi");
 };
-const champ = { display: "block", width: "100%", minHeight: 46, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid #bbb", fontSize: 16, background: "#fff", color: "#1d1d1f", boxSizing: "border-box" } as const;
 
 export default async function PageCodes() {
   if (!(await isCurrentUserAdmin())) redirect("/admin");
@@ -51,7 +56,7 @@ export default async function PageCodes() {
         <Link href="/admin/humain">← Admin</Link>
       </p>
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🎁 Les codes gratuits</h1>
-      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Un code offre le trio : la personne, son Ange et son Démon. Il ne sert qu’une fois. Les crédits de film ne servent qu’à ceux à qui les films sont ouverts.</p>
+      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Choisis ce que ton code offre. Il ne sert qu’une fois.</p>
       {trios?.personnes ? (
         <form action={offrirLeTrio} style={{ border: "1px solid #ddd", borderRadius: 12, padding: "12px 14px", marginBottom: 22, lineHeight: 1.5 }} data-trios={trios.personnes}>
           <strong>{trios.personnes > 1 ? `${trios.personnes} personnes n’ont pas leur trio complet` : "Une personne n’a pas son trio complet"}</strong>
@@ -61,26 +66,7 @@ export default async function PageCodes() {
           <OffrirLeTrio />
         </form>
       ) : null}
-      <form action={creer} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 90px", gap: 10, marginBottom: 26 }}>
-        <label>
-          Pour qui ? (facultatif)
-          <input name="pour" maxLength={60} style={champ} data-pour />
-        </label>
-        <label>
-          Combien ?
-          <input name="combien" type="number" min={1} max={CODES_PAR_FOIS} defaultValue={1} style={champ} data-combien />
-        </label>
-        <label style={{ gridColumn: "1 / -1" }}>
-          Il offre
-          <select name="credits" defaultValue="0" style={champ} data-offre>
-            <option value="0">Le trio de Mini-moi</option>
-            <option value="8">8 crédits (un film de 8 secondes)</option>
-            <option value="15">15 crédits (un film de 15 secondes)</option>
-            <option value="24">24 crédits (trois films de 8 secondes)</option>
-          </select>
-        </label>
-        <Creer />
-      </form>
+      <CreerDesCodes creer={creer} max={CODES_PAR_FOIS} creditsMax={CREDITS_OFFERTS_MAX} coutTrio={COUT_TRIO} />
       {!codes && <p>La liste ne s’ouvre pas pour le moment. Recharge la page.</p>}
       {codes && (
         <h2 style={{ fontSize: 19, margin: "0 0 10px" }} data-libres={libres.length}>
@@ -91,9 +77,12 @@ export default async function PageCodes() {
         <section key={c.code} style={{ border: "1px solid #ddd", borderRadius: 12, padding: "12px 14px", marginBottom: 10 }} data-libre={c.code}>
           <strong style={{ fontSize: 22, letterSpacing: 1 }}>{c.code}</strong>
           <br />
+          <span data-offre-du-code>{c.credits ? `${enCredits(c.credits)} de film, ${enEuros(c.credits)}` : "Le trio, 2,99 €"}</span>
+          <small style={{ color: "#555" }}> · te coûte {coutEnMots(c.credits ?? 0, COUT_TRIO)}</small>
+          <br />
           <small style={{ color: "#555" }}>
             {c.pour ? `Pour ${c.pour} · ` : ""}
-            {c.credits ? `${c.credits} crédits de film · ` : ""}créé le {quand(c.le)}
+            créé le {quand(c.le)}
           </small>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
             <Envoyer code={c.code} credits={c.credits} />
@@ -117,7 +106,7 @@ export default async function PageCodes() {
           {c.pour ? ` · pour ${c.pour}` : ""}
           <br />
           <small style={{ color: "#555" }}>
-            {c.pris?.prenom} ({c.pris?.ville}), {nomDe(c.pris?.quoi)}, le {quand(c.pris?.le ?? c.le)}
+            {c.pris?.prenom} ({c.pris?.ville}), {c.credits ? `${enCredits(c.credits)} de film` : nomDe(c.pris?.quoi)}, le {quand(c.pris?.le ?? c.le)}
           </small>
         </p>
       ))}

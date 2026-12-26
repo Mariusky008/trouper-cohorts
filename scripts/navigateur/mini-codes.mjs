@@ -102,6 +102,26 @@ await a.reload({ waitUntil: "networkidle" });
 vrai((await a.getAttribute("[data-libres]", "data-libres")) === "0" && (await a.getAttribute("[data-servis]", "data-servis")) === "3" && (await a.textContent(`[data-servi="${codes[0]}"]`)).includes("Aurélia (Bordeaux), Toi, ton Ange et ton Démon"), "il voit qui s'est servi de quel code");
 await vue(a, "5-admin-servis");
 
+// ─── (26 décembre 2026) d'autres types : des crédits de film, avec leur prix et leur coût ───
+await a.fill("[data-combien]", "2");
+await a.click("[data-offre='8']");
+vrai(/2\s€/.test(await a.textContent("[data-offre='8']")) && (await a.textContent("[data-cout]")).includes("Ces 2 codes te coûtent environ 1,26 $"), "un film : 2 €, et ce que deux codes lui coûtent");
+await a.fill("[data-combien]", "1");
+await a.click("[data-offre='autre']");
+vrai(await a.isDisabled("[data-creer-codes]"), "un autre nombre, vide : rien à créer");
+await a.fill("[data-autre]", "12");
+vrai(/3\s€/.test(await a.textContent("[data-offre='autre']")), "12 crédits : 3 €");
+await vue(a, "7-types");
+await a.click("[data-creer-codes]");
+await a.waitForSelector("[data-libres='1']");
+vrai((await a.textContent("[data-offre-du-code]")).includes("12") && decodeURIComponent(await a.getAttribute("[data-whatsapp]", "href")).replace(/\s/g, " ").includes("(3 €)"), "le code et son message disent ce qu'il offre");
+await a.waitForFunction(() => document.querySelector("[data-cout]").textContent.includes("si la personne filme"));
+vrai((await a.isChecked("[data-offre=trio] input")) && (await a.inputValue("[data-autre]")) === "", "une fois créé, le formulaire repart du trio, avec son coût");
+await vue(a, "8-un-code-credits");
+const douze = await a.getAttribute("[data-libre]", "data-libre");
+const refuse = await mini(J, "utiliser-code", { role: "ange", code: douze });
+vrai(refuse.statut >= 400, "un code de crédits n'ouvre pas un Mini-moi");
+
 // ─── ceux d'avant le trio : combien, combien ça coûterait, puis il le leur offre ───
 const AVANT = "essai-mini-avant-0123456789abcde";
 await poserCarnet(AVANT, { id: "abababababab", prenom: "Jade", ville: "Dax", role: "normal", naissances: 1, roles: { normal: { le: new Date().toISOString(), par: "achat" } }, achats: [{ commande: "x", roles: ["normal"], centimes: 299, le: new Date().toISOString() }] }, { normal: fs.readFileSync("public/mini/costumes/normal.webp") });
