@@ -33,7 +33,7 @@ export function Tete({ image, taille = 48 }: { image?: string; taille?: number }
 }
 
 export type Choix = { nom: string; faire: () => void; cle: string; rouge?: boolean };
-function Points({ choix }: { choix: Choix[] }) {
+export function Points({ choix }: { choix: Choix[] }) {
   const [ouvert, setOuvert] = useState(false);
   const boite = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -224,13 +224,13 @@ function useVoix(dire: (m: string) => void) {
 }
 
 /** De quoi écrire. `envoyer` rend `true` quand c'est parti : le champ se vide. `tiroir` : ce que cache le « + » ; `vocal` : le micro quand rien n'est écrit. */
-export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demanderAge, dire, gestes }: { /** 😆 ce qui s’ouvre avec le petit visage */ gestes?: (fermer: () => void) => ReactNode; label: string; max: number; envoyer: (texte: string) => Promise<boolean> | boolean; /** ce qu'il avait déjà écrit */ garde?: string; tiroir?: Tiroir[]; /** `age` : il doit d'abord dire le sien */ vocal?: ((donnees: string) => Promise<boolean>) | "age"; demanderAge?: () => void; dire?: (m: string) => void }) {
+export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demanderAge, dire, gestes, joint }: { /** 📺 ce qui part avec ses mots (même sans mots) */ joint?: ReactNode; /** 😆 ce qui s’ouvre avec le petit visage */ gestes?: (fermer: () => void) => ReactNode; label: string; max: number; envoyer: (texte: string) => Promise<boolean> | boolean; /** ce qu'il avait déjà écrit */ garde?: string; tiroir?: Tiroir[]; /** `age` : il doit d'abord dire le sien */ vocal?: ((donnees: string) => Promise<boolean>) | "age"; demanderAge?: () => void; dire?: (m: string) => void }) {
   const [texte, setTexte] = useState(garde ?? "");
   const [part, setPart] = useState(false);
   const [ouvert, setOuvert] = useState<"" | "plus" | "gestes">("");
   const voix = useVoix(dire ?? (() => undefined));
   const parle = voix.depuis !== null;
-  const micro = Boolean(vocal) && !texte.trim() && !parle;
+  const micro = Boolean(vocal) && !texte.trim() && !parle && !joint;
   const envoyerVoix = async () => {
     setPart(true);
     const donnees = await voix.prendre();
@@ -254,13 +254,14 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
   return (
     <div className="pm-saisie" ref={ici}>
       {ouvert === "plus" ? <LeTiroir choses={choses} fermer={() => setOuvert("")} /> : ouvert ? gestes?.(() => setOuvert("")) : null}
+      {joint}
       <form
         className={`pm-barre pm-verre${choses.length || parle ? " avec-plus" : ""}`}
         onSubmit={(e) => {
           e.preventDefault();
           if (part) return;
           if (parle) return void envoyerVoix();
-          if (!texte.trim()) return;
+          if (!texte.trim() && !joint) return;
           setPart(true);
           void Promise.resolve(envoyer(texte.trim())).then((ok) => {
             setPart(false);
@@ -295,7 +296,7 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
             <Trace t="micro" />
           </button>
         ) : (
-          <button type="submit" disabled={(!texte.trim() && !parle) || part} aria-label="Envoyer" data-envoyer-mot>
+          <button type="submit" disabled={(!texte.trim() && !parle && !joint) || part} aria-label="Envoyer" data-envoyer-mot>
             <Trace t="monte" />
           </button>
         )}

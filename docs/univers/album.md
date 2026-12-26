@@ -710,3 +710,32 @@ derrière le petit nuage, les réactions absentes, et ce bouton ouvrait un panne
   s'ouvre avec le message prêt et leur lien. La place dit « Invitation envoyée » ensuite, « Mini-moi offert » seulement une fois payé,
   et les choix restent toujours là (relancer, offrir).
 - Rangé dans la suite de la lettre (`Mot.geste`) ; devenus amis, les gestes les suivent. Essai : `mini-seul.mjs`.
+
+## 30. Les vidéos du jour (26 décembre 2026)
+
+Le propriétaire : des vidéos YouTube de nos passions, chaque jour, « à partager avec ses amis en pointant une partie spécifique de la
+vidéo qui nous a marqué ». Maquette validée : https://claude.ai/artifact/QNs4Aw8yRjqncy4ZLMkpep.
+
+| Règle | Comment |
+|---|---|
+| Où | la deuxième ligne de « Messages », sous son Ange gardien (absente si la nuit n'a rien rapporté) |
+| Ses passions | trois parmi neuf, en touchant des bulles autour de son Mini-moi, **jamais une grille** ; chaque bulle montre une vidéo du jour |
+| Trois vidéos | une par passion ; « En voir d'autres » passe aux suivantes |
+| « Là ! » | la vidéo s'arrête sur la seconde (± 1 s) ; il choisit sa réaction : MDR !, Quoi ?!, La honte…, J'adore ! (son Démon, s'il l'a) |
+| À qui | « Pour moi » (un lien, à la seconde, chez son Ange gardien), un ami, un ami sans compte déjà lu, ou un nouvel ami par un lien |
+| Rien ne part tout seul | la vidéo se pose au-dessus du champ ; un mot si l'on veut, puis il envoie |
+| Chez l'ami | prête trois secondes avant ; il la lance ; à la seconde, le Mini-moi réagit **sous** la vidéo ; sans compte, il répond là |
+| ▶️ YouTube | rien devant le lecteur, ses boutons à lui, 200 × 200 px au moins, aucune vidéo copiée |
+| 🔒 | la sélection des moins de 18 ans pour tous ; le serveur refuse toute autre vidéo que celles du jour ou de la veille, et reprend son vrai titre |
+
+- **Aucune recherche YouTube en plus** : c'est la sélection de la nuit (`selection-serveur.ts`), limitée à 100 recherches par jour. Rien
+  cette nuit pour un thème : celle d'hier.
+- **0 $** : les réactions sont des mouvements de son image, pas des vidéos IA.
+- Pas de confettis (le propriétaire n'en veut plus).
+- « Sport » porte la clé `foot`, comme dans `decouvrir.ts`.
+
+**Pas encore** : les Mini-moi pour rire (80 ans, bébé, zombie, diva), prêtés un jour puis vendus : le prix et le coût par personne sont à
+valider d'abord ; des réactions vraiment filmées.
+
+Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une
+lettre (`mini-lettres.ts`). Rangé dans `mini/<id>/passions.json`. Essai : `mini-videos.mjs`.

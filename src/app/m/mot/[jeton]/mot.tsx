@@ -19,7 +19,9 @@ import { usePieces, type Depot } from "../../pieces";
 import { LignePrevenir } from "../../previens";
 import { PlaceLibre, PrendreMaPlace } from "../../place-libre";
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useMonde } from "../../monde";
-import { Barre, Bulle, EcranFil, Tete, enBref, type Choix } from "../../messagerie";
+import { minutesVideo } from "@/lib/direct/mini-videos";
+import { CadreVideo, LeMoment } from "../../videos";
+import { Barre, Bulle, EcranFil, Points, Tete, enBref, type Choix } from "../../messagerie";
 
 const cleDe = (jeton: string) => `clikme-mot-${jeton}`;
 /** Ce téléphone, sans rien dire de lui : de quoi le bloquer. */
@@ -251,6 +253,40 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         ) : null}
       </div>
     );
+  // (📺 il lui montre une vidéo : elle d'abord, son Mini-moi dessous, et de quoi répondre)
+  if (x.moment && vue === "scene")
+    return (
+      <EcranMini
+        plein
+        decor={x.role}
+        attente={attente}
+        dessus={
+          <CadreVideo
+            nom={`${x.prenom} te montre une vidéo`}
+            haut={
+              <>
+                <Tete image={x.image} taille={42} />
+                <span>
+                  <b>{x.prenom} te montre ça</b>
+                  <small>Dès {minutesVideo(x.moment.la)}</small>
+                </span>
+              </>
+            }
+            droite={<Points choix={[signaler]} />}
+          >
+            <LeMoment m={x.moment} mot={x.phrase} lui={{ role: x.role, image: x.image }} voisin={sien ? { image: sien } : undefined} />
+            {erreur ? (
+              <p className="pm-erreur" role="alert">
+                {erreur}
+              </p>
+            ) : null}
+            {bas}
+          </CadreVideo>
+        }
+      >
+        {null}
+      </EcranMini>
+    );
   return (
     <EcranFil
       role={(lui ?? x).role}
@@ -279,7 +315,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     >
       <div style={{ display: "contents" }} data-vue={vue === "suite" ? (suite?.amis ? "amis" : lue ? "conversation" : "partie") : vue}>
         <StylesDuMonde />
-        {vue === "suite" ? gestes.avec(PHRASE, false, <Bulle moi={false}>{x.phrase}</Bulle>) : null}
+        {vue === "suite" ? gestes.avec(PHRASE, false, x.moment ? pieces.une(PHRASE, false, { quoi: "moment", ...x.moment, mot: x.phrase, image: x.image }, true) : <Bulle moi={false}>{x.phrase}</Bulle>) : null}
         {(vue === "suite" ? suite?.texte : f.texte) ? gestes.avec(REPONSE, true, <Bulle moi>{vue === "suite" ? suite!.texte : f.texte}</Bulle>) : null}
         {suite?.mots.map((m) => m.geste ? <Fragment key={m.id}>{gestes.seulement(m.id)}</Fragment> : gestes.avec(m.id, m.moi,
           m.piece ? (

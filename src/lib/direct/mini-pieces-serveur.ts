@@ -13,6 +13,8 @@ import { estRoleMini, type Carnet, type RoleMini } from "./mini-clikme";
 import { dossier, nouvelId } from "./mini-clikme-serveur";
 import { AGE_LETTRES } from "./mini-lettres";
 import { CIELS, FILM_MAX_OCTETS, PHOTO_COTE, REPLIQUES, REPLIQUE_MAX, VOCAL_HZ, VOCAL_MAX_S, type DroitFichiers, type Piece, type PiecePublique } from "./mini-pieces";
+import { MOT_MOMENT_MAX } from "./mini-videos";
+import { momentRecu } from "./mini-videos-serveur";
 import { court } from "./serie-pro-semaine";
 import { extVideo } from "./video";
 
@@ -83,6 +85,14 @@ export async function recevoirPiece(supabase: Supabase, o: { base: string; piece
     if (non) return { erreur: non, statut: 400 };
     return { piece: { quoi: "joue", role, ciel: CIELS.find((x) => x === p.ciel) ?? "jour", textes } };
   }
+  if (p.quoi === "moment") {
+    if (!o.carnet) return { erreur: "Il te faut un Mini-moi pour la montrer.", statut: 409 };
+    const mot = court(p.mot, MOT_MOMENT_MAX);
+    const non = mot ? o.mots(mot) : "";
+    if (non) return { erreur: non, statut: 400 };
+    const r = await momentRecu(supabase, o.carnet, p);
+    return "erreur" in r ? r : { piece: { quoi: "moment", ...r.moment, ...(mot ? { mot } : {}) } };
+  }
   if (o.fichiers !== "oui") return { erreur: o.fichiers === "age" ? "Ta date de naissance d’abord." : "Ici, seulement des mots et des scènes.", statut: 403 };
   if (p.quoi === "photo") {
     const b = recu(p.donnees, "image/jpeg", 3_600_000);
@@ -128,6 +138,7 @@ const imageDe = (supabase: Supabase, id: string, role: RoleMini) => signer(supab
 /** 👀 Une pièce, vue par l'un des deux. `auteur` : le petit ClikMe de qui l'envoie ; `face` : l'image de l'autre, s'il la prête. */
 export async function piecePublique(supabase: Supabase, p: Piece, o: { mienne: boolean; fichiers: DroitFichiers; auteur: string; face: string }): Promise<PiecePublique> {
   if (p.quoi === "joue") return { quoi: "joue", role: p.role, ciel: p.ciel, textes: p.textes, images: [await imageDe(supabase, o.auteur, p.role), o.face] };
+  if (p.quoi === "moment") return { ...p, image: await imageDe(supabase, o.auteur, p.role) };
   if (!o.mienne && o.fichiers !== "oui") return { quoi: "cachee", de: p.quoi, pourquoi: o.fichiers };
   const adresse = await signer(supabase, p.fichier, 86_400).catch(() => "");
   return p.quoi === "vocal" ? { quoi: "vocal", adresse, duree: p.duree } : { quoi: p.quoi, adresse };
