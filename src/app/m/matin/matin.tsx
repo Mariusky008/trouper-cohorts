@@ -291,7 +291,7 @@ const StylesDuMatin = () => (
 .pm-mt .toile,.pm-mt canvas,.pm-mt .blanc{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pm-mt .blanc{background:#fff;opacity:0;pointer-events:none;z-index:4}
 .pm-mt .salut{position:absolute;inset:0;margin:0;display:grid;place-items:center;font:400 46px/1.1 var(--pm-bd),sans-serif;letter-spacing:.03em;animation:pm-attend 1.2s ease-in-out infinite alternate;pointer-events:none}
-.pm-mt .dit{z-index:3;pointer-events:none;position:absolute;left:50%;top:13%;translate:-50% 0;margin:0;font:400 30px/1.05 var(--pm-bd),sans-serif;letter-spacing:.03em;background:#ffe27a;color:#17131f;border:3px solid #17131f;border-radius:18px;padding:9px 18px 7px;width:max-content;max-width:76%;text-align:center;text-wrap:balance;opacity:0;transform:scale(.2);transition:.28s cubic-bezier(.2,1.7,.4,1)}
+.pm-mt .dit{z-index:3;pointer-events:none;position:absolute;left:50%;top:calc(68px + env(safe-area-inset-top));translate:-50% 0;margin:0;font:400 30px/1.05 var(--pm-bd),sans-serif;letter-spacing:.03em;background:#ffe27a;color:#17131f;border:3px solid #17131f;border-radius:18px;padding:9px 18px 7px;width:max-content;max-width:76%;text-align:center;text-wrap:balance;opacity:0;transform:scale(.2);transition:.28s cubic-bezier(.2,1.7,.4,1)}
 .pm-mt .dit.la{opacity:1;transform:none}
 .pm-mt .dit:after{content:"";position:absolute;left:46%;bottom:-13px;border:solid transparent;border-width:13px 9px 0;border-top-color:#17131f}
 .pm-mt .dit.bas{top:64%}
