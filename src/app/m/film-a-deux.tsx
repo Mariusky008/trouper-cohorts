@@ -78,6 +78,8 @@ function AcheterDesCredits({ manque, retour, payer, offrir }: { /** 🎁 un code
   const [autre, setAutre] = useState("");
   const [n, setN] = useState<number>(PACKS.find((x) => x >= manque) ?? PACKS[0]);
   const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
+  // (⚖️ CGV § 6 : sans cette case, il garderait 14 jours pour se rétracter même après un film tourné)
+  const [renonce, setRenonce] = useState(false);
   const [part, setPart] = useState(false);
   const [code, setCode] = useState("");
   const entier = codeDansTexte(code);
@@ -107,16 +109,22 @@ function AcheterDesCredits({ manque, retour, payer, offrir }: { /** 🎁 un code
         </button>
       </div>
       )}
+      {code.trim() ? null : (
+        <label className="pm-case">
+          <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce-credits />
+          <span>Je les veux tout de suite : un crédit qui a servi ne peut plus être remboursé.</span>
+        </label>
+      )}
       <button
         type="button"
         className="pm-pilule"
-        disabled={part || (code.trim() ? !entier : !bon || !accord)}
+        disabled={part || (code.trim() ? !entier : !bon || !accord || !renonce)}
         onClick={() => {
           if (code.trim()) {
             setPart(true);
             return void offrir(entier).then((oui) => (oui ? retour() : setPart(false)));
           }
-          if (!accord) return;
+          if (!accord || !renonce) return;
           setPart(true);
           void payer(combien, accord).finally(() => setPart(false));
         }}

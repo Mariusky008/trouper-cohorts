@@ -18,7 +18,7 @@ import { TVA_POURCENT } from "./serie-pro";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
-type Commande = { carnet: string; credits: number; centimes: number; le: string; accord: "majeur" | "parent"; /** la conversation où il était : il y revient */ ami?: string; session?: string; paye?: string };
+type Commande = { carnet: string; credits: number; centimes: number; le: string; accord: "majeur" | "parent"; /** « tout de suite : un crédit servi n'est plus remboursable » : quand il l'a coché (absent des commandes d'avant le 26 déc. 2026) */ renonce?: string; /** la conversation où il était : il y revient */ ami?: string; session?: string; paye?: string };
 const COMMANDES = "mini/_commandes-credits";
 /** Une page de paiement Stripe s'éteint toute seule au bout d'un jour. */
 const ATTENTE_MAX = 25 * 3_600_000;
@@ -38,14 +38,16 @@ async function lireCommande(supabase: Supabase, id: string): Promise<Commande | 
 }
 
 /** 💳 La page de paiement. */
-export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: unknown; credits: unknown; accord: unknown; origine: string }): Promise<{ url: string } | Refus> {
+export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: unknown; credits: unknown; accord: unknown; renonce: boolean; origine: string }): Promise<{ url: string } | Refus> {
   if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
   if (!venteProOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
   const credits = Number(o.credits);
   if (!achatPossible(credits)) return { erreur: "Choisis combien de crédits.", statut: 400 };
   if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
+  if (!o.renonce) return { erreur: "Coche la case pour les avoir tout de suite.", statut: 400 };
   const id = randomBytes(8).toString("hex");
-  const commande: Commande = { carnet: c.id, credits, centimes: credits * CREDIT_CENTIMES, le: new Date().toISOString(), accord: o.accord, ami: c.amis?.find((x) => x.id === o.ami)?.id };
+  const le = new Date().toISOString();
+  const commande: Commande = { carnet: c.id, credits, centimes: credits * CREDIT_CENTIMES, le, renonce: le, accord: o.accord, ami: c.amis?.find((x) => x.id === o.ami)?.id };
   await ranger(supabase, id, commande);
   try {
     const session = await (
@@ -76,6 +78,7 @@ async function confirmer(o: Commande, to: string): Promise<void> {
     `Prix : ${enEuros(o.credits)}, TVA ${TVA_POURCENT} % comprise, payé une fois, sans abonnement.`,
     "Un crédit, c’est une seconde de film. Ils n’ont pas de date limite. Si un film rate, ses crédits te sont rendus.",
     "Tu changes d’avis ? Pendant 14 jours, réponds à cet e-mail : on te rembourse les crédits qui n’ont pas servi.",
+    ...(o.renonce ? [`Le ${new Date(o.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })}, avant de payer, tu as demandé à les avoir tout de suite : un crédit qui a servi ne peut plus être remboursé.`] : []),
     o.accord === "parent" ? "Tu as indiqué avoir moins de 18 ans et l’accord d’un parent. Si ce n’est pas le cas, un parent peut répondre à cet e-mail." : "Tu as indiqué avoir 18 ans ou plus.",
     "Garde cet e-mail : c’est la confirmation de ton achat.",
   ];
