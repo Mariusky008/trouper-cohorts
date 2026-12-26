@@ -310,6 +310,11 @@ const StylesDuMatin = () => (
 .pm-mt .a-qui button{flex:none;width:72px;border:0;background:none;color:#fff;cursor:pointer;font:700 14px/1.2 var(--pm-texte),sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}
 .pm-mt .a-qui span:last-child{max-width:72px;overflow:hidden;text-overflow:ellipsis}
 .pm-lignes .pm-mt-ligne{background:linear-gradient(90deg,#ffb13b52,#e8278a4d)}
+@media (max-width:899px){
+.pm-que-telephone:has(.pm-mt-ligne){display:flex;flex-wrap:wrap}.pm-que-telephone:has(.pm-mt-ligne)>button{flex:1 0 100%}
+.pm.pm .pm-que-telephone:has(.pm-mt-ligne)>:is(.pm-mt-ligne,[data-mon-gardien]){position:relative;flex:1 1 0;min-width:0;border-top:0;padding:5px 8px;gap:8px}.pm-que-telephone:has(.pm-mt-ligne)>:is(.pm-mt-ligne,[data-mon-gardien]) :is(small,.quand svg){display:none}
+.pm-que-telephone:has(.pm-mt-ligne)>:is(.pm-mt-ligne,[data-mon-gardien]) b{font-size:15px;line-height:1.15;letter-spacing:-.01em}.pm-que-telephone .pm-mt-ligne .quand{position:absolute;top:10px;right:10px}
+}
 .pm-mot.pm-mt-carte{width:232px;padding:0;overflow:hidden;border:0;cursor:pointer;text-align:left;font-family:var(--pm-texte),sans-serif;display:block;flex:none}
 .pm-mt-carte .image{position:relative;display:flex;justify-content:center;align-items:flex-end;height:150px;overflow:hidden;background:#1a1340 url(/mini/matin/ciel.jpg) 50% 60%/cover}
 .pm-mt-carte .image.casse{background-image:url(/mini/matin/volcan.jpg)}.pm-mt-carte .image.buee{background-image:url(/mini/matin/rue.jpg)}.pm-mt-carte .image.geant{background-image:url(/mini/matin/ny.jpg)}.pm-mt-carte .image.photos{background-image:url(/mini/matin/theatre.jpg)}.pm-mt-carte .image.etoiles{background:radial-gradient(#3a2470,#07061a)}

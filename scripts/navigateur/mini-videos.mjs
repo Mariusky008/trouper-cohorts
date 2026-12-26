@@ -224,6 +224,11 @@ const p = await page({ viewport: { width: 360, height: 640 } });
 await messages(p, NINA);
 await p.waitForSelector(".pm-message [data-videos-du-jour='0']");
 await vue(p, "16-premier-jour");
+const place = await p.evaluate(() => {
+  const [champ, menu, surprise, gardien] = [".pm-message textarea", ".pm-nav", ".pm-message [data-ligne-matin]", ".pm-message [data-mon-gardien]"].map((x) => document.querySelector(x).getBoundingClientRect());
+  return { champ: Math.round(menu.top - champ.bottom), cote: Math.abs(surprise.top - gardien.top) };
+});
+vrai(place.champ >= 0 && place.cote < 1, `petit téléphone, premier jour : la surprise à côté de son gardien, et le champ se voit sans défiler (${JSON.stringify(place)})`);
 await p.click(".pm-message [data-videos-du-jour]");
 await p.waitForSelector("[data-passions]");
 await vue(p, "17-petit-passions");

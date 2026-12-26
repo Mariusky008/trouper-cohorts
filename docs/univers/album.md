@@ -758,3 +758,6 @@ Maquette : https://claude.ai/artifact/7h6mz5PdU48CEH8cADPKuv (sources dans les f
 - **La recevoir** : une carte, son mot caché ; un toucher (il donne le son), elle se joue, puis le mot arrive dans le décor, ou la voix. L'ami sans compte la voit par son lien, puis « Répondre » ou « Avec ma tête ».
 - **Où c'est** : l'écran `src/app/m/matin/matin.tsx`, ce qui la fait tourner `moteur.ts` (chargé seulement pour jouer), un fichier par matin. Décors : `public/mini/matin/`. Une pièce `matin` (`mini-pieces.ts`), un champ `matin` dans une lettre. Essai : `scripts/navigateur/mini-matin.mjs`.
 - **En ajouter un** : une ligne dans `MATINS`, une scène dans `SCENES`, sa durée dans `DIRE`.
+
+Le premier jour, sans conversation, l'écran d'écriture montre la surprise à côté du gardien sur une même ligne : le bouton « Envoyer à un ami »
+reste visible sans défiler sur un téléphone normal.
