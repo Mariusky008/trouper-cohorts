@@ -1,0 +1,13 @@
+:root{color-scheme:dark;--bg:#160d1f;--rose:#ff2e93;--orange:#ff8a3d;--jaune:#ffe27a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:#fff;font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden}
+h1{font-family:"Baloo 2",Nunito,sans-serif;font-weight:800;line-height:1;margin:0;text-wrap:balance;text-shadow:0 4px 24px #000a}
+p{margin:0}
+img,video{display:block;max-width:100%}
+.logo{position:absolute;left:max(16px,4vw);top:14px;height:28px;z-index:9}
+.cx{position:absolute;right:max(16px,4vw);top:12px;z-index:9;color:#fff;font-weight:800;font-size:15px;text-decoration:none;min-height:44px;display:flex;align-items:center;text-shadow:0 1px 8px #000}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 30px;border-radius:999px;font-weight:900;font-size:18px;text-decoration:none;color:#fff;background:linear-gradient(90deg,var(--rose),var(--orange));box-shadow:0 10px 30px #ff2e9366}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--jaune);outline-offset:3px}
+.tag{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;padding:3px 12px 3px 3px;border-radius:999px;background:#fff;color:#1c1026;font-weight:900;font-size:clamp(13px,1.3vw,17px);box-shadow:0 4px 14px #0008;white-space:nowrap;z-index:4}
+.tag img{width:clamp(26px,2.4vw,36px);height:clamp(26px,2.4vw,36px);border-radius:50%;object-fit:cover}
+.tag::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}

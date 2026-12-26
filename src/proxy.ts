@@ -6,6 +6,14 @@ import { COOKIE_ANCIENNE } from "@/lib/cookies-appli";
 import { porteCollection } from "@/lib/porte-collection";
 import { HOTE_PRO, cheminSurHotePro } from "@/lib/hote-pro";
 
+/** Adresse publique → page statique de `public/accueil/legal/`. Les anciennes adresses (`/legal/terms`, `/legal/privacy`,
+ *  `/collection/confidentialite`) mènent aux nouvelles pages. */
+const PAGES_LEGALES: Record<string, string> = {
+  "/legal": "mentions", "/legal/mentions": "mentions", "/legal/cgu": "cgu", "/legal/terms": "cgu", "/legal/cgv": "cgv",
+  "/legal/confidentialite": "confidentialite", "/legal/privacy": "confidentialite", "/collection/confidentialite": "confidentialite",
+  "/contact": "contact", "/legal/pro-cgv": "pro-cgv", "/legal/pro-cgu": "pro-cgu",
+};
+
 export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const host = request.headers.get("host") || "";
@@ -166,6 +174,15 @@ export default async function proxy(request: NextRequest) {
   if (pathname === "/") {
     const rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = "/accueil/index.html";
+    return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
+  }
+
+  // LES PAGES LÉGALES DE CLIKME (26 décembre 2026, docs/accueil.md) : des pages statiques, `public/accueil/legal/`, au nom de
+  // Popey Coffee Shop SAS. Elles remplacent les anciennes (Popey Academy) aux mêmes adresses, sans les effacer.
+  const pageLegale = PAGES_LEGALES[pathname.replace(/\/+$/, "") || "/"];
+  if (pageLegale) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = `/accueil/legal/${pageLegale}.html`;
     return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
   }
 

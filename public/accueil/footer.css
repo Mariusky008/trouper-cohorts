@@ -1,0 +1,7 @@
+.pied{background:#07040b;border-top:1px solid #ffffff14;padding:44px max(18px,4vw) 26px;font:700 15px/1.5 Nunito,system-ui,sans-serif;color:#c9b9d6}
+.pied-in{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px}
+.pied-marque img{height:26px}.pied-marque p{margin:10px 0 0;max-width:22em}
+.pied nav{display:grid;gap:7px;align-content:start}.pied nav b{color:#fff;font-weight:900;margin-bottom:2px}
+.pied a{color:#c9b9d6;text-decoration:none}.pied a:hover{color:#ffd36b}
+.pied-bas{max-width:1000px;margin:30px auto 0;padding-top:16px;border-top:1px solid #ffffff10;font-size:13px;color:#8d7ba3}
+@media(max-width:760px){.pied-in{grid-template-columns:1fr 1fr}.pied-marque{grid-column:1/-1}}
