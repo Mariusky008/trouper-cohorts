@@ -21,13 +21,15 @@
  * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
  * toutes rendent `garde`, son coin.
  * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
+ * (🤡 `mini-rire-serveur.ts`) `essayer-rire` {role} : un Mini-moi pour rire, un jour, une seule fois.
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis ; les deux autres du trio suivent.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
  */
 import { NextResponse, after } from "next/server";
 import { abonnerMini, apres, couperMini, estRevenu } from "@/lib/direct/mini-notif-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { miniAllumee } from "@/lib/direct/mini-clikme";
+import { estRoleRire, miniAllumee, type Carnet } from "@/lib/direct/mini-clikme";
+import { essayerRire } from "@/lib/direct/mini-rire-serveur";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
 import { changerMonde, demanderFilm, demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, partagerFilm, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
@@ -55,6 +57,10 @@ export const maxDuration = 300;
 const s = (v: unknown) => String(v ?? "").trim();
 const adresse = (r: Request) => r.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || r.headers.get("x-real-ip") || "inconnue";
 const non = (error: string, status = 400) => NextResponse.json({ error }, { status });
+/** 🤡 Il vient d'arriver (ou de revenir) : son numéro se filme, une seule fois, s'il ne l'est pas déjà. */
+const numero = (supabase: ReturnType<typeof createAdminClient>, c: Carnet, role: unknown) => {
+  if (estRoleRire(role)) after(() => filmerGeste(supabase, c, role, "numero").catch((e) => console.warn("[mini] numéro", e instanceof Error ? e.message : String(e))));
+};
 
 export async function POST(request: Request) {
   if (!miniAllumee()) return non("Pas encore ouvert.", 404);
@@ -168,6 +174,7 @@ export async function POST(request: Request) {
       const r = await choisirRole(supabase, c, p?.role);
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
+      numero(supabase, c, c.role);
     } else if (action === "figurant") {
       if (typeof p?.oui !== "boolean") return non("Oui ou non ?");
       c = await direFigurant(supabase, c, p.oui);
@@ -187,6 +194,12 @@ export async function POST(request: Request) {
       const r = await ouvrirRole(supabase, c, p?.role);
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
+      numero(supabase, c, p?.role);
+    } else if (action === "essayer-rire") {
+      const r = await essayerRire(supabase, c, p?.role);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+      numero(supabase, c, p?.role);
     } else if (action === "naitre") {
       const r = await naitre(supabase, await rattraperAchats(supabase, c), p?.selfie ? photoDe(p.selfie) : null);
       if ("erreur" in r) return non(r.erreur, r.statut);

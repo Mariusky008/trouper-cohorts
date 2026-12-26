@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { chargerMarche, type Marche } from "../marche";
 import { Rond } from "./amis";
-import { MOMENTS_DU_JOUR, type VideoDuJour, AMIS_PAR_SCENE, DIT_SUR_LE_BORD, IDEES_MINI, PHOTOS_MINI, ROLES_MINI, costume, deQui, ideeMini, ilYA, mouvementMini, nomCible, roleMini, type CarnetPublic, type IdeeMini, type MouvementMini, type PlaceMini, type RoleMini } from "@/lib/direct/mini-clikme";
+import { MOMENTS_DU_JOUR, type VideoDuJour, AMIS_PAR_SCENE, DIT_SUR_LE_BORD, IDEES_MINI, PHOTOS_MINI, rolesMontres, costume, deQui, ideeMini, ilYA, mouvementMini, nomCible, roleMini, type CarnetPublic, type IdeeMini, type MouvementMini, type PlaceMini, type RoleMini } from "@/lib/direct/mini-clikme";
 import { BORD, HAUTE, LARGE, poseDansLImage, type Pose } from "@/lib/direct/mini-scene";
 import { reduireImage } from "@/lib/direct/reduire-image";
 import { Cadenas, EcranMini, Trace } from "../ecrans";
@@ -369,7 +369,7 @@ export function Studio({ c, depart, retour, changerRole, garder, encore, erreur,
       </div>
       {change ? (
         <div className="pm-coffre">
-          {ROLES_MINI.map((r) => {
+          {rolesMontres(c.roles.map((r) => r.cle)).map((r) => {
             const o = c.roles.some((x) => x.cle === r.cle);
             return (
               <button

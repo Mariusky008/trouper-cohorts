@@ -9,7 +9,8 @@ import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { MARQUE } from "@/lib/marque";
 import { depotDans } from "./ma-figurine-serveur";
-import { PRIX_MINI_CENTIMES, PRIX_TOUS_CENTIMES, estRoleMini, lotDe, mouvementMini, mouvementsFermes, nomLot, rolesFermes, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
+import { estRoleMini, estRoleRire, prixDe, rireFermes, lotDe, mouvementMini, mouvementsFermes, nomLot, rolesFermes, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
+import { garderEssai } from "./mini-rire-serveur";
 import { garderParEmail } from "./mini-compte-serveur";
 import { ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
@@ -45,18 +46,18 @@ async function lireCommande(supabase: Supabase, id: string): Promise<Commande | 
 export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unknown; tous: boolean; renonce: boolean; accord: unknown; origine: string }): Promise<Resultat<{ url: string }>> {
   if (!venteMiniOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
   if (c.billet?.dort) return { erreur: "Ton Mini-moi doit d’abord se réveiller au comptoir.", statut: 409 };
-  const fermes = rolesFermes(c);
+  const fermes: RoleMini[] = estRoleRire(o.role) ? rireFermes(c) : rolesFermes(c);
   const mouvement = mouvementMini(o.role)?.cle;
   if (mouvement ? !mouvementsFermes(c).includes(mouvement) : !estRoleMini(o.role) || !fermes.includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
   // (🐣 ses tout premiers, sans avis chez un pro : le trio, pas un mouvement)
   const premier = !Object.keys(c.roles).length;
-  if (premier && (o.tous || mouvement)) return { erreur: "Choisis-en un.", statut: 400 };
+  if (premier && (o.tous || mouvement || estRoleRire(o.role))) return { erreur: "Choisis-en un.", statut: 400 };
   if (o.tous && (mouvement || !tousAuPrix(fermes))) return { erreur: "Choisis-en un.", statut: 400 };
   if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
   if (!o.renonce) return { erreur: "Coche la case pour l’avoir tout de suite.", statut: 400 };
   const role = o.role as RoleMini;
   const roles = mouvement ? [] : o.tous ? [role, ...fermes.filter((r) => r !== role)] : lotDe(fermes, role, premier);
-  const centimes = o.tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES;
+  const centimes = prixDe(mouvement ?? role, o.tous);
   const id = randomBytes(8).toString("hex");
   const le = new Date().toISOString();
   const commande: Commande = { carnet: c.id, roles, ...(mouvement ? { mouvement } : {}), centimes, le, renonce: le, accord: o.accord };
@@ -144,7 +145,7 @@ export async function verifierAchatMini(supabase: Supabase, id: string): Promise
     const achat = { commande: id, roles: commande.roles, ...(commande.mouvement ? { mouvement: commande.mouvement } : {}), centimes: commande.centimes, le: new Date().toISOString(), accord: commande.accord, ...(confirme ? { confirme } : {}) };
     // (🔑 l'e-mail du paiement garde son petit ClikMe, s'il n'en a pas encore donné : sans lui, un téléphone perdu, c'est un achat perdu)
     const avecCompte = await garderParEmail(supabase, c, email).catch(() => c);
-    await ecrireCarnet(supabase, { ...avecCompte, achats: [...(c.achats ?? []), achat], commandes: (c.commandes ?? []).filter((x) => x.id !== id) });
+    await ecrireCarnet(supabase, { ...avecCompte, achats: [...(c.achats ?? []), achat], ...garderEssai(c, commande.roles), commandes: (c.commandes ?? []).filter((x) => x.id !== id) });
   }
   return { roles: commande.roles, ...(commande.mouvement ? { mouvement: commande.mouvement } : {}) };
 }

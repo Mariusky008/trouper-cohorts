@@ -80,6 +80,8 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-coffre button[aria-pressed=true]{border-color:#ff2e93}
 .pm-coffre img{height:100%;width:100%;object-fit:contain}
 .pm-coffre .ferme img{opacity:.55}
+.pm-coffre.quatre{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pm-rire{margin-top:10px;flex:none}.pm-rire-titre{display:flex;align-items:center;justify-content:space-between;gap:10px}.pm-rire-titre>b{font:800 15px var(--pm-texte),sans-serif}.pm-rire-titre>button{border:0;background:none;color:#fff;cursor:pointer;min-height:44px;margin:-10px 0;padding:0;font:700 14px/1.2 var(--pm-texte),sans-serif;text-align:right}.pm-rire-titre u{color:#ffd23f;margin-left:8px;font-weight:800}.moi .pm-rire>.pm-coffre{margin-top:5px}.pm-rire .ferme img{opacity:.9}
 .pm-cadenas{position:absolute;right:3px;bottom:3px;width:24px;height:24px;border-radius:50%;background:#160d1f;color:#ffd23f;display:flex;align-items:center;justify-content:center}
 .pm-nav{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;display:flex;gap:2px;padding:6px;border-radius:999px;background:#1d1229d9;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid #ffffff2e;box-shadow:0 10px 30px #0007}
 .pm-nav button{position:relative;height:52px;border:2px solid #0000;border-radius:999px;background:none;cursor:pointer;color:#fff;font:800 15px var(--pm-texte),sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;white-space:nowrap}

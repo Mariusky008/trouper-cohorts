@@ -8,12 +8,13 @@ import { FAUX, ia, mini, poserCarnet, tournerRush, vrai } from "./mini-commun.mj
 
 const le = new Date().toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
-const [LINA, TOM, JADE] = ["lina", "tomm", "jade"].map((x) => `essai-matin-${x}-0123456789abcde`);
-const ID = { LINA: "1a1a1a1a1a1a", TOM: "2b2b2b2b2b2b", JADE: "3c3c3c3c3c3c" };
+const [LINA, TOM, JADE, NOUR] = ["lina", "tomm", "jade", "nour"].map((x) => `essai-matin-${x}-0123456789abcde`);
+const ID = { LINA: "1a1a1a1a1a1a", TOM: "2b2b2b2b2b2b", JADE: "3c3c3c3c3c3c", NOUR: "4d4d4d4d4d4d" };
 const naissance = `${new Date().getFullYear() - 25}-01`;
 await poserCarnet(LINA, { id: ID.LINA, prenom: "Lina", ville: "Dax", naissance, role: "normal", roles: { normal: { le, par: "achat" }, ange: { le, par: "achat" }, demon: { le, par: "achat" } }, amis: [{ id: ID.TOM, prenom: "Tom", le }] }, { normal: costume("normal"), ange: costume("ange"), demon: costume("demon") });
 await poserCarnet(TOM, { id: ID.TOM, prenom: "Tom", ville: "Dax", naissance, role: "normal", roles: { normal: { le, par: "achat" } }, amis: [{ id: ID.LINA, prenom: "Lina", le }] }, { normal: costume("normal") });
 await poserCarnet(JADE, { id: ID.JADE, prenom: "Jade", ville: "Dax", naissance, role: "heros", roles: { heros: { le, par: "achat" } } }, { heros: costume("heros") });
+await poserCarnet(NOUR, { id: ID.NOUR, prenom: "Nour", ville: "Dax", naissance, role: "ange", roles: { ange: { le, par: "achat" }, bebe: { le, par: "achat" } } }, { ange: costume("ange"), bebe: costume("bebe") });
 const avant = (await ia()).length;
 
 const b = await lancer({ matin: true, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
@@ -58,7 +59,18 @@ const vivante = async (p) => (await sharp(await p.screenshot({ clip: { x: 60, y:
 const f = await page();
 await f.goto(`${BASE}/m`, { waitUntil: "domcontentloaded" });
 for (const r of ["demon", "ange"]) await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${ID.LINA}/gestes/${r}-rire.mp4`, { method: "POST", headers: { "content-type": "video/mp4" }, body: await tournerRush(f, r) });
+await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${ID.NOUR}/gestes/bebe-numero.mp4`, { method: "POST", headers: { "content-type": "video/mp4" }, body: await tournerRush(f, "bebe") });
 await f.context().close();
+
+// ─── 🤡 elle a un Mini-moi pour rire : c'est lui qui joue, avec son numéro filmé ───
+const rire = await page(jours("geant"));
+await rire.goto(`${BASE}/m/${NOUR}`, { waitUntil: "domcontentloaded" });
+await joue(rire);
+vrai((await rire.getAttribute("[data-matin]", "data-qui")) === "bebe+", "le bébé passe devant l'Ange, avec son numéro");
+await rire.waitForTimeout(3500);
+await vue(rire, "bebe");
+await finie(rire);
+await rire.context().close();
 
 // ─── les six matins, deux téléphones à la fois ───
 const unMatin = async (cle) => {

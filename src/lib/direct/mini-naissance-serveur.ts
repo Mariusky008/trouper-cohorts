@@ -9,7 +9,7 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { createHash } from "node:crypto";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { TRIO, consigneSelfieRole, droitsDe, estRoleMini, fabriqueEnCours, prenomMini, tenueDuRole, villeValide, type Carnet, type RoleMini } from "./mini-clikme";
+import { estRoleRire, TRIO, consigneSelfieRole, droitsDe, estRoleMini, fabriqueEnCours, prenomMini, tenueDuRole, villeValide, type Carnet, type RoleMini, type RoleRire } from "./mini-clikme";
 import { ecrireCarnet, lireCarnet, nouveauLien, nouvelId } from "./mini-clikme-serveur";
 import { rangerDetoure } from "./mini-places-serveur";
 import { miniMoiDepuisSelfie, tenueClient } from "./serie-pro-mini-moi-serveur";
@@ -25,7 +25,7 @@ const NAISSANCES_MAX = 6;
 /** Il a choisi son rôle, fait son selfie, dit son prénom et sa ville : son petit ClikMe, encore vide. */
 export async function ouvrirSansAvis(supabase: Supabase, o: { role: unknown; prenom: unknown; ville: unknown; ip: string }): Promise<Resultat<{ carnet: Carnet; jeton: string }>> {
   const [prenom, ville] = [prenomMini(o.prenom), villeValide(o.ville)];
-  if (!estRoleMini(o.role)) return { erreur: "Tu veux être qui ?", statut: 400 };
+  if (!estRoleMini(o.role) || estRoleRire(o.role)) return { erreur: "Tu veux être qui ?", statut: 400 };
   if (!prenom) return { erreur: "Ton prénom ?", statut: 400 };
   if (!ville) return { erreur: "Ta ville ?", statut: 400 };
   const jour = new Date().toISOString().slice(0, 10);
@@ -41,7 +41,7 @@ export async function ouvrirSansAvis(supabase: Supabase, o: { role: unknown; pre
 /** 🐣 Payé : son selfie devient son Mini-moi (une image). `suite` : ceux du trio qui restent à faire, `enCours` est déjà posé pour eux. */
 export async function naitre(supabase: Supabase, c: Carnet, selfie: Buffer | null): Promise<Resultat<{ carnet: Carnet; suite: RoleMini[] }>> {
   if (Object.keys(c.roles).length) return { carnet: c, suite: [] };
-  const role = droitsDe(c)[0];
+  const role = droitsDe(c).filter((r): r is Exclude<RoleMini, RoleRire> => !estRoleRire(r))[0];
   if (!role) return { erreur: "Il n’est pas encore payé.", statut: 402 };
   if (!selfie) return { erreur: "Il manque ton selfie.", statut: 400 };
   if (fabriqueEnCours(c)) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };

@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { ROLES_MINI, costume, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import { rolesMontres, costume, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import { fondDuMonde, type Monde } from "@/lib/direct/mini-monde";
 import { ASSISE, ASSISE_REBORD } from "@/lib/direct/mini-scene";
@@ -191,7 +191,7 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
   );
 }
 
-const DIT: Record<RoleMini, string> = { normal: "Tout simplement moi.", ange: "J’ai rien fait, promis.", demon: "C’était mon idée.", heros: "J’arrive !", detective: "Je sais tout.", showman: "Mon public m’attend." };
+const DIT: Record<RoleMini, string> = { normal: "Tout simplement moi.", ange: "J’ai rien fait, promis.", demon: "C’était mon idée.", heros: "J’arrive !", detective: "Je sais tout.", showman: "Mon public m’attend.", vieux: "De mon temps, c’était mieux !", bebe: "OUIIIN !", zombie: "Cafééé…", diva: "Je ne m’en remets pas." };
 
 /** (2, 12 à 14) « Qui joue ton rôle ? » : chacun arrive avec son décor ; un cadenas montre le sien avant de s'ouvrir. */
 export function ChoisirQuiJoue({ c, attente, erreur, retour, choisir, ouvrir }: { c: CarnetPublic; attente: string; erreur: string; retour: () => void; choisir: (r: RoleMini) => void; ouvrir: (r: RoleMini) => void }) {
@@ -202,7 +202,7 @@ export function ChoisirQuiJoue({ c, attente, erreur, retour, choisir, ouvrir }: 
       <SceneMoi role={vu} image={sien?.image ?? costume(vu)} vie={c.vies.find((v) => v.role === vu)} cache={!sien} dit={sien ? DIT[vu] : "Débloque-moi !"} hauteur={226} />
       <h1 className="pm-sous-lui">Qui joue ton rôle ?</h1>
       <div className="pm-qui">
-        {ROLES_MINI.map((r) => {
+        {rolesMontres(c.roles.map((r) => r.cle)).map((r) => {
           const o = c.roles.find((x) => x.cle === r.cle);
           return (
             <button

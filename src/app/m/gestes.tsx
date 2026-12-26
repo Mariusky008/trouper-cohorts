@@ -8,7 +8,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { boiteVisible, detourer } from "@/lib/direct/detourage-vert";
 import { deQui, roleMini, type FilPublic, type MessagePublic, type RoleMini } from "@/lib/direct/mini-clikme";
-import { GESTES, gesteMini, joueSeul, saitFaire, type DroitCoups, type Effet, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
+import { GESTES, gesteMini, joueSeul, pourTous, saitFaire, type DroitCoups, type Effet, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
 import { PHRASE, REPONSE, type MotLettre } from "@/lib/direct/mini-lettres";
 import { Trace } from "./ecrans";
 import { Tete } from "./messagerie";
@@ -319,13 +319,13 @@ export function Bibliotheque({ seul, roles, role, gestes, coups, lu, changer, fa
         </div>
       ) : null}
       <div className="quoi">
-        {GESTES.filter((g) => saitFaire(role, g.cle) && (g.cle === "rire" || coups !== "non") && (g.cle !== "vu" || lu)).map((g) => {
+        {GESTES.filter((g) => saitFaire(role, g.cle) && (pourTous(g.cle) || coups !== "non") && (g.cle !== "vu" || lu)).map((g) => {
           const clip = gestes.find((x) => x.role === role && x.geste === g.cle)?.clip ?? "";
           const aDeux = seul && !joueSeul(g.cle);
           return (
             <button key={g.cle} type="button" className={aDeux ? "a-deux" : undefined} aria-label={aDeux ? `${g.nom} : à deux seulement` : undefined} onClick={() => (aDeux ? seul() : faire(g.cle))} data-geste={g.cle}>
               <Vignette key={`${role} ${clip ? "clip" : ""}`} clip={clip} image={image}>
-                {aDeux ? <Trace t="cadenas" taille={17} /> : g.cle === "rire" ? null : <Trace t={g.cle === "vu" ? "louche" : g.cle} taille={19} />}
+                {aDeux ? <Trace t="cadenas" taille={17} /> : pourTous(g.cle) ? null : <Trace t={g.cle === "vu" ? "louche" : g.cle} taille={19} />}
               </Vignette>
               {g.nom}
             </button>
@@ -387,7 +387,7 @@ export function useGestesDeLaLettre(mots: MotLettre[] | null, nom: string) {
   return {
     ...g,
     /** à jouer dans la scène */
-    scene: joue ? { id: `${joue.id}-${g.tour}`, clip: joue.clip, image: joue.image, parleur: 0 as const, dit: gesteMini(joue.geste)?.dit, vers: joue.geste !== "rire", fini: g.fini } : undefined,
+    scene: joue ? { id: `${joue.id}-${g.tour}`, clip: joue.clip, image: joue.image, parleur: 0 as const, dit: gesteMini(joue.geste)?.dit, vers: !pourTous(joue.geste), fini: g.fini } : undefined,
     /** ce message, et la réaction posée dessus */
     avec: (id: string, moi: boolean, ligne: ReactNode, ciel = false) => {
       const la = g.sur(id);

@@ -132,6 +132,22 @@ son Démon**, avec un seul selfie : trois images, ≈ 0,15 $.
   appuie sur « Leur offrir » ; rien ne se fabrique avant que chacun les ouvre (`mini-trio-serveur.ts`).
 - Le code : `TRIO`, `lotDe`, `nomLot` (`mini-clikme.ts`), `fabriquerRoles` (`mini-places-serveur.ts`).
 
+### 3.12 Les Mini-moi pour rire (26 décembre 2026)
+
+Quatre de plus, à part des six, dans la galerie : « Moi à 80 ans » (en survêtement : lunettes, nœud papillon et canne sont refusés par
+Google, trop près d'un film connu), « Moi bébé », « Zombie du lundi », « Moi en diva ». Prix du propriétaire : **1,99 € un seul, 6,99 €
+les quatre**.
+
+- **L'essai** : gratuit, un jour, UN seul des quatre par personne, une fois (≈ 0,14 $ : une image et une vidéo) ; trente par jour pour toute
+  l'appli. `par: "essai"` avec sa `fin` : passé ce moment, `lireCarnet` le retire de `c.roles` ; ses fichiers restent, et le garder ne
+  refabrique rien. `c.essaiRire` se souvient qu'il l'a eu.
+- **Son numéro** : la seule chose qu'il sait faire (`numero`, 3 s, filmé une fois). Il le joue en arrivant, quand on le touche, dans une
+  conversation, et à la place des réactions des vidéos du jour.
+- **Où ils ne sont pas** : ni dans les 9,90 € des six, ni derrière un cadenas gagné, ni au choix chez le pro, ni pour le tout premier. Celui
+  d'un essai ne se prête pas. Dans « Moi », il ne se filme pas en plus : c'est son image.
+
+Code : `RIRE_MINI` (`mini-clikme.ts`), `mini-rire-serveur.ts`, `PourRire` (`ouvrir.tsx`). Essai : `mini-rire.mjs`.
+
 ## 4. La technique
 
 - **Interrupteur** : `MINI_OUVERT` (`mini-clikme.ts`), allumé le 23 décembre 2026 sur le oui du propriétaire, pour son

@@ -19,7 +19,7 @@ import { MOT_MATIN_MAX, type Matin } from "@/lib/direct/mini-matin";
 import { MatinJoint } from "../matin/matin";
 import { MomentJoint } from "../videos";
 import { partageEnMots } from "@/lib/direct/mini-film";
-import { gesteMini } from "@/lib/direct/mini-gestes";
+import { gesteMini, pourTous } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes, useGestesDeLaLettre } from "../gestes";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
 import { mondeEnMots } from "@/lib/direct/mini-monde";
@@ -114,7 +114,7 @@ export function Preter({ c, retour, preter, erreur }: { c: CarnetPublic; retour:
       <h1>Qui peut jouer avec tes amis ?</h1>
       <p className="pm-sous">Ils peuvent lui faire dire n’importe quoi. Tu découvres la surprise en premier.</p>
       <div style={{ marginTop: 8 }}>
-        {c.roles.map((r) => {
+        {c.roles.filter((r) => r.cle !== c.rire.essai?.role).map((r) => {
           const oui = c.pretes.includes(r.cle);
           return (
             <button key={r.cle} type="button" className="pm-regle" role="switch" aria-checked={oui} onClick={() => preter(r.cle, !oui)} data-preter={r.cle}>
@@ -544,7 +544,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
                 changer={(role) => void appel("role", { role })}
                 faire={(geste) => {
                   fermer();
-                  if (geste !== "rire" && x.coups === "payer") payer();
+                  if (!pourTous(geste) && x.coups === "payer") payer();
                   else void appel("reagir", { id, geste, role: moi.role });
                 }}
               />
@@ -769,7 +769,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
       parleur={scene?.parleur}
       droite={fil?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!fil.monde} faire={monde.ouvrir} /> : null}
       dit={gestes.dit || film.dit || scene?.dit || (monde.ouvert ? "" : joint ? reactionVideo(joint.reaction).dit : mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
-      geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, dit: gesteMini(joue.geste)?.dit, vers: joue.geste !== "rire", fini: gestes.fini } : undefined}
+      geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, dit: gesteMini(joue.geste)?.dit, vers: !pourTous(joue.geste), fini: gestes.fini } : undefined}
       voisin={joue && !joue.moi ? { image: joue.image } : joue?.effet?.image ? { image: joue.effet.image } : lui ? { image: lui.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
       nom={a.prenom}
       tete={<Tete image={lui?.image} taille={42} />}
@@ -804,8 +804,8 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
               changer={(role) => void appel("role", { role })}
               faire={(geste) => {
                 fermer();
-                if (geste !== "rire" && fil?.coups === "age") pieces.barre.demanderAge();
-                else if (geste !== "rire" && fil?.coups === "payer") payer();
+                if (!pourTous(geste) && fil?.coups === "age") pieces.barre.demanderAge();
+                else if (!pourTous(geste) && fil?.coups === "payer") payer();
                 else void appel("reagir", { ami: a.id, geste, role: moi.role }).then(recu);
               }}
             />

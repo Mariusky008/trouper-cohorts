@@ -116,7 +116,7 @@ export function Matin({ matin, msg, assis, salut, fermer, boutons, children }: {
   }, [mot, grand?.n]);
   const bas = useRef(false);
   return (
-    <div className={`pm-dessus pm-mt ${main.variable}`} role="dialog" aria-modal="true" aria-label="La surprise du jour" data-matin={matin.matin} data-etat={etat}>
+    <div className={`pm-dessus pm-mt ${main.variable}`} role="dialog" aria-modal="true" aria-label="La surprise du jour" data-matin={matin.matin} data-etat={etat} data-qui={matin.acteurs.map((a) => a.role + (a.clip ? "+" : "")).join(" ")}>
       <StylesDuMatin />
       <div className="ecran" ref={boite}>
         <div
