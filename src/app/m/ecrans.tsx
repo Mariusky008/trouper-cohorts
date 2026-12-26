@@ -314,7 +314,7 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-menu button{display:block;width:100%;min-height:48px;border:0;border-top:1px solid #ffffff1f;background:none;color:#fff;text-align:left;padding:0 18px;font:800 16px var(--pm-texte),sans-serif;cursor:pointer}
 .pm-menu button:first-child{border-top:0}
 .pm-menu .rouge{color:#ff9db8}
-.pm-defile{position:relative;z-index:4;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:46px -16px 0;padding:6px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.pm-defile{position:relative;z-index:4;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:46px -16px 0;padding:22px 16px 12px;display:flex;flex-direction:column;gap:10px;-webkit-mask-image:linear-gradient(#0000,#000 20px);mask-image:linear-gradient(#0000,#000 20px)}
 .pm-defile>*{flex:none}
 .pm-etat{align-self:flex-end;font-weight:700;font-size:13px;margin-top:-6px;color:#ffffffd0}
 .pm-cache{user-select:none}
@@ -376,6 +376,8 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-gestes .quoi button{flex-direction:column;gap:6px;padding:0;min-width:64px;font-size:14px;background:none!important}
 .pm-vignette{position:relative;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#ffffff14;transition:transform .12s}
 .pm-gestes .pm-vignette{overflow:visible}
+.pm-gestes .a-deux{color:#ffffffa8}
+.pm-gestes .a-deux .pm-vignette>:first-child{filter:grayscale(.7) brightness(.62)}
 .pm-vignette canvas{width:100%;height:100%;border-radius:50%}
 .pm-vignette>i{position:absolute;right:-7px;bottom:-5px;width:28px;height:28px;border-radius:50%;background:#2a1d38;color:#fff;display:flex;align-items:center;justify-content:center}
 .pm-gestes .quoi button:active .pm-vignette{transform:scale(.88)}
@@ -525,7 +527,7 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 .pm-c.tchat .pm-bord{position:relative;width:auto;bottom:auto;flex:none;height:min(400px,46dvh);margin:0;padding-top:56px}
 .pm-c.tchat.grand .pm-bord,.pm-c.tchat.liste .pm-bord{flex:1;height:auto;margin-bottom:min(230px,26dvh)}
 .pm-c.tchat :is(.pm-decor,.pm-muret){left:50%;right:auto;width:min(calc(100vw - var(--col)),1000px);max-width:none;transform:translateX(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
-.pm-c.tchat.fil .pm-muret{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 45%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 45%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
+.pm-c.tchat.fil .pm-muret{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 50px,#0000 120px);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 50px,#0000 120px);-webkit-mask-composite:source-in;mask-composite:intersect}
 .pm-c.tchat .pm-decor.ciel{position:fixed;inset:0;width:auto;transform:none;-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}
 .pm-c.tchat .pm-pose{zoom:1.1}
 .pm-c.tchat.grand .pm-pose,.pm-c.tchat.liste .pm-pose{zoom:1.45}
@@ -539,7 +541,7 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 .pm-c.tchat .pm-sous,.pm-c.tchat .pm-etat,.pm-c.tchat .pm-jour,.pm-c.tchat .pm-l,.pm-c.tchat .pm-message h2{color:#fff;text-shadow:0 1px 6px #1d1229,0 0 3px #1d1229}
 .pm-c.tchat .pm-message{padding-bottom:24px}
 .pm-c.tchat .pm-feuille{margin:auto 0 24px;border-radius:28px}
-.pm-c.tchat .pm-defile{margin:52px 0 0}
+.pm-c.tchat .pm-defile{margin:62px 0 0}
 .pm-c.tchat>.pm-cote-liste{display:flex;flex-direction:column;gap:18px;position:fixed;z-index:6;left:0;top:0;bottom:0;width:404px;padding:22px 18px 96px;background:#160d1f8c;border-right:1px solid #ffffff26;overflow-y:auto}
 .pm-c.tchat>.pm-cote-liste h1{font-size:28px}
 .pm-c.tchat .pm-cote-liste .pm-sous-lui{margin-top:0}

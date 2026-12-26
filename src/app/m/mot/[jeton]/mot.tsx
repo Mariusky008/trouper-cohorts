@@ -8,11 +8,12 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { deQui, type CarnetPublic } from "@/lib/direct/mini-clikme";
-import { REPONSE_MAX, type LettrePublique, type SuitePublique } from "@/lib/direct/mini-lettres";
+import { PHRASE, REPONSE, REPONSE_MAX, type LettrePublique, type SuitePublique } from "@/lib/direct/mini-lettres";
 import { SceneMoi } from "../../[jeton]/moi-vivant";
 import { appelMini } from "../../appel";
 import { DateNaissance } from "../../date-naissance";
 import { DEVENIR_AMIS, EcranMini, garderIci, lireIci, miniDuTelephone } from "../../ecrans";
+import { useGestesDeLaLettre } from "../../gestes";
 import { useArrivee } from "../../notif";
 import { usePieces, type Depot } from "../../pieces";
 import { LignePrevenir } from "../../previens";
@@ -49,6 +50,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
   const [erreur, setErreur] = useState("");
   /** « Prendre ma place » est ouvert */
   const [place, setPlace] = useState(false);
+  const gestes = useGestesDeLaLettre(suite?.lue ? suite.mots : null, x?.prenom ?? "");
+  const { vite } = gestes;
 
   const relire = useCallback(
     async (avec: string) => {
@@ -74,9 +77,9 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
   const suit = vue === "suite" && cle && !suite?.amis;
   useEffect(() => {
     if (!suit) return;
-    const t = window.setInterval(() => document.visibilityState === "visible" && void relire(cle), 15_000);
+    const t = window.setInterval(() => document.visibilityState === "visible" && void relire(cle), vite ? 5_000 : 15_000);
     return () => window.clearInterval(t);
-  }, [suit, cle, relire]);
+  }, [suit, cle, relire, vite]);
 
   useArrivee((y) => void (y.mini === "nouveau" && suit && relire(cle)));
 
@@ -258,7 +261,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         setPlace(false);
         monde.ouvrir();
       }} /> : null}
-      dit={monde.ouvert ? "" : vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Viens t’asseoir !"}
+      dit={monde.ouvert || gestes.joue ? "" : vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Viens t’asseoir !"}
+      geste={vue === "suite" ? gestes.scene : undefined}
       grand={vue === "scene"}
       voisin={vue === "suite" ? (sien ? { image: sien } : { place: <PlaceLibre mienne prenom={suite?.prenom || f.prenom} bouton="Prendre ma place" faire={prendre} /> }) : undefined}
       nom={x.prenom}
@@ -275,9 +279,9 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     >
       <div style={{ display: "contents" }} data-vue={vue === "suite" ? (suite?.amis ? "amis" : lue ? "conversation" : "partie") : vue}>
         <StylesDuMonde />
-        {vue === "suite" ? <Bulle moi={false}>{x.phrase}</Bulle> : null}
-        {(vue === "suite" ? suite?.texte : f.texte) ? <Bulle moi>{vue === "suite" ? suite!.texte : f.texte}</Bulle> : null}
-        {suite?.mots.map((m) =>
+        {vue === "suite" ? gestes.avec(PHRASE, false, <Bulle moi={false}>{x.phrase}</Bulle>) : null}
+        {(vue === "suite" ? suite?.texte : f.texte) ? gestes.avec(REPONSE, true, <Bulle moi>{vue === "suite" ? suite!.texte : f.texte}</Bulle>) : null}
+        {suite?.mots.map((m) => m.geste ? <Fragment key={m.id}>{gestes.seulement(m.id)}</Fragment> : gestes.avec(m.id, m.moi,
           m.piece ? (
             <Fragment key={m.id}>{pieces.une(m.id, m.moi, m.piece.quoi === "joue" && !m.moi && sien ? { ...m.piece, images: [m.piece.images[0], sien] } : m.piece)}</Fragment>
           ) : m.ciel ? (
@@ -286,8 +290,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
             <Bulle key={m.id} moi={m.moi}>
               {m.texte}
             </Bulle>
-          ),
-        )}
+          ), Boolean(m.ciel),
+        ))}
         {suite?.cadeau ? (
           <p className="pm-ligne-ciel" data-cadeau-recu>
             {x.prenom} t’offre ton Mini-moi

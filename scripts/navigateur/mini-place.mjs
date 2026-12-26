@@ -62,9 +62,11 @@ await vue(j, "1-chez-jade");
 await j.click("[data-place]");
 await j.waitForSelector("[data-garder-sa-place=inviter]");
 vrai((await j.locator("[data-offrir]").count()) === 1, "elle peut l'inviter, ou le lui offrir");
-await j.click("[data-inviter-a-s-asseoir]");
-await j.waitForSelector("[data-place]:has-text('Place gardée')");
-vrai((await leo.suite()).mots.at(-1).texte === "Viens t’asseoir à côté de moi !", "invité : Léo a reçu le message");
+vrai(decodeURIComponent(await j.getAttribute("[data-lui-dire]", "href")).includes(`/m/mot/${leo.lettre}`) && (await leo.suite()).mots.length === 0, "l'inviter : le message WhatsApp est prêt, avec leur lien ; rien n'est parti tout seul");
+const [wa] = await Promise.all([j.context().waitForEvent("page"), j.click("[data-lui-dire]")]);
+await wa.close();
+await j.waitForSelector("[data-place]:has-text('Invitation envoyée')");
+vrai((await j.innerText("[data-lui-dire]")).includes("Relancer") && (await j.locator("[data-offrir]").count()) === 1 && (await leo.suite()).mots.length === 0, "après : relancer ou offrir, toujours ; et rien d'écrit à sa place");
 
 // ─── chez Léo : trois étapes ───
 const l = await telephone([[`clikme-mot-${leo.lettre}`, leo.cle]]);
@@ -92,7 +94,7 @@ await j.waitForSelector("[data-cadeau=ok]");
 vrai((await ia()).includes("STRIPE 299 mini-cadeau"), "payé 2,99 €");
 await vue(j, "6-merci");
 await j.click("a.pm-btn");
-await j.waitForSelector("[data-place]:has-text('Place offerte')");
+await j.waitForSelector("[data-place]:has-text('Mini-moi offert')");
 vrai((await j.innerText("[data-conversation], body")).includes("Tu as offert son Mini-moi à Léo"), "de retour dans leur conversation");
 await vue(j, "7-place-offerte");
 await j.click("[data-place]");

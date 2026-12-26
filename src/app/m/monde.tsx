@@ -170,6 +170,8 @@ export function useMonde(fil: Pick<FilPublic, "monde" | "jour"> | null) {
   // (🎭 celui de ses Mini-moi qu'il y met : il se voit tout de suite, chez lui seulement)
   const [mini, setMini] = useState<RoleMini | null>(null);
   const [ouvert, setOuvert] = useState(false);
+  /** 🎬 ouvert par « Film à deux » : tout de suite à la bonne page */
+  const [film, setFilm] = useState(false);
   const attend = m && arrive === m.id && vu !== m.id ? m.id : "";
   const image = fondDuMonde(m?.la.fond)?.image ?? "";
   useEffect(() => {
@@ -186,7 +188,14 @@ export function useMonde(fil: Pick<FilPublic, "monde" | "jour"> | null) {
   // (🎭 rien de neuf depuis un jour : le fond de leur scène du jour, choisi en ouvrant ; un ciel qui arrive le remplace)
   const [matin, setMatin] = useState<{ fond: Monde["fond"]; sur: string } | null | undefined>(undefined);
   if (fil && matin === undefined) setMatin(fil.jour ? { fond: fil.jour.fond, sur: m?.id ?? "" } : null);
-  const reste = { ouvert, essayer: setEssai, ouvrir: () => (ouvert ? fermer() : setOuvert(true)), fermer, mini, prendre: setMini };
+  const reste = { ouvert, essayer: setEssai, ouvrir: () => {
+    setFilm(false);
+    if (ouvert) fermer();
+    else setOuvert(true);
+  }, versFilm: () => {
+    setFilm(true);
+    setOuvert(true);
+  }, depart: film ? ("film" as const) : ("ciel" as const), fermer, mini, prendre: setMini };
   if (essai === null && matin && matin.sur === (m?.id ?? "")) return { la: { fond: matin.fond } as Monde, duJour: true, ...reste };
   return { duJour: false, la: essai ?? (attend ? m!.avant : (m?.la ?? null)), ...reste };
 }
@@ -261,8 +270,8 @@ export const FilmADeux = ({ quand, place }: { quand: string; /** la place à pre
   </>
 );
 /** Le choix, à la place de quoi écrire : tout se voit au-dessus, rien ne part avant le bouton. */
-export function ChoisirCiel({ la, pose, prenom, voir, fermer, envoyer, film, minis }: { /** 🎭 lequel de ses Mini-moi s'y assoit (`vu` : celui que l'autre voit déjà) */ minis?: { tous: { cle: RoleMini; image: string }[]; la: RoleMini; /** touché */ choisi: RoleMini | null; vu: RoleMini | null; prendre: (r: RoleMini) => void }; /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
-  const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]["cle"]>("ciel");
+export function ChoisirCiel({ depart = "ciel", la, pose, prenom, voir, fermer, envoyer, film, minis }: { depart?: "ciel" | "film"; /** 🎭 lequel de ses Mini-moi s'y assoit (`vu` : celui que l'autre voit déjà) */ minis?: { tous: { cle: RoleMini; image: string }[]; la: RoleMini; /** touché */ choisi: RoleMini | null; vu: RoleMini | null; prendre: (r: RoleMini) => void }; /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
+  const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]["cle"]>(depart);
   const [part, setPart] = useState(false);
   const [ecrit, setEcrit] = useState(Boolean(la?.mot));
   const m: Monde = la ?? { fond: "" };

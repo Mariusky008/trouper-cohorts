@@ -679,7 +679,9 @@ Dans un **ciel**, ils sont sur leur nuage. Dans un **lieu**, ils sont assis sur 
 - **Un nouveau lieu** a toujours son `muret` (`mini-monde.ts`).
 - **Bien assis** (26 décembre, « je ne suis pas bien assis sur le rebord ») : le haut du `muret` est l'arête, et ce sont ses
   **genoux** qui y tombent, aux 76,5 centièmes de son image (`ASSISE_REBORD`), pas ses fesses : elles sont en arrière, sur le
-  dessus. Toujours avec son ombre (`.pm-assise`), sous lui et derrière ses jambes. Sur un nuage, rien ne change (`ASSISE`, 71).
+  dessus. Le décor du pont était coupé 40 px trop bas (sur le devant du muret), et c'est son muret qui ondulait au lieu de l'eau :
+  refait sans IA (`/mnt/project-files/monde-a-deux/decors-immobiles/fige.py`). **Rien de ce qui est en pierre ne bouge jamais.**
+  Toujours avec son ombre (`.pm-assise`), sous lui et derrière ses jambes. Sur un nuage, rien ne change (`ASSISE`, 71).
 
 ## 28. Lequel de ses Mini-moi s'y assoit (25 décembre 2026)
 
@@ -690,3 +692,20 @@ change chez lui, et « Montrer à Léo » l'envoie avec le ciel. **Jamais automa
   geste) : `roleMontre`, `mini-amis-serveur.ts`. Sans rien de tel : un de ceux qu'il prête, d'abord celui qu'il joue.
 - **Montrer n'est pas prêter** : l'autre le voit, il ne peut pas le faire jouer.
 - Le même ciel, un autre Mini-moi : « Léo arrive en Démon ». Par un lien (§ 24), pareil pour celui qui a écrit.
+
+## 29. Son ami n'a pas de Mini-moi : tout reste visible (26 décembre 2026)
+
+Le propriétaire, face à un ami qui a seulement répondu par le lien : « comment se fait-il que je n'ai pas la possibilité de faire la
+vidéo à 2 euros ni les réactions ? », et « Garder la place de X, quand je clique dessus rien ne se passe ». Le film était caché
+derrière le petit nuage, les réactions absentes, et ce bouton ouvrait un panneau du même nom, au même endroit.
+
+- **Dans le « + »**, toujours : « Film à deux » et « Réagir » (avec un ami inscrit aussi).
+- **« Film à deux »** sans son Mini-moi : ce que c'est, son prix, et comment le faire venir (l'inviter, le lui offrir).
+- **Réagir seul** (`joueSeul`, `mini-gestes.ts`) : rire, bisou, bravo, louche. Le geste se joue à côté de la place vide, chez les deux.
+  La tomate, pousser et s'envoler portent un cadenas : touchés, ils disent qu'il faut être deux et proposent de le faire venir.
+- Mêmes règles et mêmes plafonds qu'entre amis (§ 18) ; seulement les rires entre un adulte et un mineur.
+- **Un bouton ne porte jamais le nom du panneau qu'il ouvre** : « Faire venir X ». 
+  « Inviter » écrivait un message dans la conversation à sa place, sans le dire. Maintenant **rien ne part sans lui** : WhatsApp
+  s'ouvre avec le message prêt et leur lien. La place dit « Invitation envoyée » ensuite, « Mini-moi offert » seulement une fois payé,
+  et les choix restent toujours là (relancer, offrir).
+- Rangé dans la suite de la lettre (`Mot.geste`) ; devenus amis, les gestes les suivent. Essai : `mini-seul.mjs`.

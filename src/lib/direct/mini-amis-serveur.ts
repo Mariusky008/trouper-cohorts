@@ -117,9 +117,9 @@ function motDeLaNotif(m: SansDate<Message>, prenom: string): { titre: string; co
 }
 
 /** 📬 Ce qu'ils s'étaient dit par un lien, avant d'être amis : leur conversation commence avec. */
-export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece; ciel?: { monde: Monde; avant: Monde | null; role?: RoleMini } }[]): Promise<void> {
+export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece; ciel?: { monde: Monde; avant: Monde | null; role?: RoleMini }; geste?: { geste: Geste; role: RoleMini } }[]): Promise<void> {
   const f = await lireFil(supabase, a, b);
-  const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, ...(m.piece ? { quoi: "piece" as const, piece: m.piece } : m.ciel ? { quoi: "ciel" as const, ...m.ciel } : { quoi: "mot" as const, texte: m.texte }) })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
+  const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, ...(m.piece ? { quoi: "piece" as const, piece: m.piece } : m.ciel ? { quoi: "ciel" as const, ...m.ciel } : m.geste ? { quoi: "geste" as const, geste: m.geste.geste, role: m.geste.role, sur: "" } : { quoi: "mot" as const, texte: m.texte }) })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
   await ecrire(supabase, FILS, nomDuFil(a, b), { messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [a]: new Date().toISOString() } });
 }
 
@@ -390,7 +390,7 @@ export async function changerMonde(supabase: Supabase, c: Carnet, ami: unknown, 
   await dire(supabase, c.id, a.id, { quoi: "ciel", monde, avant: aussitot && !vu ? aussitot.avant : la, role: garde }, !vu);
   return filPublic(supabase, c, a.id);
 }
-const coupsEntre = (c: Carnet, fichiers: DroitFichiers): DroitCoups => (fichiers !== "oui" ? fichiers : toutFaire(c) ? "oui" : "payer");
+export const coupsEntre = (c: Carnet, fichiers: DroitFichiers): DroitCoups => (fichiers !== "oui" ? fichiers : toutFaire(c) ? "oui" : "payer");
 const droitsEntre = (c: Carnet, autre: Carnet | null): DroitFichiers => droitFichiers(ageDuMois(c.naissance), ageDuMois(autre?.naissance));
 const PLUS_LA = { erreur: "Ton ami n’est plus là.", statut: 404 };
 /** 📤 Où déposer sa vidéo, avant de l'envoyer à son ami. */

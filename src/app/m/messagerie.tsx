@@ -237,6 +237,8 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
     if (donnees && typeof vocal === "function") await vocal(donnees);
     setPart(false);
   };
+  // (😆 le petit visage est aussi dans le « + », en toutes lettres)
+  const choses: Tiroir[] = gestes ? [...tiroir, { cle: "reagir", nom: "Réagir", trace: "visage", faire: () => setOuvert("gestes") }] : tiroir;
   const ici = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!ouvert) return;
@@ -251,9 +253,9 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
   }, [ouvert]);
   return (
     <div className="pm-saisie" ref={ici}>
-      {ouvert === "plus" ? <LeTiroir choses={tiroir} fermer={() => setOuvert("")} /> : ouvert ? gestes?.(() => setOuvert("")) : null}
+      {ouvert === "plus" ? <LeTiroir choses={choses} fermer={() => setOuvert("")} /> : ouvert ? gestes?.(() => setOuvert("")) : null}
       <form
-        className={`pm-barre pm-verre${tiroir.length || parle ? " avec-plus" : ""}`}
+        className={`pm-barre pm-verre${choses.length || parle ? " avec-plus" : ""}`}
         onSubmit={(e) => {
           e.preventDefault();
           if (part) return;
@@ -270,7 +272,7 @@ export function Barre({ label, max, envoyer, garde, tiroir = [], vocal, demander
           <button type="button" className="plus" onClick={voix.oublier} aria-label="Oublier ma voix" data-oublier-voix>
             <Trace t="croix" />
           </button>
-        ) : tiroir.length ? (
+        ) : choses.length ? (
           <button type="button" className={ouvert === "plus" ? "plus ouvert" : "plus"} onClick={() => setOuvert(ouvert === "plus" ? "" : "plus")} aria-label={ouvert === "plus" ? "Refermer" : "Ajouter"} aria-expanded={ouvert === "plus"} data-plus>
             <Trace t="plus" />
           </button>

@@ -75,6 +75,8 @@ export const gesteMini = (cle: unknown): (UnGeste & { cle: Geste }) | null => GE
 /** Ce qui arrive à l'autre, selon le Mini-moi qu'il a (un Héros attrape la tomate). */
 export const effetDe = (g: Geste, cible?: RoleMini): Effet | null => (g === "tomate" && cible === "heros" ? "attrape" : (gesteMini(g)?.effet ?? null));
 export const estUnCoup = (g: Geste) => Boolean(gesteMini(g)?.coup);
+/** 🪑 Il se joue seul, à côté d'une place vide (§ 29) : ni coup, ni envol. */
+export const joueSeul = (g: Geste) => !estUnCoup(g) && g !== "vol";
 /** La vidéo de ce geste. */
 export const rushDe = (g: Geste): Rush => (g === "vol" ? "envol" : g === "bravo" ? "fete" : g === "louche" || g === "vu" ? "loupe" : g);
 export const saitFaire = (role: RoleMini, g: Geste) => gesteMini(g)?.par?.includes(role) ?? true;

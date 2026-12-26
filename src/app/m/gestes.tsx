@@ -5,10 +5,11 @@
  * s'ouvre au-dessus du petit visage (ses Mini-moi, puis ce que chacun sait faire), le geste joué dans le décor de la conversation, et la
  * réaction posée sur le message.
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { boiteVisible, detourer } from "@/lib/direct/detourage-vert";
 import { deQui, roleMini, type FilPublic, type MessagePublic, type RoleMini } from "@/lib/direct/mini-clikme";
-import { GESTES, gesteMini, saitFaire, type DroitCoups, type Effet, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
+import { GESTES, gesteMini, joueSeul, saitFaire, type DroitCoups, type Effet, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
+import { PHRASE, REPONSE, type MotLettre } from "@/lib/direct/mini-lettres";
 import { Trace } from "./ecrans";
 import { Tete } from "./messagerie";
 
@@ -304,7 +305,7 @@ function Vignette({ clip, image, children }: { clip: string; image: string; chil
 }
 
 /** 📚 Au-dessus du petit visage : ses Mini-moi, puis les gestes de celui qui joue. */
-export function Bibliotheque({ roles, role, gestes, coups, lu, changer, faire }: { coups: DroitCoups; /** on lui a écrit, et pas de réponse */ lu: boolean; roles: { cle: RoleMini; image: string }[]; role: RoleMini; gestes: NonNullable<MesGestes>; changer: (r: RoleMini) => void; faire: (g: Geste) => void }) {
+export function Bibliotheque({ seul, roles, role, gestes, coups, lu, changer, faire }: { /** 🪑 l'autre n'a pas de Mini-moi : ce qui se joue à deux est fermé, et dit pourquoi */ seul?: () => void; coups: DroitCoups; /** on lui a écrit, et pas de réponse */ lu: boolean; roles: { cle: RoleMini; image: string }[]; role: RoleMini; gestes: NonNullable<MesGestes>; changer: (r: RoleMini) => void; faire: (g: Geste) => void }) {
   const image = roles.find((r) => r.cle === role)?.image ?? "";
   return (
     <div className="pm-tiroir pm-gestes" role="group" aria-label="Réagir" data-bibliotheque>
@@ -320,10 +321,11 @@ export function Bibliotheque({ roles, role, gestes, coups, lu, changer, faire }:
       <div className="quoi">
         {GESTES.filter((g) => saitFaire(role, g.cle) && (g.cle === "rire" || coups !== "non") && (g.cle !== "vu" || lu)).map((g) => {
           const clip = gestes.find((x) => x.role === role && x.geste === g.cle)?.clip ?? "";
+          const aDeux = seul && !joueSeul(g.cle);
           return (
-            <button key={g.cle} type="button" onClick={() => faire(g.cle)} data-geste={g.cle}>
+            <button key={g.cle} type="button" className={aDeux ? "a-deux" : undefined} aria-label={aDeux ? `${g.nom} : à deux seulement` : undefined} onClick={() => (aDeux ? seul() : faire(g.cle))} data-geste={g.cle}>
               <Vignette key={`${role} ${clip ? "clip" : ""}`} clip={clip} image={image}>
-                {g.cle === "rire" ? null : <Trace t={g.cle === "vu" ? "louche" : g.cle} taille={19} />}
+                {aDeux ? <Trace t="cadenas" taille={17} /> : g.cle === "rire" ? null : <Trace t={g.cle === "vu" ? "louche" : g.cle} taille={19} />}
               </Vignette>
               {g.nom}
             </button>
@@ -338,7 +340,7 @@ export function Bibliotheque({ roles, role, gestes, coups, lu, changer, faire }:
  * Les gestes d'une conversation : ceux qu'on n'a pas encore vus se jouent l'un après l'autre, dès qu'ils sont filmés ; toucher une
  * réaction la rejoue. `vite` : l'un d'eux se filme, on relit plus souvent.
  */
-export function useGestes(fil: FilPublic | null, nom: string) {
+export function useGestes(fil: Pick<FilPublic, "messages"> | null, nom: string) {
   const gestes = (fil?.messages ?? []).filter((m): m is UnGeste => m.quoi === "geste");
   /** ceux d'avant (vus déjà), et ceux qui viennent de se jouer */
   const [vus, setVus] = useState<ReadonlySet<string> | null>(null);
@@ -374,5 +376,33 @@ export function useGestes(fil: FilPublic | null, nom: string) {
     sur: (message: string) => gestes.filter((m) => m.sur === message).map((m) => pastille(m)),
     /** sans message à qui se tenir (il a été retiré, ou rien n'était encore dit) */
     seul: (m: UnGeste) => (fil?.messages.some((x) => x.id === m.sur) ? null : pastille(m, true)),
+  };
+}
+
+/** 💌 Les gestes d'une conversation par lien (§ 29) : un seul des deux a un Mini-moi, toujours assis à gauche ; il les joue seul. */
+export function useGestesDeLaLettre(mots: MotLettre[] | null, nom: string) {
+  const messages = mots && [PHRASE, REPONSE].map((id): MessagePublic => ({ id, moi: false, le: "", quoi: "mot", texte: "" })).concat(mots.map(({ id, moi, le, texte, geste }) => (geste ? { id, moi, le, quoi: "geste", ...geste } : { id, moi, le, quoi: "mot", texte })));
+  const g = useGestes(messages && { messages }, nom);
+  const { joue } = g;
+  return {
+    ...g,
+    /** à jouer dans la scène */
+    scene: joue ? { id: `${joue.id}-${g.tour}`, clip: joue.clip, image: joue.image, parleur: 0 as const, dit: gesteMini(joue.geste)?.dit, vers: joue.geste !== "rire", fini: g.fini } : undefined,
+    /** ce message, et la réaction posée dessus */
+    avec: (id: string, moi: boolean, ligne: ReactNode, ciel = false) => {
+      const la = g.sur(id);
+      return la.length ? (
+        <div key={id} className={`pm-avec${ciel ? " ciel" : moi ? " moi" : ""}`}>
+          {ligne}
+          {la}
+        </div>
+      ) : (
+        <Fragment key={id}>{ligne}</Fragment>
+      );
+    },
+    seulement: (id: string) => {
+      const m = messages?.find((x) => x.id === id);
+      return m?.quoi === "geste" ? g.seul(m) : null;
+    },
   };
 }
