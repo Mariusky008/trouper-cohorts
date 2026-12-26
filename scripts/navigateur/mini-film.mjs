@@ -257,6 +257,8 @@ vrai((await mini(LINA, "utiliser-code", { role: "demon", code: "ABCD2345" })).st
 await l.ouvrir();
 await demander(l);
 await l.click("[data-acheter]");
+await l.fill("[data-code-credits]", "Je t’offre 8 crédits (2 €) pour tourner un film avec un ami sur ClikMe. Tape ton code (valable une seule fois) : ABCD-2345");
+vrai((await l.inputValue("[data-code-credits]")) === "ABCD-2345", "tout le message collé : le code y est retrouvé");
 await l.fill("[data-code-credits]", "abcd-2345");
 await vue(l, "6d-un-code");
 await l.click("[data-payer-credits]");

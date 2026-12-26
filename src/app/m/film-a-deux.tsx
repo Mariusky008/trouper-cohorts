@@ -5,7 +5,7 @@
  * sa dernière image pour décor de la conversation, pendant 24 heures.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { codeDansTexte } from "@/lib/direct/mini-clikme";
+import { codeDansTexte, codeLisible } from "@/lib/direct/mini-clikme";
 import type { FilPublic } from "@/lib/direct/mini-clikme";
 import { ACHAT_MAX, ACHAT_MIN, DUREES, IDEES_FILM, IDEE_MAX, PACKS, achatPossible, enCredits, enEuros, type Duree, type FilmPublic, type StudioPublic } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
@@ -97,7 +97,12 @@ function AcheterDesCredits({ manque, retour, payer, offrir }: { /** 🎁 un code
       </div>
       <div className="durees">
         <input className="pm-champ" inputMode="numeric" value={autre} placeholder="Un autre nombre" aria-label="Un autre nombre de crédits" onChange={(e) => setAutre(e.target.value.replace(/\D/g, "").slice(0, 3))} data-autre-nombre />
-        <input className="pm-champ" value={code} placeholder="J’ai un code" aria-label="Mon code" autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 40))} data-code-credits />
+        <input className="pm-champ" value={code} placeholder="J’ai un code" aria-label="Mon code" autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => {
+          // (il colle souvent tout le message reçu : on n'en garde que le code)
+          const t = e.target.value;
+          const dedans = t.trim().length > 9 ? codeDansTexte(t) : "";
+          setCode(dedans ? codeLisible(dedans) : t.toUpperCase().slice(0, 40));
+        }} data-code-credits />
       </div>
       {code.trim() ? null : (
       <div className="durees" role="group" aria-label="Ton âge">

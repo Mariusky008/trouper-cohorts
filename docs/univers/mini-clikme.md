@@ -101,6 +101,10 @@ Le propriétaire crée ses codes dans `/admin/humain/codes`, les envoie (WhatsAp
 et voit lesquels ont servi. Un code offre ce que 2,99 € achètent (le trio, un autre Mini-moi ou un mouvement), **une seule fois** ; pas le lot à 9,90 €.
 On le tape sur l'écran de paiement (« J'ai un code »), ou on y colle tout le message reçu : le code y est retrouvé. Vérifié, 0 €, sans Stripe, ni âge ni délai à accepter. `mini-codes-serveur.ts`.
 
+**Plusieurs types** (26 décembre 2026, Marius : « donner différents types de crédit, pour 2 euros, pour 2,99 euros ») : en créant un code,
+il choisit le trio (2,99 €), un film (2 €), un long film (3,75 €), trois films (6 €) ou un autre nombre de crédits, et voit avant de
+créer ce que ça lui coûtera chez Google. Un code de crédits se tape là où on les achète (`album.md` § 22).
+
 ### 3.10 Les aperçus des liens (24 décembre 2026)
 
 Marius, sur l'aperçu WhatsApp de son lien : « le design qui est pas bon du tout » (le fantôme, « votre commerce en direct »).

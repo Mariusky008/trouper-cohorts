@@ -2,16 +2,85 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
+import { enCredits, enEuros } from "@/lib/direct/mini-film";
+import { coutEnMots } from "./cout";
 
 const rose = { minHeight: 44, padding: "0 16px", borderRadius: 10, border: 0, background: "#c2185b", color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer" } as const;
 
 /** (le bouton s'éteint pendant qu'il travaille : deux touchers ne font pas deux lots de codes) */
-export function Creer() {
+function Creer({ pret }: { pret: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} style={{ ...rose, gridColumn: "1 / -1", minHeight: 48, opacity: pending ? 0.6 : 1 }} data-creer-codes>
+    <button type="submit" disabled={pending || !pret} style={{ ...rose, gridColumn: "1 / -1", minHeight: 48, opacity: pending || !pret ? 0.6 : 1 }} data-creer-codes>
       {pending ? "Un instant…" : "Créer"}
     </button>
+  );
+}
+
+const champ = { display: "block", width: "100%", minHeight: 46, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid #bbb", fontSize: 16, background: "#fff", color: "#1d1d1f", boxSizing: "border-box" } as const;
+const OFFRES = [
+  { cle: "trio", nom: "Le trio", quoi: "La personne, son Ange et son Démon", prix: "2,99 €", credits: 0 },
+  { cle: "8", nom: "Un film", quoi: "8 secondes, 8 crédits", prix: enEuros(8), credits: 8 },
+  { cle: "15", nom: "Un long film", quoi: "15 secondes, 15 crédits", prix: enEuros(15), credits: 15 },
+  { cle: "24", nom: "Trois films", quoi: "8 secondes chacun, 24 crédits", prix: enEuros(24), credits: 24 },
+] as const;
+
+/** 🎁 Ce que le code offre, pour qui, combien ; et ce que ça lui coûte, avant de créer. */
+export function CreerDesCodes({ creer, ...plus }: Reglages) {
+  const [tour, setTour] = useState(0);
+  // (React vide le formulaire une fois envoyé, sans toucher à nos choix : on repart d'un formulaire neuf, sinon il montrerait
+  // « le trio » en annonçant le coût d'autre chose)
+  return <Formulaire key={tour} creer={(f) => creer(f).then(() => setTour((t) => t + 1))} {...plus} />;
+}
+type Reglages = { creer: (f: FormData) => Promise<void>; max: number; creditsMax: number; coutTrio: { images: number; gestes: number } };
+function Formulaire({ creer, max, creditsMax, coutTrio }: Reglages) {
+  const [offre, setOffre] = useState("trio");
+  const [autre, setAutre] = useState("");
+  const [combien, setCombien] = useState("1");
+  const libre = Number(autre) || 0;
+  const credits = offre === "autre" ? libre : (OFFRES.find((o) => o.cle === offre)?.credits ?? 0);
+  const n = Math.min(max, Math.max(1, Math.round(Number(combien)) || 1));
+  const pret = offre !== "autre" || (libre >= 1 && libre <= creditsMax);
+  const carte = (la: boolean) => ({ display: "flex", alignItems: "center", gap: 12, minHeight: 58, padding: "8px 14px", borderRadius: 12, background: la ? "#fdeaf2" : "#fff", border: `2px solid ${la ? "#c2185b" : "#ddd"}`, cursor: "pointer" }) as const;
+  return (
+    <form action={creer} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 90px", gap: 10, marginBottom: 26 }}>
+      <fieldset style={{ gridColumn: "1 / -1", display: "grid", gap: 8, border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+        <legend style={{ padding: 0, marginBottom: 6, fontWeight: 700 }}>Il offre</legend>
+        {OFFRES.map((o) => (
+          <label key={o.cle} style={carte(offre === o.cle)} data-offre={o.cle}>
+            <input type="radio" name="offre" value={o.cle} checked={offre === o.cle} onChange={() => setOffre(o.cle)} style={{ accentColor: "#c2185b" }} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <strong>{o.nom}</strong>
+              <br />
+              <small style={{ color: "#555" }}>{o.quoi}</small>
+            </span>
+            <strong>{o.prix}</strong>
+          </label>
+        ))}
+        <label style={carte(offre === "autre")} data-offre="autre">
+          <input type="radio" name="offre" value="autre" checked={offre === "autre"} onChange={() => setOffre("autre")} style={{ accentColor: "#c2185b" }} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <strong>Un autre nombre</strong>
+            <br />
+            <small style={{ color: "#555" }}>De 1 à {creditsMax} crédits</small>
+          </span>
+          <input name="autre" inputMode="numeric" value={autre} aria-label="Nombre de crédits" onFocus={() => setOffre("autre")} onChange={(e) => (setOffre("autre"), setAutre(e.target.value.replace(/\D/g, "").slice(0, 3)))} style={{ ...champ, width: 70, marginTop: 0, textAlign: "center" }} data-autre />
+          <strong style={{ minWidth: 52, textAlign: "right" }}>{libre ? enEuros(libre) : ""}</strong>
+        </label>
+      </fieldset>
+      <label>
+        Pour qui ? (facultatif)
+        <input name="pour" maxLength={60} style={champ} data-pour />
+      </label>
+      <label>
+        Combien ?
+        <input name="combien" type="number" min={1} max={max} value={combien} onChange={(e) => setCombien(e.target.value)} style={champ} data-combien />
+      </label>
+      <p style={{ gridColumn: "1 / -1", margin: 0, color: "#555", lineHeight: 1.45 }} data-cout>
+        {pret ? `${n > 1 ? `Ces ${n} codes te coûtent` : "Ce code te coûte"} ${coutEnMots(credits, coutTrio, n)}. Rien tant qu’on ne s’en sert pas.` : `Écris un nombre de 1 à ${creditsMax}.`}
+      </p>
+      <Creer pret={pret} />
+    </form>
   );
 }
 
@@ -37,7 +106,7 @@ export function Envoyer({ code, credits = 0 }: { code: string; /** des crédits 
       () => window.prompt("À copier :", mots),
     );
   const clair = { ...rose, background: "#fff", color: "#c2185b", border: "1px solid #c2185b" };
-  const texte = credits ? `Je t’offre ${credits} crédits pour tourner un film de vous deux sur ClikMe. Dans une conversation, touche le nuage, puis Film, « En acheter », et tape ton code (valable une seule fois) : ${code}` : `Je t’offre ton Mini-moi, ton Ange et ton Démon sur ClikMe : https://www.clikme.fr/m?code=${code}\nTon code, valable une seule fois : ${code}`;
+  const texte = credits ? `Je t’offre ${enCredits(credits)} (${enEuros(credits)}) pour tourner un film avec un ami sur ClikMe. Dans une conversation, touche le nuage, puis Film, « En acheter », et tape ton code (valable une seule fois) : ${code}` : `Je t’offre ton Mini-moi, ton Ange et ton Démon sur ClikMe : https://www.clikme.fr/m?code=${code}\nTon code, valable une seule fois : ${code}`;
   return (
     <>
       <a href={`https://wa.me/?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" style={{ ...rose, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-whatsapp>

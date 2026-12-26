@@ -560,7 +560,8 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
 - Sans date limite. Les crédits qui n'ont pas servi sont remboursés pendant 14 jours : il répond à l'e-mail de confirmation, et le
   propriétaire rembourse depuis Stripe (à la main pour l'instant : `mini/_commandes-credits/<id>.json`, `mini/_credits/<id>/`).
 - Serveur : `mini-credits-achat-serveur.ts`. L'avis du juriste (crédits aux 15-17 ans) : avant la première publicité.
-- **Offerts.** Un code gratuit (`/admin/humain/codes`) peut offrir 8, 15 ou 24 crédits à la place du trio ; il se tape dans « En acheter ».
+- **Offerts.** Un code gratuit (`/admin/humain/codes`) peut offrir 8, 15, 24 crédits ou un autre nombre (100 au plus)
+  à la place du trio ; il se tape dans « En acheter », ou on y colle tout le message reçu.
 
 ## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)
 
