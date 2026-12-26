@@ -14,7 +14,6 @@ import type { RoleMini } from "@/lib/direct/mini-clikme";
 import type { MesGestes } from "@/lib/direct/mini-gestes";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import {
-  FILMEES,
   AVANT_LE_MOMENT,
   PASSIONS_A_CHOISIR,
   PASSIONS_MINI,
@@ -284,9 +283,11 @@ export function MomentJoint({ m, oter }: { m: Moment; oter?: () => void }) {
 
 // ─── chez lui ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Où en est cette réaction (la première fois, elle se commande). */
+type Filmer = (role: RoleMini, reaction: ReactionVideo) => Promise<{ clip: string; attend: boolean } | null>;
 /** À qui la montrer. */
 type AQui = { id: string; prenom: string; image?: string };
-export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, amis, gardien, choisir, garder, montrer, nouvelAmi, retour }: { duJour: VideosPubliques; moi: Lui; /** son Démon, s'il l'a : c'est lui qui adore */ demon?: Lui; /** ses gestes déjà filmés */ gestes?: MesGestes; amis: A[]; /** la tête de celui qui garde */ gardien: string; choisir: (p: PassionMini[]) => Promise<boolean>; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; /** (avant 15 ans, son ami ne peut pas répondre ici) */ nouvelAmi?: (m: MomentAEnvoyer) => void; retour: () => void }) {
+export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filmer, amis, gardien, choisir, garder, montrer, nouvelAmi, retour }: { duJour: VideosPubliques; moi: Lui; /** son Démon, s'il l'a : c'est lui qui adore */ demon?: Lui; /** ses gestes déjà filmés */ gestes?: MesGestes; /** ses réactions se filment quand il les choisit */ filmer?: Filmer; amis: A[]; /** la tête de celui qui garde */ gardien: string; choisir: (p: PassionMini[]) => Promise<boolean>; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; /** (avant 15 ans, son ami ne peut pas répondre ici) */ nouvelAmi?: (m: MomentAEnvoyer) => void; retour: () => void }) {
   const [vue, setVue] = useState<"passions" | "jour">(duJour.passions.length ? "jour" : "passions");
   const [tour, setTour] = useState(0);
   const [vid, setVid] = useState("");
@@ -308,7 +309,7 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, amis,
         retour={() => (duJour.passions.length ? setVue("jour") : retour())}
       />
     );
-  if (v) return <Regarder key={v.id} v={v} {...{ moi, demon, gestes, amis, gardien, garder, montrer, nouvelAmi }} retour={() => setVid("")} />;
+  if (v) return <Regarder key={v.id} v={v} {...{ moi, demon, gestes, filmer, amis, gardien, garder, montrer, nouvelAmi }} retour={() => setVid("")} />;
   const tours = toursDuJour(duJour);
   return (
     <CadreVideo
@@ -351,13 +352,42 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, amis,
 }
 
 /** ▶️ Il la regarde ; « Là ! », il règle la seconde, choisit comment il réagit, et à qui il la montre. */
-function Regarder<A extends AQui>({ v, moi, demon, gestes, amis, gardien, garder, montrer, nouvelAmi, retour }: { v: ReturnType<typeof troisDuJour>[number]; moi: Lui; demon?: Lui; gestes?: MesGestes; amis: A[]; gardien: string; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; nouvelAmi?: (m: MomentAEnvoyer) => void; retour: () => void }) {
+function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien, garder, montrer, nouvelAmi, retour }: { v: ReturnType<typeof troisDuJour>[number]; moi: Lui; demon?: Lui; gestes?: MesGestes; filmer?: Filmer; amis: A[]; gardien: string; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; nouvelAmi?: (m: MomentAEnvoyer) => void; retour: () => void }) {
   const main = useRef<Telecommande | null>(null);
   const [la, setLa] = useState<number | null>(null);
   const [reaction, setReaction] = useState<ReactionVideo>("rire");
   const [coup, setCoup] = useState(0);
   const [dit, setDit] = useState("Touche « Là ! »");
+  const [neufs, setNeufs] = useState<Record<string, string>>({});
   const lui = la !== null && reaction === "adore" && demon ? demon : moi;
+  const cle = `${lui.role}-${reaction}`;
+  const clip = neufs[cle] ?? gestes?.find((g) => g.role === lui.role && g.geste === reaction)?.clip;
+  /** 🎬 cette réaction n'est pas encore filmée : elle se commande, et se joue dès qu'elle arrive, s'il est encore dessus */
+  const aFilmer = filmer && la !== null && reaction !== "rire" && !clip ? cle : "";
+  const demander = useRef(filmer);
+  useEffect(() => {
+    demander.current = filmer;
+  }, [filmer]);
+  useEffect(() => {
+    if (!aFilmer) return;
+    const [role, r] = aFilmer.split("-") as [RoleMini, ReactionVideo];
+    let parti = false;
+    let t = 0;
+    const voir = async (reste: number) => {
+      const x = await demander.current?.(role, r);
+      if (parti) return;
+      if (x?.clip) {
+        setNeufs((l) => ({ ...l, [aFilmer]: x.clip }));
+        setCoup((n) => n + 1);
+      } else if (x?.attend && reste) t = window.setTimeout(() => void voir(reste - 1), 6_000);
+    };
+    // (il hésite entre deux réactions : on ne filme que celle où il s'arrête)
+    t = window.setTimeout(() => void voir(25), 1_200);
+    return () => {
+      parti = true;
+      window.clearTimeout(t);
+    };
+  }, [aFilmer]);
   const aller = (t: number) => {
     const s = Math.max(0, Math.min(Math.max(0, v.duree - 1), t));
     setLa(s);
@@ -395,7 +425,7 @@ function Regarder<A extends AQui>({ v, moi, demon, gestes, amis, gardien, garder
     >
       <Lecteur id={v.id} auto mainRef={main} />
       {la === null ? <SousLaVideo titre={v.titre} chaine={v.chaine} /> : null}
-      <SceneVideo lui={lui} dit={dit} coup={{ n: coup, reaction, dit, clip: FILMEES.includes(reaction) ? gestes?.find((g) => g.role === lui.role && g.geste === reaction)?.clip : undefined }} />
+      <SceneVideo lui={lui} dit={dit} coup={{ n: coup, reaction, dit, clip }} />
       {la === null ? null : (
         <div className="reactions" role="group" aria-label="Ta réaction">
           {REACTIONS_VIDEO.map((r) => (

@@ -43,7 +43,7 @@ import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
 import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
-import { essayerGestes, filmerGeste } from "@/lib/direct/mini-gestes-serveur";
+import { essayerGestes, filmerGeste, reactionFilmee } from "@/lib/direct/mini-gestes-serveur";
 import { deposerDansLeCoin, effacerGarde, garder, gardePublique, nommerGarde } from "@/lib/direct/mini-garde-serveur";
 import { choisirPassions, videosPubliques } from "@/lib/direct/mini-videos-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
@@ -284,6 +284,12 @@ export async function POST(request: Request) {
     } else if (action === "passions") {
       const r = await choisirPassions(supabase, c, p?.passions);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, duJour: r.videos });
+    } else if (action === "reaction-filmee") {
+      const r = await reactionFilmee(supabase, c, { role: p?.role, reaction: p?.reaction });
+      if (!r) return non("Pas encore ouvert.", 409);
+      const { filmer } = r;
+      if (filmer) after(() => filmer().catch((e) => console.warn("[mini] réaction", e instanceof Error ? e.message : String(e))));
+      return NextResponse.json({ ok: true, clip: r.clip, attend: r.attend });
     } else if (action === "signaler-ami") {
       c = await signalerAmi(supabase, c, p?.ami);
     } else if (action === "surprise") {

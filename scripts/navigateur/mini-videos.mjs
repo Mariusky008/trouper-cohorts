@@ -282,5 +282,43 @@ vrai((await g.innerText(".pm-vj .pm-joue")).includes("MDR !") && (await lecteurL
 await vue(g, "25-tom-rire-filme");
 
 vrai((await ia()).length === avant, "aucune IA, aucune recherche YouTube en plus");
+
+// ─── l'essai des réactions filmées : seulement les Mini-moi du propriétaire, trois vidéos en tout ───
+const filmer = (j, role, reaction) => mini(j, "reaction-filmee", { role, reaction });
+const films = async () => (await ia()).slice(avant).filter((x) => x.startsWith("OMNI"));
+const jusqua = async (f) => {
+  for (let i = 0; i < 40; i++) {
+    if (await f()) return true;
+    await new Promise((ok) => setTimeout(ok, 300));
+  }
+  return false;
+};
+vrai((await filmer(LINA, "ange", "quoi")).statut === 409 && !(await mini(LINA, "etat")).carnet.filmeReactions, "pas dans l'essai : rien ne se filme");
+await mini(LINA, "essayer-gestes");
+await f.goto(`${BASE}/m/${LINA}`, { waitUntil: "networkidle" });
+await f.click("[data-onglet-mini=messages]");
+await f.click("[data-videos-du-jour]");
+await f.click(`[data-video="${id("foot", 1)}"]`);
+await f.waitForFunction(() => window.__yt?.some((x) => x.joue));
+await f.click("[data-la-toucher]");
+await f.click("[data-reaction=honte]");
+await f.click("[data-reaction=quoi]");
+vrai((await jusqua(async () => (await films()).length === 1)) && /360p/.test((await films())[0]) && / 3s /.test((await films())[0]) && /disbelief/.test((await films())[0]), "« Quoi ?! », où il s'arrête, se filme : une vidéo de 3 s, pas celle qu'il n'a fait que toucher");
+vrai(await jusqua(async () => (await filmer(LINA, "ange", "quoi")).clip), "elle arrive");
+await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${ID.LINA}/gestes/ange-quoi.mp4`, { method: "POST", headers: { "content-type": "video/mp4", "x-upsert": "true" }, body: await tournerRush(f, "ange") });
+await f.waitForSelector(".pm-vj .pm-joue.la [data-rush-geste]", { timeout: 15_000 });
+vrai((await f.innerText(".pm-vj .pm-joue")).includes("Quoi ?!"), "et se joue toute seule, dès qu'elle est là");
+await vue(f, "26-quoi-filme");
+await filmer(LINA, "ange", "quoi");
+await filmer(LINA, "ange", "honte");
+await jusqua(async () => (await films()).length === 2);
+await filmer(LINA, "demon", "adore");
+await jusqua(async () => (await films()).length === 3);
+await filmer(LINA, "normal", "quoi");
+await new Promise((ok) => setTimeout(ok, 1500));
+vrai((await films()).length === 3, "trois vidéos en tout, jamais une quatrième ; la même ne se repaie pas");
+await piece({ la: 6, role: "ange", reaction: "honte" });
+vrai(await jusqua(async () => (await mini(TOM, "fil", { ami: ID.LINA })).fil.messages.at(-1).piece.clip), "Tom la voit filmée aussi");
+
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.slice(0, 3).join(" | ")})`);
 await b.close();

@@ -489,6 +489,7 @@ export function Petit({ jeton }: { jeton: string }) {
             moi={deMessages.moi}
             demon={enScene("demon")}
             gestes={c.gestes}
+            filmer={c.filmeReactions ? async (role, reaction) => (await appelMini<{ clip: string; attend: boolean }>({ jeton, action: "reaction-filmee", role, reaction }).then((r) => (r.erreur === undefined ? { clip: r.clip ?? "", attend: Boolean(r.attend) } : null))) : undefined}
             amis={sesAmis}
             gardien={leGardien.image}
             choisir={async (passions) => Boolean(await appel("passions", { passions }))}

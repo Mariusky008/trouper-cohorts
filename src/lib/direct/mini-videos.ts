@@ -49,12 +49,6 @@ export const REACTIONS_VIDEO = [
 export type ReactionVideo = (typeof REACTIONS_VIDEO)[number]["cle"];
 export const reactionVideo = (v: unknown) => REACTIONS_VIDEO.find((r) => r.cle === v) ?? REACTIONS_VIDEO[0];
 
-/**
- * 🎬 Les réactions qui existent en vrai geste filmé (`mini-gestes.ts`) : on le joue s'il l'a déjà, on n'en filme jamais ici. Les autres :
- * son image bouge. (Pas le bisou pour « J'adore » : entre un adulte et un mineur, seulement les rires.)
- */
-export const FILMEES: readonly ReactionVideo[] = ["rire"];
-
 /** « Là ! » : cette vidéo, à cette seconde. */
 export type Moment = { video: string; titre: string; chaine: string; /** la seconde */ la: number; role: RoleMini; reaction: ReactionVideo };
 /** Ce qu'en voit un téléphone ; `clip` : sa réaction filmée, si elle l'est déjà. */

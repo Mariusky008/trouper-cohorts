@@ -11,10 +11,10 @@ import sharp from "sharp";
 import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { boiteVisible, detourer } from "./detourage-vert";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { AMIS_EMMENES, CONSIGNES, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, VIDEOS_PAR_JOUR, VIDEOS_PAR_PERSONNE, rushDe, type MesGestes, type Rush } from "./mini-gestes";
+import { AMIS_EMMENES, CONSIGNES, ESSAI_REACTIONS, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, REACTIONS, REACTIONS_FILMEES, VIDEOS_PAR_JOUR, VIDEOS_PAR_PERSONNE, rushDe, type Geste, type MesGestes, type Reaction, type Rush } from "./mini-gestes";
 import { ESSAYEURS } from "./mini-film";
 import { TRIO, type Carnet, type RoleMini } from "./mini-clikme";
-import { FILMEES, type Moment, type MomentPublic } from "./mini-videos";
+import type { Moment, MomentPublic } from "./mini-videos";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { MARGE_AILES } from "./photo-commentee";
 import { commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
@@ -62,34 +62,68 @@ function tiroir(supabase: Supabase, id: string, nom: string): ReturnType<typeof 
 }
 
 /** 🎬 Ce geste n'a jamais été filmé : on le commande (≈ 0,076 $). Déjà fait, en cours, raté deux fois, ou plafond atteint : rien. Qui en a le droit s'est décidé avant (`reagir`). */
-export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini, geste: Rush, avec?: Passager): Promise<void> {
-  if (!GESTES_OUVERTS || !c.roles[role]) return;
+export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini, geste: Rush, avec?: Passager): Promise<boolean> {
+  if (!GESTES_OUVERTS || !c.roles[role]) return false;
   const nom = nomDe(role, geste, avec);
   const noms = await depotDans(supabase, chez(c.id)).lister();
-  if (noms.includes(`${nom}.mp4`) || noms.includes(`${nom}.json`)) return;
+  if (noms.includes(`${nom}.mp4`) || noms.includes(`${nom}.json`)) return false;
   const prise = Array.from({ length: PRISES }, (_, k) => `${nom}-${k + 1}.json`).find((n) => !noms.includes(n));
   const baseDe = (id: string, r: RoleMini) => depotDans(supabase, `${dossier(id)}/roles/${r}`).lire("base.png").catch(() => null);
   const [base, sienne] = prise ? await Promise.all([baseDe(c.id, role), avec ? baseDe(avec.id, avec.role) : null]) : [];
-  if (!prise || !base || (avec && !sienne)) return;
+  if (!prise || !base || (avec && !sienne)) return false;
   const le = new Date().toISOString();
   const compte = `mini/_gestes/${le.slice(0, 10)}`;
   const deja = await depotDans(supabase, compte).lister();
-  if (deja.length >= VIDEOS_PAR_JOUR || deja.filter((n) => n.startsWith(`${c.id}-`)).length >= VIDEOS_PAR_PERSONNE) return console.warn("[mini] gestes : plafond atteint");
+  if (deja.length >= VIDEOS_PAR_JOUR || deja.filter((n) => n.startsWith(`${c.id}-`)).length >= VIDEOS_PAR_PERSONNE) {
+    console.warn("[mini] gestes : plafond atteint");
+    return false;
+  }
   // (réservé AVANT de payer)
-  if (!(await poserUneFois(supabase, `${chez(c.id)}/${prise}`, { le }))) return;
+  if (!(await poserUneFois(supabase, `${chez(c.id)}/${prise}`, { le }))) return false;
   const d = tiroir(supabase, c.id, nom);
   const ligne = `${c.id}-${le.replace(/\D/g, "")}-${prise}`;
   const r = await (async () => {
     if (!(await d.ecrire("video.json", enJson({ id: "", le }), "application/json")) || !(await poserUneFois(supabase, `${compte}/${ligne}`, { le }))) return { erreur: "le stockage refuse" };
-    return commanderUneVideoGoogle(`${geste === "rire" ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, sienne ? await baseADeux(base, sienne) : await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
+    return commanderUneVideoGoogle(`${geste === "rire" || REACTIONS.some((x) => x === geste) ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, sienne ? await baseADeux(base, sienne) : await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
   })().catch((e) => ({ erreur: e instanceof Error ? e.message : String(e) }));
   if ("erreur" in r) {
     console.warn("[mini] geste refusé", r.erreur);
     // (rien n'a été payé : la prise se rend)
     await Promise.all([d.effacer("video.json"), depotDans(supabase, chez(c.id)).effacer(prise), depotDans(supabase, compte).effacer(ligne)].map((x) => x.catch(() => undefined)));
-    return;
+    return false;
   }
   await d.ecrire("video.json", enJson({ id: r.id, le }), "application/json");
+  return true;
+}
+
+/** 📺 (§ 30) Peut-il faire filmer ses réactions ? */
+export const filmeReactions = (c: Pick<Carnet, "essaiGestes">) => GESTES_OUVERTS && (REACTIONS_FILMEES === "tous" || (REACTIONS_FILMEES === "essai" && Boolean(c.essaiGestes)));
+/**
+ * 📺 Où en est cette réaction ; jamais filmée, `filmer` la commande. Pendant l'essai, une seule prise : ratée, elle ne se repaie pas sans
+ * le propriétaire.
+ */
+export async function reactionFilmee(supabase: Supabase, c: Carnet, o: { role: unknown; reaction: unknown }): Promise<{ clip: string; attend: boolean; filmer?: () => Promise<void> } | null> {
+  const role = (Object.keys(c.roles) as RoleMini[]).find((r) => r === o.role);
+  const reaction = REACTIONS.find((r) => r === o.reaction);
+  if (!role || !reaction || !filmeReactions(c)) return null;
+  const { clip } = await clipsDe(supabase, c.id)(role, reaction, "");
+  if (clip) return { clip, attend: false };
+  const noms = await depotDans(supabase, chez(c.id)).lister();
+  const nom = nomDe(role, reaction);
+  if (noms.includes(`${nom}.json`)) return { clip: "", attend: true };
+  const essai = REACTIONS_FILMEES === "essai";
+  if (noms.includes(`${nom}-${essai ? 1 : PRISES}.json`)) return { clip: "", attend: false };
+  return { clip: "", attend: true, filmer: () => (essai ? filmerPourVoir(supabase, c, role, reaction) : filmerGeste(supabase, c, role, reaction).then(() => undefined)) };
+}
+/** 🧪 Une des trois vidéos de l'essai ; rien n'est parti chez Google : elle se rend. */
+async function filmerPourVoir(supabase: Supabase, c: Carnet, role: RoleMini, reaction: Reaction): Promise<void> {
+  for (let k = 1; k <= ESSAI_REACTIONS; k++) {
+    const place = `_essai-reactions-${k}.json`;
+    if (!(await poserUneFois(supabase, `mini/${place}`, { qui: c.id, role, reaction }))) continue;
+    if (!(await filmerGeste(supabase, c, role, reaction))) await depotDans(supabase, "mini").effacer(place);
+    return;
+  }
+  console.warn("[mini] réactions : les trois vidéos de l'essai sont faites");
 }
 
 /** 🦸 Les deux, assis côte à côte comme dans la conversation, avec de la place au-dessus pour s'envoler. */
@@ -169,15 +203,17 @@ export function clipsDe(supabase: Supabase, id: string) {
 }
 /** 📺 (§ 30) Un moment, avec la réaction de qui l'envoie si elle est déjà filmée ; rien ne se commande. */
 export async function momentPublic(supabase: Supabase, id: string, m: Moment): Promise<MomentPublic> {
-  if (!GESTES_OUVERTS || !FILMEES.includes(m.reaction)) return m;
-  const clip = await signerClip(supabase, id, nomDe(m.role, "rire"));
+  if (!GESTES_OUVERTS) return m;
+  // (pas encore là : elle se filme peut-être, on va voir où elle en est)
+  const clip = (await signerClip(supabase, id, nomDe(m.role, m.reaction))) || (await clipsDe(supabase, id)(m.role, m.reaction, "")).clip;
   return clip ? { ...m, clip } : m;
 }
+const rush = (g: Geste | Reaction): Rush => REACTIONS.find((r) => r === g) ?? rushDe(g as Geste);
 export async function mesGestes(supabase: Supabase, c: Carnet): Promise<MesGestes> {
   if (!GESTES_OUVERTS) return null;
   const noms = await depotDans(supabase, chez(c.id)).lister().catch(() => [] as string[]);
-  const faits = (Object.keys(c.roles) as RoleMini[]).flatMap((role) => GESTES.map((g) => ({ role, geste: g.cle }))).filter((x) => noms.includes(`${nomDe(x.role, rushDe(x.geste))}.mp4`));
-  return Promise.all(faits.map(async (x) => ({ ...x, clip: await signerClip(supabase, c.id, nomDe(x.role, rushDe(x.geste))) })));
+  const faits = (Object.keys(c.roles) as RoleMini[]).flatMap((role) => [...GESTES.map((g) => g.cle), ...REACTIONS].map((geste) => ({ role, geste }))).filter((x) => noms.includes(`${nomDe(x.role, rush(x.geste))}.mp4`));
+  return Promise.all(faits.map(async (x) => ({ ...x, clip: await signerClip(supabase, c.id, nomDe(x.role, rush(x.geste))) })));
 }
 
 /** 🗑️ Les vols de `id` avec cet ami (son visage y est) : ils ne sont plus amis, ou ce Mini-moi vient d'être refait. */
