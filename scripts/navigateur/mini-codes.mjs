@@ -5,7 +5,7 @@
 // supprimé ne marche plus ; vingt essais ratés par jour au plus ; personne d'autre que lui ne voit ses codes.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ia, mini, poserCarnet, poster, selfie, vrai } from "./mini-commun.mjs";
+import { FAUX, ia, mini, poserCarnet, poster, selfie, surScene, vrai } from "./mini-commun.mjs";
 
 const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
 const ADMIN = "00000000-0000-4000-8000-0000000ad001";
@@ -86,8 +86,9 @@ vrai((await mini(J, "utiliser-code", { role: "ange", code: codes[2] })).statut =
 
 // ─── un autre Mini-moi, avec un autre code ───
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
-await p.click("[data-coffre=heros]");
-await p.click("[data-comment-l-ouvrir]");
+await p.click("[data-onglet-mini=jouer]");
+await surScene(p, "heros");
+await p.waitForSelector("[data-a-ouvrir=heros]");
 await p.click("[data-facon=achat]");
 n = await images();
 await p.fill("[data-mon-code]", codes[2]);

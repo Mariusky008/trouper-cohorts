@@ -6,7 +6,7 @@
 // cadenas, pas de mouvement ; raté, le cadenas revient.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { ID_K, ia, mini, poser, poserCarnet, vrai } from "./mini-commun.mjs";
+import { creer, ID_K, ia, mini, poser, poserCarnet, surScene, vrai } from "./mini-commun.mjs";
 
 const JETON = "essai-mini-bala-0123456789abcdef";
 const ID = "ffffffffffff";
@@ -58,15 +58,20 @@ const tourner = (vert, ms) =>
 
 // ─── un cadenas gagné : il apprend à courir ───
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
+await surScene(p);
 vrai((await p.locator("[data-mouvement][data-etat=ferme]").count()) === 3, "ses trois mouvements sont fermés");
 await vue("1-fermes");
 await p.click("[data-mouvement=court]");
 await p.waitForSelector("[data-ouvrir-lequel=court][aria-pressed=true]");
 await vue("2-lequel");
 await p.click("[data-ouvrir-cadenas]");
-await p.waitForSelector("[data-mouvement=court][data-etat=tourne]", { timeout: 40_000 });
+await p.waitForSelector("[data-c-est-parti=balade]:disabled", { timeout: 40_000 });
 await vue("3-il-s-entraine");
-await p.waitForSelector("[data-mouvement=court][data-etat=pret]", { timeout: 40_000 });
+await p.waitForSelector("[data-il-sait-marcher=court]", { timeout: 40_000 });
+await vue("3b-il-sait-marcher");
+await surScene(p);
+vrai((await p.locator("[data-mouvement=court][data-etat=pret]").count()) === 1, "il sait courir");
 let f = await faits();
 vrai(f.filter((x) => x.startsWith("GIMAGE")).length === 1 && f.filter((x) => x.startsWith("OMNI")).length === 1 && /360p/.test(f.find((x) => x.startsWith("OMNI"))), "une image et une petite vidéo, une seule fois");
 vrai((await etat()).cles === 0 && (await mini(JETON, "ouvrir-mouvement", { mouvement: "dos" })).statut === 402, "le cadenas est pris : pas de deuxième mouvement sans en gagner un");
@@ -74,13 +79,15 @@ vrai((await mini(JETON, "ouvrir-mouvement", { mouvement: "voler" })).statut === 
 
 // ─── « à reculons », payé ───
 await p.click("[data-mouvement=recule]");
+await p.waitForSelector("[data-a-ouvrir=recule]");
+await vue("3c-il-recule-avant-de-payer");
 await p.click("[data-facon=achat]");
 vrai((await p.locator("[data-prix]").count()) === 1, "un mouvement : 2,99 €, pas de lot");
 await vue("4-payer");
 await p.check("[data-renonce]");
 await p.click("[data-accord=majeur]");
 await p.click("[data-payer]");
-await p.waitForSelector("[data-mouvement=recule][data-etat=pret]", { timeout: 60_000 });
+await p.waitForSelector("[data-il-sait-marcher=recule]", { timeout: 60_000 });
 f = await faits();
 vrai(f.filter((x) => x.startsWith("OMNI")).length === 1 && f.filter((x) => x.startsWith("GIMAGE")).length === 1, "la même vidéo à l'envers : rien de plus ne se tourne");
 
@@ -88,8 +95,8 @@ vrai(f.filter((x) => x.startsWith("OMNI")).length === 1 && f.filter((x) => x.sta
 await poser(`${ID}/roles/demon/loin/video.mp4`, await tourner(true, 2500), "video/mp4");
 const rue = await tourner(false, 2000);
 await p.reload({ waitUntil: "networkidle" });
-await p.click("[data-c-est-parti]");
-await p.click("[data-idee=balade]");
+await p.click("[data-onglet-mini=jouer]");
+await creer(p, "balade");
 await p.waitForSelector("[data-toile][data-prete]");
 await p.setInputFiles("[data-fichier-video]", { name: "rue.webm", mimeType: "video/webm", buffer: rue });
 await p.waitForSelector("[data-autre-video]");
@@ -98,7 +105,7 @@ await p.waitForSelector("[data-partager]:not([disabled])", { timeout: 20_000 });
 const hauteur = () =>
   p.evaluate(() => {
     const c = document.querySelector("[data-toile]");
-    const d = c.getContext("2d").getImageData(540, 0, 1, c.height).data;
+    const d = c.getContext("2d").getImageData(c.width / 2, 0, 1, c.height).data;
     let n = 0;
     let bas = 0;
     for (let y = 0; y < c.height; y++) if (d[y * 4] > 150 && d[y * 4 + 1] < 90 && d[y * 4 + 2] < 90) [n, bas] = [n + 1, y];
@@ -117,7 +124,7 @@ await p.waitForSelector("[data-marche=court][aria-pressed=true]");
 await p.waitForSelector("[data-partager]:not([disabled])", { timeout: 20_000 });
 let m = await mesurer();
 const [mini0, maxi] = [Math.min(...m.map((x) => x.n)), Math.max(...m.map((x) => x.n))];
-vrai(m[0].fond[2] > 150 && maxi > 560 && mini0 < maxi * 0.85, `il court vers toi, dans sa vidéo : il grandit (${mini0} à ${maxi})`);
+vrai(m[0].fond[2] > 150 && maxi > 300 && mini0 < maxi * 0.85, `il court vers toi, dans sa vidéo : il grandit (${mini0} à ${maxi})`);
 vrai(Math.max(...m.map((x) => x.bas)) - Math.min(...m.map((x) => x.bas)) < 30, "ses pieds restent au sol");
 await p.click("[data-marche=recule]");
 await p.waitForSelector("[data-partager]:not([disabled])", { timeout: 20_000 });

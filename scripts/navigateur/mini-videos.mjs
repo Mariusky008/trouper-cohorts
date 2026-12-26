@@ -86,7 +86,7 @@ const lecteurLibre = (p) =>
 const l = await page();
 await messages(l, LINA);
 await l.waitForSelector(".pm-cote-liste.ici [data-videos-du-jour='0']");
-vrai(/Tu aimes quoi/.test(await l.innerText("[data-videos-du-jour]")) && (await l.locator(".pm-cote-liste.ici .pm-lignes button").nth(2).getAttribute("data-videos-du-jour")) !== null, "juste sous son Ange gardien : « Les vidéos du jour »");
+vrai((await l.locator(".pm-cote-liste.ici .pm-caps button").nth(1).getAttribute("data-videos-du-jour")) !== null && (await l.locator("[data-videos-du-jour] [aria-label=Nouveau]").count()) === 1, "en haut de Messages, à côté de la surprise : ses vidéos, avec un point");
 await vue(l, "1-messages");
 await l.click("[data-videos-du-jour]");
 await l.waitForSelector("[data-passions='0']");
@@ -222,14 +222,14 @@ vrai((await mini("", "suite-lettre", { lettre, cle: r.cle })).suite.mots.at(-1).
 // ─── petit téléphone, ordinateur ───
 const p = await page({ viewport: { width: 360, height: 640 } });
 await messages(p, NINA);
-await p.waitForSelector(".pm-message [data-videos-du-jour='0']");
+await p.waitForSelector(".pm-cote-liste.ici [data-videos-du-jour='0']");
 await vue(p, "16-premier-jour");
 const place = await p.evaluate(() => {
-  const [champ, menu, surprise, gardien] = [".pm-message textarea", ".pm-nav", ".pm-message [data-ligne-matin]", ".pm-message [data-mon-gardien]"].map((x) => document.querySelector(x).getBoundingClientRect());
+  const [champ, menu, surprise, gardien] = ["[data-ecrire-ailleurs]", ".pm-nav", ".pm-caps [data-ligne-matin]", ".pm-caps [data-mon-gardien]"].map((x) => document.querySelector(x).getBoundingClientRect());
   return { champ: Math.round(menu.top - champ.bottom), cote: Math.abs(surprise.top - gardien.top) };
 });
-vrai(place.champ >= 0 && place.cote < 1, `petit téléphone, premier jour : la surprise à côté de son gardien, et le champ se voit sans défiler (${JSON.stringify(place)})`);
-await p.click(".pm-message [data-videos-du-jour]");
+vrai(place.champ >= 0 && place.cote < 1, `petit téléphone, premier jour : la surprise à côté de son gardien, et « Écrire à un ami » se voit sans défiler (${JSON.stringify(place)})`);
+await p.click(".pm-cote-liste.ici [data-videos-du-jour]");
 await p.waitForSelector("[data-passions]");
 await vue(p, "17-petit-passions");
 for (const x of ["cuisine", "jeux", "sciences"]) await p.click(`[data-passion=${x}]`);

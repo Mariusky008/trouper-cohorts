@@ -1,17 +1,15 @@
 "use client";
 
 /**
- * 🔓 OUVRIR UN CADENAS (maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 52 à 55) : un ami vient, je reviens
- * au comptoir, ou tout de suite en payant ; puis « Il est à toi ».
+ * 🔓 OUVRIR UN CADENAS (`docs/univers/album.md` § 33 : ce qu'il va avoir se montre en plein écran, `creer.tsx`) : je reviens au
+ * comptoir, je paie, je l'essaie ; puis « Il est à toi ».
  */
-import { useEffect, useState, type ReactNode } from "react";
-import { PRIX_MINI_CENTIMES, PRIX_RIRE_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, codeDansTexte, codeLisible, costume, estRoleRire, lotDe, mouvementMini, nomCible, nomLot, prixDe, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { PRIX_RIRE_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, codeDansTexte, codeLisible, estRoleRire, lotDe, mouvementMini, nomCible, nomLot, prixDe, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
 import { appelMini } from "../appel";
-import { EcranMini, LeTrio, SurLeSocle, Trace } from "../ecrans";
+import { Eclats, PleineScene } from "../pleine";
+import { EnVitrine, enEuros } from "./creer";
 
-export const enEuros = (centimes: number) => `${(centimes / 100).toFixed(2).replace(".", ",")} €`;
-/** Le costume sans visage ; ou lui, pour un mouvement. */
-const imageCible = (c: Pick<CarnetPublic, "roles" | "role">, x: Cible) => (mouvementMini(x) ? (c.roles.find((r) => r.cle === c.role)?.image ?? costume("normal")) : costume(x as RoleMini));
 const jourDe = (d: string) => new Date(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 /** Ceux qu'il n'a pas, ni payés. */
 const fermesDe = (c: Pick<CarnetPublic, "roles" | "droits">) => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles.some((x) => x.cle === r) && !c.droits.includes(r));
@@ -20,70 +18,22 @@ const rireFermesDe = (c: Pick<CarnetPublic, "roles" | "droits"> & { rire?: Carne
 const imagesDe = (c: Pick<CarnetPublic, "roles">) => Object.fromEntries(c.roles.map((r) => [r.cle, r.image])) as Partial<Record<RoleMini, string>>;
 const EN_LETTRES = ["", "un", "deux", "trois", "quatre", "cinq", "six"];
 
-function Facon({ rond, titre, sous, prix, premiere, onClick, ...plus }: { rond: ReactNode; titre: string; sous: string; prix: string; premiere?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className={`pm-facon${premiere ? " premiere" : ""}`} onClick={onClick} {...plus}>
-      <span className="rond">{rond}</span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <b>{titre}</b>
-        <small>{sous}</small>
-      </span>
-      <span className="prix">{prix}</span>
-    </button>
-  );
-}
-
-export function TroisFacons({ c, role, retour, inviter, revenir, payer, erreur }: { c: CarnetPublic; role: Cible; retour: () => void; inviter: () => void; revenir: () => void; payer: () => void; erreur: string }) {
-  const chez = c.commerce.replace(/^chez\s+/i, "");
-  const lot = mouvementMini(role) ? [] : lotDe(fermesDe(c), role as RoleMini);
-  return (
-    <EcranMini retour={retour} erreur={erreur}>
-      <SurLeSocle src={imageCible(c, role)} nom={nomCible(role)} dit={mouvementMini(role) ? "Apprends-moi à marcher !" : "Sors-moi de là !"} />
-      <h1 style={{ marginTop: 14 }}>{nomCible(role)}</h1>
-      <div className="pm-facons">
-        {c.commerce ? <Facon premiere rond={<Trace t="moi" taille={30} />} titre={`Un ami vient chez ${chez}`} sous="Garde-lui une place" prix="Gratuit" onClick={inviter} data-facon="ami" /> : null}
-        {c.revenir ? (
-          <Facon
-            // eslint-disable-next-line @next/next/no-img-element
-            rond={c.photo ? <img src={c.photo} alt="" /> : <Trace t="retour" taille={30} />}
-            titre={`Je reviens chez ${chez}`}
-            sous={c.revenir.quand ? `À partir de ${jourDe(c.revenir.quand)}` : "Une fois par semaine"}
-            prix="Gratuit"
-            onClick={revenir}
-            data-facon="retour"
-          />
-        ) : null}
-        {c.vente ? <Facon rond={<Trace t="euro" taille={30} />} titre="Tout de suite" sous={lot.length > 1 ? nomLot(lot) : "À toi pour toujours"} prix={enEuros(PRIX_MINI_CENTIMES)} onClick={payer} data-facon="achat" /> : null}
-      </div>
-    </EcranMini>
-  );
-}
-
 /** 📍 « Je reviens » : le QR du comptoir, et le chemin. */
 export function JeReviens({ c, role, retour }: { c: CarnetPublic; role: Cible; retour: () => void }) {
+  const outils = useRef<HTMLDivElement | null>(null);
   const r = c.revenir;
   if (!r) return null;
   return (
-    <EcranMini retour={retour}>
-      <h1>Je reviens chez {r.commerce.replace(/^chez\s+/i, "")}</h1>
-      <div className="pm-billet" data-je-reviens>
-        <div className="pm-billet-photo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {c.photo ? <img src={c.photo} alt="" className="fond" /> : null}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={imageCible(c, role)} alt="" className="cache" />
-          <span className="verrou">
-            <Trace t="cadenas" taille={34} />
-          </span>
-        </div>
-        <b>{r.quand ? `À partir de ${jourDe(r.quand)}` : "Dès maintenant"}</b>
-        <span>Sur place, ouvre l’appareil photo de ton téléphone et vise le QR du comptoir.</span>
+    <PleineScene decor={mouvementMini(role) ? "normal" : (role as RoleMini)} retour={retour} outils={outils} vue={<EnVitrine c={c} cible={role} dit="Viens me chercher !" bas={outils} />}>
+      <div className="pm-cr-mots" data-je-reviens>
+        <h1>Je reviens chez {r.commerce.replace(/^chez\s+/i, "")}</h1>
+        <p style={{ color: "#ffe27a", fontWeight: 800 }}>{r.quand ? `À partir de ${jourDe(r.quand)}` : "Dès maintenant"}</p>
+        <p>Sur place, vise le QR du comptoir avec l’appareil photo de ton téléphone.</p>
       </div>
-      <div className="pm-pousse" />
-      <a className="pm-btn" href={r.chemin} target="_blank" rel="noreferrer">
+      <a className="pm-cr-btn or" href={r.chemin} target="_blank" rel="noreferrer">
         Voir le chemin
       </a>
-    </EcranMini>
+    </PleineScene>
   );
 }
 
@@ -103,6 +53,7 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
   const [renonce, setRenonce] = useState(false);
   const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
   const [code, setCode] = useState(recu);
+  const outils = useRef<HTMLDivElement | null>(null);
   const [vu, setVu] = useState<{ code: string; refus: string } | null>(null);
   const entier = codeDansTexte(code);
   // (🎁 0 € seulement quand le code est vérifié : alors rien à payer, donc ni âge ni délai à accepter)
@@ -119,18 +70,17 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
     };
   }, [entier]);
   const prix = [{ tous: false, nom: lot.length > 1 ? nomLot(lot) : nomCible(role), centimes: prixDe(role, false) }, ...(!premier && !mouvementMini(role) && tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes.length]}`, centimes: prixDe(role, true) }] : [])];
+  const nomme = offert ? "Offert avec ton code" : "Payé une fois, sans abonnement";
   return (
-    <EcranMini retour={retour} attente={attente} erreur={erreur}>
-      {lot.length > 1 ? (
-        <LeTrio images={imagesDe(c)} dit={premier ? "Il nous manque ta tête !" : "On arrive !"} />
-      ) : (
-        <SurLeSocle src={c.rire?.essai?.role === role ? c.rire.essai.image || imageCible(c, role) : imageCible(c, role)} nom={nomCible(role)} dit="Tu ne le regretteras pas." hauteur={172} boite={256} />
-      )}
-      <h1 style={{ marginTop: 14 }}>À toi pour toujours</h1>
-      <p className="pm-sous">{offert ? "Offert avec ton code" : "Payé une fois, sans abonnement"}</p>
-      <div className="pm-facons">
+    <PleineScene decor={lot.length > 1 || mouvementMini(role) ? "normal" : (role as RoleMini)} retour={retour} attente={attente} outils={outils} vue={<EnVitrine c={c} cible={role} trio={lot.length > 1} dit={premier ? "Il nous manque ta tête !" : lot.length > 1 ? "On arrive !" : "Tu ne le regretteras pas."} bas={outils} />}>
+      <div className="pm-cr-panneau">
+        {erreur ? (
+          <p className="pm-cr-erreur" role="alert">
+            {erreur}
+          </p>
+        ) : null}
         {(offert ? prix.slice(0, 1) : prix).map((p) => (
-          <button key={p.nom} type="button" className="pm-prix" aria-pressed={offert || tous === p.tous} onClick={() => setTous(p.tous)} data-prix={p.centimes}>
+          <button key={p.nom} type="button" className={prix.length > 1 && !offert ? "pm-cr-prix" : "pm-cr-prix seul"} aria-pressed={offert || tous === p.tous} onClick={() => setTous(p.tous)} data-prix={p.centimes}>
             <span>{p.nom}</span>
             <span>
               {offert ? <s style={{ opacity: 0.6, marginRight: 10 }}>{enEuros(p.centimes)}</s> : null}
@@ -138,40 +88,50 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
             </span>
           </button>
         ))}
+        <small>{nomme}</small>
+        {offert ? null : (
+          <>
+            <div className="pm-cr-choix" role="group" aria-label="Ton âge">
+              <button type="button" aria-pressed={accord === "majeur"} onClick={() => setAccord("majeur")} data-accord="majeur">
+                J’ai 18 ans ou plus
+              </button>
+              <button type="button" aria-pressed={accord === "parent"} onClick={() => setAccord("parent")} data-accord="parent">
+                Un parent est d’accord
+              </button>
+            </div>
+            <label className="pm-cr-case">
+              <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce />
+              <span>Je le veux tout de suite : je perds donc mon délai de 14 jours pour changer d’avis.</span>
+            </label>
+          </>
+        )}
+        <button type="button" className="pm-cr-btn or" disabled={!offert && (Boolean(code.trim()) || !renonce || !accord)} onClick={() => (offert ? offrir(entier) : accord && acheter(tous, accord))} data-payer>
+          {offert ? "L’avoir gratuitement" : `Payer ${enEuros(prixDe(role, tous))}`}
+        </button>
+        <input
+          className="pm-cr-code"
+          value={code}
+          placeholder="J’ai un code"
+          aria-label="Mon code"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          onChange={(e) => {
+            // (il colle souvent tout le message reçu : on n'en garde que le code)
+            const t = e.target.value;
+            const dedans = t.trim().length > 9 ? codeDansTexte(t) : "";
+            setCode(dedans ? codeLisible(dedans) : t.toUpperCase().slice(0, 40));
+          }}
+          data-mon-code
+        />
+        {code.trim() && !offert ? (
+          <p className="pm-cr-dit" data-mot-code>
+            {refus || (entier ? "On regarde ton code…" : "Ton code a huit lettres ou chiffres, comme ABCD-2345.")}
+          </p>
+        ) : null}
+        {children}
       </div>
-      <input className="pm-champ" style={{ marginTop: 14, textAlign: "center" }} value={code} placeholder="J’ai un code" aria-label="Mon code" autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => {
-          // (il colle souvent tout le message reçu : on n'en garde que le code)
-          const t = e.target.value;
-          const dedans = t.trim().length > 9 ? codeDansTexte(t) : "";
-          setCode(dedans ? codeLisible(dedans) : t.toUpperCase().slice(0, 40));
-        }} data-mon-code />
-      {code.trim() && !offert ? (
-        <p className="pm-sous" style={{ marginTop: 8, fontSize: 15 }} data-mot-code>
-          {refus || (entier ? "On regarde ton code…" : "Ton code a huit lettres ou chiffres, comme ABCD-2345.")}
-        </p>
-      ) : null}
-      {offert ? null : (
-        <>
-          <div className="pm-deux" role="group" aria-label="Ton âge" style={{ marginTop: 16 }}>
-            <button type="button" aria-pressed={accord === "majeur"} onClick={() => setAccord("majeur")} data-accord="majeur">
-              J’ai 18 ans ou plus
-            </button>
-            <button type="button" aria-pressed={accord === "parent"} onClick={() => setAccord("parent")} data-accord="parent">
-              Un parent est d’accord
-            </button>
-          </div>
-          <label className="pm-case">
-            <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce />
-            <span>Je le veux tout de suite : je perds donc mon délai de 14 jours pour changer d’avis.</span>
-          </label>
-        </>
-      )}
-      <div className="pm-pousse" />
-      <button type="button" className="pm-btn" disabled={!offert && (Boolean(code.trim()) || !renonce || !accord)} onClick={() => (offert ? offrir(entier) : accord && acheter(tous, accord))} data-payer>
-        {offert ? "L’avoir gratuitement" : `Payer ${enEuros(prixDe(role, tous))}`}
-      </button>
-      {children}
-    </EcranMini>
+    </PleineScene>
   );
 }
 
@@ -185,61 +145,69 @@ export const jusqua = (fin: string) => {
 export function PourRire({ c, role, retour, essayer, garder, attente, erreur }: { c: CarnetPublic; role: RoleRire; retour: () => void; essayer: () => void; garder: () => void; attente: string; erreur: string }) {
   const r = roleMini(role);
   const vu = c.rire.essai?.role === role ? c.rire.essai : null;
+  const outils = useRef<HTMLDivElement | null>(null);
   return (
-    <EcranMini retour={retour} attente={attente} erreur={erreur}>
-      <SurLeSocle src={vu?.image || costume(role)} nom={r.nom} dit={vu ? "Tu m’as déjà oublié ?" : r.salut} hauteur={250} boite={370} />
-      <h1 style={{ marginTop: 14 }} data-pour-rire={role}>
-        {r.nom}
-      </h1>
-      <p className="pm-sous">{vu ? "Son jour avec toi est fini." : c.rire.peut ? "Avec ta tête, gratuit pendant un jour. Tu peux en essayer un seul." : "Avec ta tête."}</p>
-      <div className="pm-pousse" />
+    <PleineScene decor={role} retour={retour} attente={attente} erreur={erreur} outils={outils} vue={<EnVitrine c={c} cible={role} dit={vu ? "Tu m’as déjà oublié ?" : r.salut} bas={outils} />}>
+      <div className="pm-cr-mots">
+        <h1 data-pour-rire={role}>{r.nom}</h1>
+        <p>{vu ? "Son jour avec toi est fini." : c.rire.peut ? "Avec ta tête, gratuit pendant un jour. Tu peux en essayer un seul." : "Avec ta tête."}</p>
+      </div>
       {c.rire.peut ? (
-        <button type="button" className="pm-btn" onClick={essayer} data-essayer>
+        <button type="button" className="pm-cr-btn" onClick={essayer} data-essayer>
           L’essayer
         </button>
       ) : null}
       {c.vente ? (
-        <button type="button" className={c.rire.peut ? "pm-btn b" : "pm-btn"} style={{ marginTop: 10 }} onClick={garder} data-le-garder>
+        <button type="button" className={c.rire.peut ? "pm-cr-btn verre" : "pm-cr-btn or"} onClick={garder} data-le-garder>
           Le garder pour toujours : {enEuros(PRIX_RIRE_CENTIMES)}
         </button>
       ) : null}
-    </EcranMini>
+    </PleineScene>
   );
 }
 
-/** 🎉 Il est sorti ; un du trio : les trois, et ceux qui enfilent encore leur costume. */
-export function IlEstAToi({ c, role, jouer, voir }: { c: CarnetPublic; role: RoleMini; jouer: () => void; voir: () => void }) {
+/** 🎉 Il est sorti ; un du trio : les trois, et ceux qui enfilent encore leur costume (le serveur les finit sans lui : on le dit). Puis la messagerie. */
+export function IlEstAToi({ c, role, ecrire, voir }: { c: CarnetPublic; role: RoleMini; ecrire: () => void; voir: () => void }) {
   const r = c.roles.find((x) => x.cle === role) ?? c.roles[0];
   const images = imagesDe(c);
   const trio = TRIO.includes(r.cle) && TRIO.every((x) => images[x] || c.seFabriquent.includes(x));
   const reste = TRIO.filter((x) => c.seFabriquent.includes(x));
   const essai = c.rire.essai?.role === r.cle ? c.rire.essai : null;
+  const outils = useRef<HTMLDivElement | null>(null);
   return (
-    <EcranMini>
-      {trio ? <LeTrio images={images} attend={c.seFabriquent} dit={reste.length ? "Et voilà le premier !" : "Ça va chauffer !"} hauteur={236} /> : <SurLeSocle src={r.image} nom={roleMini(r.cle).nom} dit={roleMini(r.cle).salut} hauteur={250} boite={370} />}
-      <h1 style={{ marginTop: 18 }} data-il-est-a-toi={r.cle} data-trio-complet={trio && !reste.length ? "" : undefined}>
-        {trio && !reste.length ? "Ton trio est à toi" : essai ? "Il est avec toi !" : "Il est à toi"}
-      </h1>
-      {essai ? (
-        <p className="pm-sous" data-jusqua>
-          Jusqu’à {jusqua(essai.fin)}
+    <PleineScene
+      decor={trio ? "normal" : r.cle}
+      outils={outils}
+      vue={
+        <>
+          <EnVitrine c={{ ...c, roles: trio ? c.roles : [r] }} cible={r.cle} trio={trio} dit={trio ? (reste.length ? "Et voilà le premier !" : "Ça va chauffer !") : roleMini(r.cle).salut} bas={outils} />
+          <Eclats />
+        </>
+      }
+    >
+      <div className="pm-cr-mots">
+        <h1 data-il-est-a-toi={r.cle} data-trio-complet={trio && !reste.length ? "" : undefined}>
+          {trio && !reste.length ? "Ton trio est à toi !" : essai ? "Il est avec toi !" : "Il est à toi !"}
+        </h1>
+        {essai ? (
+          <p data-jusqua>Jusqu’à {jusqua(essai.fin)}</p>
+        ) : trio && reste.length ? (
+          <p role="status" data-trio-arrive>
+            {nomLot(reste)} {reste.length > 1 ? "enfilent leur" : "enfile son"} costume. N’attends pas : {reste.length > 1 ? "ils te rejoindront tout seuls" : "il te rejoindra tout seul"}, même si tu fermes la page.
+          </p>
+        ) : c.droits.length ? (
+          <p style={{ color: "#ffe27a", fontWeight: 800 }}>{c.droits.length > 1 ? `Encore ${c.droits.length} à ouvrir` : `Encore un à ouvrir : ${roleMini(c.droits[0]).nom}`}</p>
+        ) : null}
+        <p data-communique>
+          Il t’accompagne dans ta messagerie. <b>Communique différemment avec tes amis.</b>
         </p>
-      ) : trio && reste.length ? (
-        <p className="pm-sous" role="status" data-trio-arrive>
-          {nomLot(reste)} {reste.length > 1 ? "enfilent leur" : "enfile son"} costume…
-        </p>
-      ) : c.droits.length ? (
-        <p className="pm-sous" style={{ color: "#ffd23f", fontWeight: 800 }}>
-          {c.droits.length > 1 ? `Encore ${c.droits.length} à ouvrir` : `Encore un à ouvrir : ${roleMini(c.droits[0]).nom}`}
-        </p>
-      ) : null}
-      <div className="pm-pousse" />
-      <button type="button" className="pm-btn" onClick={jouer} data-jouer-avec>
-        Jouer avec
+      </div>
+      <button type="button" className="pm-cr-btn" onClick={ecrire} data-vers-messages>
+        Ouvrir ma messagerie
       </button>
-      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={voir} data-voir-mes-mini-moi>
+      <button type="button" className="pm-cr-lien" onClick={voir} data-voir-mes-mini-moi>
         Voir mes Mini-moi
       </button>
-    </EcranMini>
+    </PleineScene>
   );
 }

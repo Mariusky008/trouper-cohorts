@@ -15,8 +15,19 @@ import { leSon } from "./film";
 import { enWav } from "./preparer";
 import { VOCAL_MAX_S } from "@/lib/direct/mini-pieces";
 
-/** Sa tête dans un rond ; sans Mini-moi qu'on puisse montrer, une silhouette. */
-export function Tete({ image, taille = 48 }: { image?: string; taille?: number }) {
+const COULEURS = ["#b5527e", "#4c7fa8", "#8a63b8", "#b3703a", "#3f8f86", "#a8505a"];
+/** Un ami sans Mini-moi : son initiale, toujours de la même couleur. */
+export function Initiale({ nom, taille = 48 }: { nom: string; taille?: number }) {
+  const n = [...nom].reduce((x, l) => x + l.charCodeAt(0), 0);
+  return (
+    <span className="pm-rond initiale" aria-hidden="true" style={{ width: taille, height: taille, fontSize: Math.round(taille * 0.44), background: COULEURS[n % COULEURS.length] }}>
+      {([...nom.trim()][0] ?? "?").toUpperCase()}
+    </span>
+  );
+}
+/** Sa tête dans un rond ; sans Mini-moi qu'on puisse montrer, son initiale, ou une silhouette. */
+export function Tete({ image, nom, taille = 48 }: { image?: string; /** sans image : son initiale */ nom?: string; taille?: number }) {
+  if (!image && nom) return <Initiale nom={nom} taille={taille} />;
   return (
     <span className={image ? "pm-rond" : "pm-rond seul"} style={{ width: taille, height: taille }}>
       {image ? (

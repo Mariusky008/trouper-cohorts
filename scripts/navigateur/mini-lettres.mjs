@@ -47,6 +47,7 @@ const messages = async () => {
   await p.click("[data-onglet-mini=messages]");
 };
 await messages();
+await p.click("[data-ecrire-ailleurs]");
 vrai(await p.locator("[data-envoyer-a-un-ami]").isDisabled(), "rien d'écrit : rien à envoyer");
 await p.fill("[data-ma-phrase]", "On se voit dimanche ?");
 await p.waitForSelector("[data-envoyer-a-un-ami]:enabled", { timeout: 20_000 });
@@ -169,6 +170,7 @@ await p.click("[data-envoyer-a-un-ami]");
 await p.waitForSelector("[data-choix-partage]");
 await vue(p, "11-ordinateur-partage");
 const [wa] = await Promise.all([jade.x.waitForEvent("page"), p.click("[data-par-whatsapp]")]);
+await wa.waitForURL(/wa\.me/); // (la fenêtre naît vide)
 vrai(/^https:\/\/wa\.me\/\?text=.*%2Fm%2Fmot%2F[\w-]{32}$/.test(wa.url()), "sur un ordinateur : WhatsApp s'ouvre, le lien déjà écrit");
 await p.waitForSelector("[data-suite=partage]", { state: "attached" });
 vrai(!(await p.locator("[data-choix-partage]").count()), "la fenêtre se referme : à qui d'autre ?");

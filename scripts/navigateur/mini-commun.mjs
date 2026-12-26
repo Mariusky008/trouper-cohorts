@@ -66,6 +66,18 @@ export async function kilianPret() {
   return J;
 }
 
+/** ✨ « Créer » : il touche l'idée, elle vient en plein écran, puis son gros bouton. */
+export const creer = async (p, idee) => {
+  await p.click(`[data-idee=${idee}]`);
+  await p.click(`[data-c-est-parti=${idee}]`);
+};
+/** 🎭 « Qui est sur la scène ? » : il touche sa tête, en haut, puis quelqu'un (ouvert ou fermé). */
+export const surScene = async (p, qui = "") => {
+  if (!(await p.locator("[data-qui-sur-la-scene]").count())) await p.click("[data-qui-joue],[data-changer]");
+  await p.waitForSelector("[data-qui-sur-la-scene]");
+  if (qui) await p.click(`[data-coffre=${qui}]`);
+};
+
 /** Une vraie petite vidéo : son costume assis sur le vert, qui se balance. */
 export const tournerRush = async (page, role) =>
   Buffer.from(

@@ -87,28 +87,25 @@ export type MouvementPublic = { cle: MouvementMini; /** avec lequel de ses Mini-
 export const IDEES_MINI = [
   { cle: "photo", nom: "Une photo", textes: ["Je bouge plus d’ici."], max: 70, roles: [] },
   { cle: "video", nom: "Une vidéo", textes: ["Attends, regarde ça."], max: 70, roles: [] },
+  // (les souvenirs d'avant : elle est dans « Les vidéos du jour » de Messages depuis le 26 décembre 2026)
   { cle: "jour", nom: "La vidéo du jour", textes: ["Non mais t’as vu ça ?!"], max: 70, roles: [] },
   { cle: "balade", nom: "Une balade", textes: ["Allez, suis-moi !"], max: 70, roles: [] },
   { cle: "pensee", nom: "Une pensée", textes: ["Le lundi devrait être facultatif."], max: 110, roles: [] },
   { cle: "question", nom: "Une question", textes: ["On mange où ce soir ?"], max: 90, roles: [] },
-  { cle: "choix", nom: "Deux choix", textes: ["Resto", "Canapé"], max: 18, roles: [] },
+  { cle: "choix", nom: "Deux choix", textes: ["Resto ou canapé ?"], max: 60, roles: [] },
   { cle: "dispute", nom: "Ange et Démon", textes: ["Encore cinq minutes !", "Tu te lèves à 7 h."], max: 50, roles: ["demon", "ange"] },
-  { cle: "verdict", nom: "Double Verdict", textes: ["Et le dessert ?", "Équilibré. Parfait."], max: 50, roles: ["demon", "ange"] },
+  { cle: "verdict", nom: "Le verdict", textes: ["Et le dessert ?", "Équilibré. Parfait."], max: 50, roles: ["demon", "ange"] },
 ] as const satisfies readonly { cle: string; nom: string; textes: readonly string[]; max: number; roles: readonly RoleMini[] }[];
 export type IdeeMini = (typeof IDEES_MINI)[number]["cle"];
 export const ideeMini = (cle: unknown) => IDEES_MINI.find((i) => i.cle === cle) ?? null;
-/** 📺 (MC7) Une vidéo du jour, et combien de moments on peut en choisir. */
-export type VideoDuJour = { id: string; titre: string; chaine: string };
-export const MOMENTS_DU_JOUR = 4;
-/** Dans la photo, ou assis sur son bord. */
+/** Dans la photo ; ou assis sur son bord (jusqu'au 26 décembre 2026). */
 export type PlaceMini = "photo" | "bord";
-export const DIT_SUR_LE_BORD = "Et personne ne m’a invité ?";
-/** Les photos déjà là, et où il s'y assoit (en 1080 × 1350 : le milieu de sa tête, ses fesses, sa hauteur). */
+/** Les photos déjà là, et où il s'y assoit (en 1080 × 1920 : le milieu de sa tête, ses fesses, sa hauteur). */
 export const PHOTOS_MINI = [
-  { cle: "canape", nom: "Le canapé", pose: { x: 560, y: 950, h: 640 } },
-  { cle: "cafe", nom: "Le café", pose: { x: 820, y: 980, h: 480 } },
-  { cle: "parc", nom: "Le pique-nique", pose: { x: 290, y: 1130, h: 480 } },
-  { cle: "rooftop", nom: "La terrasse", pose: { x: 240, y: 850, h: 360 } },
+  { cle: "cafe", nom: "Le café", pose: { x: 767, y: 1190, h: 634 } },
+  { cle: "canape", nom: "Le canapé", pose: { x: 497, y: 1210, h: 806 } },
+  { cle: "rooftop", nom: "La terrasse", pose: { x: 281, y: 1085, h: 461 } },
+  { cle: "parc", nom: "Le pique-nique", pose: { x: 356, y: 1344, h: 614 } },
 ] as const;
 
 // ─── ses souvenirs ───────────────────────────────────────────────────────────────────────────────────────────────────────
