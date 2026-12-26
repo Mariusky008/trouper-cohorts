@@ -118,6 +118,10 @@ const ROLE_EN: Record<RoleMini, string> = {
   heros: "a superhero (cape, plain gold star on the chest)",
   detective: "a detective (trench coat, magnifying glass)",
   showman: "a showman (glittering jacket, microphone)",
+  vieux: "an 80-year-old in a retro purple and orange tracksuit, turquoise cap",
+  bebe: "a baby in a sky-blue starry pyjama",
+  zombie: "a sleepy Monday-morning zombie in striped pyjamas with an empty mug",
+  diva: "a diva (huge pink hat, sunglasses, feather boa, gold jacket)",
 };
 type Histoire = { titre: string; lieu: string; depart: string; recit: string[] };
 /** Celle qui a déjà réussi, telle quelle : la surprise, si l'auteur ne répond pas. A : à gauche, B : à droite. */

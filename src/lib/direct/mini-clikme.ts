@@ -29,13 +29,25 @@ export const ROLES_MINI = [
   { cle: "detective", nom: "Mon Détective", salut: "J’ai un indice." },
   { cle: "showman", nom: "Mon Showman", salut: "Mesdames, messieurs…" },
 ] as const;
-export type RoleMini = (typeof ROLES_MINI)[number]["cle"];
-export const estRoleMini = (v: unknown): v is RoleMini => ROLES_MINI.some((r) => r.cle === v);
-export const roleMini = (cle: RoleMini) => ROLES_MINI.find((r) => r.cle === cle)!;
+/** 🤡 POUR RIRE (`docs/univers/mini-clikme.md` § 3.12) : à part des six, chacun avec son numéro filmé ; un essai d'un jour, puis à garder. */
+export const RIRE_MINI = [
+  { cle: "vieux", nom: "Moi à 80 ans", salut: "De mon temps, c’était mieux !" },
+  { cle: "bebe", nom: "Moi bébé", salut: "OUIIIN !" },
+  { cle: "zombie", nom: "Zombie du lundi", salut: "Pas… avant… le café…" },
+  { cle: "diva", nom: "Moi en diva", salut: "Pas de photo. Enfin… si." },
+] as const;
+export type RoleRire = (typeof RIRE_MINI)[number]["cle"];
+export type RoleMini = (typeof ROLES_MINI)[number]["cle"] | RoleRire;
+export const TOUS_LES_ROLES = [...ROLES_MINI, ...RIRE_MINI] as const;
+export const estRoleRire = (v: unknown): v is RoleRire => RIRE_MINI.some((r) => r.cle === v);
+export const estRoleMini = (v: unknown): v is RoleMini => TOUS_LES_ROLES.some((r) => r.cle === v);
+export const roleMini = (cle: RoleMini) => TOUS_LES_ROLES.find((r) => r.cle === cle)!;
+/** Les six, et ceux pour rire qu'il a : ce qu'on lui montre là où il choisit qui joue. */
+export const rolesMontres = (aLui: readonly RoleMini[]) => [...ROLES_MINI, ...RIRE_MINI.filter((r) => aLui.includes(r.cle))];
 /** Le costume sans visage (avant le selfie, et tant que le rôle est fermé). */
 export const costume = (cle: RoleMini) => `/mini/costumes/${cle}.webp`;
 
-const TENUES: Record<Exclude<RoleMini, "normal">, string> = {
+const TENUES: Record<Exclude<RoleMini, "normal" | RoleRire>, string> = {
   ange: "a small ANGEL: a white and gold outfit (a white hoodie with golden trims, light trousers, golden sneakers), large white feathered wings on its back, a golden halo floating just above its head, a kind gentle smile",
   demon: "a small DEVIL: a black and red outfit (a black leather jacket over a hoodie, black trousers, black and red sneakers), its skin keeps its natural colour, curved dark-red horns on its head, small bat wings on its back, a long thin tail ending in an arrow tip, a mischievous half smile",
   heros: "an original SUPERHERO: a blue suit with golden seams, a plain golden star on the chest, blue boots, a long red cape, a confident smile (an invented costume: no logo, no letter, nothing from an existing hero)",
@@ -43,17 +55,17 @@ const TENUES: Record<Exclude<RoleMini, "normal">, string> = {
   showman: "a TV SHOWMAN: a glittering purple tuxedo jacket, a white shirt, a black bow tie, black trousers, holding a golden microphone, a big stage smile with closed lips",
 };
 /** 📸 Du selfie à son Mini-moi, déjà dans le rôle choisi : une seule image. */
-export const consigneSelfieRole = (role: Exclude<RoleMini, "normal">) => consigneSelfieEnTenue(`Outfit: this person is dressed as ${TENUES[role]}.`);
+export const consigneSelfieRole = (role: Exclude<RoleMini, "normal" | RoleRire>) => consigneSelfieEnTenue(`Outfit: this person is dressed as ${TENUES[role]}.`);
 
 /** 🎨 (la recette de ClikMe, `serie-pro-mini-moi-serveur.ts`) la même tenue, pour son selfie. */
-export const tenueDuRole = (role: Exclude<RoleMini, "normal">) => `Outfit: this person is dressed as ${TENUES[role]}. If the outfit has something to hold, one hand holds it; closed lips.`;
+export const tenueDuRole = (role: Exclude<RoleMini, "normal" | RoleRire>) => `Outfit: this person is dressed as ${TENUES[role]}. If the outfit has something to hold, one hand holds it; closed lips.`;
 
 /** 🔓 Un rôle qui s'ouvre : fait à partir d'un Mini-moi déjà à lui (jamais d'un selfie : on n'en garde aucun). */
-export const changementDeRole = (role: RoleMini): string =>
+export const changementDeRole = (role: Exclude<RoleMini, RoleRire>): string =>
   role === "normal"
     ? "it is now dressed in simple everyday clothes (a white t-shirt, dark jeans, white sneakers), with NOTHING left of any costume: no wings, no horns, no tail, no halo, no cape, no accessory; a friendly expression"
     : `it is now ${TENUES[role]}. Nothing is left of its previous outfit or accessories (wings, horns, tail, halo, cape…) unless the new outfit has it`;
-export const consigneOuvrirRole = (role: RoleMini) => consigneAutreTenue(changementDeRole(role));
+export const consigneOuvrirRole = (role: Exclude<RoleMini, RoleRire>) => consigneAutreTenue(changementDeRole(role));
 
 // ─── ses mouvements (MC7) ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -122,6 +134,15 @@ export const VILLE_MAX = 60;
 /** 💳 (MC4) TTC, payés une fois, à lui pour toujours. */
 export const PRIX_MINI_CENTIMES = 299;
 export const PRIX_TOUS_CENTIMES = 990;
+/** 🤡 Un Mini-moi pour rire, et les quatre (le propriétaire, 26 décembre 2026). */
+export const PRIX_RIRE_CENTIMES = 199;
+export const PRIX_QUATRE_RIRE_CENTIMES = 699;
+export const prixDe = (c: Cible, tous: boolean) => (estRoleRire(c) ? (tous ? PRIX_QUATRE_RIRE_CENTIMES : PRIX_RIRE_CENTIMES) : tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES);
+/** L'essai gratuit : un seul des quatre, une fois, un jour ; et combien par jour pour toute l'appli (≈ 0,14 $ chacun). */
+export const ESSAI_RIRE_MS = 24 * 3_600_000;
+export const ESSAIS_RIRE_PAR_JOUR = 30;
+/** Raté deux fois : on ne repaie plus. */
+export const PRISES_ESSAI_RIRE = 2;
 /** 👼😈 2,99 €, c'est lui, son Ange et son Démon d'un coup (24 décembre 2026) ; les trois autres et les mouvements, chacun. */
 export const TRIO: readonly RoleMini[] = ["normal", "ange", "demon"];
 /** Ce que 2,99 € (ou un code) ouvrent quand il touche ce rôle, parmi ceux qui lui sont fermés. `premier` : il n'a encore rien. */
@@ -129,15 +150,16 @@ export const lotDe = (fermes: readonly RoleMini[], role: RoleMini, premier = fal
 /** « Toi, ton Ange et ton Démon ». */
 export function nomLot(roles: readonly RoleMini[]): string {
   if (roles.length === 1) return roleMini(roles[0]).nom;
+  if (roles.every(estRoleRire)) return roles.length === RIRE_MINI.length ? "Les quatre pour rire" : roles.map((r) => roleMini(r).nom).join(", ");
   const noms = roles.map((r) => (r === "normal" ? "toi" : roleMini(r).nom.replace(/^Mon /, "ton ")));
   const t = `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
   return t[0].toUpperCase() + t.slice(1);
 }
 /** « Tous » ne se propose que s'il y gagne. */
-export const tousAuPrix = (fermes: readonly RoleMini[]) => ((fermes.some((r) => TRIO.includes(r)) ? 1 : 0) + fermes.filter((r) => !TRIO.includes(r)).length) * PRIX_MINI_CENTIMES > PRIX_TOUS_CENTIMES;
+export const tousAuPrix = (fermes: readonly RoleMini[]) => (fermes.some(estRoleRire) ? fermes.length * PRIX_RIRE_CENTIMES > PRIX_QUATRE_RIRE_CENTIMES : ((fermes.some((r) => TRIO.includes(r)) ? 1 : 0) + fermes.filter((r) => !TRIO.includes(r)).length) * PRIX_MINI_CENTIMES > PRIX_TOUS_CENTIMES);
 
 /** Un rôle ouvert : d'où il vient. */
-export type RoleOuvert = { le: string; par: "avis" | "ami" | "retour" | "achat" };
+export type RoleOuvert = { le: string; par: "avis" | "ami" | "retour" | "achat" | "essai"; /** 🤡 un essai : après, il s'en va (`lireCarnet`) */ fin?: string };
 /** 📖 Un souvenir : une scène vécue. Une scène composée ici garde de quoi « Refaire la même » (son image est déjà complète). */
 export type Souvenir = { id: string; le: string; lieu: string; phrase: string; role: RoleMini; scene?: { idee: IdeeMini; place: PlaceMini; textes: string[] }; /** 👯 (MC5) une surprise : avec qui, et laquelle */ avec?: string[]; surprise?: string };
 export type Carnet = {
@@ -166,6 +188,8 @@ export type Carnet = {
   retours?: { site: string; le: string }[];
   /** 💳 (MC4) ce qu'il a payé ; chaque rôle se fabrique quand il l'ouvre */
   achats?: { commande: string; roles: RoleMini[]; /** 🚶 (MC7) */ mouvement?: MouvementMini; centimes: number; le: string; /** ce qu'il a dit de son âge ; quand la confirmation écrite est partie */ accord?: "majeur" | "parent"; confirme?: string }[];
+  /** 🤡 son essai d'un Mini-moi pour rire ; `fin` : il l'a eu ; `prises` : combien de fois on l'a fabriqué */
+  essaiRire?: { role: RoleRire; prises: number; fin?: string };
   /** les pages de paiement ouvertes, pas encore vues payées */
   commandes?: { id: string; le: string }[];
   /** 👯 (MC5) ses amis, les Mini-moi qu'il leur prête, et quand il a envoyé ses surprises d'aujourd'hui */
@@ -223,6 +247,9 @@ export type Montre = { role: RoleMini; image: string };
 export type FilPublic = { ami: string; prenom: string; /** le sien, comme il a choisi de se montrer ici */ lui: Montre | null; /** celui sous lequel il me voit */ mien: RoleMini | null; messages: MessagePublic[]; fichiers: DroitFichiers; /** 🍅 */ coups: DroitCoups; /** il n'en veut plus avec cet ami */ sansGestes: boolean; /** 🌤️ leur monde à deux ; `ciel` : il peut le changer */ monde: MondePublic | null; ciel: boolean; /** 🎬 le dernier film (ou celui qui se tourne : seul celui qui l'a demandé le sait) ; `studio` : ce qu'il peut demander */ film: FilmPublic | null; studio: StudioPublic; /** 🎭 personne n'a changé leur ciel depuis un jour : leur petite scène à eux (`mini-jour.ts`) */ jour: SceneDuJour | null };
 
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
+/** 🤡 Ceux pour rire qu'il peut acheter (l'essai en cours compte : il n'est pas encore à lui). */
+export const rireFermes = (c: Pick<Carnet, "roles" | "achats">): RoleRire[] => RIRE_MINI.map((r) => r.cle).filter((r) => (!c.roles[r] || c.roles[r]?.par === "essai") && !droitsDe(c).includes(r));
+export const peutEssayerRire = (c: Pick<Carnet, "essaiRire" | "roles">) => Boolean(Object.keys(c.roles).length) && !c.essaiRire?.fin && (c.essaiRire?.prises ?? 0) < PRISES_ESSAI_RIRE;
 /** 🎁 Les codes gratuits : sans 0, O, 1, I, L, on les recopie d'un message ou d'un papier. */
 export const LETTRES_CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 /** Le code dans ce qu'il a tapé ou collé : le code seul, comme il veut, ou tout le message qu'il a reçu. `""` : pas de code entier. */
@@ -301,6 +328,8 @@ export type CarnetPublic = {
   seFilme: boolean;
   /** 😆 ses gestes filmés ; `null` : pas de réactions pour lui */
   gestes: MesGestes;
+  /** 🤡 `essai` : celui qu'il a essayé, jusqu'à quand, et son image (elle reste après, pour le garder) ; `tourne` : son numéro se filme */
+  rire: { peut: boolean; essai: { role: RoleRire; fin: string; image: string } | null; tourne: boolean };
   /** 📺 ses réactions aux vidéos du jour se filment quand il les choisit */
   filmeReactions: boolean;
   /** 🔑 (AL2) son compte : lui seul le voit */

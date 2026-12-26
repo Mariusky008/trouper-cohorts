@@ -9,8 +9,9 @@
 import { createHash, randomInt } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { LETTRES_CODE, codeDansTexte, codeLisible, estRoleMini, lotDe, mouvementMini, mouvementsFermes, rolesFermes, type Carnet } from "./mini-clikme";
+import { LETTRES_CODE, codeDansTexte, codeLisible, estRoleMini, estRoleRire, lotDe, mouvementMini, mouvementsFermes, rireFermes, rolesFermes, type Carnet, type RoleMini } from "./mini-clikme";
 import { ecrireCarnet } from "./mini-clikme-serveur";
+import { garderEssai } from "./mini-rire-serveur";
 import { ajouterCredits } from "./mini-credits-serveur";
 import type { OffrePro } from "./serie-pro-codes";
 
@@ -80,13 +81,14 @@ export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: 
 export async function utiliserCode(supabase: Supabase, c: Carnet, o: { code: unknown; role: unknown; ip: string }): Promise<Resultat<{ carnet: Carnet }>> {
   if (c.billet?.dort) return { erreur: "Ton Mini-moi doit d’abord se réveiller au comptoir.", statut: 409 };
   const mouvement = mouvementMini(o.role)?.cle;
-  if (mouvement ? !mouvementsFermes(c).includes(mouvement) || !Object.keys(c.roles).length : !estRoleMini(o.role) || !rolesFermes(c).includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
+  const fermes: RoleMini[] = estRoleRire(o.role) ? rireFermes(c) : rolesFermes(c);
+  if (mouvement ? !mouvementsFermes(c).includes(mouvement) || !Object.keys(c.roles).length : !estRoleMini(o.role) || !fermes.includes(o.role) || (estRoleRire(o.role) && !Object.keys(c.roles).length)) return { erreur: "Il est déjà à toi.", statut: 409 };
   const bon = await codeBon(supabase, o.code, o.ip);
   if ("erreur" in bon) return bon;
   const le = new Date().toISOString();
-  const roles = estRoleMini(o.role) ? lotDe(rolesFermes(c), o.role, !Object.keys(c.roles).length) : [];
+  const roles = estRoleMini(o.role) ? lotDe(fermes, o.role, !Object.keys(c.roles).length) : [];
   if (!(await prendre(supabase, bon.code, { le, carnet: c.id, prenom: c.prenom, ville: c.ville, quoi: roles.join("+") || String(o.role) }))) return PAS_BON;
-  const carnet: Carnet = { ...c, achats: [...(c.achats ?? []), { commande: `code-${bon.code}`, roles, ...(mouvement ? { mouvement } : {}), centimes: 0, le }] };
+  const carnet: Carnet = { ...c, achats: [...(c.achats ?? []), { commande: `code-${bon.code}`, roles, ...(mouvement ? { mouvement } : {}), centimes: 0, le }], ...garderEssai(c, roles) };
   try {
     await ecrireCarnet(supabase, carnet);
   } catch (e) {

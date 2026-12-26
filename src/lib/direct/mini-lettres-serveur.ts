@@ -20,7 +20,7 @@ import { ceQuIlADit, coupsEntre, devenirAmis, quitterAmi, reprendreLesMots } fro
 import { ditOuLeTrouver } from "./mini-album";
 import { JETON_MINI, estRoleMini, prenomMini, type Carnet, type RoleMini } from "./mini-clikme";
 import { carnetDuLien, dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { GESTES_OUVERTS, estUnCoup, gesteMini, joueSeul, rushDe, saitFaire, type Geste, type Rush } from "./mini-gestes";
+import { GESTES_OUVERTS, estUnCoup, gesteMini, joueSeul, pourTous, rushDe, saitFaire, type Geste, type Rush } from "./mini-gestes";
 import { clipsDe, momentPublic } from "./mini-gestes-serveur";
 import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE, PHRASE_MAX, REPONSE, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type EtatCadeau, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Change, type Monde, type MondePublic } from "./mini-monde";
@@ -367,7 +367,7 @@ export async function gesteDansLaLettre(supabase: Supabase, c: Carnet, id: unkno
   if (!geste || !estRoleMini(o.role) || !c.roles[o.role] || !saitFaire(o.role, geste)) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
   if (!joueSeul(geste)) return { erreur: "Ça se joue à deux : il faut son Mini-moi.", statut: 409 };
   const droitIci = coupsEntre(c, la.fichiers);
-  if (geste !== "rire" && droitIci !== "oui") return { erreur: droitIci === "payer" ? "Ça vient avec les 2,99 €." : "Ici, seulement les rires.", statut: 403 };
+  if (!pourTous(geste) && droitIci !== "oui") return { erreur: droitIci === "payer" ? "Ça vient avec les 2,99 €." : "Ici, seulement les rires.", statut: 403 };
   const dits = (await laSuite(supabase, la.e, "elle")).filter((m) => !m.geste);
   if (geste === "vu" && !dits.at(-1)?.moi) return { erreur: "Il t’a déjà été répondu.", statut: 409 };
   const x = await lireCote(supabase, la.e, "elle");
