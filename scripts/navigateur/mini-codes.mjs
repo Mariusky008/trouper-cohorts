@@ -119,8 +119,27 @@ await a.waitForFunction(() => document.querySelector("[data-cout]").textContent.
 vrai((await a.isChecked("[data-offre=trio] input")) && (await a.inputValue("[data-autre]")) === "", "une fois créé, le formulaire repart du trio, avec son coût");
 await vue(a, "8-un-code-credits");
 const douze = await a.getAttribute("[data-libre]", "data-libre");
-const refuse = await mini(J, "utiliser-code", { role: "ange", code: douze });
-vrai(refuse.statut >= 400, "un code de crédits n'ouvre pas un Mini-moi");
+const refuse = await mini(J, "utiliser-code", { role: "detective", code: douze });
+vrai(refuse.statut === 409 && JSON.stringify(refuse).includes("crédits de film"), "un code de crédits n'ouvre pas un Mini-moi");
+
+// ─── les codes des pros, à part ───
+await a.click("[data-pour-qui=Pros]");
+await a.waitForSelector("[data-offre=mois]");
+vrai((await a.locator("[data-libre], [data-servi], [data-offre=trio]").count()) === 0, "l'onglet des pros ne montre que les leurs");
+await a.click("[data-offre=avis]");
+vrai(/9,90\s€ HT/.test(await a.textContent("[data-offre=avis]")) && (await a.textContent("[data-cout]")).includes("au plus 3,99 $"), "un pack avis : 9,90 € HT, et ce qu'il lui coûte au plus");
+await vue(a, "9-pros");
+await a.click("[data-offre=mois]");
+await a.click("[data-creer-codes]");
+await a.waitForSelector("[data-libres='1']");
+const auPro = decodeURIComponent(await a.getAttribute("[data-whatsapp]", "href"));
+vrai(auPro.includes("un mois de ClikMe Pro") && auPro.includes("Rien ne sera prélevé à la fin") && auPro.includes("pro.clikme.fr"), "un mois offert : le message le dit, sans prélèvement");
+await vue(a, "10-un-code-pro");
+const unMois = await a.getAttribute("[data-libre]", "data-libre");
+const chezMoi = await mini(J, "utiliser-code", { role: "detective", code: unMois });
+vrai(chezMoi.statut === 409 && JSON.stringify(chezMoi).includes("commerçant"), `un code de pro n'ouvre pas un Mini-moi (${JSON.stringify(chezMoi).slice(0, 160)})`);
+await a.click("[data-pour-qui=Particuliers]");
+await a.waitForSelector("[data-offre=trio]");
 
 // ─── ceux d'avant le trio : combien, combien ça coûterait, puis il le leur offre ───
 const AVANT = "essai-mini-avant-0123456789abcde";

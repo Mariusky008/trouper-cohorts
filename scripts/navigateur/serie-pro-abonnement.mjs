@@ -72,6 +72,31 @@ vrai(r.statut === 402, "⏸️ en pause : pas de nouvelle invitation à laisser 
 r = await pro(K, "annonces");
 vrai(r.statut === 200, "⏸️ en pause : ce qu'il a déjà reste visible");
 
+// ─── 🎁 les codes gratuits du propriétaire (§ 12.14) ───
+const CODES = `${FAUX}/storage/v1/object/figurines-clients/mini/_codes`;
+const poserCode = (code, plus) => fetch(`${CODES}/${code}.json`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ le: new Date().toISOString(), pour: "", ...plus }) });
+for (const [code, plus] of [["AAAABBB2", {}], ["AAAABBB3", { pro: "mois" }], ["AAAABBB4", { pro: "mois" }], ["AAAABBB5", { pro: "avis" }], ["AAAABBB6", { pro: "spectacle" }], ["AAAABBB7", { pro: "personnage" }], ["AAAABBB8", { pro: "mois" }]]) await poserCode(code, plus);
+const stripes = async () => (await ia()).filter((x) => x.startsWith("STRIPE")).length;
+const avant = await stripes();
+r = await pro(K, "code", { code: "AAAA-BBB2" });
+vrai(r.statut === 409 && /Mini-moi/.test(r.error), "🎁 un code de particulier ne marche pas chez un pro");
+r = await pro(K, "code", { code: "AAAA-BBB5" });
+vrai(r.statut === 409 && /Garde ce code/.test(r.error), "🎁 en pause : un pack attend, le code lui reste");
+r = await pro(K, "code", { code: "Je t’offre un mois de ClikMe Pro. Ton code, valable une seule fois : AAAA-BBB3" });
+const finOffert = Date.parse(r.serie?.abonnement?.offertJusqua ?? "");
+vrai(r.statut === 200 && r.offre === "mois" && finOffert > Date.now() + 27 * 86_400_000 && finOffert < Date.now() + 32 * 86_400_000 && !r.serie.abonnement.id, "🎁 un mois offert (tout le message collé) : un mois, sans abonnement chez Stripe");
+vrai(!/en pause/.test((await pro(K, "spectacle")).error ?? ""), "🎁 sa série repart");
+vrai((await pro(K, "code", { code: "AAAA-BBB3" })).statut === 404, "🎁 le même code ne sert qu'une fois");
+const deux = await Promise.all([1, 2, 3].map(() => pro(K, "code", { code: "AAAA-BBB4" })));
+s = (await pro(K, "etat")).serie;
+vrai(deux.filter((x) => x.statut === 200).length === 1 && Date.parse(s.abonnement.offertJusqua) > finOffert + 27 * 86_400_000 && Date.parse(s.abonnement.offertJusqua) < finOffert + 32 * 86_400_000, "🎁 un deuxième mois, touché trois fois : un seul s'ajoute, à la suite");
+const restants = s.avis?.restants ?? 0, creditsAvant = s.credits ?? 0, offertsAvant = s.offerts ?? 0;
+for (const c of ["AAAA-BBB5", "AAAA-BBB6", "AAAA-BBB7"]) r = await pro(K, "code", { code: c });
+vrai(r.serie.avis.restants === restants + 30 && r.serie.credits === creditsAvant + 5 && r.serie.offerts === offertsAvant + 1, "🎁 le pack avis (30), les 5 crédits, le personnage de plus");
+vrai((await stripes()) === avant, "🎁 rien n'est passé par Stripe : rien ne sera prélevé");
+await ecrire((x) => ({ ...x, abonnement: { ...x.abonnement, offertJusqua: jours(1) } }));
+vrai((await pro(K, "spectacle")).statut === 402, "🎁 le mois offert est fini : en pause, sans prélèvement");
+
 // ─── l'abonnement ───
 r = await pro(K, "abonner");
 vrai(r.statut === 200 && r.url.includes("/serie-pro/paye?commande=") && !r.url.includes("jeton-test") && (await ia()).includes("STRIPE 3588 serie-pro-abonnement"), "📅 la page d'abonnement : 29,90 € HT = 35,88 € TTC par mois, son lien privé ne part pas chez Stripe");
@@ -82,6 +107,8 @@ s = (await pro(K, "etat")).serie;
 vrai(s.abonnement?.id?.startsWith("sub_") && s.abonnement.statut === "active" && Date.parse(s.abonnement.jusqua) > Date.now() + 25 * 86_400_000 && s.abonnement.commandes.length === 1, "📅 l'abonnement est noté (actif, payé un mois), une seule fois");
 r = await pro(K, "abonner");
 vrai(r.statut === 400, "📅 déjà abonné : pas de deuxième abonnement");
+r = await pro(K, "code", { code: "AAAA-BBB8" });
+vrai(r.statut === 409 && /déjà abonné/.test(r.error), "🎁 déjà abonné : le mois offert attend, le code lui reste");
 r = await pro(K, "spectacle");
 vrai(!/en pause/.test(r.error ?? ""), "📅 abonné : la série repart");
 r = await pro(K, "abonnement-gerer", { retour: `${BASE}/autour-de-moi/assistante?site=${K}&k=jeton-test` });
@@ -121,6 +148,18 @@ await p.click("nav.barre button:has-text('Compte')");
 await p.waitForSelector("[data-abonnement='essai']");
 vrai((await p.textContent("[data-abonnement]")).includes("Essai gratuit jusqu’au"), "📱 Compte : « Essai gratuit jusqu'au … »");
 await p.screenshot({ path: `${D}/abonnement-3-essai.png` });
+vrai((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, "📱 rien ne déborde");
+// (🎁 il tape son code)
+await p.click("[data-j-ai-un-code]");
+await p.fill("[data-code-saisie]", "AAAA-BBB9");
+await p.click("[data-code-valider]");
+await p.waitForSelector("text=Ce code ne marche pas");
+await p.screenshot({ path: `${D}/abonnement-4-mauvais-code.png` });
+await p.fill("[data-code-saisie]", "aaaa-bbb8");
+await p.click("[data-code-valider]");
+await p.waitForSelector("[data-abonnement='offert']");
+vrai((await p.textContent("[data-abonnement]")).includes("Rien ne sera prélevé") && (await p.textContent("[data-code-recu]")).includes("Un mois offert, jusqu’au") && !(await p.isVisible("[data-abonner]")), "📱 « J'ai un code » : offert jusqu'à sa date, rien de prélevé, rien à payer");
+await p.screenshot({ path: `${D}/abonnement-5-offert.png` });
 vrai((await p.evaluate(() => document.documentElement.scrollWidth)) <= 390, "📱 rien ne déborde");
 await b.close();
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);

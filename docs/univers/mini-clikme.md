@@ -103,7 +103,8 @@ On le tape sur l'écran de paiement (« J'ai un code »), ou on y colle tout le 
 
 **Plusieurs types** (26 décembre 2026, Marius : « donner différents types de crédit, pour 2 euros, pour 2,99 euros ») : en créant un code,
 il choisit le trio (2,99 €), un film (2 €), un long film (3,75 €), trois films (6 €) ou un autre nombre de crédits, et voit avant de
-créer ce que ça lui coûtera chez Google. Un code de crédits se tape là où on les achète (`album.md` § 22).
+créer ce que ça lui coûtera chez Google. Un code de crédits se tape là où on les achète (`album.md` § 22). Les codes des commerçants sont à
+part, onglet « Pros » (`clikme-pro.md` § 12.14).
 
 ### 3.10 Les aperçus des liens (24 décembre 2026)
 

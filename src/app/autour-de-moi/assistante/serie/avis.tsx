@@ -24,6 +24,7 @@ import type {
 } from "@/lib/direct/serie-pro-avis-serveur";
 import type { PlacesDuPro } from "@/lib/direct/mini-places-serveur";
 import { TesClientsAmenent } from "./amis-des-clients";
+import { CodePro } from "./code-pro";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
 import { montageInvitation, montageMessage } from "./avis-montage";
@@ -193,6 +194,7 @@ export function AvisEcran({
               💳 {option.active ? "Reprendre un pack" : "Prendre un pack"} · {euros(option.prix)}
             </button>
           )}
+          <CodePro appel={appel} apres={() => void appelA("avis")} />
         </div>
         {option.active && (
           <>
