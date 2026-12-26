@@ -40,6 +40,7 @@ const leClip = () =>
   });
 
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 await p.click("[data-c-est-parti]");
 await p.waitForSelector("[data-idee=video]");
 await vue("1-que-faire");

@@ -169,6 +169,7 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-ecrire button{width:50px;height:50px;border:0;border-radius:50%;background:#d0156f;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .pm-ecrire button:disabled{opacity:.45}
 .pm-nav .pm-pastille{position:absolute;left:26px;top:2px;min-width:20px;height:20px;border-radius:99px;background:#e0187c;color:#fff;font:800 13px/20px var(--pm-texte),sans-serif;padding:0 5px}
+.pm-nav .pm-point{position:absolute;left:32px;top:8px;width:9px;height:9px;border-radius:50%;background:#e0187c}
 .pm-mouv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;flex:none}
 .pm-mouv button{position:relative;height:92px;border:2px solid #4a3260;border-radius:16px;background:#2c1b3a;color:#fff;cursor:pointer;font:800 13px/1.1 var(--pm-texte),sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:4px}
 .pm-mouv button>svg{color:#ff5fae}
@@ -291,6 +292,20 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-lignes .pm-rond,.pm-qui-parle .pm-rond{border:2px solid #ffe6a8}
 .pm-lignes .pm-rond.seul,.pm-qui-parle .pm-rond.seul{border:0;background:#ffffff26}
 .pm .pm-rond.seul svg{width:100%;height:100%}
+.pm-rond.initiale{border:0!important;align-items:center;color:#fff;font-family:var(--pm-texte),sans-serif}
+.pm-caps{display:flex;gap:8px;flex:none}
+.pm-caps button{flex:1;min-width:0;min-height:44px;border:0;border-radius:22px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:7px;color:#fff;cursor:pointer;font:700 14px var(--pm-texte),sans-serif;background:linear-gradient(160deg,#ffffff2b,#ffffff0d 60%),#1d122973;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 1px #ffffff38}
+.pm-caps button[aria-current=true]{box-shadow:inset 0 0 0 1.5px #ffe27a}
+.pm-caps button:disabled{cursor:default}
+.pm-caps svg{stroke-width:1.6;flex:none}
+.pm-caps button>i{width:7px;height:7px;border-radius:50%;background:#ff5fae;flex:none}
+.pm-chercher{display:flex;align-items:center;gap:10px;height:46px;border-radius:23px;padding:0 16px;color:#fff;flex:none}
+.pm-chercher input{flex:1;min-width:0;height:44px;border:0;background:none;color:#fff;font:600 16px var(--pm-texte),sans-serif;-webkit-appearance:none;appearance:none}
+.pm-chercher input::placeholder{color:#ffffffb8;opacity:1}
+.pm .pm-chercher input:focus-visible{outline:0}
+.pm-chercher:focus-within{border-color:#ffe27a}
+.pm-premier{border-radius:24px;padding:20px 18px 22px;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:8px;flex:none}
+.pm-premier p{margin:0 0 8px;color:#ffffffd9}
 .pm-lignes .mots{flex:1;min-width:0}
 .pm-lignes b{display:block;font-weight:800;font-size:17px;line-height:1.2}
 .pm-lignes .mots small{display:block;font-size:15px;color:#ffffffc7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -353,7 +368,7 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-voisin.ombre img{filter:brightness(0) invert(1) opacity(.45) drop-shadow(0 0 7px #fff)}
 .pm-voisin b{position:absolute;left:0;right:0;top:13%;text-align:center;font:800 44px/1 var(--pm-texte),sans-serif;text-shadow:0 0 10px #3a2050,0 0 3px #3a2050}
 .pm-cote-liste{display:none}
-.pm-cote-liste.ici{display:flex;flex-direction:column;flex:1;gap:16px}
+.pm-cote-liste.ici{display:flex;flex-direction:column;flex:1;gap:12px}
 .pm-saisie{position:relative}
 .pm-tiroir{position:absolute;left:0;bottom:calc(100% + 10px);z-index:6;width:max-content;max-width:100%;display:flex;flex-direction:column;padding:6px;border-radius:22px;background:#2a1d38f2;-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);box-shadow:inset 0 0 0 1px #ffffff1c,0 14px 40px #0b061266;transform-origin:24px 100%;animation:pm-verre .2s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes pm-verre{from{transform:scale(.86) translateY(8px);opacity:0}}
@@ -549,7 +564,7 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 .pm-c.tchat .pm-cote-liste .pm-sous-lui{margin-top:0}
 .tchat~.pm-nav{left:202px;bottom:20px}
 }
-@media (max-width:899px){.fil~.pm-nav,.sans-nav~.pm-nav{display:none}.pm-c.sans-nav{padding-bottom:20px}.pm-c.message .pm-bord{flex:1}.pm-c.message .pm-message{margin-top:84px}.pm-c.fil .pm-pose{zoom:.86}.pm-c.fil.grand .pm-pose{zoom:1}.pm-cote-liste .pm-titre{display:none}}
+@media (max-width:899px){.fil~.pm-nav,.sans-nav~.pm-nav{display:none}.pm-c.sans-nav{padding-bottom:20px}.pm-c.message .pm-bord{flex:1}.pm-c.message .pm-message{margin-top:84px}.pm-c.fil .pm-pose{zoom:.86}.pm-c.fil.grand .pm-pose{zoom:1}.pm-cote-liste .pm-titre{display:none}.pm-cote-liste.ici:has(.pm-ecrire){padding-bottom:56px}.pm-ecrire{position:fixed;z-index:9;right:max(16px,calc(50vw - 199px));bottom:calc(90px + env(safe-area-inset-bottom));min-height:46px;padding:0 18px;font-size:15px}}
 @media (max-width:374px){.pm-nav button{padding:0 9px;font-size:14px}.pm-nav button[aria-current=page]{padding:0 12px}}
 @media (max-width:899px) and (max-height:720px){.moi .pm-bord{min-height:250px}.moi .pm-pose{zoom:.72}.pm.pm .moi .pm-sous-lui{margin-top:54px}}
 @media (min-width:900px) and (max-height:780px){.pm-c.moi .pm-pose{zoom:1.25}}
@@ -599,6 +614,9 @@ const TRACES = {
   image: "M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 3-3 5 5M9 9h.01",
   parle: "M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12",
   moins: "M5 12h14",
+  soleil: "M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400",
+  mail: "M4 6h16v12.500H4zM4 7l8 6.500L20 7",
+  bas: "M12 3v17M4.500 12.500L12 20l7.500-7.500",
   partager: "M12 15V3M8 6.5L12 3l4 3.500M8 10H5.5v11h13V10H16",
   accueil: "M5 4h14v16H5zM12 8.500v7M8.5 12h7",
   cloche: "M6 10.500a6 6 0 0 1 12 0c0 4.500 2 5.500 2 5.500H4s2-1 2-5.500M10 19.500a2 2 0 0 0 4 0",

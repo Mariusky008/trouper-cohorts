@@ -171,9 +171,41 @@ vrai(!(await fiche(P)).abonnements.length, "un téléphone abandonné est oubli�
 await mini(INES, "dire-age", { naissance: `${an - 20}-01` });
 const s = await ouvrir(IPHONE);
 await ecrireAUnAmi(s, INES, "Resto samedi soir ?");
-await s.waitForSelector("[data-previens=iphone]");
+await s.waitForSelector("[data-previens=choix]");
+await vue(s, "4-choix");
+vrai((await s.locator(".pm-voie").count()) === 2 && (await s.locator(".pm-voie").first().getAttribute("data-plutot-email")) !== null, "l'e-mail ou son iPhone, à égalité ; le plus simple d'abord");
+await s.click("[data-sur-l-iphone]");
+await s.waitForSelector("[data-previens=iphone][data-navigateur=ancien]");
+/** (rien ne défile, le logo est entier, et la flèche tombe à l'endroit `x` de la largeur, tout en bas) */
+const vise = async (p, x) => {
+  const r = await p.evaluate(() => {
+    // (elle bouge : on la mesure au repos)
+    document.querySelector(".pm-geste .fleche").style.animation = "none";
+    const f = document.querySelector(".pm-geste .fleche svg").getBoundingClientRect();
+    return { x: (f.left + f.right) / 2 / innerWidth, bas: innerHeight - f.bottom, logo: document.querySelector(".pm-haut img").getBoundingClientRect().top, defile: document.documentElement.scrollHeight - innerHeight };
+  });
+  console.log("    flèche", JSON.stringify(r));
+  return Math.abs(r.x - x) < 0.05 && r.bas >= 0 && r.bas < 32 && r.logo >= 0 && r.defile <= 0;
+};
 await vue(s, "4-iphone");
-vrai(await s.locator("[data-plutot-email]").isVisible(), "elle peut préférer l'e-mail");
+vrai(await vise(s, 0.5), "une seule chose à faire : la flèche tombe sur « Partager », au milieu, en bas");
+vrai(!(await s.locator(".pm-nav:visible").count()), "pas de menu entre la flèche et Safari");
+await s.click("[data-pas-la]");
+vrai((await s.getAttribute("[data-previens]", "data-navigateur")) === "neuf" && (await vise(s, 0.93)), "« Je ne le vois pas » : les trois points, en bas à droite");
+await vue(s, "4-iphone-neuf");
+await s.setViewportSize({ width: 375, height: 553 });
+await vue(s, "4-iphone-petit");
+vrai(await vise(s, 0.93), "sur un petit iPhone aussi");
+await s.setViewportSize({ width: 390, height: 844 });
+const recent = await ouvrir(IPHONE.replace("Version/18.0", "Version/26.1"));
+await recent.goto(`${BASE}/m/${INES}`, { waitUntil: "networkidle" });
+await recent.click("[data-onglet-mini=moi]");
+await recent.click("[data-mon-compte]");
+await recent.click("[data-regle-notif]");
+await recent.click("[data-sur-l-iphone]");
+vrai((await recent.getAttribute("[data-previens]", "data-navigateur")) === "neuf", "le Safari récent est reconnu tout seul");
+await recent.context().close();
+await s.click(".pm-ret");
 const manifeste = await (await fetch(new URL(await s.getAttribute("link[rel=manifest]", "href"), BASE))).json();
 vrai(manifeste.start_url === `/m/${INES}` && manifeste.display === "standalone" && manifeste.scope === "/m", "sur l'écran d'accueil, il s'ouvrira chez elle");
 await s.click("[data-plutot-email]");

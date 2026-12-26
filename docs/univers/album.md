@@ -487,7 +487,7 @@ Le propriétaire, à propos de l'e-mail « on t'a répondu » : « un e-mail pou
 | Quand | Ce qui se passe |
 |---|---|
 | Juste après son premier message envoyé | « Préviens-moi », un seul bouton. Android et ordinateur : la question du téléphone, et c'est fini |
-| Sur iPhone | Apple exige d'abord ClikMe sur l'écran d'accueil : trois gestes montrés. À la première ouverture depuis l'icône, « Préviens-moi » |
+| Sur iPhone (refait, voir § 32) | Apple exige d'abord ClikMe sur l'écran d'accueil : trois gestes montrés. À la première ouverture depuis l'icône, « Préviens-moi » |
 | Dans une conversation, dans la liste | une ligne discrète, tant qu'il n'a pas répondu ; « plus tard » la cache une semaine |
 | Instagram, notifications bloquées | son e-mail, comme avant |
 | Moi, Mon compte | l'interrupteur « Me prévenir sur ce téléphone » |
@@ -761,3 +761,31 @@ Maquette : https://claude.ai/artifact/7h6mz5PdU48CEH8cADPKuv (sources dans les f
 
 Le premier jour, sans conversation, l'écran d'écriture montre la surprise à côté du gardien sur une même ligne : le bouton « Envoyer à un ami »
 reste visible sans défiler sur un téléphone normal.
+
+## 32. L'accueil de Messages, être prévenu, arriver sur Messages (26 décembre 2026)
+
+Le propriétaire, captures à l'appui : la page Messages est « un peu confuse » ; après « Te prévenir quand on t'écrit ? », « je ne
+comprends pas du tout ce qu'il faut faire ». Maquette jouée d'abord ; il a choisi la mise en page C et dit « parfait » pour l'aide.
+
+**L'accueil** (`MesConversations`, `[jeton]/amis.tsx`), de haut en bas :
+
+1. **Le muret** (`[jeton]/muret.tsx`) : lui, puis seulement les amis qui ont écrit, assis à côté, leurs mots dans une bulle. On fait
+   glisser vers la droite ; au bout, « Inviter ». Lu, l'ami quitte le muret ; plus personne : « Tout est lu ! ».
+2. **Trois petits boutons** : Surprise, Vidéos, Ange (ou Démon). Un point rose = du nouveau. Petits, en verre, icône à trait fin : les
+   gros ronds de la première maquette étaient « grossiers ». Ils remplacent les lignes des § 26, 30 et 31.
+3. **Tous ses amis**, le dernier message d'abord ; « Chercher » au-delà de sept. Sans Mini-moi : son initiale, plus de silhouette.
+4. « Écrire », toujours en bas. Sans aucun ami : « Écris à quelqu'un que tu aimes ».
+
+**Être prévenu** (`previens.tsx`, remplace la ligne « Sur iPhone » du § 19). La question ne vit plus dans la liste. Sur iPhone, deux
+voies à égalité, l'e-mail d'abord. L'iPhone : UN geste à l'écran à la fois, une flèche vers le vrai bouton de Safari (en bas au
+milieu avant iOS 26, le menu ··· ensuite), et ce qu'il verra après, en haut, car la feuille de l'iPhone recouvre le bas. « Je ne le
+vois pas » montre l'autre place. Pas vérifié sur un vrai iPhone : ce qui s'affiche juste après « Ajouter ».
+
+**L'appli s'ouvre sur Messages**, plus sur « Jouer ». Un point rose sur « Jouer » dit qu'un cadenas ou un rendez-vous y attend. Une seule
+ligne à changer pour revenir : l'onglet de départ dans `[jeton]/petit.tsx`.
+
+**« Il est à toi »** (`[jeton]/ouvrir.tsx`). « On ne sait pas trop s'il faut attendre le Démon et l'Ange, ou partir » : la page dit de ne
+pas attendre, même s'il ferme la page (c'est le serveur qui les finit). « Jouer avec » devient « Ouvrir ma messagerie », sous
+« Communique différemment avec tes amis. ».
+
+Essais : `mini-notif.mjs`, `mini-garde.mjs`, `mini-videos.mjs`, `mini-matin.mjs`, `mini-entree.mjs`.

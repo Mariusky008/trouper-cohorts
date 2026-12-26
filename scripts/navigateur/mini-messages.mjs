@@ -27,6 +27,7 @@ const vue = async (nom, l = 390) => {
 const ouvrir = async () => {
   await p.goto(`${BASE}/m/${JADE}`, { waitUntil: "networkidle" });
   await p.click("[data-onglet-mini=messages]");
+  await p.click("[data-ecrire-ailleurs]");
   await p.waitForSelector("[data-ma-phrase]");
 };
 
@@ -46,7 +47,8 @@ await ouvrir();
 vrai((await p.innerText("[data-bulle]")) === "Je lui dis quoi ?" && (await p.locator("[data-envoyer-a-un-ami]").isDisabled()), "son Ange attend son message");
 const ou = await p.evaluate(() => {
   const [bouton, menu, lui, titre] = ["[data-envoyer-a-un-ami]", ".pm-nav", "[data-au-bord]", ".pm-message"].map((s) => document.querySelector(s).getBoundingClientRect());
-  return { bouton: menu.top - bouton.bottom, jambes: titre.top - lui.bottom };
+  // (en écrivant, le menu s'efface : le bouton doit alors tenir dans l'écran)
+  return { bouton: (menu.height ? menu.top : innerHeight) - bouton.bottom, jambes: titre.top - lui.bottom };
 });
 vrai(ou.bouton >= 0 && ou.jambes >= 0, `le gros bouton se voit sans défiler, ses jambes ne cachent rien (${JSON.stringify(ou)})`);
 await vue("1-personne");
@@ -91,6 +93,7 @@ await p.click("[data-envoyer-a-un-ami]");
 await p.waitForSelector("[data-choix-partage]");
 await vue("4-ordinateur-partage", 1264);
 const [wa] = await Promise.all([page.waitForEvent("page"), p.click("[data-par-whatsapp]")]);
+await wa.waitForURL(/whatsapp/); // (la fenêtre naît vide)
 vrai(wa.url().startsWith("https://web.whatsapp.com"), "sur un ordinateur : « Envoyer sur WhatsApp » l'ouvre");
 await p.bringToFront();
 const copiee = await p.evaluate(async () => (await (await navigator.clipboard.read())[0].getType("image/png")).size);

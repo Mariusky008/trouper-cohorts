@@ -101,7 +101,7 @@ await l.goto(`${BASE}/m/${LINA}`, { waitUntil: "domcontentloaded" });
 await joue(l);
 await l.click("[data-passer-matin]");
 await l.waitForSelector(".pm-cote-liste.ici [data-ligne-matin]");
-vrai((await l.locator("[data-matin]").count()) === 0 && (await l.locator(".pm-cote-liste.ici .pm-lignes button").first().getAttribute("data-ligne-matin")) !== null, "passée d'un toucher : elle attend en haut de « Messages »");
+vrai((await l.locator("[data-matin]").count()) === 0 && (await l.locator(".pm-cote-liste.ici .pm-caps button").first().getAttribute("data-ligne-matin")) !== null, "passée d'un toucher : elle attend en haut de « Messages »");
 await vue(l, "messages");
 await l.reload({ waitUntil: "networkidle" });
 vrai((await l.locator("[data-matin]").count()) === 0, "le même jour, elle ne se rejoue pas toute seule");

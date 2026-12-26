@@ -61,6 +61,10 @@ await vue("5-reprendre");
 await fetch(`${FAUX}/__stripe?paye=1`);
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-il-est-a-toi=normal]", { timeout: 60_000 });
+// (l'Ange et le Démon arrivent en quelques secondes ici : la phrase est lue si elle est encore là)
+const attend = await p.locator("[data-trio-arrive]").innerText({ timeout: 1_000 }).catch(() => "");
+vrai(!attend || (attend.includes("N’attends pas") && attend.includes("même si tu fermes la page")), "il sait qu'il peut partir sans attendre les deux autres");
+vrai((await p.innerText("[data-communique]")).includes("Communique différemment avec tes amis.") && (await p.innerText("[data-vers-messages]")) === "Ouvrir ma messagerie" && !/jouer avec/i.test(await p.innerText("body")), "« Il est à toi » mène à la messagerie, plus de « Jouer avec »");
 await p.screenshot({ path: `${D}/entree-6-le-premier.png`, fullPage: true });
 await p.waitForSelector("[data-trio-complet]", { timeout: 60_000 });
 vrai((await images()) === n + 3 && (await ia()).filter((x) => x.startsWith("STRIPE")).at(-1) === "STRIPE 299 mini-clikme", "payé 2,99 € une fois : lui, puis son Ange et son Démon, nés d'un seul selfie, trois images");
@@ -71,8 +75,10 @@ await mini(J, "naitre", { selfie: SELFIE });
 vrai((await images()) === n + 3 && (await mini(J, "etat")).carnet.role === "normal", "naître deux fois : non ; c'est lui qui joue");
 
 // ─── chez lui, sans commerçant ───
-await p.click("[data-voir-mes-mini-moi]").catch(() => undefined);
+await p.click("[data-vers-messages]");
+vrai((await p.getAttribute("[data-onglet-mini=messages]", "aria-current")) === "page", "« Ouvrir ma messagerie » : il est dans Messages");
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 await vue("7-chez-lui");
 vrai(!/chez\s*[,.]|chez $/i.test(await p.innerText("body")), "pas de « chez » sans personne");
 await p.click("[data-coffre=heros]");

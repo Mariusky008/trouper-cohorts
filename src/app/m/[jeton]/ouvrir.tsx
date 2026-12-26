@@ -207,8 +207,8 @@ export function PourRire({ c, role, retour, essayer, garder, attente, erreur }: 
   );
 }
 
-/** 🎉 Il est sorti ; un du trio : les trois, et ceux qui enfilent encore leur costume. */
-export function IlEstAToi({ c, role, jouer, voir }: { c: CarnetPublic; role: RoleMini; jouer: () => void; voir: () => void }) {
+/** 🎉 Il est sorti ; un du trio : les trois, et ceux qui enfilent encore leur costume (le serveur les finit sans lui : on le dit). Puis la messagerie. */
+export function IlEstAToi({ c, role, ecrire, voir }: { c: CarnetPublic; role: RoleMini; ecrire: () => void; voir: () => void }) {
   const r = c.roles.find((x) => x.cle === role) ?? c.roles[0];
   const images = imagesDe(c);
   const trio = TRIO.includes(r.cle) && TRIO.every((x) => images[x] || c.seFabriquent.includes(x));
@@ -226,7 +226,7 @@ export function IlEstAToi({ c, role, jouer, voir }: { c: CarnetPublic; role: Rol
         </p>
       ) : trio && reste.length ? (
         <p className="pm-sous" role="status" data-trio-arrive>
-          {nomLot(reste)} {reste.length > 1 ? "enfilent leur" : "enfile son"} costume…
+          {nomLot(reste)} {reste.length > 1 ? "enfilent leur" : "enfile son"} costume. N’attends pas : {reste.length > 1 ? "ils te rejoindront tout seuls" : "il te rejoindra tout seul"}, même si tu fermes la page.
         </p>
       ) : c.droits.length ? (
         <p className="pm-sous" style={{ color: "#ffd23f", fontWeight: 800 }}>
@@ -234,8 +234,13 @@ export function IlEstAToi({ c, role, jouer, voir }: { c: CarnetPublic; role: Rol
         </p>
       ) : null}
       <div className="pm-pousse" />
-      <button type="button" className="pm-btn" onClick={jouer} data-jouer-avec>
-        Jouer avec
+      <p className="pm-sous" style={{ marginBottom: 14 }} data-communique>
+        Il t’accompagne dans ta messagerie.
+        <br />
+        <b>Communique différemment avec tes amis.</b>
+      </p>
+      <button type="button" className="pm-btn" onClick={ecrire} data-vers-messages>
+        Ouvrir ma messagerie
       </button>
       <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={voir} data-voir-mes-mini-moi>
         Voir mes Mini-moi

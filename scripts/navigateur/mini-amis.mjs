@@ -51,6 +51,7 @@ let c = await etat(THOMAS);
 vrai(c.amis[0].prets.length === 0 && c.amis[0].fermes.join() === "ange,heros", "rien n'est prêté sans son oui : il voit seulement ce qu'il peut demander");
 vrai((await mini(THOMAS, "demander", { ami: "cccccccccccc", role: "normal" })).statut === 404, "Rose n'est pas son amie : non");
 await t.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
+await t.click("[data-onglet-mini=jouer]");
 await t.click("[data-voir=amis]");
 await t.click("[data-ami=bbbbbbbbbbbb]");
 await t.click("[data-demander=ange]");
@@ -72,6 +73,7 @@ await vue(a, "4-preter");
 
 // ─── la surprise ───
 await t.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
+await t.click("[data-onglet-mini=jouer]");
 await t.click("[data-c-est-parti]");
 await t.click("[data-idee=ami]");
 await t.waitForSelector("[data-toile][data-prete]", { timeout: 20_000 });
@@ -95,6 +97,7 @@ const html = await (await fetch(`${BASE}/m/surprise/${lien}`, { headers: { "user
 // (les scripts à part : en développement, Next y écrit tout ce que le serveur a lu)
 vrai(html.includes("Thomas te fait parler") && /og:image" content="[^"]*\/api\/mini\/apercu\?s=/.test(html) && !html.replace(/<script[\s\S]*?<\/script>/g, "").includes("danse mieux"), "dans WhatsApp : l'image cachée, jamais les mots");
 await a.goto(`${BASE}/m/${AURELIA}`, { waitUntil: "networkidle" });
+await a.click("[data-onglet-mini=jouer]");
 await a.waitForSelector("[data-nouvelle=surprise]");
 await vue(a, "8-une-surprise-pour-toi");
 await a.goto(`${BASE}/m/surprise/${lien}`, { waitUntil: "networkidle" });
@@ -104,6 +107,7 @@ await vue(a, "9-la-surprise");
 c = await etat(THOMAS);
 vrai(c.amis[0].vue === lien && c.souvenirs[0]?.avec?.join() === "Aurélia" && (await etat(AURELIA)).souvenirs[0]?.avec?.join() === "Thomas", "vue : un souvenir pour chacun, et Thomas le sait");
 await t.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
+await t.click("[data-onglet-mini=jouer]");
 await t.click("[data-nouvelle=vue]");
 await t.waitForSelector("[data-partager-partout]", { timeout: 20_000 });
 await vue(t, "10-elle-a-vu");
@@ -135,6 +139,7 @@ for (const [largeur, bouton] of [[390, "[data-autre-appli]"], [1264, "[data-par-
   await t.evaluate(() => {
     navigator.canShare = () => true;
   });
+  await t.click("[data-onglet-mini=jouer]");
   await t.click("[data-c-est-parti]");
   await t.click("[data-idee=photo]");
   await t.waitForSelector("[data-toile][data-prete]", { timeout: 20_000 });

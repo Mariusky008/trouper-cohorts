@@ -58,6 +58,7 @@ const tourner = (vert, ms) =>
 
 // ─── un cadenas gagné : il apprend à courir ───
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 vrai((await p.locator("[data-mouvement][data-etat=ferme]").count()) === 3, "ses trois mouvements sont fermés");
 await vue("1-fermes");
 await p.click("[data-mouvement=court]");
@@ -88,6 +89,7 @@ vrai(f.filter((x) => x.startsWith("OMNI")).length === 1 && f.filter((x) => x.sta
 await poser(`${ID}/roles/demon/loin/video.mp4`, await tourner(true, 2500), "video/mp4");
 const rue = await tourner(false, 2000);
 await p.reload({ waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 await p.click("[data-c-est-parti]");
 await p.click("[data-idee=balade]");
 await p.waitForSelector("[data-toile][data-prete]");

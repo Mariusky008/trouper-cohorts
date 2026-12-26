@@ -13,7 +13,7 @@ import { Toile, offertPar } from "../toile";
 
 const lienDeLaPlace = (jeton: string) => `${window.location.origin}/m/place/${jeton}`;
 
-export function Inviter({ c, photo, retour, envoyee, erreur }: { c: CarnetPublic; photo: string; retour: () => void; envoyee: (jeton: string) => void; erreur: string }) {
+export function Inviter({ c, photo, retour, messages, envoyee, erreur }: { c: CarnetPublic; photo: string; retour: () => void; messages: () => void; envoyee: (jeton: string) => void; erreur: string }) {
   const toile = useRef<HTMLCanvasElement | null>(null);
   const moi = c.roles.find((r) => r.cle === c.role) ?? c.roles[0];
   const places = c.places.filter((p) => p.etat !== "venue").slice(-3);
@@ -56,8 +56,8 @@ export function Inviter({ c, photo, retour, envoyee, erreur }: { c: CarnetPublic
           {encore ? "Renvoyer sur WhatsApp" : "Envoyer sur WhatsApp"}
         </a>
       ) : null}
-      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={retour} data-jouer-maintenant>
-        Jouer
+      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={messages} data-vers-messages>
+        Ouvrir ma messagerie
       </button>
     </EcranMini>
   );

@@ -33,6 +33,7 @@ const vue = async (nom) => {
 
 // ─── les trois façons ───
 await p.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 await p.click("[data-coffre=heros]");
 await p.click("[data-comment-l-ouvrir]");
 vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "ami,retour,achat" && (await p.textContent("[data-facon=achat]")).includes("2,99 €"), "(52) un ami d'abord, puis revenir, puis 2,99 €");
@@ -86,6 +87,7 @@ const ROSE = "essai-mini-rose-0123456789abcdef";
 await poserCarnet(ROSE, { id: "cccccccccccc", prenom: "Rose", ville: "Dax", role: "demon", roles: { demon: { le: jours(0), par: "avis" } }, commerces: chez(0) }, { demon: costume("demon") });
 await p.evaluate((j) => localStorage.setItem("clikme-mini", j), ROSE);
 await p.goto(`${BASE}/m/${ROSE}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 await p.click("[data-coffre=ange]");
 await p.click("[data-comment-l-ouvrir]");
 vrai((await p.textContent("[data-facon=achat]")).includes("Toi et ton Ange"), "après un avis : les deux autres ensemble");
@@ -118,6 +120,7 @@ vrai((await mini(LEA, "etat")).carnet.droits.length === 5 && (await courriels())
 n = await images();
 await p.evaluate((j) => localStorage.setItem("clikme-mini", j), LEA);
 await p.goto(`${BASE}/m/${LEA}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 await p.click("[data-droits]");
 await vue("7-cinq-a-ouvrir");
 await p.click("[data-coffre=showman]");

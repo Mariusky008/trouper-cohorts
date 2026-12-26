@@ -40,6 +40,7 @@ const vue = async (nom) => {
 };
 const ouvrir = async (j) => {
   await p.goto(`${BASE}/m/${j}`, { waitUntil: "networkidle" });
+  await p.click("[data-onglet-mini=jouer]");
   await p.evaluate((x) => localStorage.setItem("clikme-mini", x), j);
 };
 

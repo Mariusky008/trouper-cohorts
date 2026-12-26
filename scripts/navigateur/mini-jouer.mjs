@@ -30,6 +30,7 @@ const vue = async (nom) => {
 const decor = () => p.getAttribute("[data-decor]", "data-decor");
 
 await p.goto(`${BASE}/m/${ZOE}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 vrai((await decor()) === "ange" && (await p.innerText("[data-c-est-parti]")) === "Créer ma scène", "son Ange dans son ciel, « Créer ma scène »");
 await vue("1-ange");
 await p.click("[data-coffre=demon]");

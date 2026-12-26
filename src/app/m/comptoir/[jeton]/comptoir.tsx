@@ -80,7 +80,7 @@ export function Comptoir({ jeton }: { jeton: string }) {
           </button>
         ) : (
           <button type="button" className="pm-btn" onClick={() => chezMoi()}>
-            Jouer
+            Ouvrir ma messagerie
           </button>
         )}
       </EcranMini>
@@ -97,8 +97,8 @@ export function Comptoir({ jeton }: { jeton: string }) {
       <button type="button" className="pm-btn" onClick={() => chezMoi("#inviter")} data-inviter-mes-amis>
         Inviter mes amis
       </button>
-      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={() => chezMoi()} data-aller-jouer>
-        Jouer
+      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={() => chezMoi()} data-vers-messages>
+        Ouvrir ma messagerie
       </button>
     </EcranMini>
   );

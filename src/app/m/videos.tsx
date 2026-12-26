@@ -42,29 +42,17 @@ const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 /** Assez de passions ont une vidéo aujourd'hui : sinon, sa ligne n'est pas là. */
 const assez = (v: VideosPubliques) => Object.keys(v.videos).length >= PASSIONS_A_CHOISIR;
 
-// ─── la ligne, dans « Messages » ─────────────────────────────────────────────────────────────────────────────────────────
+// ─── le bouton, dans « Messages » ─────────────────────────────────────────────────────────────────────────────────────────
 
-/** (sous son Ange gardien) `duJour` : `undefined` tant qu'on ne sait pas. */
-export function LigneDesVideos({ duJour, ici, ouvrir }: { duJour: VideosPubliques | undefined; ici: boolean; ouvrir: () => void }) {
+/** `duJour` : `undefined` tant qu'on ne sait pas. */
+export function BoutonDesVideos({ duJour, ici, ouvrir }: { duJour: VideosPubliques | undefined; ici: boolean; ouvrir: () => void }) {
   if (duJour && !assez(duJour)) return null;
-  const trois = duJour ? troisDuJour(duJour, 0) : [];
   const neuf = duJour && lireIci(VUES) !== duJour.jour;
   return (
-    <button type="button" className="pm-vj-ligne" aria-current={ici ? "true" : undefined} disabled={!duJour} onClick={ouvrir} data-videos-du-jour={duJour ? trois.length : ""}>
-      <StylesDesVideos />
-      <span className={trois.length ? "pile" : "pile vide"}>
-        {trois.length ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          trois.map((v) => <img key={v.id} src={imageVideo(v.id)} alt="" />)
-        ) : (
-          <Trace t="lire" taille={24} />
-        )}
-      </span>
-      <span className="mots">
-        <b>Les vidéos du jour</b>
-        <small>{!duJour ? "…" : trois.length ? `${trois.length} rien que pour toi` : "Tu aimes quoi ?"}</small>
-      </span>
-      <span className="quand">{neuf ? <i aria-label="Nouveau" role="img" /> : null}</span>
+    <button type="button" aria-label="Les vidéos du jour" aria-current={ici ? "true" : undefined} disabled={!duJour} onClick={ouvrir} data-videos-du-jour={duJour ? troisDuJour(duJour, 0).length : ""}>
+      <Trace t="lire" taille={19} />
+      Vidéos
+      {neuf ? <i aria-label="Nouveau" role="img" /> : null}
     </button>
   );
 }
@@ -599,13 +587,6 @@ const Images = ({ id, retard }: { id: string; retard: number }) => (
 );
 
 const STYLES = `
-.pm-vj-ligne:has(.pile:not(.vide)){min-height:84px!important}
-.pm-lignes .pm-vj-ligne{background:linear-gradient(90deg,#e8278a59,#f0803c4d)}
-.pm-que-telephone:has(.pm-vj-ligne)~.pm-pilules{display:none}.pm-que-telephone:has(.pm-vj-ligne)>button{min-height:62px!important;padding-top:5px;padding-bottom:5px}.pm-que-telephone .pm-vj-ligne .pile:not(.vide){margin:-4px 0}
-.pm-vj-ligne .pile{position:relative;width:78px;height:58px;flex:none}
-.pm-vj-ligne .pile img{position:absolute;width:64px;height:36px;object-fit:cover;border-radius:9px;border:2px solid #fff;box-shadow:0 3px 8px #0005;background:#2c1b3a}
-.pm-vj-ligne .pile img:nth-child(1){left:9px;top:19px;z-index:3}.pm-vj-ligne .pile img:nth-child(2){left:0;top:9px;transform:rotate(-8deg);z-index:2}.pm-vj-ligne .pile img:nth-child(3){left:12px;top:1px;transform:rotate(7deg)}
-.pm-vj-ligne .pile.vide{width:48px;height:48px;border-radius:50%;background:#ffffff24;display:grid;place-items:center}.pm-vj-ligne .pile.vide svg{fill:currentColor}
 .pm-dessus.pm-vj{background:#1d1130 url(/mini/decors/ange.jpg) 50% 100%/cover;font:700 16px/1.3 var(--pm-texte),sans-serif}
 .pm-vj:before{content:"";position:absolute;inset:0;background:linear-gradient(#160d1ff2,#1d1130e0 58%,#1d113080)}
 .pm-vj.soir:before{background:linear-gradient(#2b1250cc,#7a2a6e80 45%,#ff7a5c4d 75%,#2b125099)}

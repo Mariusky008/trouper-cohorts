@@ -44,6 +44,7 @@ const idee = async (cle) => {
 const retour = () => p.getByRole("button", { name: "Retour" }).click();
 
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 await p.waitForSelector("[data-c-est-parti]");
 vrai(!(await p.innerText("body")).includes("Il y a une semaine"), "ses anciennes scènes sont dans « Moi », pas ici");
 await vue("1-jouer");

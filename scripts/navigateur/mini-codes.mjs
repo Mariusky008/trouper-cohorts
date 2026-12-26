@@ -86,6 +86,7 @@ vrai((await mini(J, "utiliser-code", { role: "ange", code: codes[2] })).statut =
 
 // ─── un autre Mini-moi, avec un autre code ───
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 await p.click("[data-coffre=heros]");
 await p.click("[data-comment-l-ouvrir]");
 await p.click("[data-facon=achat]");

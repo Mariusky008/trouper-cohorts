@@ -23,10 +23,10 @@ export type GesteJoue = { id: string; clip: string; parleur: 0 | 1; image: strin
 export type Voisin = { image: string; ombre?: boolean; place?: undefined } | { place: ReactNode; image?: undefined; ombre?: undefined };
 
 /** Son ombre sur le rebord : sous lui, sur la pierre, et derrière ses jambes, sur le devant du muret. */
-const OmbreAssise = ({ hauteur }: { hauteur: number }) => <i className="pm-assise" aria-hidden="true" style={{ fontSize: hauteur, bottom: hauteur * (1 - ASSISE_REBORD) }} data-ombre-assise />;
+export const OmbreAssise = ({ hauteur }: { hauteur: number }) => <i className="pm-assise" aria-hidden="true" style={{ fontSize: hauteur, bottom: hauteur * (1 - ASSISE_REBORD) }} data-ombre-assise />;
 
 /** Le décor : sa boucle muette, sur son image fixe (elle reste si la boucle ne part pas, ou si l'on demande moins d'animations). */
-function Decor({ role }: { role: RoleMini }) {
+export function Decor({ role }: { role: RoleMini }) {
   const d = decorDe(role);
   return (
     <div className={role === "ange" ? "pm-decor ciel" : "pm-decor"} data-decor={role}>
@@ -87,7 +87,7 @@ function AvecGeste({ geste, hauteur, children }: { geste?: Part; hauteur: number
   );
 }
 /** Il vit : ses deux rushes posés pile sur son image (qui reste jusqu'à leur première image) ; sans eux, elle respire. */
-function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: string; vie?: ViePublique; parle: boolean; hauteur: number }) {
+export function Vivant({ image, alt, vie, parle, hauteur }: { image: string; alt: string; vie?: ViePublique; parle: boolean; hauteur: number }) {
   const [pret, setPret] = useState(false);
   const place: CSSProperties | undefined = vie && { position: "absolute", height: hauteur / vie.boite[3], width: ((hauteur / vie.boite[3]) * 9) / 16, left: (-vie.boite[0] * (hauteur / vie.boite[3]) * 9) / 16, top: (-vie.boite[1] * hauteur) / vie.boite[3] };
   return (

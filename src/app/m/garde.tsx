@@ -32,18 +32,12 @@ const FILTRES = [
 ] as const satisfies readonly { cle: string; nom: string; dedans: readonly GenreGarde[] | null }[];
 const VIDE = "Un numéro, un lien, une photo, une idée : envoie-le-lui, il te le garde.";
 
-/** La première ligne de ses conversations. */
-export function LigneDuGardien({ role, image, derniere, ici, ouvrir }: Gardien & { derniere?: ChosePublique; ici: boolean; ouvrir: () => void }) {
+/** Un des trois petits boutons, en haut de ses conversations. */
+export function BoutonDuGardien({ role, image, ici, ouvrir }: Gardien & { ici: boolean; ouvrir: () => void }) {
   return (
-    <button type="button" aria-current={ici ? "true" : undefined} onClick={ouvrir} data-mon-gardien>
-      <Tete image={image} />
-      <span className="mots">
-        <b>{nomDuGardien(role)}</b>
-        <small>{derniere?.titre ?? "Il garde tout ce que tu veux"}</small>
-      </span>
-      <span className="quand">
-        <Trace t="garde" taille={20} />
-      </span>
+    <button type="button" aria-label={nomDuGardien(role)} aria-current={ici ? "true" : undefined} onClick={ouvrir} data-mon-gardien>
+      <Tete image={image} taille={26} />
+      {role === "ange" ? "Ange" : "Gardien"}
       <StylesDuCoin />
     </button>
   );
@@ -383,8 +377,6 @@ function Feuille({ x, amis, erreur, envoyerA, nommer, effacer, fermer }: { x: Ch
 }
 
 const STYLES = `
-.pm-lignes>[data-mon-gardien]{min-height:72px}
-.pm-lignes>[data-mon-gardien] .quand{opacity:.85}
 .pm-le-garder{align-self:flex-start;min-height:44px;margin-top:-4px;padding:0 16px 0 12px;border-radius:999px;color:#fff;cursor:pointer;display:flex;align-items:center;gap:7px;font:800 15px var(--pm-texte),sans-serif;animation:pm-verre .18s}
 .pm-le-garder.moi{align-self:flex-end}
 .pm-avec>.pm-le-garder{margin-top:6px}
@@ -419,8 +411,7 @@ p.pm-mot[role=button]{cursor:pointer}
 .pm-actes .oui{background:#ff4f6d33;color:#ffc2d0}
 .pm-gardee .pm-lien{margin:0}
 @media (hover:hover){.pm-actes button:hover{background:#ffffff14}}
-@media (max-height:720px){.pm-que-telephone~.pm-pilules{display:none}}
-@media (min-width:900px){.pm-que-telephone{display:none}.pm-c.tchat.coin .pm-bord{height:min(290px,34dvh)}.pm-c.tchat.coin .pm-defile{margin-top:40px}}
+@media (min-width:900px){.pm-c.tchat.coin .pm-bord{height:min(290px,34dvh)}.pm-c.tchat.coin .pm-defile{margin-top:40px}}
 `;
 export const StylesDuCoin = () => (
   <style href="pm-coin" precedence="default">
