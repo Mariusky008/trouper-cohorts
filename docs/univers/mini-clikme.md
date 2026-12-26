@@ -42,6 +42,8 @@ amis invités, places réservées, venus au comptoir, et « Aurélia est venue g
 
 ### 3.3 Jouer (14 à 29)
 
+**Refait le 26 décembre 2026 : l'onglet s'appelle « Créer », voir `album.md` § 33, qui l'emporte.**
+
 - L'accueil (15) : « Salut Kilian, qui joue ? », son Mini-moi parle, ses six rôles (cadenas), ses trois mouvements.
 - « Qu'est-ce que tu veux faire ? » (16) : une photo, une vidéo, la vidéo du jour, une pensée, une question, deux choix ;
   et trois idées à ouvrir : une balade (un mouvement), Ange et Démon, Double Verdict (avoir les deux).
@@ -71,6 +73,8 @@ oui. Il montre la scène et la phrase exacte ; le client reçoit la demande dans
 Sans réponse, c'est non. Majeurs seulement. Pas de cachet.
 
 ### 3.7 Ouvrir un cadenas (52 à 55)
+
+**L'écran est refait depuis le 26 décembre 2026 (`album.md` § 33) ; les règles et les prix restent.**
 
 | Façon | Prix | Règle |
 |---|---|---|
@@ -166,8 +170,7 @@ Code : `RIRE_MINI` (`mini-clikme.ts`), `mini-rire-serveur.ts`, `PourRire` (`ouvr
 - **Les mouvements** (`mini-mouvement-serveur.ts`, `src/app/m/marche.ts`) : un cadenas gagné ou 2,99 € en ouvre un, avec le
   Mini-moi qui joue à ce moment-là. Une image debout et une vidéo de 3 s sur fond vert (≈ 0,14 $) ; « À reculons » est « Il
   court vers toi » à l'envers, la même vidéo. Raté, le cadenas revient ; huit fabrications au plus par personne.
-- **La vidéo du jour** (`mini-jour-serveur.ts`) : quatre vidéos de la sélection des moins de 18 ans, et les quatre images que
-  YouTube donne de chacune (« le moment »), relayées par `/api/mini/moment` ; la chaîne est écrite sur l'image.
+- **La vidéo du jour** : retirée de « Créer » le 26 décembre 2026, elle est dans Messages (`album.md` § 30).
 - **Les places** (`mini-places-serveur.ts`) : trois à la fois chez le dernier pro où il est passé. Le Mini-moi de l'ami est
   pris dans le pack du pro (une image, pas de rush) ; un ami qui a déjà son petit ClikMe vient avec le sien (rien ne se
   fabrique). Un ami ne compte que s'il ne connaissait pas encore ce pro. Les cadenas gagnés se comptent (amis venus, moins

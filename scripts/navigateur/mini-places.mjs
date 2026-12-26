@@ -6,7 +6,7 @@
 // voit le pro (de vrais comptes, le numéro de ceux qui veulent ses offres) ; tout effacer.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ID_K, K, SELFIE, ia, kilianPret, mini, poserCarnet, pro, selfie, vrai } from "./mini-commun.mjs";
+import { FAUX, ID_K, K, SELFIE, ia, kilianPret, mini, poserCarnet, pro, selfie, surScene, vrai } from "./mini-commun.mjs";
 
 await kilianPret();
 const HOTE = "essai-mini-hote-0123456789abcdef";
@@ -36,8 +36,8 @@ const dessinee = (p) => p.waitForSelector("[data-toile][data-prete]", { timeout:
 // ─── il invite ───
 const kil = await telephone();
 await kil.goto(`${BASE}/m/${HOTE}`, { waitUntil: "networkidle" });
-await kil.click("[data-coffre=heros]");
-await kil.click("[data-comment-l-ouvrir]");
+await kil.click("[data-onglet-mini=jouer]");
+await surScene(kil, "heros");
 await kil.click("[data-facon=ami]");
 await kil.waitForSelector("[data-envoyer-place]");
 await dessinee(kil);
@@ -88,6 +88,7 @@ await aur.waitForSelector("[data-te-voila]");
 await dessinee(aur);
 await vue(aur, "5-te-voila");
 await aur.click("[data-aller-jouer]");
+await aur.click("[data-onglet-mini=jouer]");
 await aur.waitForSelector("[data-c-est-parti]");
 vrai((await aur.textContent("h1")).includes("Salut Aurélia"), "(12) réveillé : elle joue");
 p = (await pro("avis")).places;
@@ -97,6 +98,7 @@ vrai((await pro("avis")).places.venus === 1, "scanné deux fois : compté une fo
 
 // ─── il ouvre un cadenas ───
 await kil.goto(`${BASE}/m/${HOTE}`, { waitUntil: "networkidle" });
+await kil.click("[data-onglet-mini=jouer]");
 await kil.click("[data-j-ouvre]");
 await kil.waitForSelector("[data-ouvrir-lequel=heros]");
 vrai((await kil.textContent("h1")).includes("Aurélia"), "(21) « Ton ami est là : Aurélia »");
@@ -104,7 +106,9 @@ await kil.click("[data-ouvrir-lequel=heros]");
 await vue(kil, "6-cadenas");
 await kil.click("[data-ouvrir-cadenas]");
 await kil.waitForSelector("[data-il-est-a-toi=heros]", { timeout: 40_000 });
-await kil.click("[data-voir-mes-mini-moi]");
+await kil.goto(`${BASE}/m/${HOTE}`, { waitUntil: "networkidle" });
+await kil.click("[data-onglet-mini=jouer]");
+await surScene(kil);
 await kil.waitForSelector("[data-coffre=heros][data-ouvert]");
 const derniere = (await ia()).filter((x) => /^G?IMAGE /.test(x)).pop();
 vrai(derniere.includes("SUPERHERO") && derniere.includes("EXACTLY THE SAME FIGURINE"), "(21) son Héros, fait depuis son Démon : une image, sans selfie");

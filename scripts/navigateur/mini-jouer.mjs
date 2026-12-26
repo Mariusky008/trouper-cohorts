@@ -1,9 +1,10 @@
-// 🎭 LE PETIT CLIKME : « JOUER » DANS LE DÉCOR (`docs/univers/album.md` § 13), contre le faux Supabase (rien ne coûte).
+// ✨ LE PETIT CLIKME : « CRÉER » EN PLEIN ÉCRAN (`docs/univers/album.md` § 33), contre le faux Supabase (rien ne coûte).
 //
-// Zoé a son Ange, son Démon et « Moi » : le décor change avec celui qu'elle touche, même fermé. Un gros bouton toujours visible.
+// Zoé a son Ange, son Démon et « Moi » : huit idées qu'on fait glisser, une seule page. Partout, la bulle est au-dessus de la tête, et le
+// gros bouton sous ses jambes, sans rien cacher : sur un téléphone, un petit téléphone, un ordinateur.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { ia, poserCarnet, vrai } from "./mini-commun.mjs";
+import { creer, ia, poserCarnet, surScene, vrai } from "./mini-commun.mjs";
 
 const ZOE = "essai-jouer-zoe-00123456789abcde";
 const le = new Date().toISOString();
@@ -21,39 +22,55 @@ const vue = async (nom) => {
   await p.waitForTimeout(350);
   const { width, height } = p.viewportSize();
   const m = await p.evaluate(() => {
-    const [titre, bulle, lui, choix, bouton, menu] = [".pm-bord h1", "[data-bulle]", "[data-au-bord]", ".pm-deux", "[data-c-est-parti],[data-comment-l-ouvrir]", ".pm-nav"].map((s) => document.querySelector(s).getBoundingClientRect());
-    return { large: document.documentElement.scrollWidth, titre: bulle.top - titre.bottom, bulle: lui.top - bulle.bottom, jambes: choix.top - lui.bottom, bouton: menu.top - bouton.bottom };
+    const vu = [...document.querySelectorAll("[data-toile]")].find((t) => !t.closest("[aria-hidden=true]"));
+    const [bouton, menu, titre] = ["[data-c-est-parti]", ".pm-nav", ".pm-cr h1"].map((s) => document.querySelector(s).getBoundingClientRect());
+    return { large: document.documentElement.scrollWidth, haut: document.documentElement.scrollHeight, ecart: Number(vu.dataset.ecart), menu: menu.top - bouton.bottom, titre: titre.top };
   });
-  vrai(m.large <= width && m.titre >= 0 && m.bulle >= 0 && (width > 800 || m.jambes >= 0) && (m.bouton >= 0 || nom === "3-heros-ferme"), `${nom} (${width}×${height}) : titre, bulle, jambes et gros bouton à leur place ${JSON.stringify(m)}`);
-  await p.screenshot({ path: `${D}/jouer-${nom}.png` });
+  vrai(m.large <= width && m.haut <= height + 1 && m.ecart >= 0 && m.ecart < 60 && m.menu >= 0 && m.titre >= 0, `${nom} (${width}×${height}) : tout tient, la bulle sur sa tête, le gros bouton au-dessus du menu ${JSON.stringify(m)}`);
+  await p.screenshot({ path: `${D}/creer-${nom}.png` });
 };
-const decor = () => p.getAttribute("[data-decor]", "data-decor");
+const IDEES = ["photo", "video", "balade", "dispute", "verdict", "pensee", "question", "choix"];
+const devant = async (idee) => {
+  await p.click(`[data-idee=${idee}]`);
+  await p.waitForSelector(`[data-c-est-parti=${idee}]`);
+  await p.waitForFunction(() => [...document.querySelectorAll("[data-toile]")].some((t) => !t.closest("[aria-hidden=true]") && "prete" in t.dataset), null, { timeout: 20_000 });
+};
 
 await p.goto(`${BASE}/m/${ZOE}`, { waitUntil: "networkidle" });
-vrai((await decor()) === "ange" && (await p.innerText("[data-c-est-parti]")) === "Créer ma scène", "son Ange dans son ciel, « Créer ma scène »");
-await vue("1-ange");
-await p.click("[data-coffre=demon]");
-await p.waitForSelector("[data-decor=demon]");
-await vue("2-demon");
-await p.click("[data-coffre=heros]");
-await p.waitForSelector("[data-decor=heros]");
-vrai((await p.innerText("[data-bulle]")) === "Sors-moi de là !" && (await p.locator("[data-comment-l-ouvrir]").count()), "le Héros, fermé : sa ville, et « L'ouvrir »");
-await vue("3-heros-ferme");
-await p.click("[data-voir=amis]");
-await p.waitForSelector("[data-decor=demon]");
-await vue("4-amis");
-await p.click("[data-voir=miens]");
-await p.setViewportSize({ width: 360, height: 640 });
-await vue("5-petit-telephone");
-await p.setViewportSize({ width: 1264, height: 830 });
-await p.click("[data-coffre=normal]");
-await p.waitForSelector("[data-decor=normal]");
-await vue("6-ordinateur");
-const cote = await p.evaluate(() => document.querySelector("[data-coffre]").getBoundingClientRect().left - document.querySelector(".pm-bord").getBoundingClientRect().right);
+await p.click("[data-onglet-mini=jouer]");
+await p.waitForSelector("[data-c-est-parti=photo]");
+vrai((await p.innerText("[data-onglet-mini=jouer]")).trim() === "Créer" && !/jouer/i.test(await p.innerText("body")), "« Créer », et plus aucun « Jouer » à l'écran");
+vrai((await p.locator("[data-idee]").evaluateAll((x) => x.map((y) => y.dataset.idee).join())) === IDEES.join() && (await p.locator("[data-idee][data-ferme]").count()) === 1, "huit idées ; seule la balade attend son mouvement");
+for (const [l, h, nom] of [[390, 844, "telephone"], [360, 640, "petit"], [1264, 830, "ordinateur"]]) {
+  await p.setViewportSize({ width: l, height: h });
+  for (const idee of nom === "telephone" ? IDEES : ["photo", "dispute", "question"]) {
+    await devant(idee);
+    await vue(`${nom}-${idee}`);
+  }
+}
+const cote = await p.evaluate(() => document.querySelector("[data-c-est-parti]").getBoundingClientRect().left - [...document.querySelectorAll("[data-toile]")].find((t) => !t.closest("[aria-hidden=true]")).getBoundingClientRect().right);
 vrai(cote >= 20, "sur un ordinateur : la scène à gauche, le choix à droite");
-await p.click("[data-c-est-parti]");
-await p.waitForSelector("[data-c-est-parti]", { state: "detached" });
-vrai(true, "« Créer ma scène » : qu'est-ce qu'on fait ?");
+await p.setViewportSize({ width: 390, height: 844 });
+
+// ─── qui est sur la scène ───
+await surScene(p, "demon");
+await p.waitForSelector("[data-qui-joue=demon]");
+vrai(!(await p.locator("[data-qui-sur-la-scene]").count()), "le Démon prend la scène, la feuille se ferme");
+await surScene(p, "heros");
+await p.waitForSelector("[data-a-ouvrir=heros]");
+await p.screenshot({ path: `${D}/creer-heros-ferme.png` });
+vrai((await p.locator("[data-facon=achat]").count()) === 1, "le Héros, fermé : on le voit dans sa ville, puis comment l'avoir");
+await p.getByRole("button", { name: "Retour" }).click();
+
+// ─── la balade fermée : on la voit avant de payer ───
+await creer(p, "balade");
+await p.waitForSelector("[data-a-ouvrir=dos]");
+await p.waitForSelector("[data-toile][data-prete]", { timeout: 20_000 });
+await p.click("[data-autre-cible=recule]");
+await p.waitForSelector("[data-a-ouvrir=recule]");
+await p.waitForTimeout(500);
+await p.screenshot({ path: `${D}/creer-balade-fermee.png` });
+vrai((await p.innerText("[data-facon=achat]")).includes("2,99 €"), "il marche dans la rue, puis 2,99 €");
 vrai((await ia()).length === avant && !erreurs.length, `0 $, aucune erreur ${erreurs.join(" | ").slice(0, 300)}`);
 await b.close();
-console.log("✅ « Jouer » dans le décor : tout va bien");
+console.log("✨ « Créer » : tout va bien");

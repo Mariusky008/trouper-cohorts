@@ -7,9 +7,12 @@
  *   · un ami est venu : il ouvre un cadenas, celui qu'il veut.
  */
 import { useRef, useState } from "react";
-import { MOUVEMENTS_MINI, ROLES_MINI, costume, deQui, type CarnetPublic, type Cible } from "@/lib/direct/mini-clikme";
-import { Cadenas, EcranMini, Trace } from "../ecrans";
+import { MOUVEMENTS_MINI, ROLES_MINI, costume, deQui, mouvementMini, type CarnetPublic, type Cible, type RoleMini } from "@/lib/direct/mini-clikme";
+import { decorDe } from "@/lib/direct/mini-decors";
+import { EcranMini, Trace } from "../ecrans";
+import { PleineScene } from "../pleine";
 import { Toile, offertPar } from "../toile";
+import { EnVitrine } from "./creer";
 
 const lienDeLaPlace = (jeton: string) => `${window.location.origin}/m/place/${jeton}`;
 
@@ -24,26 +27,37 @@ export function Inviter({ c, photo, retour, envoyee, erreur }: { c: CarnetPublic
   const jeton = encore || suivante?.jeton || "";
   const texte = jeton ? `Je t’ai gardé une place chez ${c.commerce.replace(/^chez\s+/i, "")}. Viens t’asseoir avec moi : ${lienDeLaPlace(jeton)}` : "";
   return (
-    <EcranMini retour={retour} titre={c.commerce} erreur={erreur}>
-      <Toile toile={toile} idee="photo" place="bord" textes={["Qui vient avec moi ?"]} pose={{ x: 0, y: 0, h: 0 }} badge={offertPar(c.commerce)} images={[moi.image]} photos={[photo]} siege />
-      <div className="pm-pastilles">
+    <PleineScene
+      decor={c.role}
+      retour={retour}
+      titre={<h1>{c.commerce}</h1>}
+      erreur={erreur}
+      vue={
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {photo ? <img className="trouble" src={photo} alt="" /> : null}
+          <div className="pm-demi">
+            <Toile toile={toile} textes={["Qui vient avec moi ?"]} badge={offertPar(c.commerce)} images={[moi.image]} photos={[photo]} siege />
+          </div>
+        </>
+      }
+    >
+      <div className="pm-pastilles" style={{ margin: 0 }}>
         {places.map((p) => (
           <button key={p.jeton} type="button" className={p.etat} disabled={p.etat !== "envoyee"} aria-pressed={encore === p.jeton} aria-label={p.etat === "libre" ? "Une place libre" : p.etat === "envoyee" ? "Une place envoyée : la renvoyer" : `La place ${deQui(p.prenom || "ton ami")}`} onClick={() => setEncore((x) => (x === p.jeton ? "" : p.jeton))} data-place-gardee={p.etat}>
             {p.etat === "libre" ? "?" : p.etat === "envoyee" ? <Trace t="envoi" taille={20} /> : p.prenom.slice(0, 1).toUpperCase() || "!"}
           </button>
         ))}
       </div>
-      <p className="pm-sous" style={{ fontWeight: 800 }} data-mot-places>
-        {nb === 0 ? "Tu as 3 places à offrir" : suivante ? `Encore ${places.length - nb} place${places.length - nb > 1 ? "s" : ""}` : "Tes 3 places sont parties"}
-      </p>
-      <p className="pm-sous" style={{ marginTop: 2, fontSize: 15 }}>
-        Un ami vient au comptoir, tu ouvres un cadenas.
-      </p>
-      <div className="pm-pousse" />
+      <div className="pm-cr-mots">
+        <h1 style={{ fontSize: 24 }} data-mot-places>
+          {nb === 0 ? "Tu as 3 places à offrir" : suivante ? `Encore ${places.length - nb} place${places.length - nb > 1 ? "s" : ""}` : "Tes 3 places sont parties"}
+        </h1>
+        <p>Un ami vient au comptoir, tu ouvres un cadenas.</p>
+      </div>
       {jeton ? (
         <a
-          className="pm-btn"
-          style={{ textAlign: "center", textDecoration: "none" }}
+          className="pm-cr-btn"
           href={`https://wa.me/?text=${encodeURIComponent(texte)}`}
           target="_blank"
           rel="noreferrer"
@@ -53,13 +67,14 @@ export function Inviter({ c, photo, retour, envoyee, erreur }: { c: CarnetPublic
           }}
           data-envoyer-place={jeton}
         >
+          <Trace t="whatsapp" taille={22} />
           {encore ? "Renvoyer sur WhatsApp" : "Envoyer sur WhatsApp"}
         </a>
       ) : null}
-      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={retour} data-jouer-maintenant>
-        Jouer
+      <button type="button" className="pm-cr-lien" onClick={retour} data-jouer-maintenant>
+        Plus tard
       </button>
-    </EcranMini>
+    </PleineScene>
   );
 }
 
@@ -105,34 +120,43 @@ export function OuvrirUnCadenas({ c, choisi, ouvrir, retour, erreur, attente }: 
   const fermes = ROLES_MINI.filter((r) => !c.roles.some((x) => x.cle === r.cle));
   const [role, setRole] = useState<Cible | null>(choisi);
   const venu = c.places.filter((p) => p.etat === "venue").at(-1)?.prenom;
+  const outils = useRef<HTMLDivElement | null>(null);
+  const premier: Cible = role ?? fermes[0]?.cle ?? MOUVEMENTS_MINI.find((m) => !c.mouvements.some((x) => x.cle === m.cle))?.cle ?? "dos";
   return (
-    <EcranMini retour={retour} erreur={erreur} attente={attente}>
-      <h1>{c.cleDe === "retour" ? `Te revoilà, ${c.prenom} !` : venu ? `Ton ami est là : ${venu}` : "Un ami est venu grâce à toi"}</h1>
-      <p className="pm-sous" style={{ color: "#ffd23f", fontWeight: 800 }}>
-        Tu ouvres un cadenas. Lequel ?
-      </p>
-      <div className="pm-roles">
+    <PleineScene
+      decor={mouvementMini(premier) ? "normal" : (premier as RoleMini)}
+      retour={retour}
+      erreur={erreur}
+      attente={attente}
+      outils={outils}
+      vue={<EnVitrine c={c} cible={premier} bas={outils} />}
+    >
+      <div className="pm-cr-mots">
+        <h1 style={{ fontSize: 25 }}>{c.cleDe === "retour" ? `Te revoilà, ${c.prenom} !` : venu ? `Ton ami est là : ${venu}` : "Un ami est venu grâce à toi"}</h1>
+        <p style={{ color: "#ffe27a", fontWeight: 800 }}>Tu ouvres un cadenas. Lequel ?</p>
+      </div>
+      <div className="pm-cr-bande" role="group" aria-label="Lequel ?">
         {fermes.map((r) => (
-          <button key={r.cle} type="button" className="pm-role" aria-pressed={role === r.cle} onClick={() => setRole(r.cle)} data-ouvrir-lequel={r.cle}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={costume(r.cle)} alt="" />
-            <span>{r.nom}</span>
-            <Cadenas />
+          <button key={r.cle} type="button" aria-pressed={role === r.cle} onClick={() => setRole(r.cle)} data-ouvrir-lequel={r.cle}>
+            <span className="v" style={{ backgroundImage: `url(${decorDe(r.cle).image})` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={costume(r.cle)} alt="" style={{ height: 60 }} />
+            </span>
+            {r.nom.replace(/^Mon /, "")}
           </button>
         ))}
-      </div>
-      <div className="pm-mouv">
         {MOUVEMENTS_MINI.filter((m) => !c.mouvements.some((x) => x.cle === m.cle)).map((m) => (
           <button key={m.cle} type="button" aria-pressed={role === m.cle} onClick={() => setRole(m.cle)} data-ouvrir-lequel={m.cle}>
-            <Trace t={m.cle} taille={30} />
-            <span>{m.nom}</span>
+            <span className="v">
+              <Trace t={m.cle} taille={28} />
+            </span>
+            {m.nom}
           </button>
         ))}
       </div>
-      <div className="pm-pousse" />
-      <button type="button" className="pm-btn" disabled={!role} onClick={() => role && ouvrir(role)} data-ouvrir-cadenas>
+      <button type="button" className="pm-cr-btn or" disabled={!role} onClick={() => role && ouvrir(role)} data-ouvrir-cadenas>
         L’ouvrir
       </button>
-    </EcranMini>
+    </PleineScene>
   );
 }

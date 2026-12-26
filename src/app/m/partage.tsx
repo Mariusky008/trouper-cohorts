@@ -2,17 +2,22 @@
 
 /**
  * 📤 PARTAGER (`docs/univers/album.md` § 14). Sur un téléphone, sa feuille de partage. Sur un ordinateur, elle ne propose pas
- * WhatsApp : on montre la nôtre, WhatsApp d'abord. Un lien s'y ouvre tout écrit ; une image se copie, on la colle ; un clip
- * s'enregistre, on le glisse. Une image peut aussi partir à un ami de « Messages », sans quitter l'appli.
+ * WhatsApp : on montre la nôtre. Un lien s'y ouvre tout écrit ; une image se copie, on la colle ; un clip s'enregistre, on le
+ * glisse. Dans son petit ClikMe (§ 33), tout ce qu'il crée part d'abord dans ses conversations de « Messages » : ses amis, ceux
+ * qui lui ont répondu par un lien, son Ange gardien ; WhatsApp et le reste viennent ensuite.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Trace } from "./ecrans";
+import { FeuilleEnBas } from "./pleine";
 
 export type Partage = "partage" | "annule" | "enregistre";
 type Demande = { fichier: File; url: string; /** jamais à un ami d'ici */ dehors?: boolean } | { texte: string; lien: string };
 type EnCours = Demande & { fini: (x: Partage) => void };
 
-/** 👯 Ses amis de « Messages », et comment leur envoyer une image (`petit.tsx`) ; `null` : personne encore. */
-export const AVEC_MES_AMIS: { current: { liste: { id: string; prenom: string; image: string }[]; envoyer: (ami: string, image: string) => Promise<boolean> } | null } = { current: null };
+/** 👯 Une conversation de « Messages » : un ami, quelqu'un qui a répondu à son lien, ou son Ange gardien. */
+export type Conversation = { quoi: "fil" | "reponse" | "garde"; id: string; prenom: string; image: string };
+/** Ses conversations, et comment y envoyer une image ou un clip (`petit.tsx`) ; `null` : pas ici. `envoyer` rend ce qu'il faut lui dire (vide : c'est parti). */
+export const AVEC_MES_AMIS: { current: { liste: Conversation[]; envoyer: (a: Conversation, fichier: File) => Promise<string>; /** la conversation s'ouvre */ aller: (a: Conversation) => void } | null } = { current: null };
 
 let enCours: EnCours | null = null;
 const abonnes = new Set<() => void>();
@@ -48,7 +53,7 @@ export async function partagerImage(adresse: string, nom = "mon-mini-moi.jpg"): 
 }
 /** Une image ou un clip (enregistré, si le téléphone ne sait pas partager). `dehors` : une vraie photo ne passe pas par les scènes de ses amis. */
 export async function partagerFichier(fichier: File, dehors = false): Promise<Partage> {
-  if (surOrdinateur() || (!dehors && AVEC_MES_AMIS.current && fichier.type === "image/jpeg")) return demander({ fichier, url: URL.createObjectURL(fichier), dehors });
+  if (surOrdinateur() || (!dehors && AVEC_MES_AMIS.current)) return demander({ fichier, url: URL.createObjectURL(fichier), dehors });
   if (navigator.canShare?.({ files: [fichier] })) {
     const x = await parLeSysteme({ files: [fichier] });
     return x === "refuse" ? "annule" : x;
@@ -87,15 +92,29 @@ export function ChoixPartage() {
 function Choix({ x }: { x: EnCours }) {
   const [fait, setFait] = useState<"" | "copie" | "enregistre" | "lien">("");
   const [ordinateur] = useState(surOrdinateur);
-  const [amis] = useState(() => ("fichier" in x && !x.dehors && x.fichier.type === "image/jpeg" ? AVEC_MES_AMIS.current : null));
-  /** ceux à qui il l'envoie : en route, reçue, ou ratée */
+  const [amis] = useState(() => ("fichier" in x && !x.dehors ? AVEC_MES_AMIS.current : null));
+  /** à qui il l'envoie : choisis, puis en route, reçue, ou ratée */
+  const [choisis, setChoisis] = useState<string[]>([]);
   const [chez, setChez] = useState<Record<string, "part" | "recue" | "rate">>({});
-  const envoyerA = async (id: string) => {
+  const [rate, setRate] = useState("");
+  const enRoute = Object.values(chez).includes("part");
+  const aFaire = (amis?.liste ?? []).filter((a) => choisis.includes(a.id) && chez[a.id] !== "recue");
+  const envoyerAux = async () => {
     if (!amis || !("fichier" in x)) return;
-    setChez((y) => ({ ...y, [id]: "part" }));
-    const ok = await amis.envoyer(id, await enDonnees(x.fichier)).catch(() => false);
-    setChez((y) => ({ ...y, [id]: ok ? "recue" : "rate" }));
-    if (ok) x.fini("partage");
+    setRate("");
+    const partis: Conversation[] = [];
+    let mot = "";
+    for (const a of aFaire) {
+      setChez((y) => ({ ...y, [a.id]: "part" }));
+      const refus = await amis.envoyer(a, x.fichier).catch(() => "Ça n’a pas marché. Réessaie.");
+      setChez((y) => ({ ...y, [a.id]: refus ? "rate" : "recue" }));
+      if (refus) mot ||= aFaire.length > 1 ? `${a.prenom} : ${refus}` : refus;
+      else partis.push(a);
+    }
+    if (partis.length) x.fini("partage");
+    if (mot) return setRate(mot);
+    fermer();
+    amis.aller(partis[0]);
   };
   const boite = useRef<HTMLDivElement | null>(null);
   const fermer = () => {
@@ -152,26 +171,85 @@ function Choix({ x }: { x: EnCours }) {
         x.fini("partage");
       });
   };
+  if (amis && "fichier" in x)
+    return (
+      <FeuilleEnBas nom="Envoyer" fermer={fermer} data-choix-partage="">
+        <div className="pm-cr-envoi">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {clip ? <video src={x.url} muted loop autoPlay playsInline /> : <img src={x.url} alt="Ce que tu envoies" />}
+          <h2>Tu l’envoies à qui ?</h2>
+        </div>
+        <div className="pm-cr-gens" role="group" aria-label="Tes conversations">
+          {amis.liste.map((a) => {
+            const la = chez[a.id] ?? "";
+            const oui = choisis.includes(a.id);
+            return (
+              <button key={a.id} type="button" aria-pressed={oui} disabled={enRoute || la === "recue"} onClick={() => setChoisis(oui ? choisis.filter((y) => y !== a.id) : [...choisis, a.id])} data-envoyer-chez={a.id} data-etat={la}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <span className="t">{a.image ? <img src={a.image} alt="" /> : a.prenom.slice(0, 1).toUpperCase()}</span>
+                {oui ? (
+                  <i>
+                    <Trace t="fait" taille={15} />
+                  </i>
+                ) : null}
+                <span className="nom">{{ part: "Ça part…", recue: "Envoyé", rate: "Pas parti" }[la as "part"] ?? a.prenom}</span>
+              </button>
+            );
+          })}
+        </div>
+        {rate ? (
+          <p className="pm-cr-erreur" role="alert" data-envoi-rate>
+            {rate}
+          </p>
+        ) : null}
+        {aFaire.length ? (
+          <button type="button" className="pm-cr-btn" disabled={enRoute} onClick={() => void envoyerAux()} data-envoyer-aux={aFaire.length}>
+            <Trace t="envoi" taille={22} />
+            {enRoute ? "Ça part…" : aFaire.length > 1 ? `Envoyer aux ${aFaire.length}` : aFaire[0].quoi === "garde" ? "Le garder ici" : `Envoyer à ${aFaire[0].prenom}`}
+          </button>
+        ) : null}
+        <div className="pm-cr-dehors">
+          {ordinateur ? (
+            <button type="button" onClick={parWhatsApp} data-par-whatsapp>
+              <Trace t="whatsapp" taille={21} />
+              {fait === "copie" || fait === "enregistre" ? "Ouvrir WhatsApp" : "WhatsApp"}
+            </button>
+          ) : null}
+          {navigator.canShare?.(donnees) ? (
+            <button type="button" onClick={parUneAppli} data-autre-appli>
+              <Trace t={ordinateur ? "partager" : "whatsapp"} taille={21} />
+              {ordinateur ? "Autre appli" : "WhatsApp et autres"}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              enregistrer(x.fichier);
+              setFait("enregistre");
+              x.fini("enregistre");
+            }}
+            data-enregistrer
+          >
+            <Trace t="range" taille={21} />
+            {ordinateur ? "Enregistrer" : "Garder"}
+          </button>
+        </div>
+        {fait ? (
+          <p className="pm-cr-dit" role="status" data-partage-dit={fait}>
+            {fait === "enregistre" && !ordinateur ? "C’est enregistré." : dit}
+          </p>
+        ) : null}
+        <button type="button" className="pm-cr-lien" onClick={fermer} data-fermer-partage>
+          {fait || Object.values(chez).includes("recue") ? "C’est fait" : "Annuler"}
+        </button>
+      </FeuilleEnBas>
+    );
   return (
     <div className="pm-voile" onClick={(e) => e.target === e.currentTarget && fermer()}>
       <div className="pm-partage" role="dialog" aria-modal="true" aria-label="Envoyer" tabIndex={-1} ref={boite} data-choix-partage>
         {clip ? <video src={x.url} muted loop autoPlay playsInline /> : null}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {"lien" in x || clip ? null : <img src={x.url} alt="Ce que tu envoies" />}
-        {amis ? <h2>Envoyer à…</h2> : null}
-        {amis ? (
-          <div className="pm-amis" role="group" aria-label="À un ami de Messages">
-            {amis.liste.map((a) => (
-              <button key={a.id} type="button" disabled={chez[a.id] === "part" || chez[a.id] === "recue"} onClick={() => void envoyerA(a.id)} data-envoyer-chez={a.id} data-etat={chez[a.id] ?? ""}>
-                <span className="pm-rond" style={{ width: 60, height: 60 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {a.image ? <img src={a.image} alt="" /> : a.prenom.slice(0, 1).toUpperCase()}
-                </span>
-                <span>{{ part: "Ça part…", recue: "Envoyé", rate: "Réessayer" }[chez[a.id] as "part"] ?? a.prenom}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
         <p role="status" data-partage-dit={fait}>
           {dit}
         </p>
@@ -223,7 +301,7 @@ function Choix({ x }: { x: EnCours }) {
           ) : null}
         </div>
         <button type="button" className="pm-lien" onClick={fermer} data-fermer-partage>
-          {fait || Object.values(chez).includes("recue") ? "C’est fait" : "Annuler"}
+          {fait ? "C’est fait" : "Annuler"}
         </button>
       </div>
     </div>

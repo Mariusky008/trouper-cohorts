@@ -80,7 +80,7 @@ export function Comptoir({ jeton }: { jeton: string }) {
           </button>
         ) : (
           <button type="button" className="pm-btn" onClick={() => chezMoi()}>
-            Jouer
+            Créer une scène
           </button>
         )}
       </EcranMini>
@@ -88,7 +88,7 @@ export function Comptoir({ jeton }: { jeton: string }) {
   const { e } = etat;
   return (
     <EcranMini>
-      <Toile toile={toile} idee="photo" place="bord" textes={e.image ? ["", "Pousse-toi, j’arrive !"] : ["Pousse-toi, j’arrive !"]} pose={{ x: 0, y: 0, h: 0 }} badge={offertPar(e.commerce)} images={e.image ? [e.image, moi.image] : [moi.image]} photos={[e.photo]} />
+      <Toile toile={toile} textes={e.image ? ["", "Pousse-toi, j’arrive !"] : ["Pousse-toi, j’arrive !"]} badge={offertPar(e.commerce)} images={e.image ? [e.image, moi.image] : [moi.image]} photos={[e.photo]} />
       <h1 style={{ marginTop: 18 }} data-te-voila>
         Te voilà dans la scène
       </h1>
@@ -98,7 +98,7 @@ export function Comptoir({ jeton }: { jeton: string }) {
         Inviter mes amis
       </button>
       <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={() => chezMoi()} data-aller-jouer>
-        Jouer
+        Créer une scène
       </button>
     </EcranMini>
   );

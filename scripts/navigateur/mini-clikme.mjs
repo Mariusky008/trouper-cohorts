@@ -6,7 +6,7 @@
 // rôle au même carnet, le jeton n'est écrit nulle part, le pro ne voit rien du carnet, et « Tout effacer » efface vraiment.
 import { createHash } from "node:crypto";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, SELFIE, ia, kilianPret, mini, poser, poster, pro, selfie, vrai } from "./mini-commun.mjs";
+import { FAUX, SELFIE, ia, kilianPret, mini, poser, poster, pro, selfie, surScene, vrai } from "./mini-commun.mjs";
 
 const J = await kilianPret();
 
@@ -91,16 +91,20 @@ await p.waitForURL(/\/m\/[\w-]{32}$/, { timeout: 20_000 });
 await p.waitForSelector("[data-jouer-maintenant]");
 vrai((await p.textContent("[data-mot-places]")).trim() === "Tu as 3 places à offrir", "(7) il arrive sur ses trois places à offrir");
 await p.click("[data-jouer-maintenant]");
-await p.waitForSelector("[data-coffre]");
+await p.click("[data-onglet-mini=jouer]");
+await p.waitForSelector("[data-c-est-parti=photo]");
 const jeton = p.url().split("/").pop();
-vrai((await p.textContent("h1")) === "Salut Fabiano, qui joue ?" && (await p.textContent("[data-bulle]")) === "On va embêter qui ?", "(15) son petit ClikMe : « Salut Fabiano, qui joue ? », et son Démon parle");
-const rires = await p.locator(".pm-rire [data-coffre]").count();
-vrai(rires === 4 && (await p.locator("[data-coffre]").count()) === 6 + rires && (await p.locator("[data-coffre][data-ouvert]").count()) === 1 && (await p.locator("[data-coffre] .pm-cadenas").count()) === 5, "(15) six rôles : le Démon est à lui, cinq cadenas ; et les quatre pour rire, à part");
-await bulleSurSaTete("(15)");
+vrai((await p.textContent("h1")) === "Salut Fabiano, on crée quoi ?", "(15) son petit ClikMe : « Salut Fabiano, on crée quoi ? »");
+await sansDeborder("(15) Créer");
+await surScene(p);
+const rires = await p.locator(".pm-cr-six.quatre [data-coffre]").count();
+vrai(rires === 4 && (await p.locator("[data-coffre]").count()) === 6 + rires && (await p.locator("[data-coffre][data-ouvert]").count()) === 1 && (await p.locator(".pm-cr-six:not(.quatre) .pm-cadenas").count()) === 5, "(15) six rôles : le Démon est à lui, cinq cadenas ; et les quatre pour rire, à part");
 await p.click("[data-coffre=heros]");
-vrai((await p.textContent("[data-bulle]")) === "Sors-moi de là !", "(15) un rôle fermé : « Sors-moi de là ! »");
+await p.waitForSelector("[data-a-ouvrir=heros]");
+vrai(true, "(15) un rôle fermé : on le voit, puis comment l'avoir");
 await p.screenshot({ path: `${D}/mini-6-jouer.png` });
-await sansDeborder("(15) Jouer");
+await sansDeborder("(15) le Héros, fermé");
+await p.getByRole("button", { name: "Retour" }).click();
 await p.click("[data-onglet-mini=moi]");
 await p.waitForSelector("[data-souvenir]");
 vrai((await p.textContent("[data-nb-souvenirs]")).trim() === "1 souvenir", "(44) son premier souvenir : son avis");

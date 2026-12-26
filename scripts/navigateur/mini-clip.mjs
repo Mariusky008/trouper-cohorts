@@ -1,10 +1,10 @@
 // 🎥 LE PETIT CLIKME, LOT MC7 (`docs/univers/mini-clikme.md`), contre le faux Supabase (rien ne se fabrique, rien ne coûte).
 //
 // Le dire avec sa vraie voix (un faux micro), et faire son clip ; une vidéo à lui, son Mini-moi dedans, le clip tourné par le
-// téléphone avec l'image et le son ; Double Verdict : ils débattent, il tranche.
+// téléphone avec l'image et le son, envoyé dans « Mon Ange gardien » ; le verdict : ils débattent, il tranche.
 import fs from "node:fs";
 import { D, BASE, lancer } from "./commun.mjs";
-import { FAUX, ID_K, ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
+import { creer, ID_K, ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
 
 const JETON = "essai-mini-clip-0123456789abcdef";
 const le = new Date().toISOString();
@@ -24,7 +24,6 @@ const vue = async (nom) => {
   await p.screenshot({ path: `${D}/clip-${nom}.png`, fullPage: true });
 };
 const dessinee = () => p.waitForSelector("[data-toile][data-prete]", { timeout: 20_000 });
-const retour = () => p.getByRole("button", { name: "Retour" }).click();
 /** Ce qu'il y a vraiment dans le clip : sa taille, sa durée, son son, la couleur en haut à gauche de l'image. */
 const leClip = () =>
   p.evaluate(async () => {
@@ -40,12 +39,12 @@ const leClip = () =>
   });
 
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
-await p.click("[data-c-est-parti]");
+await p.click("[data-onglet-mini=jouer]");
 await p.waitForSelector("[data-idee=video]");
-await vue("1-que-faire");
+await vue("1-creer");
 
 // ─── sa voix ───
-await p.click("[data-idee=photo]");
+await creer(p, "photo");
 await dessinee();
 await p.click("[data-ma-voix]");
 await p.waitForSelector("[data-ma-voix=ecoute]");
@@ -57,17 +56,27 @@ await vue("2-sa-voix");
 await p.click("[data-partager]");
 await p.waitForSelector("[data-clip]", { timeout: 30_000 });
 let x = await leClip();
-vrai(x.l === 1080 && x.h === 1350 && x.duree > 1.5 && x.duree < 6 && x.fort > 0.02, `le clip a son image et sa voix (${x.duree.toFixed(1)} s, ${x.fort.toFixed(2)})`);
+vrai(x.l === 720 && x.h === 1280 && x.duree > 1.5 && x.duree < 6 && x.fort > 0.02, `le clip a son image et sa voix (${x.duree.toFixed(1)} s, ${x.fort.toFixed(2)})`);
 await p.waitForSelector("[data-garde]");
 await vue("3-le-clip");
-const [charge] = await Promise.all([p.waitForEvent("download"), p.click("[data-partager-clip]")]);
-vrai(/\.(webm|mp4)$/.test(charge.suggestedFilename()) && fs.statSync(await charge.path()).size > 5_000, "il le partage");
-await p.click("[data-encore]");
+await p.click("[data-lire-clip]");
+vrai(await p.evaluate(() => document.querySelector("[data-clip]").paused), "il le touche : pause");
+await p.click("[data-lire-clip]");
+await p.click("[data-partager-clip]");
+const [charge] = await Promise.all([p.waitForEvent("download"), p.click("[data-enregistrer]")]);
+vrai(/\.(webm|mp4)$/.test(charge.suggestedFilename()) && fs.statSync(await charge.path()).size > 5_000, "il l'enregistre");
+await p.click("[data-envoyer-chez=garde]");
+await p.click("[data-envoyer-aux='1']");
+await p.waitForSelector("[data-conversation] video, video", { timeout: 20_000 });
+vrai((await mini(JETON, "garde")).garde[0]?.quoi === "video", "son clip est dans une conversation de Messages");
+await vue("3b-dans-messages");
+await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
 
 // ─── sa vidéo ───
-await p.click("[data-idee=video]");
+await creer(p, "video");
 await dessinee();
-vrai(await p.isDisabled("[data-partager]"), "sans vidéo, pas de clip");
+vrai(!(await p.locator("[data-partager]").count()) && (await p.locator("[data-choisir-video]").count()) === 1, "sans vidéo, pas de clip : le bouton la demande");
 await vue("4-ta-video");
 // (une petite vidéo verte avec un son, tournée ici)
 const verte = Buffer.from(
@@ -109,41 +118,20 @@ await vue("5-dans-sa-video");
 await p.click("[data-partager]");
 await p.waitForSelector("[data-clip]", { timeout: 40_000 });
 x = await leClip();
-vrai(x.l === 1080 && x.duree < 6 && x.fort > 0.02 && x.pixel[1] > 120 && x.pixel[0] < 90, `le clip a sa vidéo derrière, avec son son (${x.duree.toFixed(1)} s, ${x.pixel})`);
+vrai(x.l === 720 && x.duree < 6 && x.fort > 0.02 && x.pixel[1] > 120 && x.pixel[0] < 90, `le clip a sa vidéo derrière, avec son son (${x.duree.toFixed(1)} s, ${x.pixel})`);
 await p.waitForSelector("[data-garde]");
 await p.click("[data-encore]");
 
-// ─── Double Verdict ───
-await p.click("[data-idee=verdict]");
+// ─── le verdict ───
+await creer(p, "verdict");
 await dessinee();
 vrai(await p.isDisabled("[data-partager]"), "tant qu'il n'a pas tranché, rien ne part");
 await p.click("[data-raison='1']");
-await vue("6-double-verdict");
-await Promise.all([p.waitForEvent("download"), p.click("[data-partager]")]);
-await p.waitForSelector("[data-garde]");
-await retour();
-
-// ─── la vidéo du jour ───
-// (l'image du moment vient de YouTube : ici, une image rouge)
-const sharp = (await import("sharp")).default;
-const rouge = await sharp({ create: { width: 960, height: 540, channels: 3, background: "#c03020" } }).jpeg().toBuffer();
-await p.route("**/api/mini/moment?**", (r) => r.fulfill({ contentType: "image/jpeg", body: rouge }));
-const jour = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
-const choisies = [1, 2, 3, 4, 5].map((n) => ({ id: `essaijour0${n}`, titre: `Le but de la minute ${n}`, chaine: "Télé Foot", duree: 90 }));
-await fetch(`${FAUX}/storage/v1/object/figurines-clients/decouvrir/selection/${jour}/foot-jeunes.json`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jour, theme: "foot", jeunes: true, videos: choisies, le: Date.now() }) });
-vrai((await fetch(`${BASE}/api/mini/moment?v=pasduJour123&n=0`)).status === 404, "une vidéo qui n'est pas du jour : pas relayée");
-const { videos } = await mini(JETON, "videos-du-jour");
-vrai(videos.length === 4 && videos.every((v) => v.id && v.titre && !("url" in v)), `les vidéos du jour : ${videos.length}`);
-await p.click("[data-idee=jour]");
-await p.waitForSelector("[data-moment='2']");
-await p.click("[data-moment='2']");
-await dessinee();
-vrai(await p.evaluate(() => document.querySelector("[data-toile]").getContext("2d").getImageData(100, 300, 1, 1).data[0] > 150), "le moment choisi est dans l'image");
-await vue("7-la-video-du-jour");
-await Promise.all([p.waitForEvent("download"), p.click("[data-partager]")]);
-await p.waitForSelector("[data-garde]");
+await vue("6-verdict");
+await p.click("[data-partager]");
+await p.waitForSelector("[data-garde]", { timeout: 20_000 });
 const { souvenirs } = (await mini(JETON, "etat")).carnet;
-vrai(souvenirs.length === 4 && souvenirs.map((s) => s.scene.idee).join() === "jour,verdict,video,photo", "les quatre sont dans ses souvenirs");
+vrai(souvenirs.length === 3 && souvenirs.map((s) => s.scene.idee).join() === "verdict,video,photo", "les trois sont dans ses souvenirs");
 vrai((await ia()).length === generees, "rien ne s'est fabriqué : 0 €");
 await b.close();
 vrai(!erreurs.length, `aucune erreur (${erreurs.join(" | ")})`);
