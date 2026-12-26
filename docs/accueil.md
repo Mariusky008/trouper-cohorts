@@ -46,3 +46,26 @@ Mini-moi est offert par l'avis chez un pro ; par clikme.fr, il est payant (2,99 
 
 **L'aperçu dans WhatsApp** (24 décembre 2026) : `/api/mini/apercu?x=accueil`, dessiné par `src/lib/og/scene-partage.tsx`
 (`docs/univers/mini-clikme.md` § 3.10). `public/accueil/partage.jpg` n'est plus utilisé, gardé pour les liens déjà partagés.
+
+## 26 décembre 2026 : la messagerie où vos Mini-moi vivent ensemble
+
+Nouvelle direction du propriétaire (25 décembre) : clikme.fr montre la messagerie, où chaque proche a son décor vivant, et les
+films tournés à deux. Maquette validée le 26 décembre (« tu peux mettre en ligne ») : https://claude.ai/artifact/CC6rWDngU6zmCuFCrtP7a4
+(sources dans les fichiers du projet, `accueil-clikme/s1/` : `page.html`, `footer.html`, `legal/build.py`).
+
+- **Cinq sections** dans `public/accueil/index.html` (styles `commun.css` et `footer.css`, images et vidéos dans `img/`) :
+  1. « Vous deux. En Mini-moi. » : les selfies d'Élodie et Kilian reliés à leurs Mini-moi, qui passent de normal à Ange puis Démon.
+  2. « Ce que tu ne dis pas, ton décor le montre. » : trois téléphones (Élodie met la pluie, Kilian change le ciel, Élodie remet son Ange).
+  3. « Les grands jours, tournez votre film à deux. » : le film de 8 s, qui reste ensuite en haut de la conversation (Revoir, Partager).
+  4. « Chaque proche, son décor. Chaque jour, sa scène. » : six lieux avec rebord, six personnages, six réactions.
+  5. « Un selfie. Trois Mini-moi. » : 2,99 € une fois pour les trois, ou un code ; les films en plus (2 € les 8 s).
+- Les vidéos repartent du début quand elles apparaissent. « Créer mon Mini-moi » → `/m` ; « J'ai un code » → `/m#selfie` ;
+  « Se connecter » → `/m/retrouver` ; ClikMe Pro → pro.clikme.fr, seulement en pied de page.
+- **Pied de page et pages légales** (statiques, `public/accueil/legal/`, au nom de Popey Coffee Shop SAS) servies par
+  `src/proxy.ts` (`PAGES_LEGALES`) : `/legal/mentions`, `/legal/cgu`, `/legal/cgv`, `/legal/confidentialite`, `/contact`, et pour
+  ClikMe Pro `/legal/pro-cgv`, `/legal/pro-cgu` (aussi sur pro.clikme.fr). Les anciennes adresses (`/legal/terms`, `/legal/privacy`,
+  `/collection/confidentialite`) y mènent ; les anciennes pages (Popey Academy) restent dans `src/app/legal/` sans être servies.
+- **À compléter** : le médiateur de la consommation (obligatoire, CGV § 8, à choisir par le propriétaire) ; la case de renonciation
+  à la rétractation avant le paiement (CGV, article L221-28 13° du Code de la consommation).
+- Pour changer une page légale : modifier `legal/build.py` dans les fichiers du projet, puis recopier ici en gardant les adresses
+  absolues (`/accueil/img/…`, `/legal/…`).

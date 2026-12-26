@@ -76,8 +76,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // annonce, et sans titre propre elle passait pour un doublon de l'accueil.
     { url: `${SITE_URL}/contact`, changeFrequency: "monthly", priority: 0.4 },
     { url: `${SITE_URL}/legal/mentions`, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${SITE_URL}/legal/privacy`, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${SITE_URL}/legal/terms`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/legal/cgu`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/legal/cgv`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/legal/confidentialite`, changeFrequency: "yearly", priority: 0.2 },
   ];
 
   // TROIS PAGES PAR VILLE, ET PLUS UNE SEULE.
