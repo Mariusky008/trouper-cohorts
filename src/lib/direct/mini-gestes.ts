@@ -13,6 +13,12 @@ export const GESTES_OUVERTS = true as boolean;
  */
 export const VIDEOS_PAR_JOUR = 20;
 export const VIDEOS_PAR_PERSONNE = 10;
+/**
+ * 📺 (§ 30) Les trois réactions des vidéos du jour, filmées quand on les choisit. « essai » (le propriétaire, 26 décembre 2026 : « Oui,
+ * essaie sur le mien ») : seulement ses Mini-moi (`?gestes=1`), et `ESSAI_REACTIONS` vidéos en tout (≈ 0,23 $). « tous » : son accord d'abord.
+ */
+export const REACTIONS_FILMEES = "essai" as "non" | "essai" | "tous";
+export const ESSAI_REACTIONS = 3;
 /** Raté deux fois : on ne le refilme plus. */
 export const PRISES = 2;
 
@@ -26,6 +32,13 @@ const rire = (role: RoleMini) =>
     detective: `The detective figurine tries to hold back its laughter, cheeks puffed, lowers what it holds onto its lap, then explodes laughing: mouth wide open, eyes shut, shoulders shaking, holding its belly with its free hand. ${RIT}`,
     showman: `The showman figurine cracks up: doubled over with laughter, mouth wide open, eyes shut, one hand on its belly, the microphone shaking in the other hand. Then it straightens up, still chuckling. ${RIT} No confetti.`,
   })[role];
+
+const quoi = () =>
+  "The figurine watches something just in front of it, calm. At 0.4 seconds it jolts with total disbelief: its eyebrows shoot up, its eyes go huge, its jaw drops wide open, its head snaps back and both hands fly up beside its head, fingers spread. It freezes like that for a beat, blinks twice, then leans its head forward to look again, mouth still open. No new object appears.";
+const honte = () =>
+  "The figurine cringes with second-hand embarrassment: it winces, sucks in its cheeks, turns its face away, slaps one open hand over its eyes and shrinks its shoulders up to its ears. Then it opens two fingers and peeks through them with one eye at the camera, winces again and shakes its head slowly behind its hand. No new object appears.";
+const adore = () =>
+  "The figurine is completely delighted: it gasps with a huge open-mouthed smile, eyes sparkling, both fists shaking with excitement under its chin, bouncing on its seat, then throws both arms up in the air in triumph, cheering, and finally claps its hands three times very fast, beaming at the camera. No new object, no heart appears.";
 
 /** 💋 Le bisou de chacun : soufflé vers l'autre, à droite. */
 const LUI: Record<RoleMini, [string, string]> = { normal: ["The figurine", ""], ange: ["The angel figurine", " The wings flutter with joy."], demon: ["The devil figurine", " Its tail swishes with joy."], heros: ["The superhero figurine", " The cape flutters."], detective: ["The detective figurine lowers what it holds onto its lap and", ""], showman: ["The showman figurine lowers its microphone and", ""] };
@@ -81,8 +94,11 @@ export const joueSeul = (g: Geste) => !estUnCoup(g) && g !== "vol";
 export const rushDe = (g: Geste): Rush => (g === "vol" ? "envol" : g === "bravo" ? "fete" : g === "louche" || g === "vu" ? "loupe" : g);
 export const saitFaire = (role: RoleMini, g: Geste) => gesteMini(g)?.par?.includes(role) ?? true;
 /** Ce qu'on filme : un geste, ou ce que l'autre en reçoit. */
-export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | Effet;
-export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol };
+export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | Effet | Reaction;
+/** 📺 Une réaction qui ne sert que sous une vidéo du jour. */
+export type Reaction = "quoi" | "honte" | "adore";
+export const REACTIONS: readonly Reaction[] = ["quoi", "honte", "adore"];
+export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol, quoi, honte, adore };
 /** 🦸 Le vol se filme pour chaque ami : cinq au plus. */
 export const AMIS_EMMENES = 5;
 
@@ -98,4 +114,4 @@ export type DroitCoups = "oui" | "non" | "age" | "payer";
 /** Dans la conversation. `clip` vide : on le filme encore (`attend`), ou il n'a pas pu se faire. `sur` : le mot auquel il réagit. */
 export type GestePublic = { geste: Geste; role: RoleMini; image: string; clip: string; attend: boolean; sur: string; neuf: boolean; /** ce que l'autre reçoit (`clip` vide : raté, le geste se joue seul) */ effet?: { quoi: Effet; image: string; clip: string } };
 /** Ses gestes déjà filmés ; `null` : les réactions ne sont pas ouvertes pour lui. */
-export type MesGestes = { role: RoleMini; geste: Geste; clip: string }[] | null;
+export type MesGestes = { role: RoleMini; geste: Geste | Reaction; clip: string }[] | null;

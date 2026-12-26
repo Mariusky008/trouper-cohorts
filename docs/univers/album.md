@@ -736,9 +736,12 @@ vidéo qui nous a marqué ». Maquette validée : https://claude.ai/artifact/QNs
 - Pas de confettis (le propriétaire n'en veut plus).
 - « Sport » porte la clé `foot`, comme dans `decouvrir.ts`.
 
+- 🧪 **« Quoi ?! », « La honte… » et « J'adore ! » filmées** (oui du propriétaire, 26 décembre 2026, « essaie sur le mien ») : seulement ses
+  Mini-moi (`/m/<jeton>?gestes=1`), trois vidéos en tout (≈ 0,23 $), une prise chacune. Celle où il s'arrête se filme, et se joue dès
+  qu'elle arrive. `REACTIONS_FILMEES` (`mini-gestes.ts`) passe à « tous » seulement avec son accord.
+
 **Pas encore** : les Mini-moi pour rire (80 ans, bébé, zombie, diva), prêtés un jour puis vendus : le prix et le coût par personne sont à
-valider d'abord ; filmer « Quoi ?! », « La honte… » et « J'adore ! » (≈ 0,076 $ la vidéo, une fois par personne) : attend l'accord du
-propriétaire.
+valider d'abord.
 
 Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une
 lettre (`mini-lettres.ts`). Rangé dans `mini/<id>/passions.json`. Essai : `mini-videos.mjs`.

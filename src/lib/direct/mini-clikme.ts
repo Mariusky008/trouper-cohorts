@@ -301,6 +301,8 @@ export type CarnetPublic = {
   seFilme: boolean;
   /** 😆 ses gestes filmés ; `null` : pas de réactions pour lui */
   gestes: MesGestes;
+  /** 📺 ses réactions aux vidéos du jour se filment quand il les choisit */
+  filmeReactions: boolean;
   /** 🔑 (AL2) son compte : lui seul le voit */
   compte: { email: string; tel: string };
   amis: AmiPublic[];
