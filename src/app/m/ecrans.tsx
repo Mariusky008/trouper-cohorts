@@ -209,6 +209,10 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-pose .pm-bulle{position:relative;left:auto;transform:none;margin:14px 0 16px;max-width:320px;background:#ffe27a;overflow-wrap:anywhere}
 .pm-vivant{position:relative}
 .pm-vivant>img{display:block;max-width:none;transform-origin:50% 71%}
+.pm-assise{position:absolute;left:50%;width:0;height:0;pointer-events:none}
+.pm-assise:before,.pm-assise:after{content:"";position:absolute}
+.pm-assise:before{left:-.31em;bottom:0;width:.62em;height:.085em;background:radial-gradient(50% 100% at 50% 100%,#000000b8,#00000070 45%,#0000)}
+.pm-assise:after{left:-.17em;top:0;width:.4em;height:.27em;background:radial-gradient(50% 100% at 50% 0,#000000b8,#00000066 55%,#0000)}
 .pm-vivant>.respire{animation:pm-respire 3.6s ease-in-out infinite}
 .pm-nuage{position:absolute;left:50%;transform:translateX(-50%);max-width:none}
 .pm-pose.vogue{animation:pm-vogue 6s ease-in-out infinite}

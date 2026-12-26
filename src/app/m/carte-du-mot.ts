@@ -4,10 +4,29 @@
  */
 import type { RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
-import { ASSISE, HAUTE, LARGE, bulle, chargerImage, chargerSilhouette, couvrir } from "@/lib/direct/mini-scene";
+import { ASSISE, ASSISE_REBORD, HAUTE, LARGE, bulle, chargerImage, chargerSilhouette, couvrir } from "@/lib/direct/mini-scene";
 
 /** Où il est assis, et sa taille. */
 const [BORD, TAILLE] = [930, 700];
+
+/** Son ombre sur le rebord : sous lui, et derrière ses jambes (la même que `.pm-assise`). */
+function ombreAssise(g: CanvasRenderingContext2D, x: number, y: number, t: number) {
+  for (const [dx, l, h, sens] of [[0, 0.31, 0.085, -1], [0.03, 0.2, 0.27, 1]]) {
+    g.save();
+    g.translate(x + dx * t, y);
+    g.beginPath();
+    g.rect(-l * t, sens < 0 ? -h * t : 0, 2 * l * t, h * t);
+    g.clip();
+    g.scale(l * t, h * t);
+    const o = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    o.addColorStop(0, "rgba(0,0,0,.72)");
+    o.addColorStop(0.5, "rgba(0,0,0,.42)");
+    o.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = o;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
+  }
+}
 
 export async function carteDuMot(role: RoleMini, image: string, phrase: string): Promise<File> {
   const d = decorDe(role);
@@ -28,7 +47,8 @@ export async function carteDuMot(role: RoleMini, image: string, phrase: string):
     g.drawImage(siege, (LARGE - l) / 2, pieds + TAILLE * 0.03 - h, l, h);
   } else couvrir(g, siege, { x: 0, y: BORD - 1, l: LARGE, h: HAUTE - BORD + 1 });
   const l = (TAILLE * lui.img.width) / lui.img.height;
-  const haut = BORD - TAILLE * ASSISE;
+  const haut = BORD - TAILLE * (ciel ? ASSISE : ASSISE_REBORD);
+  if (!ciel) ombreAssise(g, LARGE / 2, BORD, TAILLE);
   g.drawImage(lui.img, (LARGE - l) / 2, haut, l, TAILLE);
   bulle(g, L, phrase, { x: LARGE / 2 + l * (lui.tete - 0.5), y: haut }, 760, [24, LARGE - 24], "#ffe27a");
   g.textAlign = "right";

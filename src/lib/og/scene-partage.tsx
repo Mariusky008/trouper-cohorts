@@ -10,7 +10,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { ASSISE } from "@/lib/direct/mini-scene";
+import { ASSISE, ASSISE_REBORD } from "@/lib/direct/mini-scene";
 import type { RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import { duDepot } from "./du-depot";
@@ -74,7 +74,7 @@ export async function imageDePartage(s: ScenePartage): Promise<ImageResponse> {
   // (chacun sa part de la largeur, la place vide comprise ; à trois, un peu à gauche : le logo est en bas à droite)
   const pas = parts > 2 ? 350 : 400;
   const centre = (i: number) => L / 2 - (parts > 2 ? 48 : 0) + (i - (parts - 1) / 2) * pas;
-  const haut = BORD - Math.round(TAILLE * ASSISE);
+  const haut = BORD - Math.round(TAILLE * (ciel ? ASSISE : ASSISE_REBORD));
   const celui = Math.min(s.parle ?? 0, Math.max(0, la.length - 1));
   const tete = la[celui] ? centre(celui) + (la[celui].tete - 0.5) * la[celui].l : L / 2;
   const mots = texteDessinable(s.bulle).toUpperCase();
@@ -93,6 +93,8 @@ export async function imageDePartage(s: ScenePartage): Promise<ImageResponse> {
         {la.map((x, i) => (
           <div key={i} style={{ position: "absolute", left: 0, top: 0, width: L, height: H, display: "flex" }}>
             {coton ? <img src={coton.src} alt="" width={Math.round(TAILLE * 1.36)} height={coton.h} style={{ position: "absolute", left: centre(i) - TAILLE * 0.68, top: haut + TAILLE * 1.03 - coton.h }} /> : null}
+            {ciel ? null : <div style={{ position: "absolute", left: centre(i) - TAILLE * 0.31, top: BORD - TAILLE * 0.085, width: TAILLE * 0.62, height: TAILLE * 0.085, backgroundImage: "radial-gradient(50% 100% at 50% 100%, rgba(0,0,0,.72), rgba(0,0,0,.42) 45%, rgba(0,0,0,0))" }} />}
+            {ciel ? null : <div style={{ position: "absolute", left: centre(i) - TAILLE * 0.17, top: BORD, width: TAILLE * 0.4, height: TAILLE * 0.27, backgroundImage: "radial-gradient(50% 100% at 50% 0%, rgba(0,0,0,.72), rgba(0,0,0,.4) 55%, rgba(0,0,0,0))" }} />}
             <img src={x.src} alt="" width={x.l} height={TAILLE} style={{ position: "absolute", left: centre(i) - x.l / 2, top: haut }} />
           </div>
         ))}

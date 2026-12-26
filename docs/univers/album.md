@@ -677,6 +677,9 @@ Dans un **ciel**, ils sont sur leur nuage. Dans un **lieu**, ils sont assis sur 
   Tokyo, espace) ont le leur : `public/mini/mondes/<lieu>.jpg` (780 × 720, le dessus du rebord est tout en bas) et
   `<lieu>-muret.webp` (780 × 230, son devant). Faits à partir d'images déjà là, sans IA, 0 $.
 - **Un nouveau lieu** a toujours son `muret` (`mini-monde.ts`).
+- **Bien assis** (26 décembre, « je ne suis pas bien assis sur le rebord ») : le haut du `muret` est l'arête, et ce sont ses
+  **genoux** qui y tombent, aux 76,5 centièmes de son image (`ASSISE_REBORD`), pas ses fesses : elles sont en arrière, sur le
+  dessus. Toujours avec son ombre (`.pm-assise`), sous lui et derrière ses jambes. Sur un nuage, rien ne change (`ASSISE`, 71).
 
 ## 28. Lequel de ses Mini-moi s'y assoit (25 décembre 2026)
 

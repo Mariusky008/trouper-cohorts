@@ -9,6 +9,7 @@ import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
 import { ROLES_MINI, costume, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import { fondDuMonde, type Monde } from "@/lib/direct/mini-monde";
+import { ASSISE, ASSISE_REBORD } from "@/lib/direct/mini-scene";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini } from "../ecrans";
 import type { Effet } from "@/lib/direct/mini-gestes";
@@ -21,8 +22,8 @@ export type GesteJoue = { id: string; clip: string; parleur: 0 | 1; image: strin
 /** Assis à côté : son ami, une silhouette (`ombre`), ou sa place, vide (`place-libre.tsx`). */
 export type Voisin = { image: string; ombre?: boolean; place?: undefined } | { place: ReactNode; image?: undefined; ombre?: undefined };
 
-/** Ses fesses sont aux 71 centièmes de son image assise ; ses jambes pendent sur la suite. */
-const ASSISE = 0.71;
+/** Son ombre sur le rebord : sous lui, sur la pierre, et derrière ses jambes, sur le devant du muret. */
+const OmbreAssise = ({ hauteur }: { hauteur: number }) => <i className="pm-assise" aria-hidden="true" style={{ fontSize: hauteur, bottom: hauteur * (1 - ASSISE_REBORD) }} data-ombre-assise />;
 
 /** Le décor : sa boucle muette, sur son image fixe (elle reste si la boucle ne part pas, ou si l'on demande moins d'animations). */
 function Decor({ role }: { role: RoleMini }) {
@@ -136,11 +137,13 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
     return { cle: `${id}-${place}`, clip: sien ? geste.clip : effet!.clip, image: sien ? geste.image : effet!.image, devant: sien && geste.vers, dit: sien ? geste.dit : undefined, miroir: geste.parleur === 1 && geste.vers, coup: effet ? { effet: effet.quoi, part: sien ? "agit" : "subit", relais: duo.relais } : undefined, fini };
   };
   const parle = voix ? !parleur : dit !== dite && !parleur;
-  const pend = -Math.round(hauteur * (1 - ASSISE));
   const leur = fondDuMonde(monde?.fond);
   // (dans le ciel, un nuage ; partout ailleurs, le rebord du lieu, la place d'un ami aussi)
   const surNuage = leur ? leur.sorte === "ciel" : role === "ange";
   const rebord = surNuage ? "" : (leur?.muret ?? decorDe(role).muret);
+  // (ce qui pend sous l'arête : ses jambes ; l'ami, un peu plus petit, y a les genoux aussi, et la place vide reste sur la pierre)
+  const pend = -Math.round(hauteur * (1 - (rebord ? ASSISE_REBORD : ASSISE)));
+  const aCote = !rebord ? undefined : { marginBottom: Math.round(hauteur * (voisin?.place ? ASSISE - ASSISE_REBORD : 0.06 * (1 - ASSISE_REBORD))) };
   if (film && !geste && !voix) return <section className="pm-bord decor">{film}</section>;
   return (
     <section className="pm-bord decor">
@@ -162,13 +165,15 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
           <div className="lui">
             {parleur ? null : bulle}
             <div key={`${role} ${image}`} className="pm-vivant" style={{ height: hauteur, filter: leur?.lumiere ?? decorDe(role).lumiere }} data-vivant={vie ? "rushes" : "image"}>
+              {rebord ? <OmbreAssise hauteur={hauteur} /> : null}
               <AvecGeste geste={joue(0)} hauteur={hauteur}>
                 <Vivant image={vol ? (vol.parleur === 0 ? vol.image : vol.effet!.image) : image} alt={alt} vie={cache ? undefined : vie} parle={parle} hauteur={hauteur} />
               </AvecGeste>
             </div>
           </div>
           {voisin ? (
-            <div className={voisin.ombre ? "pm-voisin ombre" : "pm-voisin"} data-voisin={voisin.ombre || voisin.place ? "place-libre" : "la"}>
+            <div className={voisin.ombre ? "pm-voisin ombre" : "pm-voisin"} style={aCote} data-voisin={voisin.ombre || voisin.place ? "place-libre" : "la"}>
+              {rebord && voisin.image && !voisin.ombre ? <OmbreAssise hauteur={hauteur * 0.94} /> : null}
               {parleur ? bulle : null}
               {voisin.place ?? (
                 <AvecGeste geste={joue(1)} hauteur={hauteur * 0.94}>
