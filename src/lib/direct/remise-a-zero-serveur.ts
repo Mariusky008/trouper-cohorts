@@ -10,7 +10,8 @@
  * sauf ce qui n'est pas à eux (`GARDES`), et les seaux de leurs maisons et de leurs salons.
  * CE QUI RESTE — les commerçants et tout ce qui est à eux (vitrines, offres, échanges, factures, leurs mèmes), les
  * administrateurs, Pablito (`demo-proprio/`), les essais du lot 0 (`essais-univers/`), les lieux publics placés par
- * l'admin (`lieux-publics/`).
+ * l'admin (`lieux-publics/`) ; et, depuis le 26 décembre 2026, la nouvelle appli (`mini/`) et les séries de ClikMe Pro
+ * (`serie-pro/`), rangées dans le même seau : on les efface une par une dans `/admin/humain/comptes`.
  *
  * En deux temps : `compterLaRemise` (rien n'est effacé), puis `effacerUnLot` (une confirmation tapée, « EFFACER » ; les
  * fichiers d'abord, par lots — la page rappelle jusqu'au bout —, puis les lignes). Une table absente est sautée.
@@ -63,7 +64,7 @@ export const TABLES: readonly (readonly [string, string])[] = [
 ];
 
 /** Dans le seau des figurines, ce qui n'est pas aux comptes de l'appli (les dossiers du haut). */
-export const GARDES: readonly string[] = ["demo-proprio", "essais-univers", "lieux-publics"];
+export const GARDES: readonly string[] = ["demo-proprio", "essais-univers", "lieux-publics", "mini", "serie-pro", "comptes-proteges"];
 /** Les seaux à vider : celui des figurines (sauf `GARDES`), ceux des maisons et des salons (tout). */
 const SEAUX: readonly { seau: string; garder: readonly string[] }[] = [
   { seau: SEAU_FIGURINES, garder: GARDES },

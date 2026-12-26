@@ -687,6 +687,7 @@ let controleRate = false;
 /** 💳 (ClikMe Pro, lot P6) les sessions du faux Stripe Checkout. */
 const sessionsStripe = new Map();
 let stripePaye = true;
+let stripeEnPanne = false;
 const abonnementsStripe = new Map();
 const pagesLues = [];
 // 🎲 LES MÈMES « SURPRENDS-MOI ! » DE LA FAUSSE IA : le premier pas encore dans la consigne (« déjà proposés ») ; un goût
@@ -1103,6 +1104,7 @@ http
       // (`/__stripe?paye=0` : les sessions suivantes ne sont pas payées ; `paye=1` : toutes le sont, même les anciennes)
       if (url.pathname === "/__stripe") {
         stripePaye = url.searchParams.get("paye") !== "0";
+        stripeEnPanne = url.searchParams.get("panne") === "1";
         if (stripePaye) for (const se of sessionsStripe.values()) se.payment_status = "paid";
         return repondre(res, 200, { paye: stripePaye });
       }
@@ -1117,7 +1119,7 @@ http
         const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), payment_status: stripePaye ? "paid" : "unpaid", metadata, customer_details: { email: "payeur@essai.invalid" }, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
         // 📅 un abonnement (mode « subscription ») : actif, payé pour un mois
         if (f.get("mode") === "subscription") {
-          const sub = { id: `sub_faux_${id.slice(8)}`, object: "subscription", customer: `cus_faux_${id.slice(8)}`, status: "active", cancel_at_period_end: false, cancel_at: null, items: { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 31 * 86400 }] } };
+          const sub = { id: `sub_faux_${id.slice(8)}`, object: "subscription", customer: `cus_faux_${id.slice(8)}`, status: "active", metadata: { site: f.get("subscription_data[metadata][site]") }, cancel_at_period_end: false, cancel_at: null, items: { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 31 * 86400 }] } };
           abonnementsStripe.set(sub.id, sub);
           se.subscription = sub.id;
           se.customer = sub.customer;
@@ -1130,6 +1132,19 @@ http
       if (sessionStripe && req.method === "GET") {
         const se = sessionsStripe.get(sessionStripe[1]);
         return se ? repondre(res, 200, se) : repondre(res, 404, { error: { type: "invalid_request_error", message: "No such checkout.session" } });
+      }
+      // 🗑️ (`comptes-serveur.ts`) chercher les abonnements d'un commerce ; en arrêter un
+      if (url.pathname === "/v1/subscriptions/search") {
+        if (stripeEnPanne) return repondre(res, 400, { error: { type: "invalid_request_error", message: "En panne" } });
+        const site = /metadata\['site'\]:'([^']+)'/.exec(url.searchParams.get("query") ?? "")?.[1];
+        return repondre(res, 200, { object: "search_result", data: [...abonnementsStripe.values()].filter((x) => x.metadata?.site === site), has_more: false, url: url.pathname });
+      }
+      if (/^\/v1\/subscriptions\/\w+$/.test(url.pathname) && req.method === "DELETE") {
+        const sub = abonnementsStripe.get(url.pathname.split("/").pop());
+        if (!sub) return repondre(res, 404, { error: { type: "invalid_request_error", code: "resource_missing", message: "No such subscription" } });
+        sub.status = "canceled";
+        consignesIA.push(`STRIPE ARRET ${sub.id}`);
+        return repondre(res, 200, sub);
       }
       const abonnementStripe = /^\/v1\/subscriptions\/(\w+)$/.exec(url.pathname);
       if (abonnementStripe && req.method === "GET") {

@@ -13,6 +13,7 @@ const APPLI: { href: string; label: string; fort?: boolean }[] = [
   { href: "/admin/humain/visage", label: "📷 Visages" },
   { href: "/admin/humain/rushes", label: "🎬 Rushes" },
   { href: "/admin/humain/serie-pro", label: "🎬 ClikMe Pro" },
+  { href: "/admin/humain/comptes", label: "👥 Comptes" },
   { href: "/admin/humain/codes", label: "🎁 Codes gratuits" },
   { href: "/admin/humain/potes-ia", label: "🤖 Potes IA" },
   { href: "/admin/humain/decouvrir", label: "📺 Découvrir" },

@@ -173,6 +173,14 @@ son Démon**, avec un seul selfie : trois images, ≈ 0,15 $.
 - **Essais** : `scripts/navigateur/mini-clikme.mjs` (MC1), `mini-scene.mjs` (MC2), `mini-places.mjs` (MC3), `mini-achat.mjs`
   (MC4), `mini-amis.mjs` (MC5), `mini-figurant.mjs` (MC6), `mini-clip.mjs` et `mini-balade.mjs` (MC7), sur le faux Supabase, aucune génération payante en CI.
 
+### 4 bis. Les comptes, dans l'admin (26 décembre 2026)
+
+`/admin/humain/comptes` (`src/lib/direct/comptes-serveur.ts`), à côté des codes gratuits : les Mini-moi, les séries de ClikMe Pro et
+les comptes de l'ancienne appli. Le propriétaire en protège, libère un e-mail (le compte garde tout), ou efface ceux qu'il coche,
+après confirmation. Les deux Mini-moi aux crédits offerts sont protégés d'office. Pour un pro, l'abonnement s'arrête chez Stripe
+d'abord ; si Stripe ne le confirme pas, rien n'est effacé. Un commerce déjà client de ClikMe garde sa page. Rien n'est remboursé ici.
+« Remettre à zéro » ne vide plus que l'ancienne appli. Essai : `scripts/navigateur/comptes.mjs`.
+
 ## 5. Les lots
 
 | Lot | Contenu | Écrans | État |
