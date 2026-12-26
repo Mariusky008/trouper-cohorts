@@ -81,8 +81,13 @@ const chezLina = async () => {
   await l.fill("[data-immeuble-mot]", "Bonne journée à toi ❤️");
   await l.waitForTimeout(3000);
   await vue(l, "3-mot");
+  // (« C'est parti » ne reste que 2,6 s : une page très lente peut le montrer entre deux regards)
+  await l.evaluate(() => {
+    new MutationObserver(() => (window.__etat ||= document.querySelector(".pm-mt-etat")?.innerText)).observe(document.body, { childList: true, subtree: true });
+  });
   await l.click("[data-immeuble-envoyer]");
-  await l.waitForSelector(".pm-mt-etat");
+  await l.waitForFunction(() => window.__etat);
+  vrai(/parti chez Tom/.test(await l.evaluate(() => window.__etat)), "« C'est parti chez Tom ! »");
   await l.waitForTimeout(1200);
   await vue(l, "4-toit");
   await l.waitForSelector("[data-conversation] [data-piece=matin]", { timeout: 20_000 });
@@ -142,6 +147,7 @@ const chezJade = async () => {
   await vue(a, "10-emma");
   await a.context().close();
 };
+// (en local, la première fois, `next dev` recharge la page de Lina quand Jade en ouvre une nouvelle : relancer. La CI joue la version construite.)
 await Promise.all([chezLina(), chezJade()]);
 
 vrai((await ia()).length === avant, "aucune IA");

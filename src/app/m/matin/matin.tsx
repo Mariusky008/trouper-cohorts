@@ -239,11 +239,11 @@ export function MonMatin<A extends { id: string; prenom: string; image?: string 
 }
 
 /** (tout en haut de « Messages », jusqu'au soir) */
-export function LigneDuMatin({ matin, ouvrir }: { matin: MatinPublic; ouvrir: () => void }) {
+export function BoutonDuMatin({ ouvrir }: { ouvrir: () => void }) {
   return (
     <button
       type="button"
-      className="pm-mt-ligne"
+      aria-label="La surprise du jour"
       onClick={() => {
         Sons.ouvrir();
         ouvrir();
@@ -251,12 +251,9 @@ export function LigneDuMatin({ matin, ouvrir }: { matin: MatinPublic; ouvrir: ()
       data-ligne-matin
     >
       <StylesDuMatin />
-      <Tete image={matin.acteurs[0].image} />
-      <span className="mots">
-        <b>La surprise du jour</b>
-        <small>{vuAujourdhui() ? "Revois-la, envoie-la" : "Elle t’attend"}</small>
-      </span>
-      <span className="quand">{vuAujourdhui() ? null : <i aria-label="Nouveau" role="img" />}</span>
+      <Trace t="soleil" taille={20} />
+      Surprise
+      {vuAujourdhui() ? null : <i aria-label="Nouveau" role="img" />}
     </button>
   );
 }
@@ -338,12 +335,6 @@ export const StylesDuMatin = () => (
 .pm-mt-immeuble .ligne{display:flex;gap:10px;align-items:center}.pm-mt-immeuble input{flex:1;min-width:0;height:56px;border-radius:28px;padding:0 20px;color:#fff;font:700 17px var(--pm-texte),sans-serif;user-select:text;-webkit-user-select:text}.pm-mt-immeuble input::placeholder{color:#ffffffc8;opacity:1}
 .pm-mt-immeuble .pm-btn{flex:none;width:auto;padding:0 24px;min-height:56px}.pm-mt-immeuble .rond{flex:none;width:56px;height:56px;border:0;border-radius:50%;background:#e0187c;color:#fff;cursor:pointer;display:grid;place-items:center}.pm-mt-immeuble .rond:disabled{opacity:.45}
 .pm-mt-etat{z-index:5;position:absolute;left:16px;right:16px;bottom:calc(34px + env(safe-area-inset-bottom));margin:0;text-align:center;font:800 20px/1.2 var(--pm-texte),sans-serif;text-shadow:0 2px 10px #000}
-.pm-lignes .pm-mt-ligne{background:linear-gradient(90deg,#ffb13b52,#e8278a4d)}
-@media (max-width:899px){
-.pm-que-telephone:has(.pm-mt-ligne){display:flex;flex-wrap:wrap}.pm-que-telephone:has(.pm-mt-ligne)>button{flex:1 0 100%}
-.pm.pm .pm-que-telephone:has(.pm-mt-ligne)>:is(.pm-mt-ligne,[data-mon-gardien]){position:relative;flex:1 1 0;min-width:0;border-top:0;padding:5px 8px;gap:8px}.pm-que-telephone:has(.pm-mt-ligne)>:is(.pm-mt-ligne,[data-mon-gardien]) :is(small,.quand svg){display:none}
-.pm-que-telephone:has(.pm-mt-ligne)>:is(.pm-mt-ligne,[data-mon-gardien]) b{font-size:15px;line-height:1.15;letter-spacing:-.01em}.pm-que-telephone .pm-mt-ligne .quand{position:absolute;top:10px;right:10px}
-}
 .pm-mot.pm-mt-carte{width:232px;padding:0;overflow:hidden;border:0;cursor:pointer;text-align:left;font-family:var(--pm-texte),sans-serif;display:block;flex:none}
 .pm-mt-carte .image{position:relative;display:flex;justify-content:center;align-items:flex-end;height:150px;overflow:hidden;background:#1a1340 url(/mini/matin/ciel.jpg) 50% 60%/cover}
 .pm-mt-carte .image.casse{background-image:url(/mini/matin/volcan.jpg)}.pm-mt-carte .image.buee{background-image:url(/mini/matin/rue.jpg)}.pm-mt-carte .image.geant{background-image:url(/mini/matin/ny.jpg)}.pm-mt-carte .image.photos{background-image:url(/mini/matin/theatre.jpg)}.pm-mt-carte .image.immeuble{background:url(/mini/matin/fenetres.jpg) 50% 100%/116px auto}.pm-mt-carte .image.etoiles{background:radial-gradient(#3a2470,#07061a)}

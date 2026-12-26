@@ -104,7 +104,7 @@ function EcrireScene({ moi, lui, nom, fermer, envoyer }: { moi: Gauche; lui: str
       />
     );
   return (
-    <div className="pm-dessus" role="dialog" aria-modal="true" aria-label="Jouer une scène">
+    <div className="pm-dessus" role="dialog" aria-modal="true" aria-label="Créer une scène">
       <Fermer faire={fermer} fleche />
       <AuBord a={moi} b={lui ? { image: lui } : OMBRE} ciel={ciel} dit="On tourne !" parleur={0} hauteur={184} sol={64} />
       <form
@@ -129,7 +129,7 @@ function EcrireScene({ moi, lui, nom, fermer, envoyer }: { moi: Gauche; lui: str
           ))}
         </div>
         <button type="submit" className="pm-btn" disabled={!prets.some(Boolean)} data-jouer-la-scene>
-          Jouer la scène
+          Envoyer la scène
         </button>
       </form>
     </div>
@@ -368,7 +368,7 @@ export function usePieces(o: {
 
   const tiroir: Tiroir[] = [
     ...(o.fichiers === "oui" ? [{ cle: "photo", nom: "Photo, vidéo", trace: "image", fichier: (f: File) => void choisir(f) } as const] : o.fichiers === "age" ? [{ cle: "photo", nom: "Photo, vidéo", trace: "image", faire: () => setOuvert({ quoi: "age" }) } as const] : []),
-    ...(o.jouer && o.moi ? [{ cle: "scene", nom: "Jouer une scène", trace: "jouer", faire: () => setOuvert({ quoi: "ecrire" }) } as const] : []),
+    ...(o.jouer && o.moi ? [{ cle: "scene", nom: "Créer une scène", trace: "jouer", faire: () => setOuvert({ quoi: "ecrire" }) } as const] : []),
     ...(o.plus ?? []),
   ];
   const voix = ecoute ? ((ecoute.mienne === (o.gauche === "moi") ? 0 : 1) as 0 | 1) : null;

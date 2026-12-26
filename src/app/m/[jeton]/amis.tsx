@@ -31,6 +31,10 @@ import { usePieces, type Depot } from "../pieces";
 import { LignePrevenir, Previens } from "../previens";
 import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../partage";
 import { SceneMoi } from "./moi-vivant";
+import { MuretDesAmis } from "./muret";
+import { decorDe } from "@/lib/direct/mini-decors";
+import { PleineScene } from "../pleine";
+import { EnVitrine } from "./creer";
 
 /** « ton Démon » (« Mon Démon »), « ton Mini-moi » (« Moi »). */
 export const tonRole = (r: RoleMini) => (r === "normal" ? "ton Mini-moi" : roleMini(r).nom.replace(/^Mon/, "ton"));
@@ -72,37 +76,53 @@ export function RangeeAmis({ c, ouvrir, inviter }: { c: CarnetPublic; ouvrir: (i
 }
 export function UnAmi({ a, retour, jouer, demander, ecrire, quitter, attente, erreur }: { a: AmiPublic; retour: () => void; jouer: (r: RoleMini) => void; demander: (r: RoleMini) => Promise<boolean>; ecrire: () => void; quitter: () => void; attente: string; erreur: string }) {
   const [mot, setMot] = useState("");
+  const [vu, setVu] = useState<RoleMini | undefined>(a.prets[0]?.cle ?? a.fermes[0]);
+  const outils = useRef<HTMLDivElement | null>(null);
+  const pret = a.prets.find((r) => r.cle === vu);
+  const role = vu ?? "normal";
   return (
-    <EcranMini retour={retour} attente={attente} erreur={erreur}>
-      <h1>Les Mini-moi {deQui(a.prenom)}</h1>
-      <p className="pm-sous" role="status">
-        {mot || (a.prets.length ? "Touche celui que tu veux faire parler" : `${a.prenom} n’en prête pas encore. Demande-lui !`)}
-      </p>
-      <div className="pm-roles">
-        {a.prets.map((r) => (
-          <button key={r.cle} type="button" className="pm-role" onClick={() => jouer(r.cle)} data-pret={r.cle}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={r.image} alt="" />
-            <span>{sonRole(r.cle)}</span>
-          </button>
-        ))}
-        {a.fermes.map((r) => (
-          <button key={r} type="button" className="pm-role" onClick={() => void demander(r).then((ok) => ok && setMot(`Demandé ! ${a.prenom} va le voir dans ses messages.`))} data-demander={r}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={costume(r)} alt="" style={{ opacity: 0.6 }} />
-            <span>Demander</span>
-            <Cadenas />
+    <PleineScene
+      decor={role}
+      retour={retour}
+      titre={<h1>Les Mini-moi {deQui(a.prenom)}</h1>}
+      attente={attente}
+      erreur={erreur}
+      outils={outils}
+      vue={<EnVitrine c={{ roles: pret ? [{ cle: pret.cle, image: pret.image, ratio: 0 }] : [] }} cible={role} dit={pret ? "Fais-moi dire un truc !" : "Demande-moi !"} bas={outils} />}
+    >
+      {a.prets.length && !mot ? null : (
+        <p className="pm-cr-dit" role="status">
+          {mot || `${a.prenom} n’en prête pas encore. Demande-lui !`}
+        </p>
+      )}
+      <div className="pm-cr-bande" role="group" aria-label="Ses Mini-moi">
+        {[...a.prets.map((r) => ({ ...r, prete: true })), ...a.fermes.map((r) => ({ cle: r, image: costume(r), prete: false }))].map((r) => (
+          <button key={r.cle} type="button" aria-pressed={vu === r.cle} aria-label={r.prete ? sonRole(r.cle) : `${sonRole(r.cle)}, pas prêté`} onClick={() => setVu(r.cle)} data-voir-lequel={r.cle}>
+            <span className="v" style={{ backgroundImage: `url(${decorDe(r.cle).image})` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={r.image} alt="" style={{ height: 60, opacity: r.prete ? 1 : 0.7 }} />
+              {r.prete ? null : <Cadenas />}
+            </span>
+            {sonRole(r.cle)}
           </button>
         ))}
       </div>
-      <div className="pm-pousse" />
-      <button type="button" className="pm-btn b" onClick={ecrire} data-ecrire-a-lui>
+      {pret ? (
+        <button type="button" className="pm-cr-btn" onClick={() => jouer(pret.cle)} data-pret={pret.cle}>
+          Le faire parler
+        </button>
+      ) : vu ? (
+        <button type="button" className="pm-cr-btn" onClick={() => void demander(vu).then((ok) => ok && setMot(`Demandé ! ${a.prenom} va le voir dans ses messages.`))} data-demander={vu}>
+          Lui demander
+        </button>
+      ) : null}
+      <button type="button" className="pm-cr-btn verre" onClick={ecrire} data-ecrire-a-lui>
         Nos messages
       </button>
-      <button type="button" className="pm-lien" onClick={() => window.confirm(`Ne plus être ami avec ${a.prenom} ? Vos messages et vos surprises disparaissent.`) && quitter()} data-quitter-ami>
+      <button type="button" className="pm-cr-lien" onClick={() => window.confirm(`Ne plus être ami avec ${a.prenom} ? Vos messages et vos surprises disparaissent.`) && quitter()} data-quitter-ami>
         Ne plus être amis
       </button>
-    </EcranMini>
+    </PleineScene>
   );
 }
 
@@ -145,21 +165,28 @@ const tousEux = (x: { prenom: string }[]) => x.map((p) => p.prenom).join(" et ")
 export function SurprisePartie({ jeton, pour, encore, retour }: { jeton: string; pour: string[]; encore: () => void; retour: () => void }) {
   const eux = pour.join(" et ");
   return (
-    <EcranMini retour={retour}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/api/mini/apercu?s=${jeton}`} alt="Ta surprise, cachée" className="pm-scene" />
-      <h1 style={{ marginTop: 18 }} data-surprise-partie>
-        {eux} {pour.length > 1 ? "la voient" : "la voit"} en premier
-      </h1>
-      <p className="pm-sous">Après, tu pourras la partager partout.</p>
-      <div className="pm-pousse" />
-      <a className="pm-btn" href={parWhatsApp(jeton)} target="_blank" rel="noreferrer" data-prevenir>
+    <PleineScene
+      decor="normal"
+      retour={retour}
+      vue={
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/api/mini/apercu?s=${jeton}`} alt="Ta surprise, cachée" className="net" style={{ objectFit: "cover" }} />
+      }
+    >
+      <div className="pm-cr-mots">
+        <h1 data-surprise-partie>
+          {eux} {pour.length > 1 ? "la voient" : "la voit"} en premier
+        </h1>
+        <p>Après, tu pourras la partager partout.</p>
+      </div>
+      <a className="pm-cr-btn" href={parWhatsApp(jeton)} target="_blank" rel="noreferrer" data-prevenir>
+        <Trace t="whatsapp" taille={22} />
         Prévenir sur WhatsApp
       </a>
-      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore}>
+      <button type="button" className="pm-cr-lien" onClick={encore}>
         Une autre
       </button>
-    </EcranMini>
+    </PleineScene>
   );
 }
 export function LaSurprise({ x, retour, meVenger, retirer, encore, attente, erreur }: { x: SurprisePublique; retour: () => void; meVenger: () => void; retirer: () => void; encore: () => void; attente: string; erreur: string }) {
@@ -172,47 +199,59 @@ export function LaSurprise({ x, retour, meVenger, retirer, encore, attente, erre
   };
   const pasVus = x.pour.filter((p) => !p.vue);
   return (
-    <EcranMini retour={retour} attente={attente} erreur={erreur}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={x.image} alt={x.visible ? x.texte || "La scène" : "Une scène cachée"} className="pm-scene" data-surprise={x.visible ? "visible" : "cachee"} />
-      <h1 style={{ marginTop: 18 }}>
-        {x.de ? `Regarde ce que ${x.de} te fait dire` : x.visible ? `${tousEux(x.pour)} ${x.pour.length > 1 ? "ont" : "a"} vu ta surprise` : `${tousEux(pasVus)} ne l’${pasVus.length > 1 ? "ont" : "a"} pas encore vue`}
-      </h1>
-      <div className="pm-pousse" />
+    <PleineScene
+      decor="normal"
+      retour={retour}
+      attente={attente}
+      erreur={erreur}
+      titre={
+        <h1>
+          {x.de ? `Regarde ce que ${x.de} te fait dire` : x.visible ? `${tousEux(x.pour)} ${x.pour.length > 1 ? "ont" : "a"} vu ta surprise` : `${tousEux(pasVus)} ne l’${pasVus.length > 1 ? "ont" : "a"} pas encore vue`}
+        </h1>
+      }
+      vue={
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={x.image} alt="" className="trouble" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={x.image} alt={x.visible ? x.texte || "La scène" : "Une scène cachée"} className="net" data-surprise={x.visible ? "visible" : "cachee"} />
+        </>
+      }
+    >
       {x.de ? (
         <>
-          <button type="button" className="pm-btn" onClick={meVenger} data-me-venger>
+          <button type="button" className="pm-cr-btn" onClick={meVenger} data-me-venger>
             Me venger
           </button>
-          <div className="pm-cote" style={{ marginTop: 10 }}>
-            <button type="button" className="pm-btn b" onClick={partager} disabled={part} data-partager-surprise>
-              Partager
+          <div className="pm-cr-deux">
+            <button type="button" className="pm-cr-btn verre" onClick={partager} disabled={part} data-partager-surprise>
+              Envoyer
             </button>
-            <button type="button" className="pm-btn b" onClick={retirer} data-retirer-surprise>
+            <button type="button" className="pm-cr-btn verre" onClick={retirer} data-retirer-surprise>
               Retirer
             </button>
           </div>
         </>
       ) : x.visible ? (
         <>
-          <button type="button" className="pm-btn" onClick={partager} disabled={part} data-partager-partout>
-            Partager partout
+          <button type="button" className="pm-cr-btn" onClick={partager} disabled={part} data-partager-partout>
+            L’envoyer partout
           </button>
-          <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore}>
+          <button type="button" className="pm-cr-lien" onClick={encore}>
             Une autre surprise
           </button>
         </>
       ) : (
-        <a className="pm-btn" href={parWhatsApp(x.jeton)} target="_blank" rel="noreferrer">
+        <a className="pm-cr-btn" href={parWhatsApp(x.jeton)} target="_blank" rel="noreferrer">
           Prévenir sur WhatsApp
         </a>
       )}
       {x.de ? null : (
-        <button type="button" className="pm-lien" onClick={retirer} data-retirer-surprise>
+        <button type="button" className="pm-cr-lien" onClick={retirer} data-retirer-surprise>
           La retirer
         </button>
       )}
-    </EcranMini>
+    </PleineScene>
   );
 }
 
@@ -240,26 +279,48 @@ const aVoir = (r: ReponsePublique) => r.texte === null || r.nouveaux > 0;
 /** Combien de conversations ont du nouveau : la pastille du menu. */
 export const aLire = (c: CarnetPublic) => c.amis.reduce((n, a) => n + a.nouveaux, 0) + c.demandes.filter((d) => d.etat === "attente").length + c.lettres.reponses.filter(aVoir).length;
 
-/** Toutes ses conversations, la plus récente en haut : la page sur un téléphone, le côté gauche sur un ordinateur. */
-export function MesConversations({ c, gardien, actif, ici, previens, ouvrir, voirReponse, voirDemande, ecrire }: { c: CarnetPublic; /** 🔖 « Mon Ange gardien », toujours en premier */ gardien: ReactNode; actif?: string; /** c'est la page elle-même */ ici?: boolean; /** « On te prévient ? » */ previens?: ReactNode; ouvrir: (a: AmiPublic) => void; voirReponse: (id: string) => void; voirDemande: (id: string) => void; ecrire: () => void }) {
-  const lignes = [
+type VersMessages = { ouvrir: (a: AmiPublic) => void; voirReponse: (id: string) => void; voirDemande: (id: string) => void; ecrire: () => void };
+/** Toutes ses conversations, la plus récente en haut. */
+const lignesDe = (c: CarnetPublic, { ouvrir, voirReponse, voirDemande }: VersMessages) =>
+  [
     ...c.lettres.reponses.map((r) => {
       const d = r.mots.at(-1);
-      return { id: r.id, le: d?.le ?? r.le, nom: r.prenom, image: "", mot: r.texte === null ? "Veut te répondre" : d ? enUnMot(d, r.prenom) : r.texte, neuf: aVoir(r), faire: () => voirReponse(r.id), "data-une-reponse": r.texte === null ? "attend" : "lue" };
+      return { id: r.id, le: d?.le ?? r.le, nom: r.prenom, image: "", rond: false, mot: r.texte === null ? "Veut te répondre" : d ? (enUnMot(d, r.prenom) ?? "") : r.texte, neuf: aVoir(r), faire: () => voirReponse(r.id), attributs: { "data-une-reponse": r.texte === null ? "attend" : "lue" } };
     }),
-    ...c.demandes.map((d) => ({ id: d.id, le: d.le, nom: d.commerce, image: d.photo, mot: d.etat === "attente" ? "Te veut dans son épisode" : d.episode ? "Ton épisode est sorti" : "Tu joues dans son épisode", neuf: d.etat === "attente", faire: () => voirDemande(d.id), "data-demande-pro": d.id })),
-    ...c.amis.map((a) => ({ id: a.id, le: a.dernier?.le ?? "", nom: a.prenom, image: a.montre?.image ?? "", mot: dernierMot(a), neuf: a.nouveaux > 0, faire: () => ouvrir(a), "data-fil": a.id })),
+    ...c.demandes.map((d) => ({ id: d.id, le: d.le, nom: d.commerce, image: d.photo, rond: true, mot: d.etat === "attente" ? "Te veut dans son épisode" : d.episode ? "Ton épisode est sorti" : "Tu joues dans son épisode", neuf: d.etat === "attente", faire: () => voirDemande(d.id), attributs: { "data-demande-pro": d.id } })),
+    ...c.amis.map((a) => ({ id: a.id, le: a.dernier?.le ?? "", nom: a.prenom, image: a.montre?.image ?? "", rond: false, mot: dernierMot(a), neuf: a.nouveaux > 0, faire: () => ouvrir(a), attributs: { "data-fil": a.id } })),
   ].sort((a, b) => b.le.localeCompare(a.le));
+
+/** Au-delà, on cherche un ami par son prénom. */
+const SANS_CHERCHER = 7;
+const sansAccents = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Les trois petits boutons, puis ses conversations : la page sur un téléphone, le côté gauche sur un ordinateur. */
+export function MesConversations({ c, boutons, actif, ici, ...vers }: VersMessages & { c: CarnetPublic; /** 🌅 📺 🔖 */ boutons: ReactNode; actif?: string; /** c'est la page elle-même */ ici?: boolean }) {
+  const [cherche, setCherche] = useState("");
+  const lignes = lignesDe(c, vers);
+  const vues = lignes.length > SANS_CHERCHER ? lignes.filter((l) => sansAccents(l.nom).includes(sansAccents(cherche.trim()))) : lignes;
+  const crayon = (mot: string) => (
+    <>
+      <Trace t="crayon" taille={19} />
+      {mot}
+    </>
+  );
   return (
     <aside className={ici ? "pm-cote-liste ici" : "pm-cote-liste"} aria-label="Mes conversations">
       <h1 className="pm-titre">Messages</h1>
-      <div className="pm-lignes pm-verre">{gardien}</div>
-      {ici && lignes.length ? previens : null}
-      {lignes.length ? (
+      <div className="pm-caps">{boutons}</div>
+      {lignes.length > SANS_CHERCHER ? (
+        <label className="pm-chercher pm-verre">
+          <Trace t="louche" taille={19} />
+          <input type="search" value={cherche} onChange={(e) => setCherche(e.target.value)} placeholder="Chercher un ami" aria-label="Chercher un ami" data-chercher-un-ami />
+        </label>
+      ) : null}
+      {vues.length ? (
         <div className="pm-lignes pm-verre">
-          {lignes.map(({ id, le, nom, image, mot, neuf, faire, ...attributs }) => (
+          {vues.map(({ id, le, nom, image, mot, neuf, faire, attributs }) => (
             <button key={id} type="button" className={neuf ? "neuf" : ""} aria-current={actif === id ? "true" : undefined} onClick={faire} data-nouveau={neuf ? "" : undefined} {...attributs}>
-              <Tete image={image} />
+              <Tete image={image} nom={nom} />
               <span className="mots">
                 <b>{nom}</b>
                 <small>{mot}</small>
@@ -271,14 +332,27 @@ export function MesConversations({ c, gardien, actif, ici, previens, ouvrir, voi
             </button>
           ))}
         </div>
+      ) : lignes.length ? (
+        <p className="pm-sous" role="status">
+          Personne à ce nom.
+        </p>
       ) : (
-        <p className="pm-sous">Tes conversations arriveront ici.</p>
+        <div className="pm-premier pm-verre">
+          <h2>Écris à quelqu’un que tu aimes</h2>
+          <p>Il reçoit ton message là où vous parlez déjà, dit par ton Mini-moi.</p>
+          <button type="button" className="pm-pilule" onClick={vers.ecrire} data-ecrire-ailleurs>
+            {crayon("Écrire à un ami")}
+          </button>
+        </div>
       )}
-      <div className="pm-pousse" />
-      <button type="button" className="pm-pilule" style={{ alignSelf: "center" }} onClick={ecrire} data-ecrire-ailleurs>
-        <Trace t="crayon" taille={20} />
-        Écrire à un ami
-      </button>
+      {lignes.length ? (
+        <>
+          <div className="pm-pousse" />
+          <button type="button" className="pm-pilule pm-ecrire" onClick={vers.ecrire} data-ecrire-ailleurs>
+            {crayon("Écrire")}
+          </button>
+        </>
+      ) : null}
     </aside>
   );
 }
@@ -287,17 +361,16 @@ export function MesConversations({ c, gardien, actif, ici, previens, ouvrir, voi
 type Lui = { role: RoleMini; image: string; vie?: ViePublique };
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<{ carnet?: CarnetPublic; fil?: FilPublic; lettre?: string; autre?: string; depot?: Depot; url?: string } | null>;
 /** Ce que tous les écrans de « Messages » reçoivent. `cote` : ses conversations, à gauche sur un ordinateur. */
-type Commun = { jeton: string; /** « Préviens-moi », en grand */ previens: () => void; moi: Lui; appel: Appel; erreur: string; attente: string; nav: ReactNode; cote: ReactNode; /** 🔖 la ligne de son Ange gardien, et lui donner un message à garder */ gardien: ReactNode; garder: Garder };
+type Commun = { jeton: string; /** « Préviens-moi », en grand */ previens: () => void; moi: Lui; appel: Appel; erreur: string; attente: string; nav: ReactNode; cote: ReactNode; /** 🔖 donner un message à son Ange gardien */ garder: Garder };
 
-/** Messages (`docs/univers/album.md` § 16) : ses conversations ; aucune encore, son premier message. */
-export function Messages({ c, ecrire, fini, liste, ...x }: Commun & { c: CarnetPublic; /** « Écrire à un ami » est ouvert */ ecrire: boolean; fini: () => void; liste: ReactNode }) {
-  const seul = !c.amis.length && !c.demandes.length && !c.lettres.reponses.length;
-  if (seul || ecrire) return <NouveauMessage {...x} droit={c.lettres.droit} email={c.compte.email} fini={seul ? undefined : fini} />;
-  const neuve = c.lettres.reponses.find((r) => r.texte === null);
+/** Messages (`docs/univers/album.md` § 32) : sur le muret, ceux qui viennent de lui écrire ; dessous, toutes ses conversations. */
+export function Messages({ c, ecrire, fini, liste, vers, ...x }: Commun & { c: CarnetPublic; /** « Écrire à un ami » est ouvert */ ecrire: boolean; fini: () => void; liste: ReactNode; vers: VersMessages }) {
+  if (ecrire) return <NouveauMessage {...x} droit={c.lettres.droit} email={c.compte.email} fini={fini} />;
+  const lignes = lignesDe(c, vers);
+  const assis = lignes.filter((l) => l.neuf);
   return (
-    <EcranMini nav={x.nav} plein decor={x.moi.role} tchat="liste" erreur={x.erreur} attente={x.attente}>
-      <SceneMoi {...x.moi} dit={neuve ? `${neuve.prenom} m’a répondu !` : aLire(c) ? "On t’a écrit !" : "On écrit à qui ?"} hauteur={170} titre={<h1>Messages</h1>} />
-      <div className="pm-sous-lui" style={{ height: 0 }} />
+    <EcranMini nav={x.nav} plein decor={x.moi.role} tchat="liste" titre={<span />} erreur={x.erreur} attente={x.attente}>
+      <MuretDesAmis {...x.moi} dit={assis.length ? "" : lignes.length ? "Tout est lu !" : "On écrit à qui ?"} assis={assis} inviter={vers.ecrire} />
       {liste}
     </EcranMini>
   );
@@ -311,7 +384,7 @@ const IDEES = ["Resto samedi soir ?", "Ta pire honte ?", "On se voit quand ?"];
  * ✍️ Il écrit, son Mini-moi le dit dans sa bulle, et l'emmène chez un ami. Un lien part : son ami lui répond dans l'appli, sans compte
  * (§ 12). On demande d'abord son mois de naissance ; avant 15 ans, l'image part seule et l'ami répond dans WhatsApp.
  */
-export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attente, nav, cote, gardien, moment, matin, mot = "", fini }: Omit<Commun, "previens" | "garder"> & { /** 🌅 la surprise du matin */ matin?: Matin; /** ce qu'il a déjà écrit */ mot?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
+export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attente, nav, cote, moment, matin, mot = "", fini }: Omit<Commun, "previens" | "garder"> & { /** 🌅 la surprise du matin */ matin?: Matin; /** ce qu'il a déjà écrit */ mot?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
   const [message, setMessage] = useState(mot);
   const [joint, setJoint] = useState(moment);
   const [surprise, setSurprise] = useState(matin);
@@ -349,7 +422,7 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
   const envoyer = async () => {
     if (!prete) return;
     if (droit === "demander") return setPas("age");
-    if (droit === "non") return void partagerFichier(carte.fichier).then(setSuite);
+    if (droit === "non") return void partagerFichier(carte.fichier, true).then(setSuite);
     let url = lien?.de === de ? lien.url : "";
     if (!url) {
       const j = await appel("lettre", { phrase, role, image: await enDonnees(carte.fichier), moment: joint, matin: surprise }, "Il fait sa valise…");
@@ -375,8 +448,9 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
       <Previens
         {...{ jeton, email, moi, appel, erreur, attente, nav, cote }}
         fini={() => {
+          // (il revoit « C'est parti ! » ; après une surprise ou une vidéo, il retourne d'où il vient)
           setPas("message");
-          fini?.();
+          if (moment || matin) fini?.();
         }}
       />
     );
@@ -395,8 +469,6 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
         <div className="pm-message">
           {joint ? <MomentJoint m={joint} oter={() => setJoint(undefined)} /> : null}
           {surprise ? <MatinJoint image={image} oter={() => setSurprise(undefined)} /> : null}
-          {/* (aucune conversation encore : son coin est déjà là) */}
-          {fini || phrase ? null : <div className="pm-lignes pm-verre pm-que-telephone">{gardien}</div>}
           {phrase ? null : (
             <div className="pm-pilules" role="group" aria-label="Des idées">
               {(surprise ? IDEES_DU_MATIN : IDEES).map((p, k) => (
@@ -488,7 +560,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
       dit={gestes.dit || (monde.ouvert ? "" : joint ? reactionVideo(joint.reaction).dit : lue ? enBref(x.mots.filter((m) => m.moi && m.texte).at(-1)?.texte ?? x.phrase) : "On lit ?")}
       nom={x.prenom}
       sous={x.majeur ? "18 ans ou plus" : undefined}
-      tete={<Tete taille={42} />}
+      tete={<Tete nom={x.prenom} taille={42} />}
       retour={retour}
       choix={choix}
       suivre={`${lue} ${x.mots.length}`}
@@ -772,7 +844,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
       geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, dit: gesteMini(joue.geste)?.dit, vers: !pourTous(joue.geste), fini: gestes.fini } : undefined}
       voisin={joue && !joue.moi ? { image: joue.image } : joue?.effet?.image ? { image: joue.effet.image } : lui ? { image: lui.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
       nom={a.prenom}
-      tete={<Tete image={lui?.image} taille={42} />}
+      tete={<Tete image={lui?.image} nom={a.prenom} taille={42} />}
       retour={retour}
       choix={[
         ...(fil && (mesGestes || fil.sansGestes || fil.messages.some((m) => m.quoi === "geste")) ? [{ nom: fil.sansGestes ? "Remettre les gestes" : "Plus de gestes ici", cle: "gestes", faire: () => void appel("gestes-ici", { ami: a.id, oui: fil.sansGestes }).then(recu) }] : []),

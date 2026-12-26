@@ -8,7 +8,7 @@
  * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `envoyer-scene` {ami, image} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
- * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`, `videos-du-jour`.
+ * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`.
  * (AL1, `docs/univers/album.md`) `essayer-album` ; `coller` {id?, question?, texte, public} ; `pas-envie` {question} ; `jeter` {id}.
  * `donner-vie` (celui qui joue se filme, assis), `suivre-vies`.
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
@@ -34,7 +34,6 @@ import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, g
 import { changerMonde, demanderFilm, demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, partagerFilm, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
-import { videosDuJourMini } from "@/lib/direct/mini-jour-serveur";
 import { acheterCredits } from "@/lib/direct/mini-credits-achat-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
@@ -211,8 +210,6 @@ export async function POST(request: Request) {
       const r = await ouvrirMouvement(supabase, c, p?.mouvement);
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
-    } else if (action === "videos-du-jour") {
-      return NextResponse.json({ ok: true, videos: await videosDuJourMini(supabase) });
     } else if (action === "suivre-mouvements") {
       c = await suivreMouvements(supabase, c);
     } else if (action === "acheter") {

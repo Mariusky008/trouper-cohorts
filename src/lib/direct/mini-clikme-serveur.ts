@@ -185,8 +185,12 @@ const SOUVENIRS_MAX = 500;
 export async function imageRecue(v: unknown): Promise<Buffer | null> {
   const recue = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(s(v));
   if (!recue || recue[1].length > 4_000_000) return null;
-  return sharp(Buffer.from(recue[1], "base64"), { limitInputPixels: 12_000_000 })
-    .resize(1080, 1350, { fit: "cover" })
+  const image = sharp(Buffer.from(recue[1], "base64"), { limitInputPixels: 12_000_000 });
+  const taille = await image.metadata().catch(() => null);
+  if (!taille?.width || !taille.height) return null;
+  // (« Créer » dessine en 9:16 ; au bord de la photo du pro, en 4:5)
+  return image
+    .resize(1080, taille.width / taille.height < 0.7 ? 1920 : 1350, { fit: "cover" })
     .jpeg({ quality: 84 })
     .toBuffer()
     .catch(() => null);

@@ -14,6 +14,8 @@ import type { Immeuble } from "./outils";
 const idees = (nom: string) => [`Courage ${nom}`, "Tu me manques", "Je pense à toi", `Bravo ${nom}\u00a0!`, "Merci d’être là"];
 /** (le temps de les voir sur le toit) */
 const SUR_LE_TOIT_MS = 2_600;
+/** (un téléphone lent joue la scène au ralenti : il n'attend pas son champ plus longtemps) */
+const AU_PLUS_TARD_MS = 9_000;
 
 type Ami = { id: string; prenom: string; image?: string };
 export function MonImmeuble<A extends Ami>({ matin, assis, prenom, amis, erreur, envoyer, avecMaVoix, nouvelAmi, parti, fermer }: { matin: MatinPublic; assis: string; prenom: string; amis: A[]; erreur: string; /** son mot part ; vrai : c'est fait */ envoyer: (a: A, m: MatinEnvoye, mot: string) => Promise<boolean>; avecMaVoix: (a: A, m: MatinEnvoye) => void; nouvelAmi?: (m: MatinEnvoye, mot: string) => void; /** (une fois sur le toit) */ parti: (a: A) => void; fermer: () => void }) {
@@ -34,6 +36,7 @@ export function MonImmeuble<A extends Ami>({ matin, assis, prenom, amis, erreur,
     if (!court) return;
     setPour({ ami, prenom: court });
     void immeuble.current.chez?.({ prenom: court, image: ami?.image }).then(() => setPrete(true));
+    window.setTimeout(() => setPrete(true), AU_PLUS_TARD_MS);
   };
   const ecrire = (v: string) => {
     setMot(v);

@@ -77,7 +77,7 @@ export function MaPlace({ jeton }: { jeton: string }) {
     const prise = p.etat === "reservee" || p.etat === "venue";
     return (
       <EcranMini erreur={erreur} attente={attente}>
-        <Toile toile={toile} idee="photo" place="bord" textes={["Viens, je t’ai gardé une place."]} pose={{ x: 0, y: 0, h: 0 }} badge={offertPar(p.commerce)} images={[p.image]} photos={[p.photo]} siege />
+        <Toile toile={toile} textes={["Viens, je t’ai gardé une place."]} badge={offertPar(p.commerce)} images={[p.image]} photos={[p.photo]} siege />
         <h1 style={{ marginTop: 18 }}>{prise ? "Cette place est déjà prise" : `${p.ami} t’a gardé une place`}</h1>
         <p className="pm-sous">{prise ? "Demande-lui une autre place." : p.offre ? `Viens voir ton Mini-moi se réveiller : ${p.commerce} te l’offre.` : `${p.commerce} n’a plus de Mini-moi à offrir pour l’instant. Reviens bientôt.`}</p>
         <div className="pm-pousse" />

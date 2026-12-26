@@ -50,7 +50,7 @@ const donner = async (p, texte, n) => {
 const l = await page();
 await messages(l, LINA);
 await l.waitForSelector(".pm-cote-liste.ici [data-mon-gardien]");
-vrai((await l.locator(".pm-cote-liste.ici .pm-lignes button").nth(1).getAttribute("data-mon-gardien")) !== null && /Mon Ange gardien/.test(await l.innerText("[data-mon-gardien]")), "tout en haut de Messages : « Mon Ange gardien » (même si son Démon joue)");
+vrai((await l.locator(".pm-cote-liste.ici .pm-caps button").last().getAttribute("data-mon-gardien")) !== null && (await l.getAttribute("[data-mon-gardien]", "aria-label")) === "Mon Ange gardien", "en haut de Messages : « Mon Ange gardien » (même si son Démon joue)");
 await vue(l, "1-messages");
 await l.click("[data-mon-gardien]");
 await l.waitForSelector("[data-mon-coin='0'] [data-rien]");
@@ -120,7 +120,7 @@ const [deTom] = await coin(LINA);
 vrai(deTom.de === "Tom" && deTom.quoi === "lien" && deTom.valeur === "https://www.chez-tom.fr/carte", "un message de Tom, gardé, avec son nom");
 vrai((await mini(LINA, "garder", { texte: deTom.texte, de: "Tom" })).garde.filter((x) => x.texte === deTom.texte).length === 1, "gardé deux fois : une seule ligne");
 await l.click(".pm-ret");
-await l.waitForFunction(() => /réserve/.test(document.querySelector(".pm-cote-liste.ici [data-mon-gardien]")?.innerText ?? ""));
+await l.waitForSelector(".pm-cote-liste.ici [data-mon-gardien]");
 await l.click("[data-mon-gardien]");
 await l.waitForSelector("[data-mon-coin='6']");
 await l.click("[data-chose-gardee=photo]");
@@ -149,10 +149,10 @@ await vue(o, "9-ordinateur-numero");
 // ─── le premier jour ───
 const r = await page({ viewport: { width: 360, height: 640 } });
 await messages(r, ROSA);
-await r.waitForSelector(".pm-message [data-mon-gardien]");
-vrai(/Mon Mini-moi gardien/.test(await r.innerText(".pm-message [data-mon-gardien]")), "sans ami ni Ange : son Mini-moi garde, dès le premier jour");
+await r.waitForSelector(".pm-cote-liste.ici [data-mon-gardien]");
+vrai((await r.getAttribute(".pm-cote-liste.ici [data-mon-gardien]", "aria-label")) === "Mon Mini-moi gardien", "sans ami ni Ange : son Mini-moi garde, dès le premier jour");
 await vue(r, "10-premier-jour");
-await r.click(".pm-message [data-mon-gardien]");
+await r.click(".pm-cote-liste.ici [data-mon-gardien]");
 await r.waitForSelector("[data-mon-coin='0']");
 await vue(r, "11-premier-coin");
 
