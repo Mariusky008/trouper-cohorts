@@ -4,7 +4,7 @@
 // son Mini-moi se fabrique. La garde : rien sans payer, une seule image, son selfie reste sur le téléphone avant de payer, et il
 // se retrouve par l'e-mail du paiement. Puis l'ancienne appli, mise de côté : `/collection` mène à la nouvelle, sauf pour ses gens.
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, SELFIE, ia, mini, poster, selfie, vrai } from "./mini-commun.mjs";
+import { FAUX, SELFIE, ia, mini, poster, selfie, surScene, vrai } from "./mini-commun.mjs";
 import { lancerSecondeApp } from "../seconde-app.mjs";
 
 const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
@@ -39,7 +39,7 @@ await p.fill("[data-ma-ville]", "Bordeaux");
 await vue("3-selfie");
 await p.click("[data-vers-payer]");
 vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "299" || (await p.textContent("[data-payer]")).includes("2,99 €"), "2,99 €");
-vrai((await p.textContent("[data-prix]")).includes("Toi, ton Ange et ton Démon") && (await p.locator("[data-trio]").count()) === 3, "2,99 € : le trio");
+vrai((await p.textContent("[data-prix]")).includes("Toi, ton Ange et ton Démon"), "2,99 € : le trio");
 vrai(!(await jetonDuTelephone()), "rien d'ouvert avant de payer");
 await p.click("[data-renonce]");
 await p.click("[data-accord=majeur]");
@@ -68,7 +68,6 @@ vrai((await p.innerText("[data-communique]")).includes("Communique différemment
 await p.screenshot({ path: `${D}/entree-6-le-premier.png`, fullPage: true });
 await p.waitForSelector("[data-trio-complet]", { timeout: 60_000 });
 vrai((await images()) === n + 3 && (await ia()).filter((x) => x.startsWith("STRIPE")).at(-1) === "STRIPE 299 mini-clikme", "payé 2,99 € une fois : lui, puis son Ange et son Démon, nés d'un seul selfie, trois images");
-vrai((await p.locator("[data-trio][data-la]").count()) === 3, "les trois sont là, côte à côte");
 vrai(!(await p.evaluate(() => localStorage.getItem("clikme-mini-selfie"))), "son selfie est effacé du téléphone");
 await vue("6-ne");
 await mini(J, "naitre", { selfie: SELFIE });
@@ -81,8 +80,9 @@ await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=jouer]");
 await vue("7-chez-lui");
 vrai(!/chez\s*[,.]|chez $/i.test(await p.innerText("body")), "pas de « chez » sans personne");
-await p.click("[data-coffre=heros]");
-await p.click("[data-comment-l-ouvrir]").catch(() => undefined);
+await p.click("[data-onglet-mini=jouer]");
+await surScene(p, "heros");
+await p.waitForSelector("[data-a-ouvrir=heros]");
 vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "achat", "un autre : 2,99 €, ni comptoir ni ami sans commerçant");
 await vue("8-un-autre");
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });

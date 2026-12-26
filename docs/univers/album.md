@@ -781,7 +781,7 @@ voies à égalité, l'e-mail d'abord. L'iPhone : UN geste à l'écran à la fois
 milieu avant iOS 26, le menu ··· ensuite), et ce qu'il verra après, en haut, car la feuille de l'iPhone recouvre le bas. « Je ne le
 vois pas » montre l'autre place. Pas vérifié sur un vrai iPhone : ce qui s'affiche juste après « Ajouter ».
 
-**L'appli s'ouvre sur Messages**, plus sur « Jouer ». Un point rose sur « Jouer » dit qu'un cadenas ou un rendez-vous y attend. Une seule
+**L'appli s'ouvre sur Messages**, plus sur « Créer » (§ 33). Un point rose sur « Créer » dit qu'un cadenas ou un rendez-vous y attend. Une seule
 ligne à changer pour revenir : l'onglet de départ dans `[jeton]/petit.tsx`.
 
 **« Il est à toi »** (`[jeton]/ouvrir.tsx`). « On ne sait pas trop s'il faut attendre le Démon et l'Ange, ou partir » : la page dit de ne
@@ -789,3 +789,27 @@ pas attendre, même s'il ferme la page (c'est le serveur qui les finit). « Joue
 « Communique différemment avec tes amis. ».
 
 Essais : `mini-notif.mjs`, `mini-garde.mjs`, `mini-videos.mjs`, `mini-matin.mjs`, `mini-entree.mjs`.
+
+## 33. ✨ « Créer » (ex « Jouer ») (26 décembre 2026)
+
+Maquette : https://claude.ai/artifact/2q9FouQD5sML5UFM45ysUo. Validée par le propriétaire le 26 décembre 2026 (« Oui, code-la »). Elle
+remplace le § 13 et les écrans (15) à (29) et (52) à (55) de `mini-clikme.md`.
+
+- **Le nom** : « Jouer » s'appelle « **Créer** » partout à l'écran (« on dirait qu'on va jouer à un jeu »). Dans le code, la clé de
+  l'onglet reste `jouer`.
+- **Une seule page au lieu de deux** : huit idées en plein écran qu'on fait glisser (photo, vidéo, balade, Ange et Démon, verdict, pensée,
+  question, deux choix), jouées par son vrai Mini-moi. Sa tête, en haut, ouvre « Qui est sur la scène ? » : ses Mini-moi, ceux pour rire,
+  ses mouvements, ses amis. La vidéo du jour n'est plus ici : elle est dans Messages (§ 30).
+- **La scène reste en grand** pendant qu'il la fait. Le bouton, la bulle et les jambes ne se cachent jamais : la scène monte au-dessus des
+  réglages (`--dy`, `ToileGrande`). Tout part en 9:16 (1080 × 1920) ; avant, 4:5. « Sur le bord » a disparu : la pensée et la question s'y
+  passent déjà. « Avec un ami » est un bouton de la photo.
+- **Envoyer** : ses conversations d'abord (amis, liens ouverts, Mon Ange gardien), WhatsApp ensuite, puis l'enregistrer. Pour tout ce qu'il
+  crée, clips compris ; ensuite la conversation s'ouvre. Rien ne part sans un deuxième toucher.
+- **Avant de payer, on voit** : une balade montre le Mini-moi qui marche dans une vraie rue. Tant que le client n'a pas la sienne, c'est la
+  marche du Mini-moi de démonstration (`public/mini/creer/dos|recule|court.webp`), et le texte dit « Avec ta tête ». Même page pour le
+  Héros, le Détective, le Showman : 2,99 €, ou gratuit avec un ami, ou en retournant chez le pro.
+- **Le même habillage** pour le clip prêt, un souvenir, payer, « Il est à toi », les cadenas, inviter, le Mini-moi d'un ami.
+
+Code : `src/app/m/pleine.tsx` (l'écran plein et sa feuille), `[jeton]/creer.tsx` (l'accueil, la vitrine), `[jeton]/scene.tsx` (l'atelier),
+`src/app/m/toile.tsx`, `src/lib/direct/mini-scene-grande.ts` (le dessin), `partage.tsx` (Envoyer). Aucune génération en plus : 0 $.
+Essais : `mini-jouer.mjs`, `mini-scene.mjs`, `mini-clip.mjs`, `mini-balade.mjs`, `mini-achat.mjs`, `mini-amis.mjs`.

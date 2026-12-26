@@ -1,12 +1,12 @@
 // 🎬 LE PETIT CLIKME, LOT MC2 (`docs/univers/mini-clikme.md`), contre le faux Supabase (rien ne coûte : aucune génération).
 //
-// Un carnet posé directement (il a son Démon et son Ange) : « Qu'est-ce que tu veux faire ? », sa scène dans la photo (la
-// bulle juste au-dessus de sa tête, il la glisse, il change de Mini-moi), sur le bord, sa photo à lui, une pensée, deux
+// Un carnet posé directement (il a son Démon et son Ange) : les huit idées de « Créer », sa scène dans la photo (la
+// bulle juste au-dessus de sa tête, il la glisse, il change de Mini-moi), sa photo à lui, une pensée, deux
 // choix, Ange et Démon ; partager (l'image exacte), le souvenir, le rouvrir, refaire la même, le retirer ; le souvenir qui
 // ressort une semaine après. Et la route : un rôle fermé, un gros mot, une fausse image.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { ID_K, mini, poser, poserCarnet, vrai } from "./mini-commun.mjs";
+import { creer, ID_K, mini, poser, poserCarnet, surScene, vrai } from "./mini-commun.mjs";
 
 const sharp = (await import("sharp")).default;
 const JETON = "essai-mini-scene-0123456789abcde";
@@ -38,20 +38,17 @@ const dessinee = () => p.waitForSelector("[data-toile][data-prete]", { timeout: 
 const ecart = async () => Number(await p.getAttribute("[data-toile]", "data-ecart"));
 const pixels = () => p.evaluate(() => document.querySelector("[data-toile]").toDataURL("image/jpeg", 0.5).length + ":" + document.querySelector("[data-toile]").toDataURL("image/jpeg", 0.3).slice(-400));
 const idee = async (cle) => {
-  await p.click(`[data-idee=${cle}]`);
+  await creer(p, cle);
   await dessinee();
 };
 const retour = () => p.getByRole("button", { name: "Retour" }).click();
 
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=jouer]");
-await p.waitForSelector("[data-c-est-parti]");
+await p.waitForSelector("[data-c-est-parti=photo]");
 vrai(!(await p.innerText("body")).includes("Il y a une semaine"), "ses anciennes scènes sont dans « Moi », pas ici");
-await vue("1-jouer");
-await p.click("[data-c-est-parti]");
-await p.waitForSelector("[data-idee]");
-vrai((await p.locator("[data-idee]:not([data-idee=ami])").count()) === 9 && (await p.locator("[data-idee][data-ferme]").count()) === 1, "(16) neuf choses à faire ; il a son Ange et son Démon : seule la balade attend un mouvement");
-await vue("2-que-faire");
+vrai((await p.locator("[data-idee]").count()) === 8 && (await p.locator("[data-idee][data-ferme]").count()) === 1, "(16) huit idées ; il a son Ange et son Démon : seule la balade attend un mouvement");
+await vue("1-creer");
 
 // ─── dans la photo ───
 await idee("photo");
@@ -64,9 +61,9 @@ await p.mouse.down();
 await p.mouse.move(c.x + 90, c.y + 330, { steps: 5 });
 await p.mouse.up();
 vrai((await pixels()) !== avant && (await ecart()) <= 30, "(17) il le glisse : sa bulle le suit");
-await p.click("[data-changer]");
-vrai(await p.isDisabled("[data-changer-pour=heros]"), "(20) un rôle fermé ne se prend pas");
-await p.click("[data-changer-pour=ange]");
+await surScene(p);
+vrai((await p.locator("[data-coffre=heros]:not([data-ouvert]) .pm-cadenas").count()) === 1, "(20) un rôle fermé porte son cadenas");
+await surScene(p, "ange");
 await p.waitForFunction(() => document.querySelector("[data-changer] img")?.src.includes("/ange/"));
 await dessinee();
 vrai(true, "(20) il change de Mini-moi sans quitter sa scène");
@@ -75,49 +72,50 @@ await p.waitForSelector("[data-ma-photo][aria-pressed=true]");
 await dessinee();
 vrai(await p.evaluate(() => { const [r, v] = document.querySelector("[data-toile]").getContext("2d").getImageData(20, 700, 1, 1).data; return v > 130 && r < 60; }), "(17) sa photo à lui est derrière");
 await p.click("[data-photo=rooftop]");
-await p.click("[data-place=bord]");
 await dessinee();
-vrai((await p.inputValue("[data-dire='0']")) === "Et personne ne m’a invité ?" && (await ecart()) <= 30, "(18) assis sur le bord, avec sa phrase");
+vrai((await ecart()) <= 30, "(18) sur le toit, sa bulle le suit");
 await p.fill("[data-dire='0']", "La vue est à moi.");
-await vue("4-sur-le-bord");
-const [charge] = await Promise.all([p.waitForEvent("download"), p.click("[data-partager]")]);
+await vue("4-sur-le-toit");
+await p.click("[data-partager]");
+await p.waitForSelector("[data-envoyer-chez=garde]");
+await vue("5-envoyer");
+const [charge] = await Promise.all([p.waitForEvent("download"), p.click("[data-enregistrer]")]);
 const image = await sharp(await charge.path()).metadata();
-vrai(image.width === 1080 && image.height === 1350, "il partage l'image exacte (1080 × 1350)");
+vrai(image.width === 1080 && image.height === 1920, "il garde l'image exacte, en grand (1080 × 1920)");
 await p.waitForSelector("[data-garde]");
+if (await p.locator("[data-fermer-partage]").count()) await p.click("[data-fermer-partage]");
 await vue("5-partagee");
 let carnet = (await api("etat")).carnet;
 const neuf = carnet.souvenirs[0];
-vrai(carnet.souvenirs.length === 2 && neuf.phrase === "La vue est à moi." && neuf.role === "ange" && neuf.scene.place === "bord" && (await fetch(neuf.photo)).ok, "elle est dans ses souvenirs");
+vrai(carnet.souvenirs.length === 2 && neuf.phrase === "La vue est à moi." && neuf.role === "ange" && (await fetch(neuf.photo)).ok, "elle est dans ses souvenirs");
 
 // ─── les autres idées ───
 await p.click("[data-encore]");
-for (const [cle, n] of [["pensee", 1], ["question", 1], ["choix", 2], ["dispute", 2]]) {
+for (const [cle, n] of [["pensee", 1], ["question", 1], ["choix", 1], ["dispute", 2]]) {
   await idee(cle);
   vrai((await p.locator("[data-dire]").count()) === n, `${cle} : ${n} phrase(s) à écrire`);
   if (cle === "choix") {
     const [f] = await Promise.all([p.waitForEvent("filechooser"), p.click("[data-photo-choix='1']")]);
     await f.setFiles({ name: "b.jpg", mimeType: "image/jpeg", buffer: PHOTO });
-    await p.waitForFunction(() => { const [r, v] = document.querySelector("[data-toile]").getContext("2d").getImageData(1000, 200, 1, 1).data; return v > 130 && r < 60; }, null, { timeout: 10_000 });
+    await p.waitForFunction(() => { const [r, v] = document.querySelector("[data-toile]").getContext("2d").getImageData(1000, 420, 1, 1).data; return v > 130 && r < 60; }, null, { timeout: 10_000 });
   }
   await vue(`6-${cle}`);
   await retour();
 }
 
 // ─── rouvrir un souvenir ───
-await retour();
 await p.click("[data-onglet-mini=moi]");
 await p.click(`[data-souvenir='${neuf.id}']`);
 await p.waitForSelector("[data-refaire]");
 await vue("7-souvenir");
 await p.click("[data-refaire]");
 await dessinee();
-vrai((await p.inputValue("[data-dire='0']")) === "La vue est à moi." && (await p.getAttribute("[data-place=bord]", "aria-pressed")) === "true", "(46) « Refaire la même » : sa phrase, sur le bord");
-await retour();
+vrai((await p.inputValue("[data-dire='0']")) === "La vue est à moi.", "(46) « Refaire la même » : sa phrase");
 await retour();
 await p.click("[data-onglet-mini=moi]");
 await p.click("[data-souvenir='aaaaaaaaaa']");
 await dessinee();
-vrai((await p.textContent("header")).includes("Il y a une semaine") && !(await p.locator("[data-retirer-souvenir]").count()), "(46) son avis, revu une semaine après");
+vrai((await p.innerText("body")).includes("Il y a une semaine") && !(await p.locator("[data-retirer-souvenir]").count()), "(46) son avis, revu une semaine après");
 await vue("8-son-avis");
 await retour();
 await p.click(`[data-souvenir='${neuf.id}']`);

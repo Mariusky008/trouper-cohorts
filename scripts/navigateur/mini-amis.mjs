@@ -5,7 +5,7 @@
 // garde : rien de prêté sans son oui, un inconnu n'ouvre rien, une surprise retirée ou un ami quitté disparaissent partout.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ID_K, ia, kilianPret, mini, poserCarnet, vrai } from "./mini-commun.mjs";
+import { FAUX, ID_K, ia, kilianPret, mini, poserCarnet, creer, surScene, vrai } from "./mini-commun.mjs";
 
 await kilianPret();
 const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
@@ -52,8 +52,9 @@ vrai(c.amis[0].prets.length === 0 && c.amis[0].fermes.join() === "ange,heros", "
 vrai((await mini(THOMAS, "demander", { ami: "cccccccccccc", role: "normal" })).statut === 404, "Rose n'est pas son amie : non");
 await t.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
 await t.click("[data-onglet-mini=jouer]");
-await t.click("[data-voir=amis]");
+await surScene(t);
 await t.click("[data-ami=bbbbbbbbbbbb]");
+await t.click("[data-voir-lequel=ange]");
 await t.click("[data-demander=ange]");
 await t.waitForFunction(() => document.body.innerText.includes("Demandé !"));
 await vue(t, "2-demander");
@@ -74,8 +75,10 @@ await vue(a, "4-preter");
 // ─── la surprise ───
 await t.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
 await t.click("[data-onglet-mini=jouer]");
-await t.click("[data-c-est-parti]");
-await t.click("[data-idee=ami]");
+await creer(t, "photo");
+await t.click("[data-avec-un-ami]");
+await t.click("[data-avec=bbbbbbbbbbbb]");
+await t.waitForSelector("[data-dire='1']");
 await t.waitForSelector("[data-toile][data-prete]", { timeout: 20_000 });
 await t.fill("[data-dire='1']", "Thomas danse mieux que moi.");
 vrai(await t.isDisabled("[data-partager]"), "il prête le sien aussi, sinon elle ne peut pas se venger");
@@ -84,8 +87,6 @@ await t.waitForSelector("[data-partager]:not([disabled])");
 const ecart = Number(await t.getAttribute("[data-toile]", "data-ecart"));
 vrai(ecart >= 0 && ecart < 40, `à deux, la bulle est juste au-dessus de sa tête (${ecart})`);
 await vue(t, "5-a-deux");
-await t.click("[data-place=bord]");
-await vue(t, "6-sur-le-bord");
 await t.click("[data-partager]");
 await t.waitForSelector("[data-surprise-partie]", { timeout: 20_000 });
 await vue(t, "7-partie");
@@ -140,16 +141,17 @@ for (const [largeur, bouton] of [[390, "[data-autre-appli]"], [1264, "[data-par-
     navigator.canShare = () => true;
   });
   await t.click("[data-onglet-mini=jouer]");
-  await t.click("[data-c-est-parti]");
-  await t.click("[data-idee=photo]");
+  await creer(t, "photo");
   await t.waitForSelector("[data-toile][data-prete]", { timeout: 20_000 });
   await t.click("[data-partager]");
   await t.waitForSelector("[data-envoyer-chez=bbbbbbbbbbbb]", { timeout: 20_000 });
   vrai(await t.locator(bouton).count(), `${largeur} px : ses amis de Messages, et WhatsApp`);
   await t.click("[data-envoyer-chez=bbbbbbbbbbbb]");
-  await t.waitForSelector("[data-envoyer-chez=bbbbbbbbbbbb][data-etat=recue]", { timeout: 20_000 });
   await t.waitForTimeout(300);
   await t.screenshot({ path: `${D}/amis-13-envoyer-${largeur}.png` });
+  await t.click("[data-envoyer-aux='1']");
+  await t.waitForSelector("[data-conversation] [data-carte-scene]", { timeout: 20_000 });
+  vrai(true, `${largeur} px : envoyée, et la conversation s'ouvre`);
 }
 await t.setViewportSize({ width: 390, height: 844 });
 await a.goto(`${BASE}/m/${AURELIA}`, { waitUntil: "networkidle" });

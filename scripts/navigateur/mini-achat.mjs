@@ -5,7 +5,7 @@
 // pas de Mini-moi ; payé puis la page fermée, on le retrouve ; un achat ne compte qu'une fois ; son lien privé jamais chez Stripe.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ID_K, ia, kilianPret, mini, poserCarnet, pro, vrai } from "./mini-commun.mjs";
+import { FAUX, ID_K, ia, kilianPret, mini, poserCarnet, pro, surScene, vrai } from "./mini-commun.mjs";
 
 await kilianPret();
 const jours = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
@@ -34,9 +34,9 @@ const vue = async (nom) => {
 // ─── les trois façons ───
 await p.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=jouer]");
-await p.click("[data-coffre=heros]");
-await p.click("[data-comment-l-ouvrir]");
-vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "ami,retour,achat" && (await p.textContent("[data-facon=achat]")).includes("2,99 €"), "(52) un ami d'abord, puis revenir, puis 2,99 €");
+await surScene(p, "heros");
+await p.waitForSelector("[data-a-ouvrir=heros]");
+vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "achat,ami,retour" && (await p.textContent("[data-facon=achat]")).includes("2,99 €"), "(52) 2,99 €, ou gratuit avec un ami, ou en y retournant");
 await vue("1-facons");
 await p.click("[data-facon=retour]");
 vrai((await p.textContent("[data-je-reviens]")).includes("Dès maintenant"), "(53) son dernier passage date de trois jours : dès maintenant");
@@ -63,10 +63,12 @@ vrai((await mini(THOMAS, "acheter", { role: "heros", accord: "majeur" })).statut
 vrai((await mini(THOMAS, "acheter", { role: "heros", renonce: true })).statut === 400, "ni 18 ans ni l'accord d'un parent : pas de paiement");
 vrai((await mini(THOMAS, "acheter", { role: "ange", renonce: true, accord: "majeur" })).statut === 409, "l'Ange est déjà à lui : non");
 let n = await images();
-await p.click("[data-voir-mes-mini-moi]");
-await p.click("[data-coffre=heros]");
-await p.click("[data-comment-l-ouvrir]");
-vrai((await p.textContent("[data-facon=retour]")).includes("À partir de"), "revenir : il dit quand");
+await p.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
+await surScene(p, "heros");
+await p.click("[data-facon=retour]");
+vrai((await p.textContent("[data-je-reviens]")).includes("À partir de"), "revenir : il dit quand");
+await p.getByRole("button", { name: "Retour" }).click();
 await p.click("[data-facon=achat]");
 vrai(await p.isDisabled("[data-payer]"), "(54) la case d'abord");
 vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "299,990", "(54) 2,99 € celui-là, 9,90 € les quatre");
@@ -88,9 +90,8 @@ await poserCarnet(ROSE, { id: "cccccccccccc", prenom: "Rose", ville: "Dax", role
 await p.evaluate((j) => localStorage.setItem("clikme-mini", j), ROSE);
 await p.goto(`${BASE}/m/${ROSE}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=jouer]");
-await p.click("[data-coffre=ange]");
-await p.click("[data-comment-l-ouvrir]");
-vrai((await p.textContent("[data-facon=achat]")).includes("Toi et ton Ange"), "après un avis : les deux autres ensemble");
+await surScene(p, "ange");
+vrai((await p.textContent("[data-a-ouvrir=ange]")).includes("Toi et ton Ange"), "après un avis : les deux autres ensemble");
 await vue("5b-les-deux-autres");
 await p.click("[data-facon=achat]");
 vrai((await p.textContent("[data-prix='299']")).includes("Toi et ton Ange"), "2,99 € les deux");
@@ -121,9 +122,9 @@ n = await images();
 await p.evaluate((j) => localStorage.setItem("clikme-mini", j), LEA);
 await p.goto(`${BASE}/m/${LEA}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=jouer]");
-await p.click("[data-droits]");
+await p.waitForSelector("[data-droits]");
 await vue("7-cinq-a-ouvrir");
-await p.click("[data-coffre=showman]");
+await surScene(p, "showman");
 await p.click("[data-ouvrir-paye]");
 await p.waitForSelector("[data-il-est-a-toi=showman]", { timeout: 40_000 });
 vrai((await images()) === n + 1 && (await mini(LEA, "etat")).carnet.droits.length === 4, "chacun se fabrique quand elle l'ouvre");

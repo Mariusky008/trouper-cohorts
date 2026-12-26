@@ -6,7 +6,7 @@
  */
 import { boiteVisible, detourer } from "@/lib/direct/detourage-vert";
 import type { MouvementMini } from "@/lib/direct/mini-clikme";
-import type { Silhouette } from "@/lib/direct/mini-scene";
+import { chargerImage, type Silhouette } from "@/lib/direct/mini-scene";
 
 const PAR_SECONDE = 12;
 const LARGE = 360;
@@ -64,6 +64,29 @@ export async function chargerMarche(src: string, mouvement: MouvementMini): Prom
   } finally {
     URL.revokeObjectURL(adresse);
   }
+}
+/** 🚶 Avant d'avoir le sien : le même mouvement, joué par un autre (une bande d'images, déjà détourées). */
+const DEMOS: Record<MouvementMini, number> = { dos: 16, recule: 24, court: 24 };
+export async function chargerDemo(mouvement: MouvementMini): Promise<Marche> {
+  const bande = await chargerImage(`/mini/creer/${mouvement}.webp`);
+  const n = DEMOS[mouvement];
+  const [l, h] = [bande.naturalWidth / n, bande.naturalHeight];
+  const c = document.createElement("canvas");
+  [c.width, c.height] = [l, h];
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  const images = Array.from({ length: n }, (_, i) => {
+    g.clearRect(0, 0, l, h);
+    g.drawImage(bande, i * l, 0, l, h, 0, 0, l, h);
+    const { data } = g.getImageData(0, 0, l, h);
+    const b = boiteVisible(data, l, h) ?? { g: 0, d: l - 1, haut: 0, bas: h - 1 };
+    const cou = Math.ceil(b.haut + (b.bas - b.haut) * 0.2);
+    const tete = boiteVisible(data.slice(b.haut * l * 4, cou * l * 4), l, cou - b.haut) ?? b;
+    const juste = document.createElement("canvas");
+    [juste.width, juste.height] = [b.d - b.g + 1, b.bas - b.haut + 1];
+    juste.getContext("2d")!.drawImage(c, b.g, b.haut, juste.width, juste.height, 0, 0, juste.width, juste.height);
+    return { img: juste, tete: ((tete.g + tete.d) / 2 - b.g) / juste.width, k: mouvement === "court" ? juste.height / h : 1 };
+  });
+  return { images, mouvement };
 }
 /** Où il en est à cet instant. */
 export function imageDeMarche(m: Marche, ms: number): { qui: Silhouette; k: number } {

@@ -39,7 +39,7 @@ export function Decor({ role }: { role: RoleMini }) {
 
 type Part = { cle: string; clip: string; image: string; miroir: boolean; devant?: boolean; dit?: string; coup?: { effet: Effet; part: "agit" | "subit"; relais: EventTarget }; fini: () => void };
 /** Son image assise, et son geste par-dessus, le temps qu'il le joue. */
-function AvecGeste({ geste, hauteur, children }: { geste?: Part; hauteur: number; children: ReactNode }) {
+export function AvecGeste({ geste, hauteur, children }: { geste?: Part; hauteur: number; children: ReactNode }) {
   const [pret, setPret] = useState("");
   const [passe, setPasse] = useState("");
   const [touche, setTouche] = useState("");

@@ -32,6 +32,9 @@ import { LignePrevenir, Previens } from "../previens";
 import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../partage";
 import { SceneMoi } from "./moi-vivant";
 import { MuretDesAmis } from "./muret";
+import { decorDe } from "@/lib/direct/mini-decors";
+import { PleineScene } from "../pleine";
+import { EnVitrine } from "./creer";
 
 /** « ton Démon » (« Mon Démon »), « ton Mini-moi » (« Moi »). */
 export const tonRole = (r: RoleMini) => (r === "normal" ? "ton Mini-moi" : roleMini(r).nom.replace(/^Mon/, "ton"));
@@ -73,37 +76,53 @@ export function RangeeAmis({ c, ouvrir, inviter }: { c: CarnetPublic; ouvrir: (i
 }
 export function UnAmi({ a, retour, jouer, demander, ecrire, quitter, attente, erreur }: { a: AmiPublic; retour: () => void; jouer: (r: RoleMini) => void; demander: (r: RoleMini) => Promise<boolean>; ecrire: () => void; quitter: () => void; attente: string; erreur: string }) {
   const [mot, setMot] = useState("");
+  const [vu, setVu] = useState<RoleMini | undefined>(a.prets[0]?.cle ?? a.fermes[0]);
+  const outils = useRef<HTMLDivElement | null>(null);
+  const pret = a.prets.find((r) => r.cle === vu);
+  const role = vu ?? "normal";
   return (
-    <EcranMini retour={retour} attente={attente} erreur={erreur}>
-      <h1>Les Mini-moi {deQui(a.prenom)}</h1>
-      <p className="pm-sous" role="status">
-        {mot || (a.prets.length ? "Touche celui que tu veux faire parler" : `${a.prenom} n’en prête pas encore. Demande-lui !`)}
-      </p>
-      <div className="pm-roles">
-        {a.prets.map((r) => (
-          <button key={r.cle} type="button" className="pm-role" onClick={() => jouer(r.cle)} data-pret={r.cle}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={r.image} alt="" />
-            <span>{sonRole(r.cle)}</span>
-          </button>
-        ))}
-        {a.fermes.map((r) => (
-          <button key={r} type="button" className="pm-role" onClick={() => void demander(r).then((ok) => ok && setMot(`Demandé ! ${a.prenom} va le voir dans ses messages.`))} data-demander={r}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={costume(r)} alt="" style={{ opacity: 0.6 }} />
-            <span>Demander</span>
-            <Cadenas />
+    <PleineScene
+      decor={role}
+      retour={retour}
+      titre={<h1>Les Mini-moi {deQui(a.prenom)}</h1>}
+      attente={attente}
+      erreur={erreur}
+      outils={outils}
+      vue={<EnVitrine c={{ roles: pret ? [{ cle: pret.cle, image: pret.image, ratio: 0 }] : [] }} cible={role} dit={pret ? "Fais-moi dire un truc !" : "Demande-moi !"} bas={outils} />}
+    >
+      {a.prets.length && !mot ? null : (
+        <p className="pm-cr-dit" role="status">
+          {mot || `${a.prenom} n’en prête pas encore. Demande-lui !`}
+        </p>
+      )}
+      <div className="pm-cr-bande" role="group" aria-label="Ses Mini-moi">
+        {[...a.prets.map((r) => ({ ...r, prete: true })), ...a.fermes.map((r) => ({ cle: r, image: costume(r), prete: false }))].map((r) => (
+          <button key={r.cle} type="button" aria-pressed={vu === r.cle} aria-label={r.prete ? sonRole(r.cle) : `${sonRole(r.cle)}, pas prêté`} onClick={() => setVu(r.cle)} data-voir-lequel={r.cle}>
+            <span className="v" style={{ backgroundImage: `url(${decorDe(r.cle).image})` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={r.image} alt="" style={{ height: 60, opacity: r.prete ? 1 : 0.7 }} />
+              {r.prete ? null : <Cadenas />}
+            </span>
+            {sonRole(r.cle)}
           </button>
         ))}
       </div>
-      <div className="pm-pousse" />
-      <button type="button" className="pm-btn b" onClick={ecrire} data-ecrire-a-lui>
+      {pret ? (
+        <button type="button" className="pm-cr-btn" onClick={() => jouer(pret.cle)} data-pret={pret.cle}>
+          Le faire parler
+        </button>
+      ) : vu ? (
+        <button type="button" className="pm-cr-btn" onClick={() => void demander(vu).then((ok) => ok && setMot(`Demandé ! ${a.prenom} va le voir dans ses messages.`))} data-demander={vu}>
+          Lui demander
+        </button>
+      ) : null}
+      <button type="button" className="pm-cr-btn verre" onClick={ecrire} data-ecrire-a-lui>
         Nos messages
       </button>
-      <button type="button" className="pm-lien" onClick={() => window.confirm(`Ne plus être ami avec ${a.prenom} ? Vos messages et vos surprises disparaissent.`) && quitter()} data-quitter-ami>
+      <button type="button" className="pm-cr-lien" onClick={() => window.confirm(`Ne plus être ami avec ${a.prenom} ? Vos messages et vos surprises disparaissent.`) && quitter()} data-quitter-ami>
         Ne plus être amis
       </button>
-    </EcranMini>
+    </PleineScene>
   );
 }
 
@@ -146,21 +165,28 @@ const tousEux = (x: { prenom: string }[]) => x.map((p) => p.prenom).join(" et ")
 export function SurprisePartie({ jeton, pour, encore, retour }: { jeton: string; pour: string[]; encore: () => void; retour: () => void }) {
   const eux = pour.join(" et ");
   return (
-    <EcranMini retour={retour}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/api/mini/apercu?s=${jeton}`} alt="Ta surprise, cachée" className="pm-scene" />
-      <h1 style={{ marginTop: 18 }} data-surprise-partie>
-        {eux} {pour.length > 1 ? "la voient" : "la voit"} en premier
-      </h1>
-      <p className="pm-sous">Après, tu pourras la partager partout.</p>
-      <div className="pm-pousse" />
-      <a className="pm-btn" href={parWhatsApp(jeton)} target="_blank" rel="noreferrer" data-prevenir>
+    <PleineScene
+      decor="normal"
+      retour={retour}
+      vue={
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/api/mini/apercu?s=${jeton}`} alt="Ta surprise, cachée" className="net" style={{ objectFit: "cover" }} />
+      }
+    >
+      <div className="pm-cr-mots">
+        <h1 data-surprise-partie>
+          {eux} {pour.length > 1 ? "la voient" : "la voit"} en premier
+        </h1>
+        <p>Après, tu pourras la partager partout.</p>
+      </div>
+      <a className="pm-cr-btn" href={parWhatsApp(jeton)} target="_blank" rel="noreferrer" data-prevenir>
+        <Trace t="whatsapp" taille={22} />
         Prévenir sur WhatsApp
       </a>
-      <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore}>
+      <button type="button" className="pm-cr-lien" onClick={encore}>
         Une autre
       </button>
-    </EcranMini>
+    </PleineScene>
   );
 }
 export function LaSurprise({ x, retour, meVenger, retirer, encore, attente, erreur }: { x: SurprisePublique; retour: () => void; meVenger: () => void; retirer: () => void; encore: () => void; attente: string; erreur: string }) {
@@ -173,47 +199,59 @@ export function LaSurprise({ x, retour, meVenger, retirer, encore, attente, erre
   };
   const pasVus = x.pour.filter((p) => !p.vue);
   return (
-    <EcranMini retour={retour} attente={attente} erreur={erreur}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={x.image} alt={x.visible ? x.texte || "La scène" : "Une scène cachée"} className="pm-scene" data-surprise={x.visible ? "visible" : "cachee"} />
-      <h1 style={{ marginTop: 18 }}>
-        {x.de ? `Regarde ce que ${x.de} te fait dire` : x.visible ? `${tousEux(x.pour)} ${x.pour.length > 1 ? "ont" : "a"} vu ta surprise` : `${tousEux(pasVus)} ne l’${pasVus.length > 1 ? "ont" : "a"} pas encore vue`}
-      </h1>
-      <div className="pm-pousse" />
+    <PleineScene
+      decor="normal"
+      retour={retour}
+      attente={attente}
+      erreur={erreur}
+      titre={
+        <h1>
+          {x.de ? `Regarde ce que ${x.de} te fait dire` : x.visible ? `${tousEux(x.pour)} ${x.pour.length > 1 ? "ont" : "a"} vu ta surprise` : `${tousEux(pasVus)} ne l’${pasVus.length > 1 ? "ont" : "a"} pas encore vue`}
+        </h1>
+      }
+      vue={
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={x.image} alt="" className="trouble" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={x.image} alt={x.visible ? x.texte || "La scène" : "Une scène cachée"} className="net" data-surprise={x.visible ? "visible" : "cachee"} />
+        </>
+      }
+    >
       {x.de ? (
         <>
-          <button type="button" className="pm-btn" onClick={meVenger} data-me-venger>
+          <button type="button" className="pm-cr-btn" onClick={meVenger} data-me-venger>
             Me venger
           </button>
-          <div className="pm-cote" style={{ marginTop: 10 }}>
-            <button type="button" className="pm-btn b" onClick={partager} disabled={part} data-partager-surprise>
-              Partager
+          <div className="pm-cr-deux">
+            <button type="button" className="pm-cr-btn verre" onClick={partager} disabled={part} data-partager-surprise>
+              Envoyer
             </button>
-            <button type="button" className="pm-btn b" onClick={retirer} data-retirer-surprise>
+            <button type="button" className="pm-cr-btn verre" onClick={retirer} data-retirer-surprise>
               Retirer
             </button>
           </div>
         </>
       ) : x.visible ? (
         <>
-          <button type="button" className="pm-btn" onClick={partager} disabled={part} data-partager-partout>
-            Partager partout
+          <button type="button" className="pm-cr-btn" onClick={partager} disabled={part} data-partager-partout>
+            L’envoyer partout
           </button>
-          <button type="button" className="pm-btn b" style={{ marginTop: 10 }} onClick={encore}>
+          <button type="button" className="pm-cr-lien" onClick={encore}>
             Une autre surprise
           </button>
         </>
       ) : (
-        <a className="pm-btn" href={parWhatsApp(x.jeton)} target="_blank" rel="noreferrer">
+        <a className="pm-cr-btn" href={parWhatsApp(x.jeton)} target="_blank" rel="noreferrer">
           Prévenir sur WhatsApp
         </a>
       )}
       {x.de ? null : (
-        <button type="button" className="pm-lien" onClick={retirer} data-retirer-surprise>
+        <button type="button" className="pm-cr-lien" onClick={retirer} data-retirer-surprise>
           La retirer
         </button>
       )}
-    </EcranMini>
+    </PleineScene>
   );
 }
 
@@ -384,7 +422,7 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
   const envoyer = async () => {
     if (!prete) return;
     if (droit === "demander") return setPas("age");
-    if (droit === "non") return void partagerFichier(carte.fichier).then(setSuite);
+    if (droit === "non") return void partagerFichier(carte.fichier, true).then(setSuite);
     let url = lien?.de === de ? lien.url : "";
     if (!url) {
       const j = await appel("lettre", { phrase, role, image: await enDonnees(carte.fichier), moment: joint, matin: surprise }, "Il fait sa valise…");

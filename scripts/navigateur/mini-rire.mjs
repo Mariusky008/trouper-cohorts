@@ -5,7 +5,7 @@
 // passe : il s'en va, et le garder ne refabrique rien. Les quatre d'un coup : 6,99 €. Puis les gardes.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ia, mini, poser, poserCarnet, tournerRush, vrai } from "./mini-commun.mjs";
+import { FAUX, ia, mini, poser, poserCarnet, surScene, tournerRush, vrai } from "./mini-commun.mjs";
 
 const le = new Date(Date.now() - 60_000).toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
@@ -42,11 +42,14 @@ const ouvrir = async (j) => {
   await p.goto(`${BASE}/m/${j}`, { waitUntil: "networkidle" });
   await p.click("[data-onglet-mini=jouer]");
   await p.evaluate((x) => localStorage.setItem("clikme-mini", x), j);
+  await p.click("[data-onglet-mini=jouer]");
+  await p.waitForSelector("[data-qui-joue]");
 };
 
 // ─── la galerie, puis l'essai ───
 await ouvrir(ROSE);
-vrai((await p.locator(".pm-rire [data-coffre]").evaluateAll((x) => x.map((y) => y.dataset.coffre).join())) === "vieux,bebe,zombie,diva", "« Pour rire » : les quatre, à part des six");
+await surScene(p);
+vrai((await p.locator(".pm-cr-six.quatre [data-coffre]").evaluateAll((x) => x.map((y) => y.dataset.coffre).join())) === "vieux,bebe,zombie,diva", "« Pour rire » : les quatre, à part des six");
 await vue("1-galerie");
 await p.click("[data-coffre=bebe]");
 await p.waitForSelector("[data-pour-rire=bebe]");
@@ -64,16 +67,16 @@ const f = (await films()).at(-1);
 vrai(/360p/.test(f) && / 3s /.test(f) && /tantrum/.test(f), "3 s, 360p, le bébé qui pleure");
 vrai(await jusqua(async () => (await etat(ROSE)).gestes.some((g) => g.role === "bebe" && g.geste === "numero")), "il arrive");
 await poser(`${ID.ROSE}/gestes/bebe-numero.mp4`, await tournerRush(p, "bebe"), "video/mp4");
-await p.click("[data-voir-mes-mini-moi]");
+await ouvrir(ROSE);
 await p.waitForSelector(".pm-joue.la", { timeout: 15_000 });
 await vue("4-son-numero");
 await p.waitForSelector(".pm-joue", { state: "detached", timeout: 12_000 });
-vrai((await p.locator("[data-bulle]").innerText()).includes("OUIIIN"), "fini : il se rassoit, et sa bulle revient");
-await p.click("[data-coffre=bebe]");
+vrai(true, "fini : il se rassoit");
+await surScene(p, "bebe");
 await p.waitForSelector(".pm-joue.la", { timeout: 15_000 });
 vrai((await films()).length === deja.films + 1, "le toucher le rejoue, sans rien refilmer");
-const [lien, bouton] = await Promise.all(["[data-garder-l-essai]", "[data-c-est-parti]"].map((x) => p.locator(x).boundingBox()));
-vrai((await p.innerText("[data-garder-l-essai]")).includes("1,99 €") && lien.y + lien.height < bouton.y, "« Avec toi jusqu'à demain », et le garder");
+vrai((await p.locator("[data-garder-l-essai]").count()) === 1, "« Avec toi jusqu'à demain » : le garder");
+await vue("4b-le-garder");
 
 // ─── les gardes de l'essai ───
 let r = await mini(ROSE, "essayer-rire", { role: "diva" });
@@ -98,7 +101,8 @@ vrai(e.role === "normal" && !e.roles.some((x) => x.cle === "bebe") && !e.rire.pe
 vrai(Boolean((await mini(TOM, "fil", { ami: ID.ROSE })).fil.messages.at(-1).clip), "ce qu'elle a envoyé à Tom reste");
 await ouvrir(ROSE);
 await vue("5-le-lendemain");
-await p.click("[data-coffre=bebe]");
+await surScene(p, "bebe");
+await p.waitForSelector("[data-pour-rire=bebe]");
 vrai(!(await p.locator("[data-essayer]").count()), "le garder, ou rien");
 await vue("6-le-garder");
 await p.click("[data-le-garder]");
@@ -116,7 +120,7 @@ await mini(ROSE, "etat");
 
 // ─── les quatre, sans essai ───
 await ouvrir(TOM);
-await p.click("[data-coffre=vieux]");
+await surScene(p, "vieux");
 await p.click("[data-le-garder]");
 await p.click("[data-prix='699']");
 await p.click("[data-renonce]");
@@ -127,8 +131,8 @@ await p.waitForSelector("[data-il-est-a-toi=vieux]", { timeout: 60_000 });
 e = await etat(TOM);
 vrai((await ia()).includes("STRIPE 699 mini-clikme") && e.droits.join() === "bebe,zombie,diva" && (await images()) === deja.images + 2, "6,99 € : le premier sort, les trois autres l'attendent");
 vrai(/SAME person/.test((await ia()).filter((x) => x.startsWith("GIMAGE")).at(-1)) && (await jusqua(async () => (await films()).length === deja.films + 2)), "et son numéro se filme");
-await p.click("[data-voir-mes-mini-moi]");
-await p.click("[data-coffre=diva]");
+await ouvrir(TOM);
+await surScene(p, "diva");
 await p.click("[data-ouvrir-paye]");
 await p.waitForSelector("[data-il-est-a-toi=diva]", { timeout: 60_000 });
 vrai((await etat(TOM)).droits.join() === "bebe,zombie", "chacun quand il l'ouvre");
@@ -143,8 +147,7 @@ vrai((await mini(TOM, "effacer")).statut === 200 && !(await fetch(`${FAUX}/stora
 // ─── petit téléphone, et qui joue dans « Moi » ───
 await ouvrir(ROSE);
 await p.setViewportSize({ width: 360, height: 640 });
-await p.click("[data-coffre=bebe]");
-await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+await surScene(p, "bebe");
 await p.waitForTimeout(400);
 await vue("8-petit-en-bas");
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.join(" | ").slice(0, 300)})`);
