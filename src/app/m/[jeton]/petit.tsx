@@ -15,6 +15,8 @@ import { appelMini } from "../appel";
 import { LigneDuGardien, MonGardien } from "../garde";
 import type { MomentAEnvoyer, VideosPubliques } from "@/lib/direct/mini-videos";
 import { jourParis } from "@/lib/jour-paris";
+import { matinDuJour, quiJoue, type Matin } from "@/lib/direct/mini-matin";
+import { LigneDuMatin, MonMatin, doitSeJouer, garderVu, saitJouer } from "../matin/matin";
 import { LigneDesVideos, VideosDuJour } from "../videos";
 import { aProposer, rafraichir, useArrivee } from "../notif";
 import type { Depot } from "../pieces";
@@ -34,7 +36,7 @@ import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "videos" } | { quoi: "montrer"; moment: MomentAEnvoyer } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -221,7 +223,13 @@ export function Petit({ jeton }: { jeton: string }) {
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
       if (/^#(messages|fil-|reponse-)/.test(suite)) suivreNotif(suite, j.carnet);
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
-      if (!suite && estInstallee() && aProposer(jeton, true)) {
+      const previens = !suite && estInstallee() && aProposer(jeton, true);
+      // (🌅 sa première visite du jour : la surprise d'abord, le reste après)
+      if (!suite && !essai && !gestes && doitSeJouer()) {
+        garderVu();
+        setOnglet("messages");
+        setOuvert({ quoi: "matin" });
+      } else if (previens) {
         setOnglet("messages");
         setOuvert({ quoi: "previens" });
       }
@@ -234,6 +242,23 @@ export function Petit({ jeton }: { jeton: string }) {
       else if (suite === "#cadenas" && j.carnet.cles > 0) setOuvert({ quoi: "cadenas", role: null });
     });
   }, [appel, fabriquer, apprendre, voirSurprise, suivreNotif, jeton]);
+
+  /** 🌅 L'appli est restée ouverte depuis hier : la surprise du jour l'attend quand il y revient (s'il n'était pas en train de faire autre chose). */
+  const libre = ouvert === null && !ecrire && ne;
+  const jourOuvert = useRef("");
+  useEffect(() => {
+    jourOuvert.current ||= jourParis();
+    const revenir = () => {
+      if (document.visibilityState !== "visible" || jourParis() === jourOuvert.current) return;
+      jourOuvert.current = jourParis();
+      if (!libre || !doitSeJouer()) return;
+      garderVu();
+      setOnglet("messages");
+      setOuvert({ quoi: "matin" });
+    };
+    document.addEventListener("visibilitychange", revenir);
+    return () => document.removeEventListener("visibilitychange", revenir);
+  }, [libre]);
 
   if (c === undefined)
     return (
@@ -424,8 +449,31 @@ export function Petit({ jeton }: { jeton: string }) {
   const garde1 = quiGarde(c.roles, moi.cle);
   const gardien = c.roles.find((r) => r.cle === garde1) ?? moi;
   const leGardien = { role: gardien.cle, image: gardien.image, vie: c.vies.find((v) => v.role === gardien.cle) };
+  /** 🌅 La surprise du jour, avec les siens (`null` : ce téléphone ne sait pas la jouer). */
+  const cleMatin = matinDuJour(jourParis());
+  const monMatin = saitJouer()
+    ? {
+        matin: cleMatin,
+        acteurs: quiJoue(cleMatin, c.roles.map((r) => r.cle), moi.cle).map((role) => ({
+          role,
+          image: c.roles.find((r) => r.cle === role)!.image,
+          clip: c.gestes?.find((g) => g.role === role && (g.geste as string) === "numero")?.clip ?? c.gestes?.find((g) => g.role === role && g.geste === "rire")?.clip,
+        })),
+      }
+    : null;
   const ligneGardien = (
     <>
+      {monMatin ? (
+        <LigneDuMatin
+          matin={monMatin}
+          ouvrir={() => {
+            garderVu();
+            setEcrire(false);
+            setOnglet("messages");
+            ouvrir({ quoi: "matin" });
+          }}
+        />
+      ) : null}
       <LigneDuGardien
         {...leGardien}
         derniere={garde?.[0]}
@@ -477,6 +525,28 @@ export function Petit({ jeton }: { jeton: string }) {
     const r = c.roles.find((x) => x.cle === role);
     return r && { role: r.cle, image: r.image, vie: c.vies.find((v) => v.role === r.cle) };
   };
+  if (ouvert?.quoi === "matin" && monMatin) {
+    const apres = () => (estInstallee() && aProposer(jeton, true) ? ouvrir({ quoi: "previens" }) : versMessages());
+    return (
+      <EcranMini
+        plein
+        decor={moi.cle}
+        dessus={
+          <MonMatin
+            matin={monMatin}
+            assis={gardien.image}
+            prenom={c.prenom}
+            amis={sesAmis}
+            envoyer={(a, matin) => ouvrir({ quoi: a.quoi, id: a.id, matin })}
+            nouvelAmi={c.lettres.droit === "non" ? undefined : (matin) => ouvrir({ quoi: "montrer", matin })}
+            fermer={apres}
+          />
+        }
+      >
+        {null}
+      </EcranMini>
+    );
+  }
   if (ouvert?.quoi === "videos" && duJour)
     return (
       <EcranMini
@@ -502,7 +572,7 @@ export function Petit({ jeton }: { jeton: string }) {
         {null}
       </EcranMini>
     );
-  if (ouvert?.quoi === "montrer") return <NouveauMessage {...deMessages} moi={enScene(ouvert.moment.role) ?? deMessages.moi} moment={ouvert.moment} droit={c.lettres.droit} email={c.compte.email} fini={versMessages} />;
+  if (ouvert?.quoi === "montrer") return <NouveauMessage {...deMessages} moi={(ouvert.moment && enScene(ouvert.moment.role)) ?? deMessages.moi} moment={ouvert.moment} matin={ouvert.matin} droit={c.lettres.droit} email={c.compte.email} fini={versMessages} />;
   if (ouvert?.quoi === "garde")
     return (
       <MonGardien
@@ -527,6 +597,7 @@ export function Petit({ jeton }: { jeton: string }) {
         x={reponse}
         brouillon={ouvert?.quoi === "reponse" ? ouvert.brouillon : undefined}
         moment={ouvert?.quoi === "reponse" ? ouvert.moment : undefined}
+        matin={ouvert?.quoi === "reponse" ? ouvert.matin : undefined}
         retour={versMessages}
         decider={(quoi) => void appel("reponse", { id: reponse.id, quoi }, "Un instant…").then((j) => j && quoi !== "lire" && versMessages())}
       />
@@ -599,7 +670,7 @@ export function Petit({ jeton }: { jeton: string }) {
     );
   if (ami && ouvert?.quoi === "fil")
     return (
-      <Conversation key={ami.id} {...deMessages} c={c} a={ami} brouillon={ouvert.brouillon} moment={ouvert.moment} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
+      <Conversation key={ami.id} {...deMessages} c={c} a={ami} brouillon={ouvert.brouillon} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
     );
   if (ouvert?.quoi === "faire") return <QueFaire avecUnAmi={avecUnAmi} mouvement={() => toucherMouvement(c.droitsMouvement[0] ?? "dos")} c={c} retour={() => ouvrir(null)} onIdee={(idee) => ouvrir({ quoi: "scene", depart: { idee }, no: 0 })} />;
   if (ouvert?.quoi === "scene")

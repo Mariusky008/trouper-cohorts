@@ -35,6 +35,7 @@ const ENVOIS: Record<string, [fait: string, geste: string]> = {
   vocal: ["t’a laissé un message vocal", "Touche pour l’écouter."],
   joue: ["t’a envoyé une scène", "Touche pour la voir."],
   moment: ["te montre une vidéo", "Touche pour la voir."],
+  matin: ["t’a envoyé une surprise", "Touche pour l’ouvrir."],
 };
 export const pieceEnMots = (prenom: string, quoi: string): { titre: string; corps: string } => {
   const [fait, geste] = ENVOIS[quoi] ?? ["t’a écrit", "Touche pour lire."];

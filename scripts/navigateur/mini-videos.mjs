@@ -86,7 +86,7 @@ const lecteurLibre = (p) =>
 const l = await page();
 await messages(l, LINA);
 await l.waitForSelector(".pm-cote-liste.ici [data-videos-du-jour='0']");
-vrai(/Tu aimes quoi/.test(await l.innerText("[data-videos-du-jour]")) && (await l.locator(".pm-cote-liste.ici .pm-lignes button").nth(1).getAttribute("data-videos-du-jour")) !== null, "juste sous son Ange gardien : « Les vidéos du jour »");
+vrai(/Tu aimes quoi/.test(await l.innerText("[data-videos-du-jour]")) && (await l.locator(".pm-cote-liste.ici .pm-lignes button").nth(2).getAttribute("data-videos-du-jour")) !== null, "juste sous son Ange gardien : « Les vidéos du jour »");
 await vue(l, "1-messages");
 await l.click("[data-videos-du-jour]");
 await l.waitForSelector("[data-passions='0']");

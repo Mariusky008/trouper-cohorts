@@ -98,13 +98,15 @@ export async function parlerAuMoins(p, n = 4) {
 /**
  * Le navigateur des essais. ☀️ La feuille du matin (« Comment tu te sens aujourd'hui ? », `app/collection/rituel.tsx`)
  * s'ouvre à la première ouverture du jour, par-dessus tout : ici, chaque téléphone l'a déjà passée aujourd'hui — sauf
- * avec `{ humeur: true }` (l'essai du rituel, `rituel.mjs`).
+ * avec `{ humeur: true }` (l'essai du rituel, `rituel.mjs`). 🌅 La surprise du matin du petit ClikMe aussi (`{ matin: true }` :
+ * `mini-matin.mjs`).
  */
-export async function lancer({ humeur = false, ...options } = {}) {
+export async function lancer({ humeur = false, matin = false, ...options } = {}) {
   const b = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), ...options });
   if (humeur) return b;
-  const passer = () => {
+  const passer = (matin) => {
     try {
+      if (!matin) window.localStorage.setItem("clikme-matin-vu", new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }));
       window.localStorage.setItem("clikme-humeur-passee", new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" }));
       // (＋ lot R7 : la bulle de la première fois sous « ＋ Créer » est déjà vue — elle pousserait le fil)
       window.localStorage.setItem("clikme-creer-bulle", "1");
@@ -115,13 +117,13 @@ export async function lancer({ humeur = false, ...options } = {}) {
   const nouveau = b.newContext.bind(b);
   b.newContext = async (o) => {
     const ctx = await nouveau(o);
-    await ctx.addInitScript(passer);
+    await ctx.addInitScript(passer, matin);
     return ctx;
   };
   const page = b.newPage.bind(b);
   b.newPage = async (o) => {
     const p = await page(o);
-    await p.context().addInitScript(passer);
+    await p.context().addInitScript(passer, matin);
     return p;
   };
   return b;

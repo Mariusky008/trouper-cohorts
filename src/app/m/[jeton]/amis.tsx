@@ -15,6 +15,8 @@ import { DateNaissance } from "../date-naissance";
 import { garderIci, lireIci, Cadenas, EcranMini, Trace } from "../ecrans";
 import { Barre, EcranFil, Tete, enBref, type Choix } from "../messagerie";
 import { MOT_MOMENT_MAX, minutesVideo, reactionVideo, type MomentAEnvoyer } from "@/lib/direct/mini-videos";
+import { MOT_MATIN_MAX, type Matin } from "@/lib/direct/mini-matin";
+import { MatinJoint } from "../matin/matin";
 import { MomentJoint } from "../videos";
 import { partageEnMots } from "@/lib/direct/mini-film";
 import { gesteMini } from "@/lib/direct/mini-gestes";
@@ -302,14 +304,17 @@ export function Messages({ c, ecrire, fini, liste, ...x }: Commun & { c: CarnetP
 }
 
 /** De vraies questions, pour qui ne sait pas quoi écrire. */
+/** 🌅 De quoi l'accompagner. */
+const IDEES_DU_MATIN = ["Bonne journée !", "Tu me manques", "Je pense à toi"];
 const IDEES = ["Resto samedi soir ?", "Ta pire honte ?", "On se voit quand ?"];
 /**
  * ✍️ Il écrit, son Mini-moi le dit dans sa bulle, et l'emmène chez un ami. Un lien part : son ami lui répond dans l'appli, sans compte
  * (§ 12). On demande d'abord son mois de naissance ; avant 15 ans, l'image part seule et l'ami répond dans WhatsApp.
  */
-export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attente, nav, cote, gardien, moment, fini }: Omit<Commun, "previens" | "garder"> & { /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
+export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attente, nav, cote, gardien, moment, matin, fini }: Omit<Commun, "previens" | "garder"> & { /** 🌅 la surprise du matin */ matin?: Matin; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
   const [message, setMessage] = useState("");
   const [joint, setJoint] = useState(moment);
+  const [surprise, setSurprise] = useState(matin);
   // (📺 sans un mot, son Mini-moi dit ce que la vidéo lui fait)
   const phrase = message.trim() || (joint ? reactionVideo(joint.reaction).dit : "");
   // (dessinée d'avance : la feuille de partage doit s'ouvrir dans la foulée du toucher)
@@ -347,17 +352,18 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
     if (droit === "non") return void partagerFichier(carte.fichier).then(setSuite);
     let url = lien?.de === de ? lien.url : "";
     if (!url) {
-      const j = await appel("lettre", { phrase, role, image: await enDonnees(carte.fichier), moment: joint }, "Il fait sa valise…");
+      const j = await appel("lettre", { phrase, role, image: await enDonnees(carte.fichier), moment: joint, matin: surprise }, "Il fait sa valise…");
       if (!j?.lettre) return;
       url = `${window.location.origin}/m/mot/${j.lettre}`;
       setLien({ de, url });
     }
-    const x = await partagerLien(joint ? `Regarde à ${minutesVideo(joint.la)} :` : "Mon Mini-moi a un message pour toi :", url);
+    const x = await partagerLien(surprise ? "J’ai une surprise pour toi :" : joint ? `Regarde à ${minutesVideo(joint.la)} :` : "Mon Mini-moi a un message pour toi :", url);
     if (x === "partage") {
       // (parti : le prochain ami aura son lien à lui)
       setLien(null);
       setMessage("");
       setJoint(undefined);
+      setSurprise(undefined);
       if (aProposer(jeton, Boolean(email))) setPas("previens");
     }
     setSuite(x === "refuse" ? "prete" : x);
@@ -388,18 +394,19 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
       ) : (
         <div className="pm-message">
           {joint ? <MomentJoint m={joint} oter={() => setJoint(undefined)} /> : null}
+          {surprise ? <MatinJoint image={image} oter={() => setSurprise(undefined)} /> : null}
           {/* (aucune conversation encore : son coin est déjà là) */}
           {fini || phrase ? null : <div className="pm-lignes pm-verre pm-que-telephone">{gardien}</div>}
           {phrase ? null : (
             <div className="pm-pilules" role="group" aria-label="Des idées">
-              {IDEES.map((p, k) => (
+              {(surprise ? IDEES_DU_MATIN : IDEES).map((p, k) => (
                 <button key={p} type="button" className="pm-pilule b pm-verre" onClick={() => ecrire(p)} data-idee-message={k}>
                   {p}
                 </button>
               ))}
             </div>
           )}
-          <textarea className="pm-champ pm-verre" rows={2} value={message} maxLength={PHRASE_MAX} onChange={(e) => ecrire(e.target.value.replace(/\n/g, " "))} placeholder={joint ? "Un mot avec\u00a0? (si tu veux)" : "Écris ton message"} aria-label="Ton message" data-ma-phrase />
+          <textarea className="pm-champ pm-verre" rows={2} value={message} maxLength={surprise ? MOT_MATIN_MAX : PHRASE_MAX} onChange={(e) => ecrire(e.target.value.replace(/\n/g, " "))} placeholder={joint ? "Un mot avec\u00a0? (si tu veux)" : surprise ? "Ton petit mot avec" : "Écris ton message"} aria-label="Ton message" data-ma-phrase />
           <button type="button" className="pm-btn" disabled={!prete} onClick={() => void envoyer()} data-envoyer-a-un-ami>
             Envoyer à un ami
           </button>
@@ -418,9 +425,10 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
 }
 
 /** 💬 Sa conversation avec un ami sans compte : il accepte d'abord de le lire (ou refuse), puis ils se parlent. */
-export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment, decider, retour, jeton, email, previens, moi, appel, garder, ...ecran }: Commun & { /** 😆 ses gestes déjà filmés */ gestes: CarnetPublic["gestes"]; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** ses Mini-moi */ roles: CarnetPublic["roles"]; /** ce qu'il voulait lui envoyer */ brouillon?: string; email: boolean; x: ReponsePublique; decider: (quoi: Decision) => void; retour: () => void }) {
+export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment, matin, decider, retour, jeton, email, previens, moi, appel, garder, ...ecran }: Commun & { /** 😆 ses gestes déjà filmés */ gestes: CarnetPublic["gestes"]; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; /** ses Mini-moi */ roles: CarnetPublic["roles"]; /** ce qu'il voulait lui envoyer */ brouillon?: string; email: boolean; x: ReponsePublique; decider: (quoi: Decision) => void; retour: () => void }) {
   const lue = x.texte !== null;
   const [joint, setJoint] = useState(moment);
+  const [surprise, setSurprise] = useState(matin);
   const { id, nouveaux } = x;
   // (il l'a sous les yeux : c'est lu)
   useEffect(() => {
@@ -521,7 +529,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
               </div>
             ) : null}
             {x.mots.some((m) => m.moi) ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${x.prenom} répond\u00a0?`} email={email} ouvrir={previens} /> : null}
-            {joint ? <BarreDuMoment m={joint} oter={() => setJoint(undefined)} montrer={async (piece) => Boolean(await appel("piece", { id, piece }))} /> : <Barre label={`Écris à ${x.prenom}`} max={REPONSE_MAX} garde={brouillon} envoyer={async (texte) => Boolean(await appel("mot-lettre", { id, texte }))} {...pieces.barre} gestes={filmes ? (fermer) => (
+            {surprise ? <BarreDuMatin m={surprise} image={moi.image} nom={x.prenom} barre={pieces.barre} oter={() => setSurprise(undefined)} donner={async (piece) => Boolean(await appel("piece", { id, piece }))} /> : joint ? <BarreDuMoment m={joint} oter={() => setJoint(undefined)} montrer={async (piece) => Boolean(await appel("piece", { id, piece }))} /> : <Barre label={`Écris à ${x.prenom}`} max={REPONSE_MAX} garde={brouillon} envoyer={async (texte) => Boolean(await appel("mot-lettre", { id, texte }))} {...pieces.barre} gestes={filmes ? (fermer) => (
               <Bibliotheque
                 roles={roles}
                 role={moi.role}
@@ -547,7 +555,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
     >
       <div style={{ display: "contents" }} data-reponse={lue ? "lue" : "attend"}>
         <StylesDuMonde />
-        {gestes.avec(PHRASE, true, x.moment ? pieces.une(PHRASE, true, { quoi: "moment", ...x.moment, mot: x.phrase, image: roles.find((r) => r.cle === x.moment!.role)?.image ?? moi.image }, true) : <Gardable moi texte={x.phrase} garder={garder} />)}
+        {gestes.avec(PHRASE, true, x.matin ? pieces.une(PHRASE, true, { quoi: "matin", ...x.matin, mot: x.phrase }, true) : x.moment ? pieces.une(PHRASE, true, { quoi: "moment", ...x.moment, mot: x.phrase, image: roles.find((r) => r.cle === x.moment!.role)?.image ?? moi.image }, true) : <Gardable moi texte={x.phrase} garder={garder} />)}
         {x.texte !== null ? (
           gestes.avec(REPONSE, false, <Gardable texte={x.texte} de={x.prenom} garder={garder} />)
         ) : (
@@ -607,9 +615,21 @@ function BarreDuMoment({ m, oter, montrer }: { m: MomentAEnvoyer; oter: () => vo
   );
 }
 
-export function Conversation({ c, a, brouillon, moment, jeton, previens, moi, appel, garder, retour, voir, preter, meVenger, payer, quitter, signaler, ...ecran }: Commun & { /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** ce qu'il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; quitter: () => void; signaler: () => void }) {
+/** 🌅 La surprise du matin attend au-dessus : elle part avec ses mots, ou sa vraie voix. */
+function BarreDuMatin({ m, image, nom, barre, oter, donner }: { m: Matin; image: string; nom: string; barre: ReturnType<typeof usePieces>["barre"]; oter: () => void; donner: (piece: Record<string, unknown>) => Promise<boolean> }) {
+  const partir = async (plus: Record<string, unknown>) => {
+    const ok = await donner({ quoi: "matin", ...m, ...plus });
+    if (ok) oter();
+    return ok;
+  };
+  const { vocal } = barre;
+  return <Barre label={vocal ? "Un mot, ou ta voix" : `Un mot pour ${nom}`} max={MOT_MATIN_MAX} avecUnMot joint={<MatinJoint image={image} oter={oter} />} envoyer={(mot) => partir({ mot })} vocal={typeof vocal === "function" ? (donnees) => partir({ donnees }) : vocal} demanderAge={barre.demanderAge} dire={barre.dire} />;
+}
+
+export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, moi, appel, garder, retour, voir, preter, meVenger, payer, quitter, signaler, ...ecran }: Commun & { /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** ce qu'il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; meVenger: () => void; quitter: () => void; signaler: () => void }) {
   const [fil, setFil] = useState<FilPublic | null>(null);
   const [joint, setJoint] = useState(moment);
+  const [surprise, setSurprise] = useState(matin);
   // (une relecture partie avant ce qu'il vient de faire raconte le passé : elle ne compte plus)
   const faits = useRef(0);
   const relire = useCallback(() => {
@@ -774,7 +794,7 @@ export function Conversation({ c, a, brouillon, moment, jeton, previens, moi, ap
         ) : (
         <div className="pm-bas">
           {fil?.messages.some((m) => m.moi && m.quoi !== "ami") ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${a.prenom} répond\u00a0?`} email={Boolean(c.compte.email)} ouvrir={previens} /> : null}
-          {joint ? <BarreDuMoment m={joint} oter={() => setJoint(undefined)} montrer={async (piece) => recu(await appel("piece", { ami: a.id, piece }))} /> : <Barre label={`Écris à ${a.prenom}`} max={MOT_MAX} garde={brouillon} envoyer={async (texte) => recu(await appel("mot", { ami: a.id, texte }))} {...pieces.barre} gestes={mesGestes && !fil?.sansGestes ? (fermer) => (
+          {surprise ? <BarreDuMatin m={surprise} image={moi.image} nom={a.prenom} barre={pieces.barre} oter={() => setSurprise(undefined)} donner={async (piece) => recu(await appel("piece", { ami: a.id, piece }))} /> : joint ? <BarreDuMoment m={joint} oter={() => setJoint(undefined)} montrer={async (piece) => recu(await appel("piece", { ami: a.id, piece }))} /> : <Barre label={`Écris à ${a.prenom}`} max={MOT_MAX} garde={brouillon} envoyer={async (texte) => recu(await appel("mot", { ami: a.id, texte }))} {...pieces.barre} gestes={mesGestes && !fil?.sansGestes ? (fermer) => (
             <Bibliotheque
               roles={c.roles}
               role={moi.role}

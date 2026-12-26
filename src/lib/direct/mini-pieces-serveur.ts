@@ -14,7 +14,8 @@ import { dossier, nouvelId } from "./mini-clikme-serveur";
 import { AGE_LETTRES } from "./mini-lettres";
 import { CIELS, FILM_MAX_OCTETS, PHOTO_COTE, REPLIQUES, REPLIQUE_MAX, VOCAL_HZ, VOCAL_MAX_S, type DroitFichiers, type Piece, type PiecePublique } from "./mini-pieces";
 import { MOT_MOMENT_MAX } from "./mini-videos";
-import { momentPublic } from "./mini-gestes-serveur";
+import { matinPublic, momentPublic } from "./mini-gestes-serveur";
+import { MOT_MATIN_MAX, matinRecu } from "./mini-matin";
 import { momentRecu } from "./mini-videos-serveur";
 import { court } from "./serie-pro-semaine";
 import { extVideo } from "./video";
@@ -47,6 +48,13 @@ function voixRecue(v: unknown): { octets: Buffer; duree: number } | null {
   tete.writeUInt32LE(36 + son.length, 4);
   tete.writeUInt32LE(son.length, 40);
   return { octets: Buffer.concat([tete, son]), duree: Math.round(duree * 10) / 10 };
+}
+async function rangerVoix(supabase: Supabase, base: string, donnees: unknown): Promise<{ fichier: string; duree: number } | Refus> {
+  const v = voixRecue(donnees);
+  if (!v) return { erreur: "On ne t’a pas entendu. Recommence.", statut: 400 };
+  const fichier = `${base}${nouvelId(10)}.wav`;
+  await ranger(supabase, fichier, v.octets, "audio/wav");
+  return { fichier, duree: v.duree };
 }
 /** Ce qui est vraiment arrivé dans le stockage : ses premiers octets, et son poids. */
 async function filmArrive(supabase: Supabase, chemin: string): Promise<boolean> {
@@ -94,6 +102,18 @@ export async function recevoirPiece(supabase: Supabase, o: { base: string; piece
     const r = await momentRecu(supabase, o.carnet, p);
     return "erreur" in r ? r : { piece: { quoi: "moment", ...r.moment, ...(mot ? { mot } : {}) } };
   }
+  if (p.quoi === "matin") {
+    const m = o.carnet && matinRecu(p, Object.keys(o.carnet.roles) as RoleMini[]);
+    if (!m) return { erreur: "Cette surprise n’est plus là.", statut: 409 };
+    // (🌅 § 31 : jamais sans un mot ; ou sa voix, avec les règles des vocaux, juste en dessous)
+    if (p.donnees === undefined) {
+      const mot = court(p.mot, MOT_MATIN_MAX);
+      const non = mot ? o.mots(mot) : "Dis-lui un petit mot avec.";
+      return non ? { erreur: non, statut: 400 } : { piece: { quoi: "matin", ...m, mot } };
+    }
+    const v = o.fichiers === "oui" ? await rangerVoix(supabase, o.base, p.donnees) : { erreur: "Ici, écris-lui un mot.", statut: 403 };
+    return "erreur" in v ? v : { piece: { quoi: "matin", ...m, ...v } };
+  }
   if (o.fichiers !== "oui") return { erreur: o.fichiers === "age" ? "Ta date de naissance d’abord." : "Ici, seulement des mots et des scènes.", statut: 403 };
   if (p.quoi === "photo") {
     const b = recu(p.donnees, "image/jpeg", 3_600_000);
@@ -104,11 +124,8 @@ export async function recevoirPiece(supabase: Supabase, o: { base: string; piece
     return { piece: { quoi: "photo", fichier } };
   }
   if (p.quoi === "vocal") {
-    const v = voixRecue(p.donnees);
-    if (!v) return { erreur: "On ne t’a pas entendu. Recommence.", statut: 400 };
-    const fichier = `${o.base}${nouvelId(10)}.wav`;
-    await ranger(supabase, fichier, v.octets, "audio/wav");
-    return { piece: { quoi: "vocal", fichier, duree: v.duree } };
+    const v = await rangerVoix(supabase, o.base, p.donnees);
+    return "erreur" in v ? v : { piece: { quoi: "vocal", ...v } };
   }
   if (p.quoi !== "video" || !/^[a-z0-9]{10}\.(mp4|mov|webm)$/.test(s(p.fichier))) return PAS_ARRIVEE;
   const fichier = `${o.base}${s(p.fichier)}`;
@@ -140,7 +157,9 @@ const imageDe = (supabase: Supabase, id: string, role: RoleMini) => signer(supab
 export async function piecePublique(supabase: Supabase, p: Piece, o: { mienne: boolean; fichiers: DroitFichiers; auteur: string; face: string }): Promise<PiecePublique> {
   if (p.quoi === "joue") return { quoi: "joue", role: p.role, ciel: p.ciel, textes: p.textes, images: [await imageDe(supabase, o.auteur, p.role), o.face] };
   if (p.quoi === "moment") return { ...p, ...(await momentPublic(supabase, o.auteur, p)), image: await imageDe(supabase, o.auteur, p.role) };
-  if (!o.mienne && o.fichiers !== "oui") return { quoi: "cachee", de: p.quoi, pourquoi: o.fichiers };
+  if (p.quoi === "matin" && "mot" in p) return { quoi: "matin", mot: p.mot, ...(await matinPublic(supabase, o.auteur, p)) };
+  if (!o.mienne && o.fichiers !== "oui") return { quoi: "cachee", de: p.quoi === "matin" ? "vocal" : p.quoi, pourquoi: o.fichiers };
   const adresse = await signer(supabase, p.fichier, 86_400).catch(() => "");
+  if (p.quoi === "matin") return { quoi: "matin", voix: { adresse, duree: p.duree }, ...(await matinPublic(supabase, o.auteur, p)) };
   return p.quoi === "vocal" ? { quoi: "vocal", adresse, duree: p.duree } : { quoi: p.quoi, adresse };
 }

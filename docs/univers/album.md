@@ -742,3 +742,16 @@ propriétaire.
 
 Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une
 lettre (`mini-lettres.ts`). Rangé dans `mini/<id>/passions.json`. Essai : `mini-videos.mjs`.
+
+## 31. 🌅 La surprise du matin
+
+Maquette : https://claude.ai/artifact/7h6mz5PdU48CEH8cADPKuv (sources dans les fichiers du projet, `surprise-du-jour/v4`). Demandée par le propriétaire le 26 décembre 2026 (« à la première connexion de la journée, un effet vraiment extraordinaire ») ; son « oui pour tout » le même jour. **Rien ne se génère : 0 €.** C'est un effet joué par le téléphone (WebGL, three.js) avec les Mini-moi qu'il a déjà.
+
+- **Quand** : à sa première visite du jour, plein écran, avant tout ; puis « Messages ». Une fois par jour (`clikme-matin-vu`, sur ce téléphone) ; aussi quand il revient sur l'appli restée ouverte depuis hier. ✕ la passe. Jamais toute seule : depuis une notification, un paiement ou un lien précis, chez qui a demandé moins de mouvement, ou sur un téléphone sans WebGL 2.
+- **Les six** (`src/lib/direct/mini-matin.ts`, un par jour, le même pour tous, il revient au bout de six) : `casse` (il casse l'écran), `buee` (on essuie la vitre), `geant` (derrière la ville, le doigt est un projecteur), `etoiles` (elles font son visage, un toucher le change), `photos` (les photographes, puis le mur qui fait son portrait), `voyage` (de monde en monde). Plus de confettis : rejetés le 26 décembre.
+- **Qui joue** : `quiJoue` prend les siens, dans l'ordre de `joue` ; les marrants (`vieux`, `bebe`, `zombie`, `diva`) passent devant dès qu'il les a. Il bouge s'il est déjà filmé (`gestes/<rôle>-numero.mp4`, sinon `-rire.mp4`), sinon c'est son image : **on ne filme rien pour ça**.
+- **Après** : « L'envoyer à un ami » ou « Continuer ». Elle reste en haut de « Messages » jusqu'au soir.
+- **L'envoyer** : elle se pose au-dessus du champ ; **jamais sans un mot (60 lettres) ou sa vraie voix**, et c'est lui qui l'envoie. La voix suit les règles des vocaux (§ 17). Par un premier lien (§ 12), des mots seulement : la voix attend que sa réponse soit lue.
+- **La recevoir** : une carte, son mot caché ; un toucher (il donne le son), elle se joue, puis le mot arrive dans le décor, ou la voix. L'ami sans compte la voit par son lien, puis « Répondre » ou « Avec ma tête ».
+- **Où c'est** : l'écran `src/app/m/matin/matin.tsx`, ce qui la fait tourner `moteur.ts` (chargé seulement pour jouer), un fichier par matin. Décors : `public/mini/matin/`. Une pièce `matin` (`mini-pieces.ts`), un champ `matin` dans une lettre. Essai : `scripts/navigateur/mini-matin.mjs`.
+- **En ajouter un** : une ligne dans `MATINS`, une scène dans `SCENES`, sa durée dans `DIRE`.
