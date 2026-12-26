@@ -49,8 +49,11 @@ export const au = (a: number, b: number) => a + Math.random() * (b - a);
 
 export const VS = "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}";
 export const HASARD = "float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}";
-/** `lire(texture, sa place, vert ?, u)` : lui, sans son fond ; `u` va de 0 à 1 sur lui assis, et déborde autour. */
-export const LIRE = `vec4 lire(sampler2D s,vec4 bo,float ve,vec2 u){vec2 q=bo.xy+u*bo.zw;if(q.x<.002||q.x>.998||q.y<.002||q.y>.998)return vec4(0.);vec4 c=texture2D(s,q);
+/**
+ * `lire(texture, sa place, vert ?, u)` : lui, sans son fond ; `u` va de 0 à 1 sur lui assis, et déborde autour. (La texture se lit avant de
+ * savoir si l'on est dehors : lue après une sortie, la carte graphique choisit mal sa taille, et un fin cadre en pointillés l'entoure.)
+ */
+export const LIRE = `vec4 lire(sampler2D s,vec4 bo,float ve,vec2 u){vec2 q=bo.xy+u*bo.zw;vec4 c=texture2D(s,q);if(q.x<.004||q.x>.996||q.y<.004||q.y>.996)return vec4(0.);
  if(ve>.5){float m=max(c.r,c.b);c.a=1.-smoothstep(.1,.26,c.g-m);c.g=min(c.g,m+.03);}else c.rgb/=max(c.a,.004);return c;}`;
 export const PX = `uniform sampler2D t;uniform vec4 bo;uniform float ve;${LIRE}vec4 px(vec2 u){return lire(t,bo,ve,u);}`;
 

@@ -20,10 +20,12 @@ export const MATINS = [
 export type CleMatin = (typeof MATINS)[number]["cle"];
 export const estUnMatin = (v: unknown): v is CleMatin => MATINS.some((m) => m.cle === v);
 
-/** Le même pour tout le monde, un autre chaque jour ; il revient au bout de six. */
+/** (« voyage » : retiré le 26 décembre 2026, il ne plaît pas au propriétaire ; il ne se joue plus que là où il est déjà parti.) */
+const TOUR = MATINS.filter((m) => m.cle !== "voyage");
+/** Le même pour tout le monde, un autre chaque jour ; il revient quand tous sont passés. */
 export function matinDuJour(jour: string): CleMatin {
   const n = Math.floor(Date.parse(`${jour}T12:00:00Z`) / 86_400_000);
-  return MATINS[Number.isFinite(n) ? n % MATINS.length : 0].cle;
+  return TOUR[Number.isFinite(n) ? (n + 1) % TOUR.length : 0].cle;
 }
 /** Ceux de ses Mini-moi qui y jouent (jamais un cadenas) ; le même peut tenir deux places. */
 export function quiJoue(cle: CleMatin, siens: readonly RoleMini[], principal: RoleMini): RoleMini[] {
