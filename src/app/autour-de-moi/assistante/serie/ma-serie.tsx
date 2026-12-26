@@ -22,6 +22,7 @@ import { Partager } from "./partager";
 import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
+import { CodePro } from "./code-pro";
 import { LigneCredits } from "./credits";
 import { BandeauAbonnement, LigneAbonnement } from "./abonnement";
 import { DemandesRecues } from "./invites";
@@ -85,6 +86,8 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
         const r = await fetch("/api/site-internet/pro/serie", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug, token, action, ...plus }) });
         const j = (await r.json().catch(() => ({}))) as { error?: string; serie?: SeriePublique | null; id?: string; lien?: string };
         if (j.serie !== undefined) setSerie(j.serie);
+        // (🎁 un code refusé se dit sous son champ : `code-pro.tsx`)
+        if (!r.ok && action === "code") return j;
         if (!r.ok) {
           setErreur(j.error || "Ça n’a pas marché. Réessaie.");
           return null;
@@ -208,6 +211,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       {ecran.ou === "ajouter" && (
         <Ajouter
           serie={serie}
+          appel={appel}
           erreur={err}
           onRetour={() => setEcran(serie.lancee ? { ou: "app", onglet: "troupe" } : { ou: "troupe" })}
           onOk={async (o) => {
@@ -687,7 +691,7 @@ function EcranFiche({
 
 // ─── ajouter un personnage ─────────────────────────────────────────────────────────────────────────────────────────────
 
-function Ajouter({ serie, erreur, onRetour, onOk }: { serie: SeriePublique; erreur: React.ReactNode; onRetour: () => void; onOk: (o: { role: Role; nom: string; metier: string; mode: "ici" | "lien" | "invente" }) => void }) {
+function Ajouter({ serie, appel, erreur, onRetour, onOk }: { serie: SeriePublique; appel: Commun["appel"]; erreur: React.ReactNode; onRetour: () => void; onOk: (o: { role: Role; nom: string; metier: string; mode: "ici" | "lien" | "invente" }) => void }) {
   const [role, setRole] = useState<Role>("employe");
   const [nom, setNom] = useState("");
   const [metier, setMetier] = useState("");
@@ -727,6 +731,7 @@ function Ajouter({ serie, erreur, onRetour, onOk }: { serie: SeriePublique; erre
         {reste <= 0 && (
           <div className="note" data-payant>
             Tes {PERSONNAGES_COMPRIS + (serie.offerts ?? 0)} personnages compris sont pris. Un personnage de plus : <b>9,90 € HT</b>, payé une fois, à vie dans ta série.
+            <CodePro appel={appel} />
           </div>
         )}
         {erreur}
@@ -1322,6 +1327,7 @@ function Compte({ serie, appel, token, slug }: Commun & { token: string; slug: s
           </div>
         </div>
         <LigneAbonnement serie={serie} appel={appel} />
+        <CodePro appel={appel} />
         <div className="lab">🔑 Ton lien privé</div>
         <div className="ligne" style={{ display: "block" }} data-lien-prive>
           <b style={{ wordBreak: "break-all" }}>{HOTE_PRO}/{token}</b>

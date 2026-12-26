@@ -52,14 +52,17 @@ export type Abonnement = {
   finPrevue?: boolean;
   verifie?: string;
   commandes?: string[];
+  /** 🎁 Offert par un code du propriétaire jusqu'à cette date (`serie-pro-codes.ts`) : rien chez Stripe, donc rien à prélever. */
+  offertJusqua?: string;
 };
-/** Abonné (payé, ou un paiement en retard que Stripe réessaie), à l'essai, ou en pause. */
-export function etatAbonnement(serie: Serie, maintenant = new Date()): { etat: "abonne" | "essai" | "pause"; finEssai: string | null } {
+/** Abonné (payé, ou un paiement en retard que Stripe réessaie), un mois offert, à l'essai, ou en pause. */
+export function etatAbonnement(serie: Serie, maintenant = new Date()): { etat: "abonne" | "offert" | "essai" | "pause"; finEssai: string | null } {
   const debut = Date.parse(serie.lancee ?? "");
   const finEssai = Number.isFinite(debut) ? new Date(debut + JOURS_ESSAI * 86_400_000).toISOString() : null;
   const a = serie.abonnement;
   const paye = a?.id && ["active", "trialing", "past_due"].includes(a.statut ?? "") && (!a.jusqua || Date.parse(a.jusqua) + 3 * 86_400_000 > maintenant.getTime());
   if (paye) return { etat: "abonne", finEssai };
+  if (Date.parse(a?.offertJusqua ?? "") > maintenant.getTime()) return { etat: "offert", finEssai };
   if (!finEssai || Date.parse(finEssai) > maintenant.getTime()) return { etat: "essai", finEssai };
   return { etat: "pause", finEssai };
 }

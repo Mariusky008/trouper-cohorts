@@ -5,6 +5,7 @@
 // n'est pas posé (`aboAllume`). Stripe Checkout pour s'abonner, le portail Stripe pour la carte, les factures, résilier.
 import { JOURS_ESSAI, PRIX_ABONNEMENT_HT_CENTIMES, enEuros, etatAbonnement, ttc } from "@/lib/direct/serie-pro";
 import type { SeriePublique } from "@/lib/direct/serie-pro-serveur";
+import { CodePro } from "./code-pro";
 import { CLE_RETOUR } from "@/app/serie-pro/paye/retour";
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<unknown>;
@@ -12,6 +13,8 @@ const HT = `${enEuros(PRIX_ABONNEMENT_HT_CENTIMES)} HT`;
 const TTC = enEuros(ttc(PRIX_ABONNEMENT_HT_CENTIMES));
 const jour = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }) : "");
 
+/** Les derniers jours où on le prévient (et, un mois offert, où il peut s'abonner sans payer deux fois). */
+const JOURS_BANDEAU = 3;
 /** Les jours qui restent avant cette date. */
 const joursAvant = (iso: string) => Math.ceil((Date.parse(iso) - new Date().getTime()) / 86_400_000);
 
@@ -32,15 +35,18 @@ export function LigneAbonnement({ serie, appel }: { serie: SeriePublique; appel:
   if (!serie.aboAllume || !serie.lancee) return null;
   const { etat, finEssai } = etatAbonnement(serie);
   const a = serie.abonnement;
+  const offert = etat === "offert" ? jour(a?.offertJusqua) : "";
   return (
     <div className="ligne" style={{ display: "block" }} data-abonnement={etat}>
-      <b>{etat === "abonne" ? "📅 Tu es abonné" : etat === "essai" ? `🎁 Essai gratuit jusqu’au ${jour(finEssai)}` : "⏸️ Ta série est en pause"}</b>
+      <b>{etat === "abonne" ? "📅 Tu es abonné" : offert ? `🎁 Offert jusqu’au ${offert}` : etat === "essai" ? `🎁 Essai gratuit jusqu’au ${jour(finEssai)}` : "⏸️ Ta série est en pause"}</b>
       <small style={{ display: "block", marginTop: 4, lineHeight: 1.45 }}>
         {etat === "abonne"
           ? a?.finPrevue
-            ? `Résilié : ta série s’arrête le ${jour(a?.jusqua)}.`
+            ? `Résilié : ta série s’arrête le ${jour([a?.jusqua, a?.offertJusqua].filter(Boolean).sort().at(-1))}.`
             : `${HT} par mois (${TTC} TTC) · prochain renouvellement le ${jour(a?.jusqua)}.`
-          : etat === "essai"
+          : offert
+            ? "Rien ne sera prélevé à la fin. Tu choisiras alors de t’abonner, ou pas."
+            : etat === "essai"
             ? `Ensuite : ${HT} par mois (${TTC} TTC), sans engagement. Sans abonnement, ta série se met en pause : tout reste visible.`
             : `Plus rien de neuf n’est fabriqué. Tes épisodes, tes avis et tes liens restent visibles. ${HT} par mois (${TTC} TTC), sans engagement.`}
       </small>
@@ -48,7 +54,7 @@ export function LigneAbonnement({ serie, appel }: { serie: SeriePublique; appel:
         <button type="button" className="btn gris petit" style={{ marginTop: 10 }} onClick={() => void partir(appel, "abonnement-gerer")} data-gerer-abonnement>
           Gérer mon abonnement
         </button>
-      ) : (
+      ) : offert && joursAvant(a!.offertJusqua!) > JOURS_BANDEAU ? null : (
         <button type="button" className={etat === "pause" ? "btn" : "btn gris petit"} style={{ marginTop: 10 }} onClick={() => void partir(appel, "abonner")} data-abonner>
           💳 M’abonner · {HT} par mois
         </button>
@@ -61,15 +67,17 @@ export function LigneAbonnement({ serie, appel }: { serie: SeriePublique; appel:
 export function BandeauAbonnement({ serie, appel }: { serie: SeriePublique; appel: Appel }) {
   if (!serie.aboAllume || !serie.lancee) return null;
   const { etat, finEssai } = etatAbonnement(serie);
-  const jours = finEssai ? joursAvant(finEssai) : JOURS_ESSAI;
-  if (etat === "abonne" || (etat === "essai" && jours > 3)) return null;
+  const fin = etat === "offert" ? serie.abonnement?.offertJusqua : finEssai;
+  const jours = fin ? joursAvant(fin) : JOURS_ESSAI;
+  if (etat === "abonne" || (etat !== "pause" && jours > JOURS_BANDEAU)) return null;
   return (
     <div className="ligne" style={{ display: "block", borderColor: "var(--or)" }} data-bandeau-abonnement={etat}>
-      <b>{etat === "pause" ? "⏸️ Ta série est en pause" : `🎁 Ton essai gratuit finit ${jours <= 1 ? "demain" : `dans ${jours} jours`}`}</b>
+      <b>{etat === "pause" ? "⏸️ Ta série est en pause" : `🎁 ${etat === "offert" ? "Ton mois offert" : "Ton essai gratuit"} finit ${jours <= 1 ? "demain" : `dans ${jours} jours`}`}</b>
       <small style={{ display: "block", marginTop: 4 }}>{etat === "pause" ? "Abonne-toi pour de nouveaux épisodes chaque semaine." : `Pour que ta série continue : ${HT} par mois, sans engagement.`}</small>
       <button type="button" className="btn" style={{ marginTop: 10 }} onClick={() => void partir(appel, "abonner")} data-abonner-bandeau>
         💳 M’abonner · {HT} par mois
       </button>
+      <CodePro appel={appel} />
     </div>
   );
 }
