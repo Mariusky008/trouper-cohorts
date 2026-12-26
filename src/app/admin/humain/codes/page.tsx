@@ -52,8 +52,11 @@ export default async function PageCodes() {
   const servis = codes?.filter((c) => c.pris) ?? [];
   return (
     <main style={{ maxWidth: 640, margin: "0 auto", padding: "20px 14px 60px", fontFamily: "system-ui, sans-serif", color: "#1d1d1f" }}>
-      <p style={{ margin: 0 }}>
+      <p style={{ margin: 0, display: "flex", gap: 18 }}>
         <Link href="/admin/humain">← Admin</Link>
+        <Link href="/admin/humain/comptes" data-vers-comptes>
+          👥 Les comptes
+        </Link>
       </p>
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🎁 Les codes gratuits</h1>
       <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Choisis ce que ton code offre. Il ne sert qu’une fois.</p>

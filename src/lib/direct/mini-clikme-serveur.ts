@@ -221,7 +221,7 @@ export async function retirerSouvenir(supabase: Supabase, c: Carnet, id: unknown
 }
 
 /** 🗑️ « Tout effacer » : son petit ClikMe, son lien, et les avis d'où il vient. */
-export async function effacerCarnet(supabase: Supabase, c: Carnet, jeton: string): Promise<void> {
+export async function effacerCarnet(supabase: Supabase, c: Carnet, /** le lien qui l’ouvre (vide : effacé depuis l’admin, `comptes-serveur.ts`) */ jeton = ""): Promise<void> {
   for (const x of c.commerces) {
     const a = await avisDuClientParId(supabase, x.site, x.avis).catch(() => null);
     if (a) await retirerAvis(supabase, x.site, a);
@@ -234,7 +234,7 @@ export async function effacerCarnet(supabase: Supabase, c: Carnet, jeton: string
   await oublierNotif(supabase, c.id);
   await oublierCredits(supabase, c.id);
   await effacerDossier(supabase, c.id);
-  await depotDans(supabase, LIENS).effacer(`${empreinte(jeton)}.json`).catch(() => undefined);
+  if (jeton) await depotDans(supabase, LIENS).effacer(`${empreinte(jeton)}.json`).catch(() => undefined);
 }
 /** Un avis effacé depuis sa page : le carnet qui ne venait que de lui s'en va aussi ; sinon il le quitte seulement. */
 export async function oublierAvis(supabase: Supabase, id: string, avis: string): Promise<void> {

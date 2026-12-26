@@ -56,6 +56,10 @@ const aGarder = [
   [FIGS, "demo-proprio/v1/expr/joie-n.webp"],
   [FIGS, "essais-univers/personnes.json"],
   [FIGS, "lieux-publics/dax.json"],
+  [FIGS, "mini/ababababab01/carnet.json"],
+  [FIGS, "mini/_liens/0123.json"],
+  [FIGS, `serie-pro/${SITE}/serie.json`],
+  [FIGS, "comptes-proteges/mini-ababababab01.json"],
   ["figurines-pros", "memes/atelier-remise.json"],
 ];
 for (const [seau, chemin] of [...aEffacer, ...aGarder]) await deposer(seau, chemin);
@@ -74,7 +78,7 @@ const c0 = await appeler();
 const t0 = Object.fromEntries((c0.compte?.tables ?? []).map((t) => [t.table, t.lignes]));
 const f0 = Object.fromEntries((c0.compte?.fichiers ?? []).map((f) => [f.seau, f]));
 ok(c0.statut === 200 && t0.human_habitants === 2 && t0.clik_ma_figurine === 2 && t0.clik_cage === 1 && t0.clik_voeu === 1, `le compte : 2 comptes, 2 Mini-moi, une carte, un vœu (${JSON.stringify(t0).slice(0, 120)})`);
-ok(f0[FIGS]?.n === 6 && f0["maison-privee"]?.n === 1 && ["demo-proprio", "essais-univers", "lieux-publics"].every((d) => f0[FIGS].gardes.includes(d)), `les fichiers : 6 dans le seau des Mini-moi (Pablito, les essais, les lieux publics gardés), 1 maison (${f0[FIGS]?.n}, ${f0[FIGS]?.gardes})`);
+ok(f0[FIGS]?.n === 6 && f0["maison-privee"]?.n === 1 && ["demo-proprio", "essais-univers", "lieux-publics", "mini", "serie-pro", "comptes-proteges"].every((d) => f0[FIGS].gardes.includes(d)), `les fichiers : 6 dans le seau des Mini-moi (Pablito, les essais, les lieux publics gardés), 1 maison (${f0[FIGS]?.n}, ${f0[FIGS]?.gardes})`);
 ok((await lignes("human_habitants")).length === 2 && (await existe(FIGS, `${LEA}/perso/v1/assise.png`)), "compter n'efface rien");
 
 // ═══ SANS LA CONFIRMATION : rien ═══
