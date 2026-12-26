@@ -13,7 +13,7 @@ export const MONDE_OUVERT = true as boolean;
 type Fond = { cle: string; nom: string; sorte: "ciel" | "lieu"; /** l'image, et sa boucle muette s'il y en a une */ image: string; film?: string; /** la couleur sous les messages */ sol: string; /** posée sur les Mini-moi */ lumiere: string; /** un ciel : posée sur leur nuage */ nuage?: string; /** un lieu : le devant du rebord où ils sont assis (son dessus est au bas de l'image) */ muret?: string };
 const OMBRE = "drop-shadow(0 4px 4px #0006)";
 const ciel = (cle: string, nom: string, sol: string, lumiere: string, nuage = "none") => ({ cle, nom, sorte: "ciel" as const, image: "/mini/decors/ange.jpg", film: "/mini/decors/ange.mp4", sol, lumiere: `${lumiere} ${OMBRE}`.trim(), nuage });
-const filme = (cle: string, nom: string, role: RoleMini, sol: string) => ({ cle, nom, sorte: "lieu" as const, image: `/mini/decors/${role}.jpg`, film: `/mini/decors/${role}.mp4`, sol, lumiere: DECORS[role].lumiere, muret: `/mini/decors/${role}-muret.webp` });
+const filme = (cle: string, nom: string, role: keyof typeof DECORS, sol: string) => ({ cle, nom, sorte: "lieu" as const, image: `/mini/decors/${role}.jpg`, film: `/mini/decors/${role}.mp4`, sol, lumiere: DECORS[role].lumiere, muret: `/mini/decors/${role}-muret.webp` });
 const peint = (cle: string, nom: string, sol: string, lumiere: string) => ({ cle, nom, sorte: "lieu" as const, image: `/mini/mondes/${cle}.jpg`, sol, lumiere: `${lumiere} ${OMBRE}`, muret: `/mini/mondes/${cle}-muret.webp` });
 export const FONDS = [
   ciel("soleil", "Soleil", "#27486f", "brightness(1.04)"),
@@ -74,6 +74,6 @@ export const memeMonde = (a: Monde | null, b: Monde | null) => (["fond", "objet"
 /** Ce qui a changé depuis celui d'avant (rien : seulement le Mini-moi qu'il y met, § 28). */
 export type Change = "ciel" | "attention" | "role";
 export const ceQuiChange = (avant: Monde | null, la: Monde): Change => (memeMonde(avant, la) ? "role" : (avant?.fond ?? "") !== la.fond ? "ciel" : "attention");
-const EN_ROLE: Record<RoleMini, string> = { normal: "au naturel", ange: "en Ange", demon: "en Démon", heros: "en Héros", detective: "en Détective", showman: "en Showman" };
+const EN_ROLE: Record<RoleMini, string> = { normal: "au naturel", ange: "en Ange", demon: "en Démon", heros: "en Héros", detective: "en Détective", showman: "en Showman", vieux: "à 80 ans", bebe: "en bébé", zombie: "en zombie", diva: "en diva" };
 /** « Tu as changé votre ciel » ; « (Léo) a changé votre ciel » ; « (Léo) arrive en Démon ». */
 export const mondeEnMots = (moi: boolean, quoi: Change, role: RoleMini = "normal") => (quoi === "role" ? `${moi ? "Tu arrives" : "arrive"} ${EN_ROLE[role]}` : `${moi ? "Tu as" : "a"} ${quoi === "ciel" ? "changé votre ciel" : "ajouté une attention"}`);

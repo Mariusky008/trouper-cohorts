@@ -17,7 +17,8 @@ import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { FICHIERS_MOUVEMENTS, mouvementsPublics } from "./mini-mouvement-serveur";
 import { filmeReactions, mesGestes, oublierGestes, oublierVols } from "./mini-gestes-serveur";
 import { FICHIERS_VIVANT, aFilmer, filmable, oublierVie, seFilme, viesPubliques } from "./mini-vivant-serveur";
-import { ROLES_MINI, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
+import { TOUS_LES_ROLES, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
+import { rirePublic, sansEssaiFini } from "./mini-rire-serveur";
 import { oublierNotif } from "./mini-notif-serveur";
 import { oublierCredits } from "./mini-credits-serveur";
 import { motInterdit } from "./mots-interdits";
@@ -56,7 +57,7 @@ export const nouvelId = (n: number) => randomBytes(n).toString("hex").slice(0, n
 export async function lireCarnet(supabase: Supabase, id: string): Promise<Carnet | null> {
   if (!ID_MINI.test(id)) return null;
   const o = json(await depotDans(supabase, dossier(id)).lire("carnet.json").catch(() => null));
-  return o.id === id ? (o as unknown as Carnet) : null;
+  return o.id === id ? sansEssaiFini(o as unknown as Carnet) : null;
 }
 export async function ecrireCarnet(supabase: Supabase, c: Carnet): Promise<void> {
   if (!(await depotDans(supabase, dossier(c.id)).ecrire("carnet.json", enJson(c), "application/json"))) throw new Error("carnet refusé par le stockage");
@@ -142,7 +143,7 @@ export async function garderMiniMoi(
 
 export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<CarnetPublic> {
   const roles = await Promise.all(
-    ROLES_MINI.filter((r) => c.roles[r.cle]).map(async (r) => {
+    TOUS_LES_ROLES.filter((r) => c.roles[r.cle]).map(async (r) => {
       const d = `${dossier(c.id)}/roles/${r.cle}`;
       const [image, mesure] = await Promise.all([signer(supabase, `${d}/mini.webp`, 86_400).catch(() => ""), depotDans(supabase, d).lire("mini.json").then(json).catch(() => ({}) as Record<string, unknown>)]);
       return { cle: r.cle, image, ratio: Number(mesure.ratio) || 0.6 };
@@ -158,7 +159,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, gestes, filmeReactions: filmeReactions(c), roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), seFabriquent: fabriqueEnCours(c) ? (c.enCours?.roles ?? []).filter((r) => !c.roles[r]) : [], mouvements, droitsMouvement: droitsMouvement(c), album, lettres, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, gestes, rire: await rirePublic(supabase, c), filmeReactions: filmeReactions(c), roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), seFabriquent: fabriqueEnCours(c) ? (c.enCours?.roles ?? []).filter((r) => !c.roles[r]) : [], mouvements, droitsMouvement: droitsMouvement(c), album, lettres, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */
@@ -255,7 +256,7 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
 export async function effacerDossier(supabase: Supabase, id: string): Promise<void> {
   if (!ID_MINI.test(id)) return;
   await oublierGestes(supabase, id);
-  const fichiers = [...ROLES_MINI.flatMap((r) => ["base.png", "mini.webp", "mini.json", ...FICHIERS_MOUVEMENTS, ...FICHIERS_VIVANT].map((n) => `${dossier(id)}/roles/${r.cle}/${n}`))];
+  const fichiers = [...TOUS_LES_ROLES.flatMap((r) => ["base.png", "mini.webp", "mini.json", ...FICHIERS_MOUVEMENTS, ...FICHIERS_VIVANT].map((n) => `${dossier(id)}/roles/${r.cle}/${n}`))];
   fichiers.push(`${dossier(id)}/album.json`, `${dossier(id)}/lettres.json`, `${dossier(id)}/garde.json`);
   for (const d of ["souvenirs", "garde"]) {
     const { data } = await supabase.storage.from(SEAU_FIGURINES).list(`${dossier(id)}/${d}`, { limit: 1000 });

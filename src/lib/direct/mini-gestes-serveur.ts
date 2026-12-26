@@ -13,7 +13,7 @@ import { boiteVisible, detourer } from "./detourage-vert";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_EMMENES, CONSIGNES, ESSAI_REACTIONS, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, REACTIONS, REACTIONS_FILMEES, VIDEOS_PAR_JOUR, VIDEOS_PAR_PERSONNE, rushDe, type Geste, type MesGestes, type Reaction, type Rush } from "./mini-gestes";
 import { ESSAYEURS } from "./mini-film";
-import { TRIO, type Carnet, type RoleMini } from "./mini-clikme";
+import { TRIO, estRoleRire, type Carnet, type RoleMini } from "./mini-clikme";
 import type { Moment, MomentPublic } from "./mini-videos";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { MARGE_AILES } from "./photo-commentee";
@@ -84,7 +84,7 @@ export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini,
   const ligne = `${c.id}-${le.replace(/\D/g, "")}-${prise}`;
   const r = await (async () => {
     if (!(await d.ecrire("video.json", enJson({ id: "", le }), "application/json")) || !(await poserUneFois(supabase, `${compte}/${ligne}`, { le }))) return { erreur: "le stockage refuse" };
-    return commanderUneVideoGoogle(`${geste === "rire" || REACTIONS.some((x) => x === geste) ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, sienne ? await baseADeux(base, sienne) : await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
+    return commanderUneVideoGoogle(`${geste === "rire" || geste === "numero" || REACTIONS.some((x) => x === geste) ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, sienne ? await baseADeux(base, sienne) : await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
   })().catch((e) => ({ erreur: e instanceof Error ? e.message : String(e) }));
   if ("erreur" in r) {
     console.warn("[mini] geste refusé", r.erreur);
@@ -103,7 +103,7 @@ export const filmeReactions = (c: Pick<Carnet, "essaiGestes">) => GESTES_OUVERTS
  * le propriétaire.
  */
 export async function reactionFilmee(supabase: Supabase, c: Carnet, o: { role: unknown; reaction: unknown }): Promise<{ clip: string; attend: boolean; filmer?: () => Promise<void> } | null> {
-  const role = (Object.keys(c.roles) as RoleMini[]).find((r) => r === o.role);
+  const role = (Object.keys(c.roles) as RoleMini[]).find((r) => r === o.role && !estRoleRire(r));
   const reaction = REACTIONS.find((r) => r === o.reaction);
   if (!role || !reaction || !filmeReactions(c)) return null;
   const { clip } = await clipsDe(supabase, c.id)(role, reaction, "");
@@ -205,7 +205,9 @@ export function clipsDe(supabase: Supabase, id: string) {
 export async function momentPublic(supabase: Supabase, id: string, m: Moment): Promise<MomentPublic> {
   if (!GESTES_OUVERTS) return m;
   // (pas encore là : elle se filme peut-être, on va voir où elle en est)
-  const clip = (await signerClip(supabase, id, nomDe(m.role, m.reaction))) || (await clipsDe(supabase, id)(m.role, m.reaction, "")).clip;
+  // (🤡 pour rire : il n'a que son numéro)
+  const quoi = estRoleRire(m.role) ? "numero" : m.reaction;
+  const clip = (await signerClip(supabase, id, nomDe(m.role, quoi))) || (await clipsDe(supabase, id)(m.role, quoi, "")).clip;
   return clip ? { ...m, clip } : m;
 }
 const rush = (g: Geste | Reaction): Rush => REACTIONS.find((r) => r === g) ?? rushDe(g as Geste);

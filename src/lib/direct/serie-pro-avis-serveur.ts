@@ -74,7 +74,7 @@ import {
   type ScenarioAvis,
 } from "./serie-pro-avis";
 import { court } from "./serie-pro-semaine";
-import { consigneSelfieRole, estRoleMini, miniAllumee, tenueDuRole } from "./mini-clikme";
+import { consigneSelfieRole, estRoleMini, estRoleRire, miniAllumee, tenueDuRole } from "./mini-clikme";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
@@ -746,7 +746,7 @@ export async function entrerClient(
   const pris = await prendreUnMiniMoi(supabase, g, o.ip);
   if ("erreur" in pris) return pris;
   let serie = pris.serie;
-  const role = miniAllumee() && estRoleMini(o.role) ? o.role : "normal";
+  const role = miniAllumee() && estRoleMini(o.role) && !estRoleRire(o.role) ? o.role : "normal";
   a = { ...a, mini: "fabrique", role, erreur: null };
   await ecrireAvis(supabase, siteId, a);
   const im = await (role === "normal"

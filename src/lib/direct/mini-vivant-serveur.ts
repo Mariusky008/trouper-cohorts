@@ -8,7 +8,7 @@ import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { boiteVisible, detourer } from "./detourage-vert";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { albumAllume } from "./mini-album";
-import { ROLES_MINI, type Carnet, type RoleMini } from "./mini-clikme";
+import { estRoleRire, ROLES_MINI, type Carnet, type RoleMini } from "./mini-clikme";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { CLES_VIVANT, CLIPS_VIVANT, ESSAIS_VIVANT, modeVivant, type VieMini, type ViePublique } from "./mini-vivant";
 import { MARGE_AILES } from "./photo-commentee";
@@ -24,7 +24,7 @@ export const FICHIERS_VIVANT = CLES_VIVANT.flatMap((k) => [`${k}/video.json`, `$
 /** Il ouvre « Moi » : faut-il tourner celui qui joue ? */
 export const aFilmer = (c: Carnet) => modeVivant(c.id) === "tous" && manque(c);
 function manque(c: Carnet): boolean {
-  if (!albumAllume(c) || c.billet?.dort) return false;
+  if (!albumAllume(c) || c.billet?.dort || estRoleRire(c.role)) return false;
   const v = c.vivants?.[c.role];
   return !v || (v.etat === "rate" && v.essais < ESSAIS_VIVANT);
 }

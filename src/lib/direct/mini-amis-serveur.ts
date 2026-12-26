@@ -16,7 +16,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type Montre, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { GESTES_OUVERTS, effetDe, estUnCoup, gesteMini, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
+import { GESTES_OUVERTS, effetDe, estUnCoup, gesteMini, pourTous, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
 import { clipsDe, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { EN_HAUT_MS, partageDuFilm, partageEnMots, type Duree, type FilmPublic, type MotDuPartage } from "./mini-film";
 import { adressesDuFilm, avancerFilm, creditsDe, effacerFilm, encoreLa, filmEnCours, finirFilm, libererPlateau, oublierFilms, preparerFilm, tournerFilm, type FicheFilm } from "./mini-film-serveur";
@@ -174,6 +174,7 @@ export async function oublierAmis(supabase: Supabase, c: Carnet): Promise<void> 
 /** 🤲 Un Mini-moi prêté à ses amis, ou repris (rien n'est prêté tant qu'il ne l'a pas dit). */
 export async function preter(supabase: Supabase, c: Carnet, role: unknown, oui: boolean): Promise<Resultat<{ carnet: Carnet }>> {
   if (!estRoleMini(role) || !c.roles[role]) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
+  if (c.roles[role]?.par === "essai") return { erreur: "Il n’est pas encore à toi.", statut: 400 };
   const pretes = (c.pretes ?? []).filter((r) => r !== role);
   const carnet = { ...c, pretes: oui ? [...pretes, role] : pretes };
   await ecrireCarnet(supabase, carnet);
@@ -458,7 +459,7 @@ export async function reagir(supabase: Supabase, c: Carnet, ami: unknown, o: { g
   const rush = rushDe(geste);
   const films: { carnet: Carnet; role: RoleMini; rush: Rush; avec?: Passager }[] = [{ carnet: c, role: o.role, rush }];
   let cible: RoleMini | undefined;
-  if (geste !== "rire") {
+  if (!pourTous(geste)) {
     const x = await lireCarnet(supabase, a.id);
     const droit = coupsEntre(c, droitsEntre(c, x));
     if (!x || droit !== "oui") return { erreur: droit === "payer" ? "Ça vient avec les 2,99 €." : "Ici, seulement les rires.", statut: 403 };
