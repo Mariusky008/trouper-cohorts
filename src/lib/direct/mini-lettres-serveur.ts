@@ -24,24 +24,26 @@ import { GESTES_OUVERTS, estUnCoup, gesteMini, joueSeul, rushDe, saitFaire, type
 import { clipsDe } from "./mini-gestes-serveur";
 import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE, PHRASE_MAX, REPONSE, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type EtatCadeau, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Change, type Monde, type MondePublic } from "./mini-monde";
-import type { DroitFichiers, Piece } from "./mini-pieces";
+import { motsDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
 import { joindreAilleurs } from "./salons-ouverts";
 import { cadeauEnAttente, cadeauOuvert, cadeauPris, motDuCadeau, payerCadeau, verifierCadeau, type Cadeau } from "./mini-cadeau-serveur";
 import { abonneDeLaLettre, abonnerMini, apres, corpsDuMot, oublierNotif, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
+import type { Moment } from "./mini-videos";
+import { momentRecu } from "./mini-videos-serveur";
 import { court } from "./serie-pro-semaine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
-type Lettre = { version: 1; de: string; prenom: string; role: RoleMini; phrase: string; le: string; /** celui qui l'envoie a dit avoir 18 ans */ majeur: boolean; fermee?: boolean };
+type Lettre = { version: 1; de: string; prenom: string; role: RoleMini; phrase: string; /** 📺 § 30 */ moment?: Moment; le: string; /** celui qui l'envoie a dit avoir 18 ans */ majeur: boolean; fermee?: boolean };
 /** `ferme` : partie nulle part (moins de 15 ans, ou bloqué) ; `efface` : son auteur ou celui qui la reçoit l'a retirée. */
 type Reponse = { le: string; texte: string; prenom: string; majeur: boolean; appareil: string; carnet?: string; /** il propose d’être amis */ ami?: boolean; cle: string; ferme?: boolean; efface?: boolean; /** ils sont devenus amis : la suite est dans leur conversation */ amis?: boolean };
 type Mot = { id: string; texte: string; le: string; piece?: Piece; /** 🌤️ leur monde, en entier, et celui d'avant */ ciel?: { monde: Monde; avant: Monde | null; /** 🎭 le Mini-moi qu'il y met (celui qui a écrit la lettre : l'ami n'en a pas) */ role?: RoleMini }; /** 😆 son geste, seul (§ 29) */ geste?: { geste: Geste; role: RoleMini; sur: string } };
 /** Ce que l'un des deux a dit, et ce qu'il a retiré chez l'autre. */
 type Mots = { mots: Mot[]; retires?: string[] };
 type Cote = "elle" | "lui";
-type Envoyee = { e: string; le: string; phrase: string; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string; /** 🎁 (`mini-cadeau-serveur.ts`) */ cadeau?: Cadeau };
+type Envoyee = { e: string; le: string; phrase: string; moment?: Moment; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string; /** 🎁 (`mini-cadeau-serveur.ts`) */ cadeau?: Cadeau };
 type MesLettres = { envoyees: Envoyee[]; /** appareils et petits ClikMe qu'il ne veut plus lire */ bloques: string[] };
 type Signalement = { id: string; le: string; quoi: "reponse" | "lettre" | "ami"; texte: string; prenom: string; /** qui l'a écrit, qui l'a signalé */ auteur: string; par: string; /** ses photos, vidéos et voix, recopiées ici */ fichiers?: string[] };
 
@@ -209,7 +211,7 @@ export async function direAge(supabase: Supabase, c: Carnet, naissance: unknown)
   return { carnet };
 }
 /** 💌 Son Mini-moi part : un lien neuf, pour une seule réponse. */
-export async function envoyerLettre(supabase: Supabase, c: Carnet, o: { phrase: unknown; role: unknown; image: unknown }): Promise<{ jeton: string } | Refus> {
+export async function envoyerLettre(supabase: Supabase, c: Carnet, o: { phrase: unknown; role: unknown; image: unknown; /** 📺 une vidéo du jour, à sa seconde */ moment?: unknown }): Promise<{ jeton: string } | Refus> {
   if (droit(c) !== "oui") return { erreur: "Pas encore ouvert.", statut: 409 };
   const role = estRoleMini(o.role) ? o.role : c.role;
   const phrase = court(o.phrase, PHRASE_MAX);
@@ -217,6 +219,9 @@ export async function envoyerLettre(supabase: Supabase, c: Carnet, o: { phrase: 
   if (!phrase) return { erreur: "Il lui dit quoi ?", statut: 400 };
   const non = refus(phrase);
   if (non) return { erreur: non, statut: 400 };
+  const m = o.moment ? await momentRecu(supabase, c, { ...(o.moment as object), role }) : null;
+  if (m && "erreur" in m) return m;
+  const avec = m ? { moment: m.moment } : {};
   const miennes = await lireAvantDEcrire(supabase, c.id);
   if (miennes.envoyees.filter((x) => !vieille(x.le, 1)).length >= LETTRES_PAR_JOUR) return { erreur: "Il est fatigué ! Il repart demain.", statut: 429 };
   const image = await imageRecue(o.image);
@@ -225,14 +230,14 @@ export async function envoyerLettre(supabase: Supabase, c: Carnet, o: { phrase: 
   const e = empreinte(jeton);
   const le = new Date().toISOString();
   if (!(await depotDans(supabase, LETTRES).ecrire(`${e}.jpg`, await sharp(image).resize(630, 788).jpeg({ quality: 80 }).toBuffer(), "image/jpeg"))) throw new Error("lettre refusée par le stockage");
-  await ecrire(supabase, `${LETTRES}/${e}.json`, { version: 1, de: c.id, prenom: c.prenom, role, phrase, le, majeur: majeur(c) } satisfies Lettre);
+  await ecrire(supabase, `${LETTRES}/${e}.json`, { version: 1, de: c.id, prenom: c.prenom, role, phrase, ...avec, le, majeur: majeur(c) } satisfies Lettre);
   // (celles d'il y a plus d'une semaine, jamais répondues : elles s'effacent)
   const gardees: Envoyee[] = [];
   for (const x of miennes.envoyees) {
     if (vieille(x.le, LETTRE_JOURS) && !(await lireReponse(supabase, x.e))) await detruire(supabase, x.e);
     else gardees.push(x);
   }
-  await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: [...gardees, { e, le, phrase, role, jeton }] });
+  await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: [...gardees, { e, le, phrase, ...avec, role, jeton }] });
   return { jeton };
 }
 /** 📬 Les réponses qui l'attendent, et celles qu'il a acceptées, la plus récente d'abord. */
@@ -246,7 +251,7 @@ export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<L
       const mots = x.lue ? await laSuite(supabase, x.e, "elle") : [];
       const dernier = mots.at(-1)?.le ?? r.le;
       if (x.lue && vieille(dernier, SILENCE_JOURS)) return null;
-      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur), x.vu ?? ""), fichiers: fichiersEntre(majeur(c), r.majeur), coups: coupsEntre(c, fichiersEntre(majeur(c), r.majeur)), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && MONDE_OUVERT, cadeau: await etatCadeau(supabase, c, x, r), dejaMini: Boolean(x.lue && !r.ami && r.carnet && r.carnet !== c.id) };
+      return { id: x.e, phrase: x.phrase, moment: x.moment, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur), x.vu ?? ""), fichiers: fichiersEntre(majeur(c), r.majeur), coups: coupsEntre(c, fichiersEntre(majeur(c), r.majeur)), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && MONDE_OUVERT, cadeau: await etatCadeau(supabase, c, x, r), dejaMini: Boolean(x.lue && !r.ami && r.carnet && r.carnet !== c.id) };
     }),
   );
   return { droit: droit(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => (b.mots.at(-1)?.le ?? b.le).localeCompare(a.mots.at(-1)?.le ?? a.le)) };
@@ -310,7 +315,7 @@ export async function deciderReponse(supabase: Supabase, c: Carnet, id: unknown,
     const suite = await laSuite(supabase, x.e, "elle");
     const carnet = await devenirAmis(supabase, c, autre);
     if (!carnet.amis?.some((a) => a.id === autre)) return { erreur: "Ton ami n’est plus là.", statut: 410 };
-    await reprendreLesMots(supabase, c.id, autre, [{ de: c.id, le: x.le, texte: x.phrase }, { de: autre, le: r.le, texte: r.texte }, ...suite.map((m) => ({ de: m.moi ? c.id : autre, le: m.le, texte: m.texte, piece: m.piece, ciel: m.ciel, geste: m.geste }))]);
+    await reprendreLesMots(supabase, c.id, autre, [{ de: c.id, le: x.le, texte: x.phrase, piece: x.moment && { quoi: "moment", ...x.moment, mot: x.phrase } }, { de: autre, le: r.le, texte: r.texte }, ...suite.map((m) => ({ de: m.moi ? c.id : autre, le: m.le, texte: m.texte, piece: m.piece, ciel: m.ciel, geste: m.geste }))]);
     await ecrire(supabase, `${LETTRES}/${x.e}-reponse.json`, { ...r, texte: "", amis: true } satisfies Reponse);
     for (const cote of ["elle", "lui", "vu"]) await depotDans(supabase, LETTRES).effacer(`${x.e}-${cote}.json`);
     await oublierNotif(supabase, abonneDeLaLettre(x.e));
@@ -424,7 +429,7 @@ export async function lettrePublique(supabase: Supabase, jeton: unknown): Promis
   const c = x ? await lireCarnet(supabase, x.de) : null;
   if (!x || !c?.roles[x.role]) return null;
   const image = await signer(supabase, `${dossier(x.de)}/roles/${x.role}/mini.webp`, 86_400).catch(() => "");
-  return { prenom: x.prenom, role: x.role, image, phrase: x.phrase, etat: (await lireReponse(supabase, empreinte(s(jeton)))) ? "fermee" : "ouverte" };
+  return { prenom: x.prenom, role: x.role, image, phrase: x.phrase, moment: x.moment, etat: (await lireReponse(supabase, empreinte(s(jeton)))) ? "fermee" : "ouverte" };
 }
 /** 🔗 L'image que montre son lien dans WhatsApp. */
 export async function apercuLettre(supabase: Supabase, jeton: string): Promise<{ de: string; image: Buffer } | null> {
@@ -563,7 +568,7 @@ export async function signalerLettre(supabase: Supabase, jeton: unknown, ip: str
   const x = await ouverte(supabase, s(jeton));
   if (!x) return;
   const { elle } = await lireMots(supabase, empreinte(s(jeton)));
-  await garderSignalement(supabase, { quoi: "lettre", texte: [x.phrase, ...elle.map((m) => m.texte || (m.piece?.quoi === "joue" ? m.piece.textes.join(" / ") : (m.ciel?.monde.mot ?? "")))].filter(Boolean).join("\n"), prenom: x.prenom, auteur: x.de, par: hache("mini-ip", ip).slice(0, 24) }, elle.flatMap((m) => (m.piece && "fichier" in m.piece ? [m.piece.fichier] : [])));
+  await garderSignalement(supabase, { quoi: "lettre", texte: [x.phrase, x.moment ? `(${x.moment.titre})` : "", ...elle.map((m) => m.texte || (m.piece ? motsDeLaPiece(m.piece) : (m.ciel?.monde.mot ?? "")))].filter(Boolean).join("\n"), prenom: x.prenom, auteur: x.de, par: hache("mini-ip", ip).slice(0, 24) }, elle.flatMap((m) => (m.piece && "fichier" in m.piece ? [m.piece.fichier] : [])));
   await ecrire(supabase, `${LETTRES}/${empreinte(s(jeton))}.json`, { ...x, fermee: true } satisfies Lettre);
 }
 

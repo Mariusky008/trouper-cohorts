@@ -15,6 +15,7 @@ import { SceneMoi } from "./[jeton]/moi-vivant";
 import { DateNaissance } from "./date-naissance";
 import { Trace } from "./ecrans";
 import { Tete, type Tiroir } from "./messagerie";
+import { CadreVideo, CarteMoment, LeMoment } from "./videos";
 import { ADire, preparerPhoto, preparerVideo } from "./preparer";
 
 export type Depot = { seau: string; chemin: string; jeton: string; fichier: string };
@@ -188,7 +189,7 @@ export function usePieces(o: {
   retirer: (id: string) => Promise<boolean>;
   direAge?: (naissance: string) => Promise<boolean>;
 }) {
-  const [ouvert, setOuvert] = useState<{ quoi: "ecrire" } | { quoi: "age" } | { quoi: "voir"; id: string; p: Exclude<PiecePublique, { quoi: "vocal" | "cachee" }> } | { quoi: "a-envoyer"; de: "photo" | "video"; adresse: string; film?: Blob } | null>(null);
+  const [ouvert, setOuvert] = useState<{ quoi: "ecrire" } | { quoi: "age" } | { quoi: "voir"; id: string; mienne: boolean; /** (le premier message d'une lettre ne se retire pas) */ fixe?: boolean; p: Exclude<PiecePublique, { quoi: "vocal" | "cachee" }> } | { quoi: "a-envoyer"; de: "photo" | "video"; adresse: string; film?: Blob } | null>(null);
   const [mot, setMot] = useState("");
   const [part, setPart] = useState("");
   const [naissance, setNaissance] = useState("");
@@ -289,13 +290,17 @@ export function usePieces(o: {
         </button>
       }
     />
+  ) : x.p.quoi === "moment" ? (
+    <CadreVideo nom={x.p.titre} retour={fermer} droite={x.fixe ? undefined : <span className="pm-vj-oter">{oter(x.id)}</span>}>
+      <LeMoment m={x.p} mot={x.p.mot ?? ""} lui={{ role: x.p.role, image: x.p.image }} voisin={(x.mienne ? o.lui : o.moi)?.image ? { image: (x.mienne ? o.lui : o.moi)!.image } : OMBRE} />
+    </CadreVideo>
   ) : x.p.quoi === "joue" ? (
     <Film x={x.p} fermer={fermer} points={oter(x.id)} />
   ) : (
     <EnGrand quoi={x.p.quoi} adresse={x.p.adresse} a={assisA} b={assisB} fermer={fermer} points={oter(x.id)} />
   );
 
-  const une = (id: string, mienne: boolean, p: PiecePublique) => {
+  const une = (id: string, mienne: boolean, p: PiecePublique, fixe?: boolean) => {
     const cote = mienne ? " moi" : "";
     if (p.quoi === "cachee")
       return p.pourquoi === "age" && o.direAge ? (
@@ -324,7 +329,8 @@ export function usePieces(o: {
         </div>
       );
     }
-    const voir = () => setOuvert({ quoi: "voir", id, p });
+    const voir = () => setOuvert({ quoi: "voir", id, mienne, fixe, p });
+    if (p.quoi === "moment") return <CarteMoment m={p} mot={p.mot} moi={mienne} voir={voir} />;
     if (p.quoi === "joue")
       return (
         <button type="button" className={`pm-piece film${cote} ${p.ciel}`} style={{ backgroundImage: `url(${decorDe(p.role).image})` }} onClick={voir} aria-label={mienne ? "Revoir ta scène" : `Voir la scène ${deQui(o.nom)}`} data-piece="joue">

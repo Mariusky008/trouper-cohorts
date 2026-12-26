@@ -25,7 +25,7 @@ import { venteMiniOuverte } from "./mini-achat-serveur";
 import { ageDuMois } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
 import { apres, corpsDuMot, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
-import { nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
+import { motsDeLaPiece, nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, droitFichiers, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
 import { court } from "./serie-pro-semaine";
@@ -431,7 +431,7 @@ export async function ceQuIlADit(supabase: Supabase, c: Carnet, ami: unknown): P
   return {
     id: a.id,
     prenom: a.prenom,
-    texte: siens.map((m) => (m.quoi === "mot" ? m.texte : m.quoi === "ciel" ? (m.monde.mot ?? "") : m.quoi === "piece" && m.piece.quoi === "joue" ? m.piece.textes.join(" / ") : "")).filter(Boolean).join("\n"),
+    texte: siens.map((m) => (m.quoi === "mot" ? m.texte : m.quoi === "ciel" ? (m.monde.mot ?? "") : m.quoi === "piece" ? motsDeLaPiece(m.piece) : "")).filter(Boolean).join("\n"),
     fichiers: siens.flatMap((m) => (m.quoi === "scene" ? [`${FILS}/${m.image}`] : m.quoi === "piece" && "fichier" in m.piece ? [m.piece.fichier] : [])),
   };
 }

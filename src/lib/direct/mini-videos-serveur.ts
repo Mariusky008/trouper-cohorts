@@ -1,0 +1,52 @@
+/**
+ * 📺 LES VIDÉOS DU JOUR DANS « MESSAGES », CÔTÉ SERVEUR (`docs/univers/album.md` § 30). La forme : `mini-videos.ts`.
+ *
+ * La sélection de la nuit (`selection-serveur.ts`) sert telle quelle : aucune recherche YouTube en plus. Toujours celle des moins de
+ * 18 ans : un ami sans compte peut l'être. Ses trois passions sont dans `mini/<id>/passions.json` (« Tout effacer » les emporte).
+ */
+import { jourAvant, jourParis } from "@/lib/jour-paris";
+import type { createAdminClient } from "@/lib/supabase/admin";
+import { ecrireJson, lireJson } from "./ma-figurine-serveur";
+import { estRoleMini, type Carnet } from "./mini-clikme";
+import { dossier } from "./mini-clikme-serveur";
+import { PASSIONS_MINI, passionMini, passionsRecues, reactionVideo, type Moment, type PassionMini, type VideoMini, type VideosPubliques } from "./mini-videos";
+import { lireSelection } from "./selection-serveur";
+
+type Supabase = ReturnType<typeof createAdminClient>;
+type Refus = { erreur: string; statut: number };
+const PAR_PASSION = 9;
+const cheminPassions = (id: string) => `${dossier(id)}/passions.json`;
+
+/** Celles d'un jour (les vidéos en hauteur n'ont pas leur place dans ce lecteur). */
+const deCeJour = async (supabase: Supabase, jour: string, p: PassionMini): Promise<VideoMini[]> => ((await lireSelection(supabase, jour, p, true))?.videos ?? []).filter((v) => !v.hauteur).map(({ id, titre, chaine, duree }) => ({ id, titre, chaine, duree }));
+/** Celles d'aujourd'hui ; la nuit n'est pas encore passée, ou elle a échoué : celles d'hier. */
+async function duJour(supabase: Supabase, jour: string, p: PassionMini): Promise<VideoMini[]> {
+  const l = await deCeJour(supabase, jour, p);
+  return l.length ? l : deCeJour(supabase, jourAvant(jour, 1), p);
+}
+
+export async function videosPubliques(supabase: Supabase, c: Carnet): Promise<VideosPubliques> {
+  const jour = jourParis();
+  const [garde, ...listes] = await Promise.all([lireJson<{ passions: unknown }>(supabase, cheminPassions(c.id)), ...PASSIONS_MINI.map((p) => duJour(supabase, jour, p.cle))]);
+  return { jour, passions: passionsRecues(garde.passions) ?? [], videos: Object.fromEntries(PASSIONS_MINI.flatMap((p, k) => (listes[k].length ? [[p.cle, listes[k].slice(0, PAR_PASSION)]] : []))) };
+}
+export async function choisirPassions(supabase: Supabase, c: Carnet, v: unknown): Promise<{ videos: VideosPubliques } | Refus> {
+  const passions = passionsRecues(v);
+  if (!passions) return { erreur: "Choisis-en trois.", statut: 400 };
+  if (!(await ecrireJson(supabase, cheminPassions(c.id), { passions, le: new Date().toISOString() }))) throw new Error("passions refusées par le stockage");
+  return { videos: await videosPubliques(supabase, c) };
+}
+
+/** « Là ! » : le titre et la chaîne viennent de la sélection, jamais du téléphone ; une autre vidéo ne part pas. */
+export async function momentRecu(supabase: Supabase, c: Carnet, v: unknown): Promise<{ moment: Moment } | Refus> {
+  const x = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const p = passionMini(x.passion)?.cle;
+  const jour = jourParis();
+  const connues = p ? (await Promise.all([deCeJour(supabase, jour, p), deCeJour(supabase, jourAvant(jour, 1), p)])).flat() : [];
+  const video = connues.find((y) => y.id === x.video);
+  if (!video) return { erreur: "Cette vidéo n’est plus là. Prends-en une d’aujourd’hui.", statut: 410 };
+  const role = estRoleMini(x.role) ? x.role : c.role;
+  if (!c.roles[role]) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
+  const la = Math.floor(Number(x.la));
+  return { moment: { video: video.id, titre: video.titre, chaine: video.chaine, la: Number.isFinite(la) ? Math.min(Math.max(0, la), Math.max(0, video.duree - 1)) : 0, role, reaction: reactionVideo(x.reaction).cle } };
+}

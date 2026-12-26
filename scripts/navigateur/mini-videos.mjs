@@ -1,0 +1,254 @@
+// 📺 LE PETIT CLIKME : LES VIDÉOS DU JOUR DANS « MESSAGES » (`docs/univers/album.md` § 30), contre le faux Supabase, un faux lecteur
+// YouTube et de fausses vignettes (rien ne part chez YouTube, 0 $).
+//
+// Lina choisit trois passions en touchant les bulles, regarde une vidéo, touche « Là ! », recule d'une seconde, garde ce moment pour
+// elle, le montre à Tom avec un mot, puis à un ami sans compte. Tom et l'ami la rouvrent trois secondes avant ; le Mini-moi réagit
+// dessous, à la seconde. Une autre vidéo que celles du jour ne part pas, et un gros mot non plus.
+import fs from "node:fs";
+import { BASE, D, lancer } from "./commun.mjs";
+import { FAUX, ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
+
+const sharp = (await import("sharp")).default;
+const le = new Date().toISOString();
+const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
+const [LINA, TOM, NINA] = ["lina", "tomm", "nina"].map((x) => `essai-videos-${x}-0123456789abcd`);
+const ID = { LINA: "4c4c4c4c4c4c", TOM: "5d5d5d5d5d5d", NINA: "6e6e6e6e6e6e" };
+const naissance = `${new Date().getFullYear() - 25}-01`;
+const jour = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+await poserCarnet(LINA, { id: ID.LINA, prenom: "Lina", ville: "Dax", naissance, role: "ange", roles: { normal: { le, par: "achat" }, ange: { le, par: "achat" }, demon: { le, par: "achat" } }, amis: [{ id: ID.TOM, prenom: "Tom", le }] }, { normal: costume("normal"), ange: costume("ange"), demon: costume("demon") });
+await poserCarnet(TOM, { id: ID.TOM, prenom: "Tom", ville: "Dax", naissance, role: "normal", roles: { normal: { le, par: "achat" } }, pretes: ["normal"], amis: [{ id: ID.LINA, prenom: "Lina", le }] }, { normal: costume("normal") });
+await poserCarnet(NINA, { id: ID.NINA, prenom: "Nina", ville: "Dax", naissance, role: "normal", roles: { normal: { le, par: "achat" } } }, { normal: costume("normal") });
+
+// ─── la sélection de la nuit : deux vidéos par thème, et une en hauteur (elle n'a pas sa place ici) ───
+const TITRES = { foot: "Le but que personne n’a vu venir", humour: "Il fait croire à sa mère qu’il a adopté un lama", cuisine: "Le gratin de ma grand-mère", musique: "Une chanson en une prise", animaux: "Ce chat ouvre toutes les portes", jeux: "Fini en deux minutes", series: "La bande annonce", mode: "Trois tenues", sciences: "Pourquoi le ciel est bleu" };
+const id = (t, k) => `${t}${k}xxxxxxxxxxx`.slice(0, 11);
+const selection = (j, t, videos) => fetch(`${FAUX}/storage/v1/object/figurines-clients/decouvrir/selection/${j}/${t}-jeunes.json`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jour: j, theme: t, jeunes: true, le, videos }) });
+const v = (t, k, plus = {}) => ({ id: id(t, k), titre: k === 1 ? TITRES[t] : `${TITRES[t]}, la suite`, chaine: `La chaîne ${t}`, duree: 150, publiee: le, ...plus });
+const hier = new Date(Date.parse(`${jour}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+// (la mode n'a rien eu cette nuit : celles d'hier servent)
+for (const t of Object.keys(TITRES)) await selection(t === "mode" ? hier : jour, t, [v(t, 0, { hauteur: true }), v(t, 1), v(t, 2)]);
+const avant = (await ia()).length;
+
+const b = await lancer();
+const erreurs = [];
+/** Le lecteur de YouTube, en faux : il joue vraiment le temps, et note ce qu'on lui demande. */
+const FAUX_YT = `
+window.__yt = [];
+window.YT = { Player: function (el, o) {
+  const moi = { id: o.videoId, debut: (o.playerVars || {}).start || 0, controls: (o.playerVars || {}).controls, t: (o.playerVars || {}).start || 0, joue: false, parti: false };
+  window.__yt.push(moi);
+  const f = document.createElement("iframe");
+  f.srcdoc = "<body style='margin:0;background:#234'></body>";
+  el.replaceWith(f);
+  const h = setInterval(() => { if (moi.joue) moi.t += 0.1; }, 100);
+  this.playVideo = () => { moi.joue = true; };
+  this.pauseVideo = () => { moi.joue = false; };
+  this.seekTo = (s) => { moi.t = s; };
+  this.getCurrentTime = () => moi.t;
+  this.destroy = () => { moi.parti = true; clearInterval(h); f.remove(); };
+  setTimeout(() => o.events && o.events.onReady && o.events.onReady({ target: this }), 40);
+} };
+window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
+const page = async (o = {}) => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: "reduce", ...o });
+  await ctx.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FAUX_YT }));
+  await ctx.route("https://i.ytimg.com/**", async (r) => {
+    const n = [...r.request().url()].reduce((x, c) => (x * 31 + c.charCodeAt(0)) % 360, 7);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="hsl(${n},80%,62%)"/><stop offset="1" stop-color="hsl(${(n + 70) % 360},70%,28%)"/></linearGradient></defs><rect width="320" height="180" fill="url(#a)"/><circle cx="${90 + (n % 140)}" cy="96" r="46" fill="#fff" opacity=".75"/></svg>`;
+    await r.fulfill({ status: 200, contentType: "image/jpeg", body: await sharp(Buffer.from(svg)).jpeg().toBuffer() });
+  });
+  const p = await ctx.newPage();
+  p.on("pageerror", (x) => erreurs.push(String(x)));
+  p.on("console", (x) => x.type() === "error" && !/Failed to load resource|favicon/i.test(x.text()) && erreurs.push(x.text()));
+  return p;
+};
+const vue = async (p, nom) => {
+  await p.waitForTimeout(400);
+  vrai((await p.evaluate(() => document.documentElement.scrollWidth)) <= p.viewportSize().width && !/figurine|exemple/i.test(await p.innerText("body")), `${nom} : rien ne déborde, ni « figurine » ni « exemple »`);
+  await p.screenshot({ path: `${D}/videos-${nom}.png` });
+};
+const messages = async (p, j) => {
+  await p.goto(`${BASE}/m/${j}`, { waitUntil: "networkidle" });
+  await p.click("[data-onglet-mini=messages]");
+};
+const lecteur = (p) => p.evaluate(() => window.__yt.filter((x) => !x.parti).at(-1));
+const avancer = (p, t) => p.evaluate((x) => void (window.__yt.filter((y) => !y.parti).at(-1).t = x), t);
+/** Rien de nous devant le lecteur, et il n'est jamais trop petit (les règles de YouTube). */
+const lecteurLibre = (p) =>
+  p.evaluate(() => {
+    const f = document.querySelector("[data-lecteur] iframe");
+    const r = f.getBoundingClientRect();
+    const points = [0.02, 0.25, 0.5, 0.75, 0.98].flatMap((x) => [0.03, 0.25, 0.5, 0.75, 0.97].map((y) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y)));
+    return r.width >= 200 && r.height >= 200 && points.every((e) => e === f);
+  });
+
+// ─── ses trois passions ───
+const l = await page();
+await messages(l, LINA);
+await l.waitForSelector(".pm-cote-liste.ici [data-videos-du-jour='0']");
+vrai(/Tu aimes quoi/.test(await l.innerText("[data-videos-du-jour]")) && (await l.locator(".pm-cote-liste.ici .pm-lignes button").nth(1).getAttribute("data-videos-du-jour")) !== null, "juste sous son Ange gardien : « Les vidéos du jour »");
+await vue(l, "1-messages");
+await l.click("[data-videos-du-jour]");
+await l.waitForSelector("[data-passions='0']");
+vrai((await l.locator("[data-passion]").count()) === 9, "neuf bulles autour de son Mini-moi");
+await vue(l, "2-passions");
+await l.click("[data-passion=humour]");
+vrai((await l.innerText("[data-bulle]")) === "J’espère que c’est drôle", "son Mini-moi réagit à chaque bulle");
+await l.click("[data-passion=animaux]");
+await l.click("[data-place='1']");
+vrai((await l.getAttribute("[data-passions]", "data-passions")) === "1", "touchée en bas, elle s'en va");
+await vue(l, "3-une-passion");
+await l.click("[data-passion=foot]");
+await l.click("[data-passion=mode]");
+await l.waitForSelector("[data-trois='0']");
+const { duJour } = await mini(LINA, "videos");
+vrai(duJour.passions.join() === "humour,foot,mode" && !JSON.stringify(duJour).includes(id("foot", 0)) && duJour.videos.mode.length === 2, "ses passions sont gardées ; jamais une vidéo en hauteur ; celles d'hier si la nuit n'a rien donné");
+vrai((await mini(LINA, "passions", { passions: ["foot", "foot", "politique"] })).statut === 400, "trois, différentes, et seulement celles-là");
+
+// ─── les trois du jour ───
+vrai((await l.locator("[data-video]").count()) === 3, "trois vidéos, une par passion");
+await vue(l, "4-trois");
+await l.click("[data-en-voir-d-autres]");
+await l.waitForSelector(`[data-trois='1'] [data-video="${id("humour", 2)}"]`);
+await l.click("[data-en-voir-d-autres]");
+await l.click(`[data-trois='0'] [data-video="${id("humour", 1)}"]`);
+
+// ─── « Là ! » ───
+await l.waitForFunction(() => window.__yt?.some((x) => x.joue));
+vrai((await lecteurLibre(l)) && (await lecteur(l)).controls === 1, "le lecteur de YouTube, entier : rien devant, ses boutons, 200 px au moins");
+await vue(l, "5-regarder");
+await avancer(l, 73);
+await l.waitForTimeout(150);
+await l.click("[data-la-toucher]");
+const t0 = Number(await l.getAttribute("[data-la]", "data-la"));
+vrai(t0 >= 72 && t0 <= 74 && !(await lecteur(l)).joue && (await lecteur(l)).t === t0, "« Là ! » : la vidéo s'arrête sur la seconde");
+await l.click("[data-seconde='-1']");
+vrai(Number(await l.getAttribute("[data-la]", "data-la")) === t0 - 1 && (await lecteur(l)).t === t0 - 1, "une seconde plus tôt");
+await l.click("[data-reaction=adore]");
+vrai((await l.innerText("[data-bulle]")) === "J’adore !" && (await lecteurLibre(l)), "son Démon adore, sous la vidéo");
+await vue(l, "6-la");
+await l.click("[data-pour-moi]");
+await l.waitForFunction(() => /gardé/.test(document.querySelector("[data-bulle]").innerText));
+const [gardee] = (await mini(LINA, "garde")).garde;
+vrai(gardee.quoi === "lien" && gardee.titre === TITRES.humour && gardee.valeur === `https://youtu.be/${id("humour", 1)}?t=${t0 - 1}`, "« Pour moi » : rangée chez son Ange, à la bonne seconde");
+
+// ─── à Tom ───
+await l.click(`[data-montrer-a="${ID.TOM}"]`);
+await l.waitForSelector(`[data-joint="${id("humour", 1)}"]`);
+vrai(!(await mini(TOM, "fil", { ami: ID.LINA })).fil.messages.some((m) => m.quoi === "piece"), "dans la conversation, au-dessus du champ : rien n'est parti tout seul");
+await vue(l, "7-chez-tom");
+await l.fill("[data-mot]", "Regarde sa tête");
+await l.click("[data-envoyer-mot]");
+await l.waitForSelector("[data-piece=moment]");
+vrai((await l.locator("[data-joint]").count()) === 0 && /Regarde sa tête/.test(await l.innerText("[data-piece=moment]")), "la vidéo et son mot : un seul message");
+await vue(l, "8-partie");
+const recue = (await mini(TOM, "fil", { ami: ID.LINA })).fil.messages.find((m) => m.quoi === "piece").piece;
+vrai(recue.quoi === "moment" && recue.la === t0 - 1 && recue.role === "demon" && recue.titre === TITRES.humour && recue.image, "Tom reçoit la seconde, la réaction et le Mini-moi de Lina");
+const piece = (plus) => mini(LINA, "piece", { ami: ID.TOM, piece: { quoi: "moment", passion: "foot", video: id("foot", 1), la: 4, role: "ange", reaction: "rire", ...plus } });
+vrai((await piece({ video: "dQw4w9WgXcQ" })).statut === 410 && (await piece({ role: "heros" })).statut === 400 && (await piece({ mot: "connard" })).statut === 400, "ni une autre vidéo, ni un Mini-moi fermé, ni un gros mot");
+const large = await piece({ la: 99_999, titre: "Un faux titre" });
+const derniere = large.fil.messages.at(-1).piece;
+vrai(derniere.la === 149 && derniere.titre === TITRES.foot, "la seconde reste dans la vidéo, et le titre est le vrai");
+
+const t = await page();
+await messages(t, TOM);
+vrai(/Une vidéo à voir/.test(await t.innerText(`[data-fil="${ID.LINA}"]`)), "dans la liste de Tom : « Une vidéo à voir »");
+await t.click(`[data-fil="${ID.LINA}"]`);
+await t.locator("[data-piece=moment]").first().click();
+await t.waitForFunction(() => window.__yt?.length);
+const chezTom = await lecteur(t);
+vrai(chezTom.debut === t0 - 4 && !chezTom.joue, "chez Tom : prête trois secondes avant, c'est lui qui la lance");
+await t.evaluate(() => void (window.__yt.at(-1).joue = true));
+await t.waitForSelector("[data-reagi='1']", { timeout: 8000 });
+vrai((await t.innerText(".pm-vj [data-bulle]")) === "J’adore !" && (await lecteurLibre(t)), "à la seconde, le Démon de Lina réagit dessous");
+await vue(t, "9-tom-regarde");
+await t.click("[data-retour]");
+
+// ─── à un ami sans compte ───
+await l.click(".pm-ret");
+await l.waitForSelector(".pm-cote-liste.ici [data-videos-du-jour='3']");
+await vue(l, "10-messages-trois");
+await l.click("[data-videos-du-jour]");
+await l.click(`[data-video="${id("foot", 1)}"]`);
+await l.waitForFunction(() => window.__yt?.some((x) => x.joue));
+await avancer(l, 8.6);
+await l.click("[data-la-toucher]");
+await l.click("[data-reaction=quoi]");
+await l.click("[data-montrer-a=nouveau]");
+await l.waitForSelector(`[data-joint="${id("foot", 1)}"]`);
+vrai((await l.innerText("[data-bulle]")) === "Quoi ?!" && (await l.locator("[data-idee-message]").count()) === 0, "un ami de plus : la vidéo jointe, et son Mini-moi dit déjà quelque chose");
+await vue(l, "11-nouvel-ami");
+await l.evaluate(() => {
+  navigator.share = (x) => ((window.__part = x), Promise.resolve());
+  navigator.canShare = () => true;
+});
+await l.waitForFunction(() => !document.querySelector("[data-envoyer-a-un-ami]").disabled);
+await l.click("[data-envoyer-a-un-ami]");
+await l.waitForFunction(() => window.__part);
+const part = await l.evaluate(() => `${window.__part.text ?? ""} ${window.__part.url ?? ""}`);
+const lettre = /\/m\/mot\/([\w-]+)/.exec(part)?.[1];
+vrai(lettre && /Regarde à 0:08/.test(part), "le lien part : « Regarde à 0:08 »");
+
+const a = await page({ viewport: { width: 360, height: 640 } });
+await a.goto(`${BASE}/m/mot/${lettre}`, { waitUntil: "networkidle" });
+await a.waitForFunction(() => window.__yt?.length);
+vrai(/Lina te montre ça/.test(await a.innerText("body")) && (await lecteur(a)).debut === 5 && (await lecteurLibre(a)), "l'ami ouvre le lien : la vidéo d'abord, trois secondes avant, sans compte");
+await vue(a, "12-ami");
+await a.evaluate(() => void (window.__yt.at(-1).joue = true));
+await a.waitForSelector("[data-reagi='1']", { timeout: 8000 });
+await vue(a, "13-ami-reagit");
+await a.fill("[data-mot]", "Mais NON !");
+await a.click("[data-envoyer-mot]");
+await a.fill("[data-mon-prenom]", "Léo");
+await a.waitForSelector("[data-mois], select", { timeout: 5000 });
+await vue(a, "14-ami-prenom");
+const r = await mini("", "repondre-lettre", { lettre, texte: "Mais NON !", prenom: "Léo", naissance, appareil: "0123456789abcdef-leo" });
+vrai(r.cle, "Léo répond");
+await l.click("[data-onglet-mini=messages]").catch(() => undefined);
+await messages(l, LINA);
+await l.click("[data-une-reponse]");
+await l.click("[data-lire]");
+await l.waitForSelector("[data-reponse=lue]");
+vrai((await l.locator("[data-piece=moment]").count()) === 1, "chez Lina, leur conversation commence par la vidéo");
+await vue(l, "15-leo");
+await l.click("[data-piece=moment]");
+await l.waitForSelector("[data-lecteur]");
+vrai((await l.locator("[data-retirer-piece]").count()) === 0, "elle la revoit ; la première ne se retire pas");
+await l.click("[data-retour]");
+const { lettres } = (await mini(LINA, "etat")).carnet;
+vrai((await mini(LINA, "piece", { id: lettres.reponses[0].id, piece: { quoi: "moment", passion: "mode", video: id("mode", 1), la: 0, role: "normal", reaction: "honte" } })).ok, "et Léo peut en recevoir d'autres (celle d'hier aussi, sans un mot)");
+vrai((await mini("", "suite-lettre", { lettre, cle: r.cle })).suite.mots.at(-1).piece.quoi === "moment", "Léo la voit");
+
+// ─── petit téléphone, ordinateur ───
+const p = await page({ viewport: { width: 360, height: 640 } });
+await messages(p, NINA);
+await p.waitForSelector(".pm-message [data-videos-du-jour='0']");
+await vue(p, "16-premier-jour");
+await p.click(".pm-message [data-videos-du-jour]");
+await p.waitForSelector("[data-passions]");
+await vue(p, "17-petit-passions");
+for (const x of ["cuisine", "jeux", "sciences"]) await p.click(`[data-passion=${x}]`);
+await p.waitForSelector("[data-trois]");
+await vue(p, "18-petit-trois");
+await p.click(`[data-video="${id("cuisine", 1)}"]`);
+await p.waitForFunction(() => window.__yt?.some((x) => x.joue));
+await vue(p, "19-petit-regarder");
+await p.click("[data-la-toucher]");
+await vue(p, "20-petit-la");
+vrai(await lecteurLibre(p), "sur un petit téléphone aussi : rien devant le lecteur");
+const o = await page({ viewport: { width: 1280, height: 800 } });
+await messages(o, LINA);
+await o.click(".pm-cote-liste [data-videos-du-jour]");
+await vue(o, "21-ordinateur-trois");
+await o.click("[data-changer-passions]");
+await vue(o, "22-ordinateur-passions");
+await o.click("[data-retour]");
+await o.click("[data-video]");
+await o.waitForFunction(() => window.__yt?.some((x) => x.joue));
+await avancer(o, 20);
+await o.click("[data-la-toucher]");
+await vue(o, "23-ordinateur-la");
+
+vrai((await ia()).length === avant, "aucune IA, aucune recherche YouTube en plus");
+vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.slice(0, 3).join(" | ")})`);
+await b.close();
