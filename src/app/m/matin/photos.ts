@@ -180,7 +180,7 @@ export async function photos(o: Outils): Promise<Scene> {
  vec3 ci(vec2 w){vec3 f=texture2D(th,vec2(.5+w.x*.36,.52+w.y*.42)).rgb*vec3(.62,.5,.72);vec4 c=lire(t,bo,ve,vec2(v.x+w.x/v.z,v.y-(.98-w.y)/v.w));return mix(f,c.rgb,c.a);}
  void main(){${TIRAGE}vec3 ph=R.w>.5?texture2D(hq,q).rgb:texture2D(p,R.xy+q*.25).rgb;vec3 c=mix(vec3(.97,.96,.93),ph,ca);
  vec3 cb=mix(ci(ce),ci(w),.62);float l=dot(c,vec3(.35,.5,.15));vec3 mo=cb*(.62+.72*l)+c*.05;c=mix(c,mo,K);
- vec2 mu=vec2(.5+w.x/(2.*a),.5+w.y*.5);vec2 mk=(mu.x>0.&&mu.x<1.)?texture2D(m,mu).rg:vec2(0.);float on=smoothstep(R.z*.6,R.z*.6+.4,W);c=mix(c,c*.16,mk.g*on);c=mix(c,vec3(1.,.95,.8)*(.86+.2*l),mk.r*on);
+ vec2 mu=vec2(.5+w.x/(2.*a),.5+w.y*.5);vec2 mk=texture2D(m,mu).rg*step(0.,mu.x)*step(mu.x,1.);float on=smoothstep(R.z*.6,R.z*.6+.4,W);c=mix(c,c*.16,mk.g*on);c=mix(c,vec3(1.,.95,.8)*(.86+.2*l),mk.r*on);
  if(!gl_FrontFacing)c=mix(vec3(.97,.93,.84)*.8,texture2D(p,R.yx+vec2(1.-q.x,q.y)*.25).rgb*vec3(1.12,1.,.86),ca);
  float et=pow(max(0.,1.-fract(T*.35+R.z*37.)*5.),2.)*step(.965,h1(ce+floor(T*.35+R.z*37.)));gl_FragColor=vec4(c*lu+et*K*.7,1.);}`,
     }),
