@@ -1,6 +1,6 @@
 // 🌅 LE PETIT CLIKME : LA SURPRISE DU MATIN (`docs/univers/album.md` § 31), contre le faux Supabase (rien ne se génère, 0 €).
 //
-// Les six matins, l'un après l'autre (l'horloge du téléphone avance d'un jour) : elle s'ouvre toute seule à la première visite, se joue
+// Les cinq matins, l'un après l'autre (l'horloge du téléphone avance d'un jour) : elle s'ouvre toute seule à la première visite, se joue
 // avec les Mini-moi de Lina, et ne revient pas. Lina l'envoie à Tom (un mot, puis sa voix), et à une amie sans compte ; jamais sans mot.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
@@ -19,11 +19,11 @@ const avant = (await ia()).length;
 
 const b = await lancer({ matin: true, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 const erreurs = [];
-const SIX = ["casse", "buee", "geant", "etoiles", "photos", "voyage"];
-/** Combien de jours plus tard tombe ce matin-là (de 0 à 5). */
+const CINQ = ["casse", "buee", "geant", "etoiles", "photos"];
+/** Combien de jours plus tard tombe ce matin-là (de 0 à 4). */
 const jours = (cle) => {
   const n = Math.floor(Date.parse(`${new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" })}T12:00:00Z`) / 86_400_000);
-  return (SIX.indexOf(cle) - (n % 6) + 6) % 6;
+  return (CINQ.indexOf(cle) - ((n + 1) % 5) + 5) % 5;
 };
 /** Un téléphone dont l'horloge avance de `plus` jours. */
 const page = async (plus = 0, o = {}) => {
@@ -72,7 +72,7 @@ await vue(rire, "bebe");
 await finie(rire);
 await rire.context().close();
 
-// ─── les six matins, deux téléphones à la fois ───
+// ─── les cinq matins, deux téléphones à la fois ───
 const unMatin = async (cle) => {
   const p = await page(jours(cle));
   await p.goto(`${BASE}/m/${LINA}`, { waitUntil: "domcontentloaded" });
@@ -93,7 +93,7 @@ const unMatin = async (cle) => {
   await p.waitForSelector("[data-ligne-matin]");
   await p.context().close();
 };
-for (let i = 0; i < 6; i += 2) await Promise.all(SIX.slice(i, i + 2).map(unMatin));
+for (let i = 0; i < CINQ.length; i += 2) await Promise.all(CINQ.slice(i, i + 2).map(unMatin));
 
 // ─── elle ne revient pas, elle attend en haut de Messages ───
 const l = await page(jours("casse"));
