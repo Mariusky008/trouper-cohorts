@@ -15,6 +15,7 @@ import { SceneMoi } from "./[jeton]/moi-vivant";
 import { DateNaissance } from "./date-naissance";
 import { Trace } from "./ecrans";
 import { Tete, type Tiroir } from "./messagerie";
+import { CarteMatin, Matin } from "./matin/matin";
 import { CadreVideo, CarteMoment, LeMoment } from "./videos";
 import { ADire, preparerPhoto, preparerVideo } from "./preparer";
 
@@ -193,6 +194,8 @@ export function usePieces(o: {
   const [mot, setMot] = useState("");
   const [part, setPart] = useState("");
   const [naissance, setNaissance] = useState("");
+  /** 🌅 combien de fois il l'a revue */
+  const [revu, setRevu] = useState(0);
   const [ecoute, setEcoute] = useState<{ id: string; mienne: boolean } | null>(null);
   const son = useRef<HTMLAudioElement | null>(null);
   useEffect(() => () => son.current?.pause(), []);
@@ -255,8 +258,9 @@ export function usePieces(o: {
   const [a, b] = o.gauche === "moi" ? [o.moi, o.lui] : [o.lui, o.moi];
   const assisA: Gauche = a ?? { role: "normal", image: costume("normal") };
   const assisB = b?.image ? { image: b.image } : OMBRE;
+  const enlever = (id: string) => void (window.confirm("La retirer ? Elle disparaît pour vous deux.") && o.retirer(id).then((ok) => ok && fermer()));
   const oter = (id: string) => (
-    <button type="button" className="pm-oter" onClick={() => window.confirm("La retirer ? Elle disparaît pour vous deux.") && void o.retirer(id).then((ok) => ok && fermer())} data-retirer-piece>
+    <button type="button" className="pm-oter" onClick={() => enlever(id)} data-retirer-piece>
       Retirer
     </button>
   );
@@ -294,6 +298,8 @@ export function usePieces(o: {
     <CadreVideo nom={x.p.titre} retour={fermer} droite={x.fixe ? undefined : <span className="pm-vj-oter">{oter(x.id)}</span>}>
       <LeMoment m={x.p} mot={x.p.mot ?? ""} lui={{ role: x.p.role, image: x.p.image }} voisin={(x.mienne ? o.lui : o.moi)?.image ? { image: (x.mienne ? o.lui : o.moi)!.image } : OMBRE} />
     </CadreVideo>
+  ) : x.p.quoi === "matin" ? (
+    <Matin key={revu} matin={x.p} msg={{ mots: x.p.mot, voix: x.p.voix?.adresse }} salut={x.mienne ? "…" : `De la part ${deQui(o.nom)}`} fermer={fermer} boutons={[{ nom: "Revoir", cle: "revoir", faire: () => setRevu((n) => n + 1) }, ...(x.fixe ? [] : [{ nom: "Retirer", cle: "retirer", faire: () => enlever(x.id) }])]} />
   ) : x.p.quoi === "joue" ? (
     <Film x={x.p} fermer={fermer} points={oter(x.id)} />
   ) : (
@@ -331,6 +337,7 @@ export function usePieces(o: {
     }
     const voir = () => setOuvert({ quoi: "voir", id, mienne, fixe, p });
     if (p.quoi === "moment") return <CarteMoment m={p} mot={p.mot} moi={mienne} voir={voir} />;
+    if (p.quoi === "matin") return p.acteurs.length ? <CarteMatin m={p} mot={p.mot} voix={Boolean(p.voix)} moi={mienne} voir={voir} /> : <p className={`pm-mot${cote}`}>{p.mot ?? CACHEE.vocal}</p>;
     if (p.quoi === "joue")
       return (
         <button type="button" className={`pm-piece film${cote} ${p.ciel}`} style={{ backgroundImage: `url(${decorDe(p.role).image})` }} onClick={voir} aria-label={mienne ? "Revoir ta scène" : `Voir la scène ${deQui(o.nom)}`} data-piece="joue">

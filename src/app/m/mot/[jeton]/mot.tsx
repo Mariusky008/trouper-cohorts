@@ -20,6 +20,8 @@ import { LignePrevenir } from "../../previens";
 import { PlaceLibre, PrendreMaPlace } from "../../place-libre";
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useMonde } from "../../monde";
 import { minutesVideo } from "@/lib/direct/mini-videos";
+import { Matin } from "../../matin/matin";
+import { Sons } from "../../matin/sons";
 import { CadreVideo, LeMoment } from "../../videos";
 import { Barre, Bulle, EcranFil, Points, Tete, enBref, type Choix } from "../../messagerie";
 
@@ -52,6 +54,9 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
   const [erreur, setErreur] = useState("");
   /** « Prendre ma place » est ouvert */
   const [place, setPlace] = useState(false);
+  /** 🌅 sa surprise se joue (`n` : combien de fois il l'a vue) */
+  const [ouverte, setOuverte] = useState(false);
+  const [tours, setTours] = useState(0);
   const gestes = useGestesDeLaLettre(suite?.lue ? suite.mots : null, x?.prenom ?? "");
   const { vite } = gestes;
 
@@ -176,9 +181,27 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     </button>
   );
   const previens = <LignePrevenir qui={{ lettre: jeton, cle }} mot={`Te prévenir quand ${x.prenom} répond\u00a0?`} />;
+  // (🌅 une surprise du matin : elle l'attend, il la touche, elle se joue en grand ; après, de quoi répondre)
+  const surprise = vue === "scene" && x.matin?.acteurs.length ? x.matin : null;
+  const ouvrirLaSurprise = (nom: string, style: string) => (
+    <button
+      type="button"
+      className={style}
+      onClick={() => {
+        Sons.ouvrir();
+        setOuverte(true);
+      }}
+      data-ouvrir-la-surprise
+    >
+      {nom}
+    </button>
+  );
   const bas =
-    vue === "scene" ? (
+    surprise && !tours ? (
+      <div className="pm-bas">{ouvrirLaSurprise("Ouvrir la surprise", "pm-btn")}</div>
+    ) : vue === "scene" ? (
       <div className="pm-bas">
+        {surprise ? <div className="pm-pilules">{ouvrirLaSurprise("Revoir la surprise", "pm-pilule b pm-verre")}</div> : null}
         <Barre
           label={`Réponds à ${x.prenom}`}
           max={REPONSE_MAX}
@@ -253,6 +276,39 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         ) : null}
       </div>
     );
+  if (surprise && ouverte)
+    return (
+      <EcranMini
+        plein
+        decor={x.role}
+        dessus={
+          <Matin
+            key={tours}
+            matin={surprise}
+            msg={{ mots: x.phrase }}
+            salut={`De la part ${deQui(x.prenom)}`}
+            fermer={() => {
+              setTours(tours + 1);
+              setOuverte(false);
+            }}
+            boutons={[
+              {
+                nom: `Répondre à ${x.prenom}`,
+                cle: "repondre",
+                faire: () => {
+                  setTours(tours + 1);
+                  setOuverte(false);
+                },
+              },
+              ...(aMini ? [] : [{ nom: "Avec ma tête", cle: "creer", faire: () => window.location.assign("/m") }]),
+            ]}
+          />
+        }
+      >
+        {null}
+      </EcranMini>
+    );
+  const pasEncore = Boolean(surprise) && !tours;
   // (📺 il lui montre une vidéo : elle d'abord, son Mini-moi dessous, et de quoi répondre)
   if (x.moment && vue === "scene")
     return (
@@ -297,12 +353,12 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         setPlace(false);
         monde.ouvrir();
       }} /> : null}
-      dit={monde.ouvert || gestes.joue ? "" : vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Viens t’asseoir !"}
+      dit={monde.ouvert || gestes.joue ? "" : pasEncore ? "J’ai une surprise pour toi !" : vue !== "suite" ? x.phrase : suite?.amis ? "On est amis !" : lue ? enBref(dernier?.texte ?? "On t’a lu !") : aMini ? "On est bien, là !" : "Viens t’asseoir !"}
       geste={vue === "suite" ? gestes.scene : undefined}
       grand={vue === "scene"}
       voisin={vue === "suite" ? (sien ? { image: sien } : { place: <PlaceLibre mienne prenom={suite?.prenom || f.prenom} bouton="Prendre ma place" faire={prendre} /> }) : undefined}
       nom={x.prenom}
-      sous={vue !== "suite" ? "t’a écrit" : suite?.amis ? "Vous êtes amis" : undefined}
+      sous={pasEncore ? "t’envoie une surprise" : vue !== "suite" ? "t’a écrit" : suite?.amis ? "Vous êtes amis" : undefined}
       tete={<Tete image={(lui ?? x).image} taille={42} />}
       retour={vue === "qui" ? () => setVue("scene") : vue === "adulte" ? () => setVue("qui") : undefined}
       choix={vue === "suite" ? (suite?.amis ? [] : [effacer, signaler]) : [signaler]}
@@ -315,7 +371,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     >
       <div style={{ display: "contents" }} data-vue={vue === "suite" ? (suite?.amis ? "amis" : lue ? "conversation" : "partie") : vue}>
         <StylesDuMonde />
-        {vue === "suite" ? gestes.avec(PHRASE, false, x.moment ? pieces.une(PHRASE, false, { quoi: "moment", ...x.moment, mot: x.phrase, image: x.image }, true) : <Bulle moi={false}>{x.phrase}</Bulle>) : null}
+        {vue === "suite" ? gestes.avec(PHRASE, false, x.matin ? pieces.une(PHRASE, false, { quoi: "matin", ...x.matin, mot: x.phrase }, true) : x.moment ? pieces.une(PHRASE, false, { quoi: "moment", ...x.moment, mot: x.phrase, image: x.image }, true) : <Bulle moi={false}>{x.phrase}</Bulle>) : null}
         {(vue === "suite" ? suite?.texte : f.texte) ? gestes.avec(REPONSE, true, <Bulle moi>{vue === "suite" ? suite!.texte : f.texte}</Bulle>) : null}
         {suite?.mots.map((m) => m.geste ? <Fragment key={m.id}>{gestes.seulement(m.id)}</Fragment> : gestes.avec(m.id, m.moi,
           m.piece ? (

@@ -20,7 +20,7 @@
  * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role} ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
  * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
  * toutes rendent `garde`, son coin.
- * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment.
+ * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
  * (🤡 `mini-rire-serveur.ts`) `essayer-rire` {role} : un Mini-moi pour rire, un jour, une seule fois.
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis ; les deux autres du trio suivent.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
@@ -338,7 +338,7 @@ export async function POST(request: Request) {
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
     } else if (action === "lettre") {
-      const r = await envoyerLettre(supabase, c, { phrase: p?.phrase, role: p?.role, image: p?.image, moment: p?.moment });
+      const r = await envoyerLettre(supabase, c, { phrase: p?.phrase, role: p?.role, image: p?.image, moment: p?.moment, matin: p?.matin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, lettre: r.jeton });
     } else if (action === "reponse") {
       const r = await deciderReponse(supabase, c, p?.id, p?.quoi);

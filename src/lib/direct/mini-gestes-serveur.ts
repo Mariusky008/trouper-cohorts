@@ -14,6 +14,7 @@ import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_EMMENES, CONSIGNES, ESSAI_REACTIONS, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, REACTIONS, REACTIONS_FILMEES, VIDEOS_PAR_JOUR, VIDEOS_PAR_PERSONNE, rushDe, type Geste, type MesGestes, type Reaction, type Rush } from "./mini-gestes";
 import { ESSAYEURS } from "./mini-film";
 import { TRIO, estRoleRire, type Carnet, type RoleMini } from "./mini-clikme";
+import type { Acteur, Matin, MatinPublic } from "./mini-matin";
 import type { Moment, MomentPublic } from "./mini-videos";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
 import { MARGE_AILES } from "./photo-commentee";
@@ -209,6 +210,19 @@ export async function momentPublic(supabase: Supabase, id: string, m: Moment): P
   const quoi = estRoleRire(m.role) ? "numero" : m.reaction;
   const clip = (await signerClip(supabase, id, nomDe(m.role, quoi))) || (await clipsDe(supabase, id)(m.role, quoi, "")).clip;
   return clip ? { ...m, clip } : m;
+}
+/**
+ * 🌅 (§ 31) Une surprise du matin, avec les Mini-moi de qui l'envoie : ce qu'il sait déjà faire filmé (« numero » : les marrants), sinon
+ * son image ; rien ne se commande. Un Mini-moi qu'il n'a plus : la surprise s'en passe (aucun : il ne reste que le mot).
+ */
+export async function matinPublic(supabase: Supabase, id: string, m: Matin): Promise<MatinPublic> {
+  const acteurs = await Promise.all(
+    m.roles.map(async (role): Promise<Acteur | null> => {
+      const [image, numero, rire] = await Promise.all([signer(supabase, `${dossier(id)}/roles/${role}/mini.webp`, 86_400).catch(() => ""), signerClip(supabase, id, `${role}-numero`), signerClip(supabase, id, nomDe(role, "rire"))]);
+      return image ? { role, image, clip: (GESTES_OUVERTS && (numero || rire)) || undefined } : null;
+    }),
+  );
+  return { matin: m.matin, acteurs: acteurs.filter((a) => a !== null) };
 }
 const rush = (g: Geste | Reaction): Rush => REACTIONS.find((r) => r === g) ?? rushDe(g as Geste);
 export async function mesGestes(supabase: Supabase, c: Carnet): Promise<MesGestes> {

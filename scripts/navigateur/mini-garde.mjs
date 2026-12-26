@@ -50,7 +50,7 @@ const donner = async (p, texte, n) => {
 const l = await page();
 await messages(l, LINA);
 await l.waitForSelector(".pm-cote-liste.ici [data-mon-gardien]");
-vrai((await l.locator(".pm-cote-liste.ici .pm-lignes button").first().getAttribute("data-mon-gardien")) !== null && /Mon Ange gardien/.test(await l.innerText("[data-mon-gardien]")), "tout en haut de Messages : « Mon Ange gardien » (même si son Démon joue)");
+vrai((await l.locator(".pm-cote-liste.ici .pm-lignes button").nth(1).getAttribute("data-mon-gardien")) !== null && /Mon Ange gardien/.test(await l.innerText("[data-mon-gardien]")), "tout en haut de Messages : « Mon Ange gardien » (même si son Démon joue)");
 await vue(l, "1-messages");
 await l.click("[data-mon-gardien]");
 await l.waitForSelector("[data-mon-coin='0'] [data-rien]");
