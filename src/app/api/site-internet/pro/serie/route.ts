@@ -35,6 +35,7 @@
  *   · `annonce-scene` {id} (dans la scène ; animée) ; `annonce-suivre` {id} ; `annonce-valider` {id, fichier} ;
  *   · `annonce-lien`, `annonce-partage` {ou}, `annonce-epingler` {oui}, `annonce-effacer` {id}.
  * ⭐ L'option avis (`serie-pro-avis-serveur.ts`) :
+ *   · `code` {code} : un code gratuit du propriétaire (un mois, un pack avis, des crédits, un personnage) ;
  *   · `avis` : l'option, l'invitation, ses avis, son parrainage ; `avis-acheter` : un pack de 30 clients, 9,90 € (Stripe) ;
  *   · `avis-invitation` {qui, scenario, photo?} ; `avis-proposer` ; `avis-texte` {k | lignes} ; `avis-voix` ;
  *     `avis-depot` {type} ; `avis-garder` {fichier} ;
@@ -92,6 +93,7 @@ import {
   tournerSpectacle,
   validerEpisode,
 } from "@/lib/direct/serie-pro-semaine-serveur";
+import { utiliserCodePro } from "@/lib/direct/serie-pro-codes-serveur";
 import { abonner, acheterCredits, acheterOptionAvis, acheterPersonnage, gererAbonnement, relireAbonnement } from "@/lib/direct/serie-pro-paiement-serveur";
 import {
   avisPublic,
@@ -193,6 +195,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, email: await lireEmailPro(supabase, siteId) });
     }
     if (serie && FABRIQUENT.has(action) && enPause(serie)) return non(PAUSE, 402);
+    // 🎁 (§ 12.14) un code du propriétaire ; même en pause : un mois offert la relance
+    if (serie && action === "code") {
+      const r = await utiliserCodePro(supabase, siteId, serie, p?.code);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      return rendre(r.serie, { offre: r.offre });
+    }
     if (serie && action === "abonner") {
       if (!abonnementAllume()) return non("Pas encore ouvert.", 404);
       const r = await abonner(supabase, siteId, serie, { origine: new URL(request.url).origin });

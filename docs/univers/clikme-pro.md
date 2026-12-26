@@ -709,6 +709,22 @@ détourage le laissait.
   SMS, qui coûterait), trois fois par heure au plus ; la réponse est la même que l'adresse soit connue ou non
   (`src/lib/direct/serie-pro-lien-serveur.ts`, `/api/serie-pro/lien-perdu`).
 
+### 12.14 Les codes gratuits pour les pros (26 décembre 2026)
+
+Décidé par le propriétaire (« oui ») : dans `/admin/humain/codes`, onglet « Pros », il crée des codes qui offrent **un mois
+d'abonnement**, **un pack avis** (30 clients), **5 crédits** de spectacle ou **un personnage de plus**. Chaque code sert une seule
+fois ; ce qu'il coûte au plus en IA est écrit avant de le créer.
+
+- Le pro touche « 🎁 J'ai un code » (Compte, bandeau de pause, pack avis, personnage de plus) et colle le code ou tout le message.
+- **Un mois offert ne passe jamais par Stripe** : une date (`abonnement.offertJusqua`), pas de carte, donc aucun prélèvement à la
+  fin. Il commence quand finit ce que le pro a déjà (essai, autre mois offert, abonnement résilié). Ensuite la série se met en
+  pause, sauf s'il s'abonne lui-même ; le bouton ne revient que les 3 derniers jours, pour qu'il ne paie pas un mois déjà offert.
+- Un code refusé n'est pas perdu : déjà abonné, série pas encore lancée, abonnement pas encore ouvert
+  (`CLIKME_PRO_ABONNEMENT`), ou pack pendant une pause.
+- Un code de pro ne marche pas chez un particulier, ni l'inverse.
+- Le code : `serie-pro-codes.ts`, `serie-pro-codes-serveur.ts`, `code-pro.tsx`, et le registre commun `mini-codes-serveur.ts`.
+  Essais : `serie-pro-abonnement.mjs`, `mini-codes.mjs`.
+
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
 Gardées pour mémoire ; **le cahier ci-dessus l'emporte** pour tout ce qui est montré et testé. Autres maquettes de la même
