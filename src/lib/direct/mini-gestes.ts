@@ -14,11 +14,10 @@ export const GESTES_OUVERTS = true as boolean;
 export const VIDEOS_PAR_JOUR = 20;
 export const VIDEOS_PAR_PERSONNE = 10;
 /**
- * 📺 (§ 30) Les trois réactions des vidéos du jour, filmées quand on les choisit. « essai » (le propriétaire, 26 décembre 2026 : « Oui,
- * essaie sur le mien ») : seulement ses Mini-moi (`?gestes=1`), et `ESSAI_REACTIONS` vidéos en tout (≈ 0,23 $). « tous » : son accord d'abord.
+ * 📺 (§ 30) Les trois réactions des vidéos du jour, filmées quand on les choisit. Ouvertes à tous (le propriétaire, 26 décembre 2026) :
+ * chacune une seule fois par personne (≈ 0,23 $ les trois), et dans les plafonds ci-dessus. `false` : plus rien ne se filme.
  */
-export const REACTIONS_FILMEES = "essai" as "non" | "essai" | "tous";
-export const ESSAI_REACTIONS = 3;
+export const REACTIONS_FILMEES = true as boolean;
 /** Raté deux fois : on ne le refilme plus. */
 export const PRISES = 2;
 

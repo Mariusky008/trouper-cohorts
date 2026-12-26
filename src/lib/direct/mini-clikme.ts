@@ -327,8 +327,6 @@ export type CarnetPublic = {
   gestes: MesGestes;
   /** 🤡 `essai` : celui qu'il a essayé, jusqu'à quand, et son image (elle reste après, pour le garder) ; `tourne` : son numéro se filme */
   rire: { peut: boolean; essai: { role: RoleRire; fin: string; image: string } | null; tourne: boolean };
-  /** 📺 ses réactions aux vidéos du jour se filment quand il les choisit */
-  filmeReactions: boolean;
   /** 🔑 (AL2) son compte : lui seul le voit */
   compte: { email: string; tel: string };
   amis: AmiPublic[];

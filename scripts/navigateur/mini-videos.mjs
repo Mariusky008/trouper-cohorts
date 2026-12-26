@@ -57,6 +57,8 @@ const page = async (o = {}) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="hsl(${n},80%,62%)"/><stop offset="1" stop-color="hsl(${(n + 70) % 360},70%,28%)"/></linearGradient></defs><rect width="320" height="180" fill="url(#a)"/><circle cx="${90 + (n % 140)}" cy="96" r="46" fill="#fff" opacity=".75"/></svg>`;
     await r.fulfill({ status: 200, contentType: "image/jpeg", body: await sharp(Buffer.from(svg)).jpeg().toBuffer() });
   });
+  // (les réactions se filment pour de bon à la fin de cet essai seulement : avant, « plus rien ne se filme aujourd'hui »)
+  await ctx.route("**/api/mini", (r) => (/"action":"reaction-filmee"/.test(r.request().postData() ?? "") ? r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"clip":"","attend":false}' }) : r.fallback()));
   const p = await ctx.newPage();
   p.on("pageerror", (x) => erreurs.push(String(x)));
   p.on("console", (x) => x.type() === "error" && !/Failed to load resource|favicon/i.test(x.text()) && erreurs.push(x.text()));
@@ -286,9 +288,9 @@ await g.waitForSelector(".pm-vj .pm-joue.la [data-rush-geste]", { timeout: 12_00
 vrai((await g.innerText(".pm-vj .pm-joue")).includes("MDR !") && (await lecteurLibre(g)), "chez Tom, à la seconde : le vrai rire de Lina");
 await vue(g, "25-tom-rire-filme");
 
-vrai((await ia()).length === avant, "aucune IA, aucune recherche YouTube en plus");
+vrai((await ia()).length === avant, "à part ces réactions : aucune IA, aucune recherche YouTube en plus");
 
-// ─── l'essai des réactions filmées : seulement les Mini-moi du propriétaire, trois vidéos en tout ───
+// ─── les réactions filmées, ouvertes à tous : chacune une fois par personne, trois vidéos au plus ───
 const filmer = (j, role, reaction) => mini(j, "reaction-filmee", { role, reaction });
 const films = async () => (await ia()).slice(avant).filter((x) => x.startsWith("OMNI"));
 const jusqua = async (f) => {
@@ -298,8 +300,8 @@ const jusqua = async (f) => {
   }
   return false;
 };
-vrai((await filmer(LINA, "ange", "quoi")).statut === 409 && !(await mini(LINA, "etat")).carnet.filmeReactions, "pas dans l'essai : rien ne se filme");
-await mini(LINA, "essayer-gestes");
+vrai((await filmer(LINA, "ange", "bisou")).statut === 409 && (await filmer(LINA, "showman", "quoi")).statut === 409 && !(await films()).length, "ni un autre geste, ni un Mini-moi qu'elle n'a pas");
+await f.context().unroute("**/api/mini");
 await f.goto(`${BASE}/m/${LINA}`, { waitUntil: "networkidle" });
 await f.click("[data-onglet-mini=messages]");
 await f.click("[data-videos-du-jour]");
@@ -319,11 +321,20 @@ await filmer(LINA, "ange", "honte");
 await jusqua(async () => (await films()).length === 2);
 await filmer(LINA, "demon", "adore");
 await jusqua(async () => (await films()).length === 3);
-await filmer(LINA, "normal", "quoi");
+const encore = await filmer(LINA, "normal", "quoi");
 await new Promise((ok) => setTimeout(ok, 1500));
-vrai((await films()).length === 3, "trois vidéos en tout, jamais une quatrième ; la même ne se repaie pas");
+vrai((await films()).length === 3 && !encore.attend && !encore.clip, "trois vidéos par personne, jamais une quatrième ; avec un autre Mini-moi, son image bouge");
 await piece({ la: 6, role: "ange", reaction: "honte" });
 vrai(await jusqua(async () => (await mini(TOM, "fil", { ami: ID.LINA })).fil.messages.at(-1).piece.clip), "Tom la voit filmée aussi");
+
+
+// ─── le plafond du jour : rien ne se commande, et son téléphone n'attend pas ───
+const aujourdhui = new Date().toISOString().slice(0, 10);
+for (let k = 0; k < 20; k++) await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/_gestes/${aujourdhui}/autre-${k}.json`, { method: "POST", headers: { "content-type": "application/json", "x-upsert": "true" }, body: "{}" });
+const roleDeTom = (await mini(TOM, "etat")).carnet.role;
+const trop = await filmer(TOM, roleDeTom, "quoi");
+await new Promise((ok) => setTimeout(ok, 1000));
+vrai(trop.statut === 200 && !trop.attend && !trop.clip && (await films()).length === 3, "vingt vidéos aujourd'hui : on n'en commande plus, son image bouge");
 
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.slice(0, 3).join(" | ")})`);
 await b.close();
