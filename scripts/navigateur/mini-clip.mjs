@@ -67,14 +67,9 @@ const [charge] = await Promise.all([p.waitForEvent("download"), p.click("[data-e
 vrai(/\.(webm|mp4)$/.test(charge.suggestedFilename()) && fs.statSync(await charge.path()).size > 5_000, "il l'enregistre");
 await p.click("[data-envoyer-chez=garde]");
 await p.click("[data-envoyer-aux='1']");
-await p.waitForSelector("[data-conversation] video, video", { timeout: 20_000 });
-// (l'aperçu est déjà une vidéo : on attend que l'envoi soit fini)
-let garde = [];
-for (let k = 0; k < 40 && !garde.length; k++) {
-  await p.waitForTimeout(250);
-  garde = (await mini(JETON, "garde")).garde;
-}
-vrai(garde[0]?.quoi === "video", "son clip est dans une conversation de Messages");
+await p.waitForSelector("[data-clip]", { state: "detached", timeout: 20_000 });
+await p.waitForSelector("video", { state: "attached", timeout: 20_000 });
+vrai((await mini(JETON, "garde")).garde[0]?.quoi === "video", "son clip est dans une conversation de Messages");
 await vue("3b-dans-messages");
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=jouer]");
