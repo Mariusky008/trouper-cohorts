@@ -488,6 +488,7 @@ export function Petit({ jeton }: { jeton: string }) {
             duJour={duJour}
             moi={deMessages.moi}
             demon={enScene("demon")}
+            gestes={c.gestes}
             amis={sesAmis}
             gardien={leGardien.image}
             choisir={async (passions) => Boolean(await appel("passions", { passions }))}

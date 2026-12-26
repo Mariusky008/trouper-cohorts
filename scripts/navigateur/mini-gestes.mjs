@@ -5,7 +5,7 @@
 // gardes : un rôle fermé, deux touchers, raté deux fois, le plafond, tout effacer.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ia, mini, poser, poserCarnet, vrai } from "./mini-commun.mjs";
+import { FAUX, ia, mini, poser, poserCarnet, vrai, tournerRush } from "./mini-commun.mjs";
 
 const le = new Date(Date.now() - 60_000).toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
@@ -41,40 +41,7 @@ const vue = async (p, nom) => {
   await p.screenshot({ path: `${D}/gestes-${nom}.png` });
 };
 const l = await telephone();
-/** Une vraie petite vidéo : son costume assis sur le vert, qui se balance. */
-const tourner = async (role) =>
-  Buffer.from(
-    await l.evaluate(async (src) => {
-      const i = new Image();
-      i.src = src;
-      await i.decode();
-      const c = document.createElement("canvas");
-      [c.width, c.height] = [360, 640];
-      const g = c.getContext("2d");
-      const debut = Date.now();
-      const dessiner = () => {
-        g.fillStyle = "#00ff00";
-        g.fillRect(0, 0, 360, 640);
-        const h = 300;
-        const w = (h * i.width) / i.height;
-        g.save();
-        g.translate(180, 520);
-        g.rotate(Math.sin((Date.now() - debut) / 150) * 0.12 * Math.min(1, (Date.now() - debut) / 400));
-        g.drawImage(i, -w / 2, -h, w, h);
-        g.restore();
-      };
-      dessiner();
-      const r = new MediaRecorder(c.captureStream(24), { mimeType: "video/webm" });
-      const m = [];
-      r.ondataavailable = (e) => m.push(e.data);
-      const t = setInterval(dessiner, 40);
-      r.start();
-      await new Promise((ok) => setTimeout(ok, 2400));
-      await new Promise((ok) => ((r.onstop = ok), r.stop()));
-      clearInterval(t);
-      return [...new Uint8Array(await new Blob(m).arrayBuffer())];
-    }, `/mini/costumes/${role}.webp`),
-  );
+const tourner = (role) => tournerRush(l, role);
 
 // ─── ouvert à tous ───
 await mini(TOM, "mot", { ami: ID.LINA, texte: "J’ai mis du sel dans mon café." });

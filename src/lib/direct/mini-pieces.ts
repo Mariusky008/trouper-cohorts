@@ -3,7 +3,7 @@
  * scène jouée par les deux Mini-moi. Ce que le téléphone et le serveur partagent ; le serveur : `mini-pieces-serveur.ts`.
  */
 import type { RoleMini } from "./mini-clikme";
-import type { Moment } from "./mini-videos";
+import type { Moment, MomentPublic } from "./mini-videos";
 
 export const CIELS = ["jour", "nuit", "orage"] as const;
 export type Ciel = (typeof CIELS)[number];
@@ -25,7 +25,7 @@ export type PiecePublique =
   | { quoi: "photo" | "video"; adresse: string }
   | { quoi: "vocal"; adresse: string; duree: number }
   | { quoi: "joue"; role: RoleMini; ciel: Ciel; textes: string[]; /** celui qui l'envoie ; l'autre (vide : on n'a pas le droit de le montrer) */ images: [string, string] }
-  | ({ quoi: "moment"; mot?: string; /** le Mini-moi de qui l'envoie */ image: string } & Moment)
+  | ({ quoi: "moment"; mot?: string; /** le Mini-moi de qui l'envoie */ image: string } & MomentPublic)
   | { quoi: "cachee"; de: "photo" | "video" | "vocal"; pourquoi: "age" | "non" };
 /** Peut-on s'envoyer des photos, des vidéos et sa voix ici ? `age` : on ne connaît pas encore le sien. */
 export type DroitFichiers = "oui" | "non" | "age";

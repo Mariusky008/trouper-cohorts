@@ -6,7 +6,7 @@
 // dessous, à la seconde. Une autre vidéo que celles du jour ne part pas, et un gros mot non plus.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
+import { FAUX, ia, mini, poserCarnet, tournerRush, vrai } from "./mini-commun.mjs";
 
 const sharp = (await import("sharp")).default;
 const le = new Date().toISOString();
@@ -248,6 +248,38 @@ await o.waitForFunction(() => window.__yt?.some((x) => x.joue));
 await avancer(o, 20);
 await o.click("[data-la-toucher]");
 await vue(o, "23-ordinateur-la");
+
+// ─── son rire, déjà filmé dans une conversation, se joue pour de vrai (les autres réactions : son image bouge) ───
+const f = await page({ reducedMotion: "no-preference" });
+await f.goto(`${BASE}/m/${LINA}`, { waitUntil: "networkidle" });
+await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${ID.LINA}/gestes/ange-rire.mp4`, { method: "POST", headers: { "content-type": "video/mp4" }, body: await tournerRush(f, "ange") });
+await messages(f, LINA);
+await f.click("[data-videos-du-jour]");
+await f.click(`[data-video="${id("foot", 1)}"]`);
+await f.waitForFunction(() => window.__yt?.some((x) => x.joue));
+await avancer(f, 12);
+await f.click("[data-la-toucher]");
+await f.waitForSelector(".pm-vj .pm-joue.la [data-rush-geste]", { timeout: 8000 });
+vrai((await f.innerText(".pm-vj .pm-joue")).includes("Là !!") && (await lecteurLibre(f)), "« Là ! » : son vrai rire, filmé, sous la vidéo");
+vrai((await f.evaluate(() => getComputedStyle(document.querySelector(".pm-vj .pm-joue")).backgroundImage)) === "none", "rien derrière lui (le bouton « Là ! » porte la même classe)");
+await vue(f, "24-rire-filme");
+await f.waitForSelector(".pm-vj .pm-joue", { state: "detached", timeout: 12_000 });
+await f.click("[data-reaction=quoi]");
+await f.waitForTimeout(150);
+vrai((await f.locator(".pm-vj [data-rush-geste]").count()) === 0 && (await f.evaluate(() => document.querySelector(".pm-vj .pm-vivant").getAnimations().length)) === 1, "« Quoi ?! » n'est pas filmé : son image bouge");
+await piece({ la: 6, role: "ange", reaction: "rire" });
+await piece({ la: 6, role: "normal", reaction: "rire" });
+const [filme, pas] = (await mini(TOM, "fil", { ami: ID.LINA })).fil.messages.slice(-2).map((m) => m.piece.clip);
+vrai(filme && !pas, "Tom reçoit son rire filmé ; celui qui ne l'est pas reste une image, et rien ne se commande");
+const g = await page({ reducedMotion: "no-preference" });
+await messages(g, TOM);
+await g.click(`[data-fil="${ID.LINA}"]`);
+await g.locator("[data-piece=moment]").nth(-2).click();
+await g.waitForFunction(() => window.__yt?.length);
+await g.evaluate(() => void (window.__yt.at(-1).joue = true));
+await g.waitForSelector(".pm-vj .pm-joue.la [data-rush-geste]", { timeout: 12_000 });
+vrai((await g.innerText(".pm-vj .pm-joue")).includes("MDR !") && (await lecteurLibre(g)), "chez Tom, à la seconde : le vrai rire de Lina");
+await vue(g, "25-tom-rire-filme");
 
 vrai((await ia()).length === avant, "aucune IA, aucune recherche YouTube en plus");
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.slice(0, 3).join(" | ")})`);

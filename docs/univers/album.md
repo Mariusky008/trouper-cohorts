@@ -730,12 +730,15 @@ vidéo qui nous a marqué ». Maquette validée : https://claude.ai/artifact/QNs
 
 - **Aucune recherche YouTube en plus** : c'est la sélection de la nuit (`selection-serveur.ts`), limitée à 100 recherches par jour. Rien
   cette nuit pour un thème : celle d'hier.
-- **0 $** : les réactions sont des mouvements de son image, pas des vidéos IA.
+- 🎬 **Un geste se filme** : « MDR ! » joue son vrai rire (§ 18) s'il est déjà filmé, chez lui comme chez l'ami. Sinon, et pour les trois
+  autres réactions, son image bouge, en secours. Rien ne se filme ici : **0 $**. Le bisou ne sert pas à « J'adore ! » : entre un adulte et
+  un mineur, seulement les rires.
 - Pas de confettis (le propriétaire n'en veut plus).
 - « Sport » porte la clé `foot`, comme dans `decouvrir.ts`.
 
 **Pas encore** : les Mini-moi pour rire (80 ans, bébé, zombie, diva), prêtés un jour puis vendus : le prix et le coût par personne sont à
-valider d'abord ; des réactions vraiment filmées.
+valider d'abord ; filmer « Quoi ?! », « La honte… » et « J'adore ! » (≈ 0,076 $ la vidéo, une fois par personne) : attend l'accord du
+propriétaire.
 
 Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une
 lettre (`mini-lettres.ts`). Rangé dans `mini/<id>/passions.json`. Essai : `mini-videos.mjs`.

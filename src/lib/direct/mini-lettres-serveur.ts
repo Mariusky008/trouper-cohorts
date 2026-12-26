@@ -21,7 +21,7 @@ import { ditOuLeTrouver } from "./mini-album";
 import { JETON_MINI, estRoleMini, prenomMini, type Carnet, type RoleMini } from "./mini-clikme";
 import { carnetDuLien, dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { GESTES_OUVERTS, estUnCoup, gesteMini, joueSeul, rushDe, saitFaire, type Geste, type Rush } from "./mini-gestes";
-import { clipsDe } from "./mini-gestes-serveur";
+import { clipsDe, momentPublic } from "./mini-gestes-serveur";
 import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE, PHRASE_MAX, REPONSE, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type EtatCadeau, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Change, type Monde, type MondePublic } from "./mini-monde";
 import { motsDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
@@ -251,7 +251,7 @@ export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<L
       const mots = x.lue ? await laSuite(supabase, x.e, "elle") : [];
       const dernier = mots.at(-1)?.le ?? r.le;
       if (x.lue && vieille(dernier, SILENCE_JOURS)) return null;
-      return { id: x.e, phrase: x.phrase, moment: x.moment, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur), x.vu ?? ""), fichiers: fichiersEntre(majeur(c), r.majeur), coups: coupsEntre(c, fichiersEntre(majeur(c), r.majeur)), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && MONDE_OUVERT, cadeau: await etatCadeau(supabase, c, x, r), dejaMini: Boolean(x.lue && !r.ami && r.carnet && r.carnet !== c.id) };
+      return { id: x.e, phrase: x.phrase, moment: x.moment && (await momentPublic(supabase, c.id, x.moment)), role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur), x.vu ?? ""), fichiers: fichiersEntre(majeur(c), r.majeur), coups: coupsEntre(c, fichiersEntre(majeur(c), r.majeur)), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && MONDE_OUVERT, cadeau: await etatCadeau(supabase, c, x, r), dejaMini: Boolean(x.lue && !r.ami && r.carnet && r.carnet !== c.id) };
     }),
   );
   return { droit: droit(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => (b.mots.at(-1)?.le ?? b.le).localeCompare(a.mots.at(-1)?.le ?? a.le)) };
@@ -429,7 +429,7 @@ export async function lettrePublique(supabase: Supabase, jeton: unknown): Promis
   const c = x ? await lireCarnet(supabase, x.de) : null;
   if (!x || !c?.roles[x.role]) return null;
   const image = await signer(supabase, `${dossier(x.de)}/roles/${x.role}/mini.webp`, 86_400).catch(() => "");
-  return { prenom: x.prenom, role: x.role, image, phrase: x.phrase, moment: x.moment, etat: (await lireReponse(supabase, empreinte(s(jeton)))) ? "fermee" : "ouverte" };
+  return { prenom: x.prenom, role: x.role, image, phrase: x.phrase, moment: x.moment && (await momentPublic(supabase, x.de, x.moment)), etat: (await lireReponse(supabase, empreinte(s(jeton)))) ? "fermee" : "ouverte" };
 }
 /** 🔗 L'image que montre son lien dans WhatsApp. */
 export async function apercuLettre(supabase: Supabase, jeton: string): Promise<{ de: string; image: Buffer } | null> {
