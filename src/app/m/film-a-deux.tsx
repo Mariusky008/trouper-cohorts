@@ -240,7 +240,7 @@ function Partager({ film, prenom, demander }: { film: FilmPublic; prenom: string
         disabled={part || (la === "oui" && !fichier)}
         onClick={() => {
           setPart(true);
-          void (fichier ? partagerFichier(fichier) : demander()).finally(() => setPart(false));
+          void (fichier ? partagerFichier(fichier, true) : demander()).finally(() => setPart(false));
         }}
         data-partage={la}
       >
