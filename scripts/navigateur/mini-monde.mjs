@@ -211,9 +211,9 @@ for (const x of ["ville", "plage", "lune", "toit", "pont", "tokyo", "volcan", "t
   const pose = await l.evaluate(() => {
     const i = document.querySelector("[data-rebord]");
     const lui = document.querySelector(".pm-vivant").getBoundingClientRect();
-    return { la: i.complete && i.naturalWidth > 0, ecart: Math.round(lui.top + lui.height * 0.71 - i.getBoundingClientRect().top) };
+    return { ombre: Boolean(document.querySelector(".pm-vivant [data-ombre-assise]")), la: i.complete && i.naturalWidth > 0, ecart: Math.round(lui.top + lui.height * 0.765 - i.getBoundingClientRect().top) };
   });
-  vrai(n === "0" && src && pose.la && Math.abs(pose.ecart) <= 6, `${x} : assis sur le rebord, plus de nuage (${pose.ecart} px)`);
+  vrai(n === "0" && src && pose.la && pose.ombre && Math.abs(pose.ecart) <= 6, `${x} : assis sur le rebord, plus de nuage (${pose.ecart} px)`);
   await l.screenshot({ path: `${D}/monde-lieu-${x}.png` });
 }
 await l.click("[data-fermer-ciel]");

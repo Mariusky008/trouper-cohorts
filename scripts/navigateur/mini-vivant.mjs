@@ -59,7 +59,7 @@ const assis = await p.evaluate(() => {
   const [muret, lui] = ["img.pm-muret", "[data-vivant]"].map((s) => document.querySelector(s).getBoundingClientRect());
   return (muret.top - lui.top) / lui.height;
 });
-vrai(Math.abs(assis - 0.71) < 0.03, `il est assis sur l'arête du muret, les jambes devant (${assis.toFixed(2)})`);
+vrai(Math.abs(assis - 0.765) < 0.02, `il est assis sur le muret, les genoux sur l'arête (${assis.toFixed(2)})`);
 vrai(await p.evaluate(() => document.querySelector("[data-decor] video").muted), "le décor est muet");
 for (let i = 0; i < 40 && !(await mini(KILIAN, "suivre-vies")).carnet.vies.length; i++) await p.waitForTimeout(500);
 let f = await films();

@@ -14,6 +14,8 @@ export const HAUTE = 1350;
 /** Le bord bas de la photo quand il est assis dessus. */
 export const BORD = 1120;
 export const ASSISE = 0.71;
+/** Sur un rebord (un muret, vu d'un peu haut) : ses genoux passent l'arête, ses cuisses sont posées sur le dessus. */
+export const ASSISE_REBORD = 0.765;
 
 /** Une image de Mini-moi, et où est le milieu de sa tête (0 : tout à gauche, 1 : tout à droite). */
 export type Silhouette = { img: HTMLImageElement | HTMLCanvasElement; tete: number };
