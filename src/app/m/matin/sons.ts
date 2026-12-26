@@ -65,6 +65,10 @@ export const Sons = {
     muet = oui;
     if (sortie) sortie.m.gain.value = oui ? 0 : 0.8;
   },
+  /** (une fenêtre s'allume) */
+  fenetre(k: number) {
+    note([523, 587, 659, 784, 880, 1047, 1175, 1319][k % 8] * (k % 3 ? 1 : 0.5), 0.05, 0.004, 0.5);
+  },
   toc() {
     note(120, 0.7, 0.004, 0.16, "sine", 60);
     bruit("highpass", 3500, 0.7, 0.35, 0.002, 0.09);

@@ -212,7 +212,7 @@ export async function matinPublic(supabase: Supabase, id: string, m: Matin): Pro
       return image ? { role, image, clip: (GESTES_OUVERTS && (numero || rire)) || undefined } : null;
     }),
   );
-  return { matin: m.matin, acteurs: acteurs.filter((a) => a !== null) };
+  return { matin: m.matin, acteurs: acteurs.filter((a) => a !== null), ...(m.pour ? { pour: m.pour } : {}) };
 }
 const rush = (g: Geste | Reaction): Rush => REACTIONS.find((r) => r === g) ?? rushDe(g as Geste);
 export async function mesGestes(supabase: Supabase, c: Carnet): Promise<MesGestes> {

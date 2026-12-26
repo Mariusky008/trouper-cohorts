@@ -20,10 +20,10 @@ const avant = (await ia()).length;
 const b = await lancer({ matin: true, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 const erreurs = [];
 const CINQ = ["casse", "buee", "geant", "etoiles", "photos"];
-/** Combien de jours plus tard tombe ce matin-là (de 0 à 4). */
+/** Combien de jours plus tard tombe ce matin-là (de 0 à 5 ; le sixième, « immeuble » : mini-immeuble.mjs). */
 const jours = (cle) => {
   const n = Math.floor(Date.parse(`${new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" })}T12:00:00Z`) / 86_400_000);
-  return (CINQ.indexOf(cle) - ((n + 1) % 5) + 5) % 5;
+  return (CINQ.indexOf(cle) - (n % 6) + 6) % 6;
 };
 /** Un téléphone dont l'horloge avance de `plus` jours. */
 const page = async (plus = 0, o = {}) => {

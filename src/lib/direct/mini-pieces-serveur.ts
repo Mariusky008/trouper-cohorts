@@ -105,6 +105,8 @@ export async function recevoirPiece(supabase: Supabase, o: { base: string; piece
   if (p.quoi === "matin") {
     const m = o.carnet && matinRecu(p, Object.keys(o.carnet.roles) as RoleMini[]);
     if (!m) return { erreur: "Cette surprise n’est plus là.", statut: 409 };
+    const nomRefuse = m.pour && o.mots(m.pour);
+    if (nomRefuse) return { erreur: nomRefuse, statut: 400 };
     // (🌅 § 31 : jamais sans un mot ; ou sa voix, avec les règles des vocaux, juste en dessous)
     if (p.donnees === undefined) {
       const mot = court(p.mot, MOT_MATIN_MAX);

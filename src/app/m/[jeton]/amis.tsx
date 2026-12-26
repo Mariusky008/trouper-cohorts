@@ -384,8 +384,8 @@ const IDEES = ["Resto samedi soir ?", "Ta pire honte ?", "On se voit quand ?"];
  * ✍️ Il écrit, son Mini-moi le dit dans sa bulle, et l'emmène chez un ami. Un lien part : son ami lui répond dans l'appli, sans compte
  * (§ 12). On demande d'abord son mois de naissance ; avant 15 ans, l'image part seule et l'ami répond dans WhatsApp.
  */
-export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attente, nav, cote, moment, matin, fini }: Omit<Commun, "previens" | "garder"> & { /** 🌅 la surprise du matin */ matin?: Matin; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
-  const [message, setMessage] = useState("");
+export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attente, nav, cote, moment, matin, mot = "", fini }: Omit<Commun, "previens" | "garder"> & { /** 🌅 la surprise du matin */ matin?: Matin; /** ce qu'il a déjà écrit */ mot?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
+  const [message, setMessage] = useState(mot);
   const [joint, setJoint] = useState(moment);
   const [surprise, setSurprise] = useState(matin);
   // (📺 sans un mot, son Mini-moi dit ce que la vidéo lui fait)

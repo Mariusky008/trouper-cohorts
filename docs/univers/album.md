@@ -750,8 +750,15 @@ lettre (`mini-lettres.ts`). Rangé dans `mini/<id>/passions.json`. Essai : `mini
 Maquette : https://claude.ai/artifact/7h6mz5PdU48CEH8cADPKuv (sources dans les fichiers du projet, `surprise-du-jour/v4`). Demandée par le propriétaire le 26 décembre 2026 (« à la première connexion de la journée, un effet vraiment extraordinaire ») ; son « oui pour tout » le même jour. **Rien ne se génère : 0 €.** C'est un effet joué par le téléphone (WebGL, three.js) avec les Mini-moi qu'il a déjà.
 
 - **Quand** : à sa première visite du jour, plein écran, avant tout ; puis « Messages ». Une fois par jour (`clikme-matin-vu`, sur ce téléphone) ; aussi quand il revient sur l'appli restée ouverte depuis hier. ✕ la passe. Jamais toute seule : depuis une notification, un paiement ou un lien précis, chez qui a demandé moins de mouvement, ou sur un téléphone sans WebGL 2.
-- **Les cinq** (`src/lib/direct/mini-matin.ts`, un par jour, le même pour tous, il revient au bout de cinq ; `voyage`, retiré par le propriétaire le
+- **Les cinq** (`src/lib/direct/mini-matin.ts`, un par jour, le même pour tous, avec l'immeuble ci-dessous il revient au bout de six ; `voyage`, retiré par le propriétaire le
   26 décembre 2026, ne se joue plus que là où il est déjà parti) : `casse` (il casse l'écran), `buee` (on essuie la vitre), `geant` (derrière la ville, le doigt est un projecteur), `etoiles` (elles font son visage, un toucher le change), `photos` (les photographes, puis le mur qui fait son portrait), `voyage` (de monde en monde). Plus de confettis : rejetés le 26 décembre.
+- **Le sixième, `immeuble`** (accord du propriétaire le 26 décembre 2026, à la place du voyage ; maquette
+  https://claude.ai/artifact/MehGtw2MxpWtMZVw9mA4Bm) : la nuit, son Mini-moi est à sa fenêtre et demande « J'allume qui, là-haut ? ».
+  Il choisit l'ami **dans** la surprise (ou donne un prénom), sa fenêtre s'allume, on recule, et l'immeuble écrit son prénom, puis son
+  mot à mesure qu'il le tape (`mon-immeuble.tsx`, `immeuble.ts`, les lettres dans `lettres.ts` : une fenêtre par point, des pages de
+  trois lignes). « Envoyer » part d'ici ; la voix se dit dans la conversation, un ami sans ClikMe le reçoit par un lien. L'ami touche
+  **sa** fenêtre (sinon elle s'allume seule au bout de 8 s) ; les deux finissent assis sur le toit. `pour` garde le prénom de l'ami.
+  Les fenêtres sont rendues avec Blender, 0 € (`outils/immeuble/fenetres.py`). Essai : `mini-immeuble.mjs`.
 - **Qui joue** : `quiJoue` prend les siens, dans l'ordre de `joue` ; les marrants (`vieux`, `bebe`, `zombie`, `diva`) passent devant dès qu'il les a. Il bouge s'il est déjà filmé (`gestes/<rôle>-numero.mp4`, sinon `-rire.mp4`), sinon c'est son image : **on ne filme rien pour ça**.
 - **Après** : « L'envoyer à un ami » ou « Continuer ». Elle reste en haut de « Messages » jusqu'au soir.
 - **L'envoyer** : elle se pose au-dessus du champ ; **jamais sans un mot (60 lettres) ou sa vraie voix**, et c'est lui qui l'envoie. La voix suit les règles des vocaux (§ 17). Par un premier lien (§ 12), des mots seulement : la voix attend que sa réponse soit lue.

@@ -15,6 +15,7 @@ export const MATINS = [
   { cle: "geant", joue: [["bebe", "ange", "heros"]] },
   { cle: "etoiles", joue: [["bebe", "ange"], ["zombie", "demon"]] },
   { cle: "photos", joue: [["diva", "showman", "normal"]] },
+  { cle: "immeuble", joue: [["vieux", "ange", "normal"]] },
   { cle: "voyage", joue: [["bebe", "heros", "normal"], ["zombie", "ange"], ["diva", "demon"]] },
 ] as const;
 export type CleMatin = (typeof MATINS)[number]["cle"];
@@ -25,7 +26,7 @@ const TOUR = MATINS.filter((m) => m.cle !== "voyage");
 /** Le même pour tout le monde, un autre chaque jour ; il revient quand tous sont passés. */
 export function matinDuJour(jour: string): CleMatin {
   const n = Math.floor(Date.parse(`${jour}T12:00:00Z`) / 86_400_000);
-  return TOUR[Number.isFinite(n) ? (n + 1) % TOUR.length : 0].cle;
+  return TOUR[Number.isFinite(n) ? n % TOUR.length : 0].cle;
 }
 /** Ceux de ses Mini-moi qui y jouent (jamais un cadenas) ; le même peut tenir deux places. */
 export function quiJoue(cle: CleMatin, siens: readonly RoleMini[], principal: RoleMini): RoleMini[] {
@@ -40,15 +41,17 @@ export function quiJoue(cle: CleMatin, siens: readonly RoleMini[], principal: Ro
 
 export const MOT_MATIN_MAX = 60;
 /** Ce qui part : quel matin, qui y joue. */
-export type Matin = { matin: CleMatin; roles: RoleMini[] };
+export type Matin = { matin: CleMatin; roles: RoleMini[]; /** 🏢 le prénom de celui à qui il l'envoie, sur sa fenêtre */ pour?: string };
+export const POUR_MAX = 12;
 /** L'un de ceux qui jouent ; `clip` : son rire, s'il est déjà filmé (sinon son image : rien ne se filme ici). */
 export type Acteur = { role: RoleMini; image: string; clip?: string };
 /** Ce qu'en voit un téléphone. */
-export type MatinPublic = { matin: CleMatin; acteurs: Acteur[] };
+export type MatinPublic = { matin: CleMatin; acteurs: Acteur[]; pour?: string };
 
 /** Reçu du téléphone, relu par le serveur : seulement des Mini-moi à lui. */
 export function matinRecu(v: unknown, siens: readonly RoleMini[]): Matin | null {
   const x = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const roles = (Array.isArray(x.roles) ? x.roles : []).slice(0, 3).filter((r): r is RoleMini => estRoleMini(r) && siens.includes(r));
-  return estUnMatin(x.matin) && roles.length ? { matin: x.matin, roles } : null;
+  const pour = typeof x.pour === "string" ? x.pour.normalize("NFC").replace(/[^\p{L}' -]/gu, "").trim().slice(0, POUR_MAX) : "";
+  return estUnMatin(x.matin) && roles.length ? { matin: x.matin, roles, ...(pour ? { pour } : {}) } : null;
 }
