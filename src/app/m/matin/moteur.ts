@@ -10,17 +10,18 @@ import { buee } from "./buee";
 import { casse } from "./casse";
 import { etoiles } from "./etoiles";
 import { geant } from "./geant";
-import { RECUL, enTexture, entreEnScene, rit, type Doigt, type Outils, type Scene } from "./outils";
+import { immeuble } from "./immeuble";
+import { RECUL, enTexture, entreEnScene, rit, type Chez, type Doigt, type Immeuble, type Outils, type Scene } from "./outils";
 import { photos } from "./photos";
 import { Sons, type VoixJouee } from "./sons";
 import { UN_MOT_MS } from "./temps";
 import { voyage } from "./voyage";
 
-const SCENES: Record<CleMatin, (o: Outils) => Promise<Scene>> = { casse, buee, geant, etoiles, photos, voyage };
+const SCENES: Record<CleMatin, (o: Outils) => Promise<Scene>> = { casse, buee, geant, etoiles, photos, voyage, immeuble };
 /** Des mots : le temps de les lire (s) ; une voix : la place qu'elle prend. */
-const DIRE: Record<CleMatin, { lire: number; echo: number }> = { casse: { lire: 3.8, echo: 0.12 }, buee: { lire: 2.5, echo: 0.05 }, geant: { lire: 3.8, echo: 0.75 }, etoiles: { lire: 6.2, echo: 0.4 }, photos: { lire: 5.5, echo: 0.25 }, voyage: { lire: 3.5, echo: 0.3 } };
+const DIRE: Record<CleMatin, { lire: number; echo: number }> = { casse: { lire: 3.8, echo: 0.12 }, buee: { lire: 2.5, echo: 0.05 }, geant: { lire: 3.8, echo: 0.75 }, etoiles: { lire: 6.2, echo: 0.4 }, photos: { lire: 5.5, echo: 0.25 }, voyage: { lire: 3.5, echo: 0.3 }, immeuble: { lire: 5, echo: 0.3 } };
 
-export type Partie = { touche: (e: PointerEvent) => void; bouge: (e: PointerEvent) => void; lache: () => void; arreter: () => void };
+export type Partie = { touche: (e: PointerEvent) => void; bouge: (e: PointerEvent) => void; lache: () => void; arreter: () => void; /** 🏢 (`immeuble.ts`) */ immeuble: Partial<Immeuble> };
 type Demande = {
   canvas: HTMLCanvasElement;
   /** (ses vidéos s'y cachent) */
@@ -30,6 +31,8 @@ type Demande = {
   assis: string;
   /** la surprise d'un ami ; `voix` : son adresse */
   msg: { mots?: string; voix?: string } | null;
+  /** 🏢 à qui est la fenêtre du dessus */
+  chezQui?: Chez;
   lettres: Lettres & { main: string };
   /** ce téléphone veut moins de mouvement */
   calme: boolean;
@@ -134,7 +137,9 @@ export async function jouer(d: Demande): Promise<Partie> {
   let image = 0;
   let joue: Scene | null = null;
   const prises: Awaited<ReturnType<typeof entreEnScene>>[] = [];
+  let parti = false;
   const arreter = () => {
+    parti = true;
     cancelAnimationFrame(image);
     voix?.arreter();
     joue?.arreter?.();
@@ -175,6 +180,13 @@ export async function jouer(d: Demande): Promise<Partie> {
       secoue: (v) => void (secousse = Math.max(secousse, v * tranquille)),
       eclair: (v) => void (eclair = v * (d.calme ? 0.3 : 1)),
       bulle: d.bulle,
+      autre: async (image) => {
+        const p = await entreEnScene({ role: "normal", image }, d.chez);
+        if (parti) p.t.dispose();
+        else prises.push(p);
+        return p;
+      },
+      chez: d.chezQui,
       grand: d.grand,
       force: () => voix?.force() ?? 0,
       parle: () => Boolean(voix && !voix.finie()),
@@ -240,5 +252,5 @@ export async function jouer(d: Demande): Promise<Partie> {
     const [u, v] = [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height];
     return { u, v, x: ((u * 2 - 1) * w) / h, y: v * 2 - 1 };
   };
-  return { touche: (e) => ici.touche?.(ou(e)), bouge: (e) => ici.bouge?.(ou(e)), lache: () => ici.lache?.(), arreter };
+  return { touche: (e) => ici.touche?.(ou(e)), bouge: (e) => ici.bouge?.(ou(e)), lache: () => ici.lache?.(), arreter, immeuble: ici };
 }

@@ -14,6 +14,8 @@ export type Doigt = { u: number; v: number; x: number; y: number };
 /** `mots` ou sa voix : ce qu'on dit à celui qui reçoit la surprise. */
 export type Dit = { mots?: string; voix?: boolean };
 export type Prise = { t: T.Texture; v: HTMLVideoElement | null; /** largeur sur hauteur, assis au repos */ r: number; un: { bo: { value: T.Vector4 }; ve: { value: number } } };
+/** `image` : son Mini-moi, s'il en a un ; `deja` : c'est celui qui l'a envoyée qui la revoit (rien à toucher). */
+export type Chez = { prenom: string; image?: string; deja?: boolean };
 /** Ce que l'écran prête à un matin. */
 export type Outils = {
   acteurs: Prise[];
@@ -31,14 +33,21 @@ export type Outils = {
   lettres: { bd: string; main: string };
   secoue: (force: number) => void;
   eclair: (force: number) => void;
-  bulle: (mots: string, bas?: boolean) => void;
+  /** (`y` : où est sa pointe, de 0 en bas de l'écran à 1) */
+  bulle: (mots: string, bas?: boolean, y?: number) => void;
+  /** un autre Mini-moi que les siens, d'après son image */
+  autre: (image: string) => Promise<Prise>;
+  /** à qui est la fenêtre du dessus, dans celle qui se reçoit */
+  chez?: Chez;
   grand: (mots: string) => void;
   /** la force de la voix qui s'écoute, et si elle dure encore */
   force: () => number;
   parle: () => boolean;
 };
 /** Un matin, prêt à jouer. `fini` : il a tout montré ; `dire` : le message arrive ; `arreter` : ce qu'il faut rendre. */
-export type Scene = { g: T.Object3D; anime: (t: number, dt: number) => void; fini: () => boolean; dire: (m: Dit) => void; touche?: (p: Doigt) => void; bouge?: (p: Doigt) => void; lache?: () => void; arreter?: () => void };
+export type Scene = { g: T.Object3D; anime: (t: number, dt: number) => void; fini: () => boolean; dire: (m: Dit) => void; touche?: (p: Doigt) => void; bouge?: (p: Doigt) => void; lache?: () => void; arreter?: () => void } & Partial<Immeuble>;
+/** Ce que son écran demande à l'immeuble (`immeuble.ts`) : allumer chez quelqu'un, écrire, les asseoir sur le toit ; `seul` : personne à qui l'envoyer. */
+export type Immeuble = { chez: (q: Chez) => Promise<void>; ecrire: (mots: string) => void; seul: (mots: string) => void; ensemble: () => void };
 
 export const lisse = (a: number, b: number, x: number) => {
   const k = Math.max(0, Math.min(1, (x - a) / (b - a)));

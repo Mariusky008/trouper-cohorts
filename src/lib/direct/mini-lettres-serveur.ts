@@ -223,6 +223,8 @@ export async function envoyerLettre(supabase: Supabase, c: Carnet, o: { phrase: 
   const m = o.moment ? await momentRecu(supabase, c, { ...(o.moment as object), role }) : null;
   if (m && "erreur" in m) return m;
   const matin = o.matin ? matinRecu(o.matin, Object.keys(c.roles) as RoleMini[]) : null;
+  const nomRefuse = matin?.pour && refus(matin.pour);
+  if (nomRefuse) return { erreur: nomRefuse, statut: 400 };
   const avec = matin ? { matin } : m ? { moment: m.moment } : {};
   const miennes = await lireAvantDEcrire(supabase, c.id);
   if (miennes.envoyees.filter((x) => !vieille(x.le, 1)).length >= LETTRES_PAR_JOUR) return { erreur: "Il est fatigué ! Il repart demain.", statut: 429 };

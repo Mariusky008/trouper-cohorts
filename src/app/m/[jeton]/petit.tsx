@@ -17,6 +17,7 @@ import type { MomentAEnvoyer, VideosPubliques } from "@/lib/direct/mini-videos";
 import { jourParis } from "@/lib/jour-paris";
 import { matinDuJour, quiJoue, type Matin } from "@/lib/direct/mini-matin";
 import { LigneDuMatin, MonMatin, doitSeJouer, garderVu, saitJouer } from "../matin/matin";
+import { MonImmeuble } from "../matin/mon-immeuble";
 import { LigneDesVideos, VideosDuJour } from "../videos";
 import { aProposer, rafraichir, useArrivee } from "../notif";
 import type { Depot } from "../pieces";
@@ -36,7 +37,7 @@ import { QueFaire, Studio, UnSouvenir, type Depart } from "./scene";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "faire" } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { quoi: "faire" } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -558,15 +559,30 @@ export function Petit({ jeton }: { jeton: string }) {
         plein
         decor={moi.cle}
         dessus={
-          <MonMatin
-            matin={monMatin}
-            assis={gardien.image}
-            prenom={c.prenom}
-            amis={sesAmis}
-            envoyer={(a, matin) => ouvrir({ quoi: a.quoi, id: a.id, matin })}
-            nouvelAmi={c.lettres.droit === "non" ? undefined : (matin) => ouvrir({ quoi: "montrer", matin })}
-            fermer={apres}
-          />
+          cleMatin === "immeuble" ? (
+            <MonImmeuble
+              matin={monMatin}
+              assis={gardien.image}
+              prenom={c.prenom}
+              amis={sesAmis}
+              erreur={erreur}
+              envoyer={async (a, matin, mot) => Boolean(await appel("piece", { ...(a.quoi === "fil" ? { ami: a.id } : { id: a.id }), piece: { quoi: "matin", ...matin, mot } }))}
+              avecMaVoix={(a, matin) => ouvrir({ quoi: a.quoi, id: a.id, matin })}
+              nouvelAmi={c.lettres.droit === "non" ? undefined : (matin, mot) => ouvrir({ quoi: "montrer", matin, mot })}
+              parti={(a) => (a.quoi === "fil" ? ouvrirFil(c.amis.find((x) => x.id === a.id)!) : ouvrir({ quoi: a.quoi, id: a.id }))}
+              fermer={apres}
+            />
+          ) : (
+            <MonMatin
+              matin={monMatin}
+              assis={gardien.image}
+              prenom={c.prenom}
+              amis={sesAmis}
+              envoyer={(a, matin) => ouvrir({ quoi: a.quoi, id: a.id, matin })}
+              nouvelAmi={c.lettres.droit === "non" ? undefined : (matin) => ouvrir({ quoi: "montrer", matin })}
+              fermer={apres}
+            />
+          )
         }
       >
         {null}
@@ -599,7 +615,7 @@ export function Petit({ jeton }: { jeton: string }) {
         {null}
       </EcranMini>
     );
-  if (ouvert?.quoi === "montrer") return <NouveauMessage {...deMessages} moi={(ouvert.moment && enScene(ouvert.moment.role)) ?? deMessages.moi} moment={ouvert.moment} matin={ouvert.matin} droit={c.lettres.droit} email={c.compte.email} fini={versMessages} />;
+  if (ouvert?.quoi === "montrer") return <NouveauMessage {...deMessages} moi={(ouvert.moment && enScene(ouvert.moment.role)) ?? deMessages.moi} moment={ouvert.moment} matin={ouvert.matin} mot={ouvert.mot} droit={c.lettres.droit} email={c.compte.email} fini={versMessages} />;
   if (ouvert?.quoi === "garde")
     return (
       <MonGardien

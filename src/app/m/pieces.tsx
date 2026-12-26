@@ -299,7 +299,7 @@ export function usePieces(o: {
       <LeMoment m={x.p} mot={x.p.mot ?? ""} lui={{ role: x.p.role, image: x.p.image }} voisin={(x.mienne ? o.lui : o.moi)?.image ? { image: (x.mienne ? o.lui : o.moi)!.image } : OMBRE} />
     </CadreVideo>
   ) : x.p.quoi === "matin" ? (
-    <Matin key={revu} matin={x.p} msg={{ mots: x.p.mot, voix: x.p.voix?.adresse }} salut={x.mienne ? "…" : `De la part ${deQui(o.nom)}`} fermer={fermer} boutons={[{ nom: "Revoir", cle: "revoir", faire: () => setRevu((n) => n + 1) }, ...(x.fixe ? [] : [{ nom: "Retirer", cle: "retirer", faire: () => enlever(x.id) }])]} />
+    <Matin key={revu} matin={x.p} msg={{ mots: x.p.mot, voix: x.p.voix?.adresse }} chezQui={{ prenom: x.p.pour ?? (x.mienne ? o.nom : ""), image: (x.mienne ? o.lui : o.moi)?.image, deja: x.mienne }} salut={x.mienne ? "…" : `De la part ${deQui(o.nom)}`} fermer={fermer} boutons={[{ nom: "Revoir", cle: "revoir", faire: () => setRevu((n) => n + 1) }, ...(x.fixe ? [] : [{ nom: "Retirer", cle: "retirer", faire: () => enlever(x.id) }])]} />
   ) : x.p.quoi === "joue" ? (
     <Film x={x.p} fermer={fermer} points={oter(x.id)} />
   ) : (

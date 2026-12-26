@@ -12,6 +12,7 @@ import { jourParis } from "@/lib/jour-paris";
 import { Trace, garderIci, lireIci } from "../ecrans";
 import { Tete } from "../messagerie";
 import type { Partie } from "./moteur";
+import type { Chez, Immeuble } from "./outils";
 import { Sons } from "./sons";
 import { UN_MOT_MS } from "./temps";
 
@@ -40,18 +41,18 @@ export type Bouton = { nom: string; cle: string; faire: () => void };
 const CHARGE_MAX_MS = 15_000;
 
 /** Elle se joue. `boutons` : quand elle a tout montré (le premier en rose). */
-export function Matin({ matin, msg, assis, salut, fermer, boutons, children }: { matin: MatinPublic; /** celle d'un ami : ce qu'il dit */ msg?: Message; /** son Mini-moi à lui, sur sa page « Messages » (sinon le premier qui joue) */ assis?: string; /** pendant qu'elle arrive */ salut: string; fermer: () => void; boutons: Bouton[]; /** ce qui s'ouvre par-dessus, à la fin */ children?: ReactNode }) {
+export function Matin({ matin, msg, chezQui, prise, assis, salut, fermer, boutons, children }: { matin: MatinPublic; /** 🏢 à qui est la fenêtre du dessus */ chezQui?: Chez; /** 🏢 il peut lui parler dès qu'elle se joue */ prise?: (p: Partial<Immeuble>) => void; /** celle d'un ami : ce qu'il dit */ msg?: Message; /** son Mini-moi à lui, sur sa page « Messages » (sinon le premier qui joue) */ assis?: string; /** pendant qu'elle arrive */ salut: string; fermer: () => void; boutons: Bouton[]; /** ce qui s'ouvre par-dessus, à la fin */ children?: ReactNode }) {
   const boite = useRef<HTMLDivElement | null>(null);
   const toile = useRef<HTMLDivElement | null>(null);
   const blanc = useRef<HTMLDivElement | null>(null);
   const partie = useRef<Partie | null>(null);
   const [etat, setEtat] = useState<"arrive" | "joue" | "fini">("arrive");
-  const [bulle, setBulle] = useState({ mots: "", bas: false, la: false });
+  const [bulle, setBulle] = useState<{ mots: string; bas: boolean; la: boolean; y?: number }>({ mots: "", bas: false, la: false });
   /** un mot à la fois, en grand (`n` : combien sont passés) */
   const [grand, setGrand] = useState<{ mots: string[]; n: number } | null>(null);
   const [muet, setMuet] = useState(false);
   // (les adresses signées changent d'un appel à l'autre : elle ne recommence pas)
-  const [fixe] = useState({ matin, msg, assis: assis ?? matin.acteurs[0].image });
+  const [fixe] = useState({ matin, msg, chezQui, prise, assis: assis ?? matin.acteurs[0].image });
   const sortir = useRef(fermer);
   useEffect(() => {
     sortir.current = fermer;
@@ -80,12 +81,13 @@ export function Matin({ matin, msg, assis, salut, fermer, boutons, children }: {
               chez,
               matin: fixe.matin,
               msg: m ?? null,
+              chezQui: fixe.chezQui,
               assis: fixe.assis,
               lettres: { bd: lettre("--pm-bd"), texte: lettre("--pm-texte"), titre: lettre("--pm-titre"), main: lettre("--pm-main") },
               calme: calme(),
               eclair: (v) => blanc.current && (blanc.current.style.opacity = String(v)),
               // (appelée à chaque image : rien ne change, rien ne se redessine)
-              bulle: (mots, bas = false) => setBulle((x) => (mots ? (x.la && x.mots === mots && x.bas === bas ? x : { mots, bas, la: true }) : x.la ? { ...x, la: false } : x)),
+              bulle: (mots, bas = false, y) => setBulle((x) => (mots ? (x.la && x.mots === mots && x.bas === bas ? x : { mots, bas, y, la: true }) : x.la ? { ...x, la: false } : x)),
               grand: (mots) => setGrand({ mots: mots.split(/\s+/), n: 0 }),
               fini: () => setEtat("fini"),
             }),
@@ -94,6 +96,7 @@ export function Matin({ matin, msg, assis, salut, fermer, boutons, children }: {
         if (!p) return;
         if (parti) return p.arreter();
         partie.current = p;
+        fixe.prise?.(p.immeuble);
         setEtat("joue");
       })
       .catch((e) => {
@@ -106,6 +109,24 @@ export function Matin({ matin, msg, assis, salut, fermer, boutons, children }: {
       partie.current?.arreter();
       partie.current = null;
       canvas.remove();
+    };
+  }, [fixe]);
+  // (🏢 il tape son mot : la surprise se serre au-dessus du clavier, sinon l'iPhone la pousse hors de l'écran)
+  useEffect(() => {
+    const v = window.visualViewport;
+    if (!v || !fixe.prise) return;
+    const serrer = () => {
+      const s = boite.current?.style;
+      if (!s) return;
+      const clavier = v.scale === 1 && window.innerHeight - v.height > 120;
+      s.height = clavier ? `${v.height}px` : "";
+      s.top = clavier ? `${v.offsetTop}px` : "";
+    };
+    v.addEventListener("resize", serrer);
+    v.addEventListener("scroll", serrer);
+    return () => {
+      v.removeEventListener("resize", serrer);
+      v.removeEventListener("scroll", serrer);
     };
   }, [fixe]);
   const mot = grand && grand.n < grand.mots.length ? grand.mots[grand.n] : null;
@@ -144,7 +165,7 @@ export function Matin({ matin, msg, assis, salut, fermer, boutons, children }: {
             {salut}
           </p>
         ) : null}
-        <p className={`dit${bulle.la ? " la" : ""}${bulle.bas ? " bas" : ""}`} data-dit>
+        <p className={`dit${bulle.la ? " la" : ""}${bulle.bas ? " bas" : ""}`} style={bulle.y === undefined ? undefined : { top: "auto", bottom: `${bulle.y * 100}%` }} data-dit>
           {bulle.mots}
         </p>
         {grand ? (
@@ -284,7 +305,7 @@ export function MatinJoint({ image, oter }: { image: string; oter: () => void })
   );
 }
 
-const StylesDuMatin = () => (
+export const StylesDuMatin = () => (
   <style>{`
 .pm-dessus.pm-mt{background:#0b0714;z-index:30;touch-action:none;user-select:none;-webkit-user-select:none}
 .pm-mt .ecran{position:relative;width:100%;height:100%;max-width:560px;margin:0 auto;overflow:hidden}
@@ -292,6 +313,7 @@ const StylesDuMatin = () => (
 .pm-mt .blanc{background:#fff;opacity:0;pointer-events:none;z-index:4}
 .pm-mt .salut{position:absolute;inset:0;margin:0;display:grid;place-items:center;font:400 46px/1.1 var(--pm-bd),sans-serif;letter-spacing:.03em;animation:pm-attend 1.2s ease-in-out infinite alternate;pointer-events:none}
 .pm-mt .dit{z-index:3;pointer-events:none;position:absolute;left:50%;top:calc(68px + env(safe-area-inset-top));translate:-50% 0;margin:0;font:400 30px/1.05 var(--pm-bd),sans-serif;letter-spacing:.03em;background:#ffe27a;color:#17131f;border:3px solid #17131f;border-radius:18px;padding:9px 18px 7px;width:max-content;max-width:76%;text-align:center;text-wrap:balance;opacity:0;transform:scale(.2);transition:.28s cubic-bezier(.2,1.7,.4,1)}
+.pm-mt .dit[style]{font-size:25px;max-width:88%;padding:9px 15px 7px}
 .pm-mt .dit.la{opacity:1;transform:none}
 .pm-mt .dit:after{content:"";position:absolute;left:46%;bottom:-13px;border:solid transparent;border-width:13px 9px 0;border-top-color:#17131f}
 .pm-mt .dit.bas{top:64%}
@@ -309,6 +331,13 @@ const StylesDuMatin = () => (
 .pm-mt .a-qui>div{display:flex;gap:14px;overflow-x:auto;margin-top:12px;touch-action:pan-x}
 .pm-mt .a-qui button{flex:none;width:72px;border:0;background:none;color:#fff;cursor:pointer;font:700 14px/1.2 var(--pm-texte),sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}
 .pm-mt .a-qui span:last-child{max-width:72px;overflow:hidden;text-overflow:ellipsis}
+.pm-mt .a-qui>div:first-child{margin-top:0}
+.pm-mt-immeuble{z-index:5;position:absolute;left:0;right:0;bottom:0;padding:46px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;background:linear-gradient(#08071000,#080710d9 38%);animation:pm-mt-monte .45s both}
+.pm-mt-immeuble p{margin:0;font:700 15px/1.3 var(--pm-texte),sans-serif;color:#ffd9e6}
+.pm-mt-immeuble .idees{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px;touch-action:pan-x;scrollbar-width:none}.pm-mt-immeuble .idees::-webkit-scrollbar{display:none}.pm-mt-immeuble .idees button{flex:none;white-space:nowrap}
+.pm-mt-immeuble .ligne{display:flex;gap:10px;align-items:center}.pm-mt-immeuble input{flex:1;min-width:0;height:56px;border-radius:28px;padding:0 20px;color:#fff;font:700 17px var(--pm-texte),sans-serif;user-select:text;-webkit-user-select:text}.pm-mt-immeuble input::placeholder{color:#ffffffc8;opacity:1}
+.pm-mt-immeuble .pm-btn{flex:none;width:auto;padding:0 24px;min-height:56px}.pm-mt-immeuble .rond{flex:none;width:56px;height:56px;border:0;border-radius:50%;background:#e0187c;color:#fff;cursor:pointer;display:grid;place-items:center}.pm-mt-immeuble .rond:disabled{opacity:.45}
+.pm-mt-etat{z-index:5;position:absolute;left:16px;right:16px;bottom:calc(34px + env(safe-area-inset-bottom));margin:0;text-align:center;font:800 20px/1.2 var(--pm-texte),sans-serif;text-shadow:0 2px 10px #000}
 .pm-lignes .pm-mt-ligne{background:linear-gradient(90deg,#ffb13b52,#e8278a4d)}
 @media (max-width:899px){
 .pm-que-telephone:has(.pm-mt-ligne){display:flex;flex-wrap:wrap}.pm-que-telephone:has(.pm-mt-ligne)>button{flex:1 0 100%}
@@ -317,7 +346,7 @@ const StylesDuMatin = () => (
 }
 .pm-mot.pm-mt-carte{width:232px;padding:0;overflow:hidden;border:0;cursor:pointer;text-align:left;font-family:var(--pm-texte),sans-serif;display:block;flex:none}
 .pm-mt-carte .image{position:relative;display:flex;justify-content:center;align-items:flex-end;height:150px;overflow:hidden;background:#1a1340 url(/mini/matin/ciel.jpg) 50% 60%/cover}
-.pm-mt-carte .image.casse{background-image:url(/mini/matin/volcan.jpg)}.pm-mt-carte .image.buee{background-image:url(/mini/matin/rue.jpg)}.pm-mt-carte .image.geant{background-image:url(/mini/matin/ny.jpg)}.pm-mt-carte .image.photos{background-image:url(/mini/matin/theatre.jpg)}.pm-mt-carte .image.etoiles{background:radial-gradient(#3a2470,#07061a)}
+.pm-mt-carte .image.casse{background-image:url(/mini/matin/volcan.jpg)}.pm-mt-carte .image.buee{background-image:url(/mini/matin/rue.jpg)}.pm-mt-carte .image.geant{background-image:url(/mini/matin/ny.jpg)}.pm-mt-carte .image.photos{background-image:url(/mini/matin/theatre.jpg)}.pm-mt-carte .image.immeuble{background:url(/mini/matin/fenetres.jpg) 50% 100%/116px auto}.pm-mt-carte .image.etoiles{background:radial-gradient(#3a2470,#07061a)}
 .pm-mt-carte .image img{height:140px;margin:0 -14px;min-width:0;object-fit:contain}
 .pm-mt-carte .mot{display:block;padding:7px 13px 0}.pm-mt-carte b{display:flex;align-items:center;gap:7px;padding:7px 12px 9px;font-weight:800;font-size:15px}
 .pm-mt-joint{margin-bottom:8px;display:flex;align-items:center;gap:10px;border-radius:20px;padding:7px 7px 7px 10px;text-align:left}

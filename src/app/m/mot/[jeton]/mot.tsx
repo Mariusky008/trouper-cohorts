@@ -286,6 +286,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
             key={tours}
             matin={surprise}
             msg={{ mots: x.phrase }}
+            chezQui={{ prenom: surprise.pour ?? "" }}
             salut={`De la part ${deQui(x.prenom)}`}
             fermer={() => {
               setTours(tours + 1);
