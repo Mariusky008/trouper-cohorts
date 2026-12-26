@@ -3,7 +3,7 @@
  * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
- * (🎬 § 21) `film` {ami, idee, secondes} ; (🪙 § 22) `acheter-credits` {ami, credits, accord} rend la page de paiement ; `code-credits` {ami, code}.
+ * (🎬 § 21) `film` {ami, idee, secondes} ; (🪙 § 22) `acheter-credits` {ami, credits, accord, renonce} rend la page de paiement ; `code-credits` {ami, code}.
  * (🎁 § 25) `offrir` {id, renonce, accord} : son Mini-moi, à un ami sans compte ; rend la page de paiement.
  * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `envoyer-scene` {ami, image} ; `surprise` {place, textes, role, amis, image} ;
@@ -243,7 +243,7 @@ export async function POST(request: Request) {
       const r = await partagerFilm(supabase, c, p?.ami, p?.film, p?.oui !== false);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "acheter-credits") {
-      const r = await acheterCredits(supabase, c, { ami: p?.ami, credits: p?.credits, accord: p?.accord, origine: new URL(request.url).origin });
+      const r = await acheterCredits(supabase, c, { ami: p?.ami, credits: p?.credits, accord: p?.accord, renonce: p?.renonce === true, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "code-credits") {
       // (tant que les films ne sont pas ouverts pour lui, son code ne se perd pas)

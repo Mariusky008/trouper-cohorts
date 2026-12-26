@@ -709,7 +709,7 @@ export function Conversation({ c, a, brouillon, jeton, previens, moi, appel, gar
       bas={monde.ouvert ? (
           <ChoisirCiel la={monde.duJour ? (fil?.monde?.la ?? null) : monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} minis={{ tous: c.roles, la: monde.mini ?? moi.role, choisi: monde.mini, vu: fil?.mien ?? null, prendre: monde.prendre }} film={fil?.studio ? (
               <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} offrir={async (code) => recu(await appel("code-credits", { ami: a.id, code }))} payer={async (credits, accord) => {
-                const j = await appel("acheter-credits", { ami: a.id, credits, accord });
+                const j = await appel("acheter-credits", { ami: a.id, credits, accord, renonce: true });
                 if (j?.url) window.location.assign(j.url);
               }} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
             ) : null} envoyer={async () => {
