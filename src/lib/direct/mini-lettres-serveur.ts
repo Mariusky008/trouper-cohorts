@@ -16,11 +16,13 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { signaler as signalerPanne } from "@/lib/signaler";
 import { SITE_URL } from "@/lib/site-url";
 import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson, signer } from "./ma-figurine-serveur";
-import { ceQuIlADit, devenirAmis, quitterAmi, reprendreLesMots } from "./mini-amis-serveur";
+import { ceQuIlADit, coupsEntre, devenirAmis, quitterAmi, reprendreLesMots } from "./mini-amis-serveur";
 import { ditOuLeTrouver } from "./mini-album";
 import { JETON_MINI, estRoleMini, prenomMini, type Carnet, type RoleMini } from "./mini-clikme";
 import { carnetDuLien, dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE_MAX, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type EtatCadeau, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
+import { GESTES_OUVERTS, estUnCoup, gesteMini, joueSeul, rushDe, saitFaire, type Geste, type Rush } from "./mini-gestes";
+import { clipsDe } from "./mini-gestes-serveur";
+import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE, PHRASE_MAX, REPONSE, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type EtatCadeau, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Change, type Monde, type MondePublic } from "./mini-monde";
 import type { DroitFichiers, Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
@@ -35,7 +37,7 @@ type Refus = { erreur: string; statut: number };
 type Lettre = { version: 1; de: string; prenom: string; role: RoleMini; phrase: string; le: string; /** celui qui l'envoie a dit avoir 18 ans */ majeur: boolean; fermee?: boolean };
 /** `ferme` : partie nulle part (moins de 15 ans, ou bloqué) ; `efface` : son auteur ou celui qui la reçoit l'a retirée. */
 type Reponse = { le: string; texte: string; prenom: string; majeur: boolean; appareil: string; carnet?: string; /** il propose d’être amis */ ami?: boolean; cle: string; ferme?: boolean; efface?: boolean; /** ils sont devenus amis : la suite est dans leur conversation */ amis?: boolean };
-type Mot = { id: string; texte: string; le: string; piece?: Piece; /** 🌤️ leur monde, en entier, et celui d'avant */ ciel?: { monde: Monde; avant: Monde | null; /** 🎭 le Mini-moi qu'il y met (celui qui a écrit la lettre : l'ami n'en a pas) */ role?: RoleMini } };
+type Mot = { id: string; texte: string; le: string; piece?: Piece; /** 🌤️ leur monde, en entier, et celui d'avant */ ciel?: { monde: Monde; avant: Monde | null; /** 🎭 le Mini-moi qu'il y met (celui qui a écrit la lettre : l'ami n'en a pas) */ role?: RoleMini }; /** 😆 son geste, seul (§ 29) */ geste?: { geste: Geste; role: RoleMini; sur: string } };
 /** Ce que l'un des deux a dit, et ce qu'il a retiré chez l'autre. */
 type Mots = { mots: Mot[]; retires?: string[] };
 type Cote = "elle" | "lui";
@@ -81,7 +83,16 @@ const laSuite = async (supabase: Supabase, e: string, moi: Cote): Promise<Suite>
 /** Entre eux deux : jamais de photo, de vidéo ni de voix entre un adulte et un mineur (§ 6.2). */
 const fichiersEntre = (a: boolean, b: boolean): DroitFichiers => (a === b ? "oui" : "non");
 /** (seule celle qui a envoyé le lien a un Mini-moi ici : une scène vient toujours d'elle) */
-const enPublic = (supabase: Supabase, suite: Suite, de: string, fichiers: DroitFichiers): Promise<MotLettre[]> => Promise.all(suite.map(async ({ piece, ciel, ...m }) => (piece ? { ...m, piece: await piecePublique(supabase, piece, { mienne: m.moi, fichiers, auteur: de, face: "" }) } : ciel ? { ...m, ciel: { change: ceQuiChange(ciel.avant, ciel.monde), fond: ciel.monde.fond, role: ciel.role } } : m)));
+const enPublic = (supabase: Supabase, suite: Suite, de: string, fichiers: DroitFichiers, vu: string): Promise<MotLettre[]> => {
+  const clips = suite.some((m) => m.geste) ? clipsDe(supabase, de) : null;
+  return Promise.all(suite.map(async ({ piece, ciel, geste, ...m }) => {
+    if (geste && clips) {
+      const [x, image] = await Promise.all([clips(geste.role, rushDe(geste.geste), m.le), signer(supabase, `${dossier(de)}/roles/${geste.role}/mini.webp`, 86_400).catch(() => "")]);
+      return { ...m, geste: { ...geste, ...x, image, neuf: !m.moi && m.le > vu } };
+    }
+    return piece ? { ...m, piece: await piecePublique(supabase, piece, { mienne: m.moi, fichiers, auteur: de, face: "" }) } : ciel ? { ...m, ciel: { change: ceQuiChange(ciel.avant, ciel.monde), fond: ciel.monde.fond, role: ciel.role } } : m;
+  }));
+};
 /** 🌤️ Leur monde : le dernier que l'un des deux a posé ; `vu` : jusqu'où celui qui regarde a lu. */
 const leurMonde = (suite: Suite, vu: string): MondePublic | null => {
   const m = suite.findLast((x) => x.ciel);
@@ -235,7 +246,7 @@ export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<L
       const mots = x.lue ? await laSuite(supabase, x.e, "elle") : [];
       const dernier = mots.at(-1)?.le ?? r.le;
       if (x.lue && vieille(dernier, SILENCE_JOURS)) return null;
-      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur)), fichiers: fichiersEntre(majeur(c), r.majeur), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && MONDE_OUVERT, cadeau: await etatCadeau(supabase, c, x, r) };
+      return { id: x.e, phrase: x.phrase, role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur), x.vu ?? ""), fichiers: fichiersEntre(majeur(c), r.majeur), coups: coupsEntre(c, fichiersEntre(majeur(c), r.majeur)), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && MONDE_OUVERT, cadeau: await etatCadeau(supabase, c, x, r), dejaMini: Boolean(x.lue && !r.ami && r.carnet && r.carnet !== c.id) };
     }),
   );
   return { droit: droit(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => (b.mots.at(-1)?.le ?? b.le).localeCompare(a.mots.at(-1)?.le ?? a.le)) };
@@ -245,7 +256,8 @@ export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<L
  */
 async function etatCadeau(supabase: Supabase, c: Carnet, x: Envoyee, r: Reponse): Promise<EtatCadeau> {
   if (x.cadeau?.code) return (await cadeauPris(supabase, x.cadeau)) ? "pris" : "offert";
-  return x.lue && !r.carnet && MONDE_OUVERT && cadeauOuvert() && fichiersEntre(majeur(c), r.majeur) === "oui" ? "possible" : "non";
+  // (il a répondu depuis le téléphone de celui qui lui écrit : ce Mini-moi-là n'est pas le sien)
+  return x.lue && (!r.carnet || r.carnet === c.id) && MONDE_OUVERT && cadeauOuvert() && fichiersEntre(majeur(c), r.majeur) === "oui" ? "possible" : "non";
 }
 /** 💳 Il le lui offre : la page de paiement. */
 export async function offrirSonMiniMoi(supabase: Supabase, c: Carnet, id: unknown, o: { renonce: boolean; accord: unknown; origine: string }): Promise<{ url: string } | Refus> {
@@ -298,7 +310,7 @@ export async function deciderReponse(supabase: Supabase, c: Carnet, id: unknown,
     const suite = await laSuite(supabase, x.e, "elle");
     const carnet = await devenirAmis(supabase, c, autre);
     if (!carnet.amis?.some((a) => a.id === autre)) return { erreur: "Ton ami n’est plus là.", statut: 410 };
-    await reprendreLesMots(supabase, c.id, autre, [{ de: c.id, le: x.le, texte: x.phrase }, { de: autre, le: r.le, texte: r.texte }, ...suite.map((m) => ({ de: m.moi ? c.id : autre, le: m.le, texte: m.texte, piece: m.piece, ciel: m.ciel }))]);
+    await reprendreLesMots(supabase, c.id, autre, [{ de: c.id, le: x.le, texte: x.phrase }, { de: autre, le: r.le, texte: r.texte }, ...suite.map((m) => ({ de: m.moi ? c.id : autre, le: m.le, texte: m.texte, piece: m.piece, ciel: m.ciel, geste: m.geste }))]);
     await ecrire(supabase, `${LETTRES}/${x.e}-reponse.json`, { ...r, texte: "", amis: true } satisfies Reponse);
     for (const cote of ["elle", "lui", "vu"]) await depotDans(supabase, LETTRES).effacer(`${x.e}-${cote}.json`);
     await oublierNotif(supabase, abonneDeLaLettre(x.e));
@@ -337,6 +349,31 @@ export async function cielDansLaLettre(supabase: Supabase, c: Carnet, id: unknow
   const r = await poserMonde(supabase, la.e, "elle", monde, await jusquOu(supabase, la.e), role ? { role, dit: la.role } : undefined);
   if ("ok" in r && r.change) prevenirLAmi(supabase, c, la.e, { change: r.change, role });
   return r;
+}
+/**
+ * 😆 Il réagit d'un geste, seul : son ami n'a pas de Mini-moi (§ 29). Les mêmes règles qu'entre amis (`reagir`, `mini-amis-serveur.ts`) :
+ * il le possède, tout sauf rire vient avec les 2,99 € et jamais entre un adulte et un mineur. `film` : à filmer, la première fois.
+ */
+export async function gesteDansLaLettre(supabase: Supabase, c: Carnet, id: unknown, o: { geste: unknown; role: unknown }): Promise<{ film: { role: RoleMini; rush: Rush } } | Refus> {
+  const la = await saConversation(supabase, c, id);
+  if (!la) return FINIE;
+  if (!GESTES_OUVERTS) return PAS_ENCORE;
+  const geste = gesteMini(o.geste)?.cle;
+  if (!geste || !estRoleMini(o.role) || !c.roles[o.role] || !saitFaire(o.role, geste)) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
+  if (!joueSeul(geste)) return { erreur: "Ça se joue à deux : il faut son Mini-moi.", statut: 409 };
+  const droitIci = coupsEntre(c, la.fichiers);
+  if (geste !== "rire" && droitIci !== "oui") return { erreur: droitIci === "payer" ? "Ça vient avec les 2,99 €." : "Ici, seulement les rires.", statut: 403 };
+  const dits = (await laSuite(supabase, la.e, "elle")).filter((m) => !m.geste);
+  if (geste === "vu" && !dits.at(-1)?.moi) return { erreur: "Il t’a déjà été répondu.", statut: 409 };
+  const x = await lireCote(supabase, la.e, "elle");
+  if (x.mots.filter((m) => !vieille(m.le, 1)).length >= MOTS_PAR_JOUR) return { erreur: "Vous avez beaucoup parlé ! La suite demain.", statut: 429 };
+  const sur = dits.findLast((m) => m.moi === (geste === "vu"))?.id ?? (geste === "vu" ? PHRASE : REPONSE);
+  // (une réaction par message : la nouvelle remplace la sienne)
+  const reste = x.mots.filter((m) => !(m.geste?.sur === sur && !estUnCoup(m.geste.geste)));
+  if (reste.length < x.mots.length) await ecrire(supabase, `${LETTRES}/${la.e}-elle.json`, { ...x, mots: reste } satisfies Mots);
+  await dansSonCote(supabase, la.e, "elle", { texte: "", geste: { geste, role: o.role, sur } });
+  prevenirLAmi(supabase, c, la.e, { geste });
+  return { film: { role: o.role, rush: rushDe(geste) } };
 }
 /** 📎 Il y met une photo, une vidéo, sa voix ou une scène (§ 17) ; ou il en retire une. */
 export async function deposerDansLaLettre(supabase: Supabase, c: Carnet, id: unknown, type: unknown) {
@@ -449,15 +486,21 @@ export async function suiteLettre(supabase: Supabase, jeton: unknown, cle: unkno
   const { e, x, r } = la;
   const envoyee = r.ferme || r.amis ? undefined : await aEteLue(supabase, x.de, e);
   const lue = Boolean(envoyee?.lue);
+  // (une lettre d'avant le 24 décembre 2026 n'avait pas gardé son lien : il le rapporte en l'ouvrant)
+  if (lue && !envoyee!.jeton) {
+    const m = await lireAvantDEcrire(supabase, x.de);
+    await ecrire(supabase, cheminMiennes(x.de), { ...m, envoyees: m.envoyees.map((y) => (y.e === e ? { ...y, jeton: s(jeton) } : y)) });
+  }
   const cadeau = lue && envoyee?.cadeau?.code && !(await cadeauPris(supabase, envoyee.cadeau)) ? envoyee.cadeau.code : "";
   const fichiers = fichiersEntre(x.majeur, r.majeur);
   const [suite, vu, c] = lue ? await Promise.all([laSuite(supabase, e, "lui"), jusquOu(supabase, e), lireCarnet(supabase, x.de)]) : [[], "", null];
   const monde = leurMonde(suite, vu);
-  if (monde?.neuf) await ecrire(supabase, `${LETTRES}/${e}-vu.json`, { vu: new Date().toISOString() });
+  // (un geste aussi ne se joue tout seul qu'une fois)
+  if (monde?.neuf || suite.some((m) => m.geste && !m.moi && m.le > vu)) await ecrire(supabase, `${LETTRES}/${e}-vu.json`, { vu: new Date().toISOString() });
   // (🎭 comme il a choisi de se montrer depuis sa lettre)
   const montre = suite.findLast((m) => !m.moi && m.ciel?.role && c?.roles[m.ciel.role])?.ciel?.role;
   const lui = montre ? { role: montre, image: await signer(supabase, `${dossier(x.de)}/roles/${montre}/mini.webp`, 86_400).catch(() => "") } : null;
-  return { lui, texte: r.texte, lue, amis: Boolean(r.amis), propose: Boolean(r.ami), mots: await enPublic(supabase, suite, x.de, fichiers), fichiers, monde, ciel: c !== null && MONDE_OUVERT, prenom: r.prenom, cadeau };
+  return { lui, texte: r.texte, lue, amis: Boolean(r.amis), propose: Boolean(r.ami), mots: await enPublic(supabase, suite, x.de, fichiers, vu), fichiers, monde, ciel: c !== null && MONDE_OUVERT, prenom: r.prenom, cadeau };
 }
 /** Il peut continuer : seulement quand l'autre a accepté de le lire. */
 const ilContinue = async (supabase: Supabase, jeton: unknown, cle: unknown) => {
@@ -542,9 +585,9 @@ async function garderSignalement(supabase: Supabase, x: Omit<Signalement, "id" |
 }
 const DE_CLIKME = () => s(process.env.RESEND_FROM || "Popey Academy <contact@popey.academy>");
 /** 🔔 Ce que dit la notification : ses mots, ou ce qu'il vient d'envoyer. */
-type Recu = { texte: unknown } | { piece: unknown } | { change: Change; role?: RoleMini } | { cadeau: true };
+type Recu = { texte: unknown } | { piece: unknown } | { change: Change; role?: RoleMini } | { geste: Geste } | { cadeau: true };
 const ceQuIlRecoit = (prenom: string, o: Recu) =>
-  "cadeau" in o ? motDuCadeau(prenom) : "change" in o ? { titre: `${prenom} ${mondeEnMots(false, o.change, o.role)}`, corps: "Touche pour voir." } : "piece" in o ? pieceEnMots(prenom, s((o.piece as { quoi?: unknown } | null)?.quoi)) : { titre: prenom, corps: corpsDuMot(court(o.texte, REPONSE_MAX)) };
+  "cadeau" in o ? motDuCadeau(prenom) : "geste" in o ? { titre: `${prenom} ${gesteMini(o.geste)?.lui ?? "a réagi"}`, corps: "Touche pour voir." } : "change" in o ? { titre: `${prenom} ${mondeEnMots(false, o.change, o.role)}`, corps: "Touche pour voir." } : "piece" in o ? pieceEnMots(prenom, s((o.piece as { quoi?: unknown } | null)?.quoi)) : { titre: prenom, corps: corpsDuMot(court(o.texte, REPONSE_MAX)) };
 /** 🔔 L'ami sans compte, s'il l'a demandé sur son téléphone : son lien rouvre leur conversation. */
 const prevenirLAmi = (supabase: Supabase, c: Carnet, e: string, o: Recu) =>
   apres(async () => {

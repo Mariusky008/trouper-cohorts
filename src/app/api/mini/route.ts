@@ -36,7 +36,7 @@ import { acheterCredits } from "@/lib/direct/mini-credits-achat-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
-import { offrirSonMiniMoi, rattraperCadeaux, cielDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
+import { offrirSonMiniMoi, rattraperCadeaux, cielDansLaLettre, gesteDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
@@ -218,6 +218,11 @@ export async function POST(request: Request) {
     } else if (action === "fil" || action === "mot") {
       const r = action === "mot" ? await ecrireMot(supabase, c, p?.ami, p?.texte) : await filPublic(supabase, c, p?.ami);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "reagir" && p?.id) {
+      const moi = c;
+      const r = await gesteDansLaLettre(supabase, moi, p.id, { geste: p?.geste, role: p?.role });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      after(() => filmerGeste(supabase, moi, r.film.role, r.film.rush).catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))));
     } else if (action === "reagir") {
       const moi = c;
       const r = await reagir(supabase, moi, p?.ami, { geste: p?.geste, role: p?.role });

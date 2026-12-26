@@ -8,8 +8,10 @@
 import { useState, type ReactNode } from "react";
 import { PRIX_MINI_CENTIMES, costume, deQui } from "@/lib/direct/mini-clikme";
 import type { EtatCadeau } from "@/lib/direct/mini-lettres";
+import { DUREES, enEuros } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
 
+export type PourVenir = "place" | "film" | "geste";
 const PRIX = `${(PRIX_MINI_CENTIMES / 100).toFixed(2).replace(".", ",")} €`;
 
 /** `mienne` : c'est à celui qui regarde de s'y asseoir ; `bouton` vide : rien à faire, on attend. */
@@ -85,7 +87,7 @@ export function PrendreMaPlace({ de, image, code, fermer, partir }: { /** celui 
 }
 
 /** Chez celui qui lui écrit : l'inviter, ou lui offrir son Mini-moi. `offrir` rend les mots à montrer, ou rien : la page de paiement s'ouvre. */
-export function GarderSaPlace({ prenom, cadeau, ciel, invite, lien, inviter, offrir, fermer }: { prenom: string; cadeau: EtatCadeau; /** l'ami peut changer leur ciel */ ciel: boolean; invite: boolean; /** son lien, pour le lui renvoyer */ lien: string; inviter: () => Promise<boolean>; offrir: (accord: "majeur" | "parent") => Promise<string>; fermer: () => void }) {
+export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, inviter, offrir, fermer }: { /** ce qui l'a ouverte : sa place, un film, un geste à deux */ pour: PourVenir; prenom: string; cadeau: EtatCadeau; /** il en a un, sans être encore son ami */ dejaMini: boolean; /** WhatsApp s'est déjà ouvert pour l'inviter */ invite: boolean; /** son lien, pour le lui renvoyer */ lien: string; inviter: () => void; offrir: (accord: "majeur" | "parent") => Promise<string>; fermer: () => void }) {
   const [paye, setPaye] = useState(false);
   const [renonce, setRenonce] = useState(false);
   const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
@@ -139,24 +141,13 @@ export function GarderSaPlace({ prenom, cadeau, ciel, invite, lien, inviter, off
       </Feuille>
     );
   return (
-    <Feuille titre={`Garder la place ${deQui(prenom)}`} fermer={fermer} data-garder-sa-place="inviter">
-      <p className="pm-sous">Sans Mini-moi, {prenom} peut déjà lire{ciel ? ", répondre et changer votre ciel" : " et répondre"}.</p>
-      {invite ? (
-        lien ? <LuiDire texte={`Ta place t’attend à côté de moi : ${lien}`} mot={`Le dire à ${prenom}`} /> : null
-      ) : (
-        <button
-          type="button"
-          className="pm-btn"
-          disabled={part}
-          onClick={() => {
-            setPart(true);
-            void inviter().then((ok) => (ok ? fermer() : setPart(false)));
-          }}
-          data-inviter-a-s-asseoir
-        >
-          L’inviter à s’asseoir
-        </button>
-      )}
+    <Feuille titre={pour === "film" ? `Un film avec ${prenom}` : pour === "geste" ? "Ça se joue à deux" : `Faire venir ${prenom}`} fermer={fermer} data-garder-sa-place="inviter" data-pour={pour}>
+      <p className="pm-sous">
+        {pour === "film" ? `${DUREES[0]} secondes, vous deux dedans, ${enEuros(DUREES[0])}. ` : ""}
+        {dejaMini ? `${prenom} a déjà un Mini-moi : il ne manque que « Devenir amis », dans votre conversation, sur son téléphone.` : pour === "place" ? "Pour s’asseoir là, il faut un Mini-moi : un selfie suffit." : "Il faut d’abord son Mini-moi."}
+      </p>
+      {/* (rien ne part sans lui : WhatsApp s'ouvre avec le message prêt, il le relit et l'envoie) */}
+      <LuiDire texte={lien ? `Viens t’asseoir à côté de moi sur ClikMe, ta place t’attend : ${lien}` : "Viens t’asseoir à côté de moi sur ClikMe ! Rouvre le lien que je t’avais envoyé, ta place t’attend."} mot={invite ? "Relancer par WhatsApp" : `${dejaMini ? "Le dire" : "L’inviter"} par WhatsApp`} faire={inviter} />
       {cadeau === "possible" ? (
         <button type="button" className="pm-btn b" onClick={() => setPaye(true)} data-offrir>
           Lui offrir son Mini-moi, {PRIX}
@@ -165,8 +156,8 @@ export function GarderSaPlace({ prenom, cadeau, ciel, invite, lien, inviter, off
     </Feuille>
   );
 }
-const LuiDire = ({ texte, mot }: { texte: string; mot: string }) => (
-  <a className="pm-btn" href={`https://wa.me/?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" data-lui-dire>
+const LuiDire = ({ texte, mot, faire }: { texte: string; mot: string; faire?: () => void }) => (
+  <a onClick={faire} className="pm-btn" href={`https://wa.me/?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" data-lui-dire>
     <Trace t="whatsapp" taille={20} />
     {mot}
   </a>
