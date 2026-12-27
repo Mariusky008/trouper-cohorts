@@ -271,7 +271,7 @@ export function Petit({ jeton }: { jeton: string }) {
       if (essai) void appel("essayer-album").then((k) => k && setOnglet("moi"));
       if (gestes) void appel("essayer-gestes").then((k) => k && setOnglet("messages"));
       garderSurLeTelephone(jeton);
-      void appel("pros");
+      if (j.carnet.roles.length) void appel("pros");
       // (il arrive de chez le pro : ses trois places d'abord)
       if (window.location.hash === "#inviter" && !j.carnet.billet?.dort) {
         window.history.replaceState(null, "", window.location.pathname);
