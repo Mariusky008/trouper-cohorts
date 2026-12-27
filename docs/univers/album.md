@@ -919,6 +919,9 @@ posée : c'est un moment en plein écran, que l'un prépare du bout du doigt et 
 - **Le code** : la forme `src/lib/direct/mini-attentions.ts`, le serveur `mini-attentions-serveur.ts` ; à l'écran
   `src/app/m/attentions/` (`scene.ts` le moteur, `plaisir.ts`, `voir.ts`, `la.ts` les moments, `jouer.tsx` le plein écran, `carte.tsx`
   la conversation). Les fleurs, le gâteau et la tasse ont été rendus une fois en 3D (`public/mini/attentions/`).
-- **Essai** : `mini-attentions.mjs`.
-- **Reste** : les attentions dans la conversation avec un ami sans compte (musique et petit mot seulement, pour l'instant) ; un
-  essai sur un vrai iPhone ; la première vraie marche filmée.
+- **Avec un ami sans compte** (`/m/mot/<jeton>`, § 16) : les dix aussi, dans les deux sens, une fois sa réponse acceptée. Il n'a pas
+  de Mini-moi : son ombre est assise à sa place. On ne connaît pas sa ville : pas de « quand il pleuvra ». « Un tour » se fait à la
+  première personne : rien ne se filme, donc 0 $. Chacun n'écrit que dans son côté (`mini-lettres-serveur.ts`) : ce qu'il a vécu
+  (`vecues`) et ce qui est arrivé chez lui (`venues`). S'ils deviennent amis, tout les suit, même celle qui attend.
+- **Essais** : `mini-attentions.mjs`, `mini-lettre-attentions.mjs`.
+- **Reste** : un essai sur un vrai iPhone ; la première vraie marche filmée.

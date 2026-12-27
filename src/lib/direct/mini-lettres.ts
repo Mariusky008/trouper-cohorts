@@ -3,6 +3,7 @@
  * Son Mini-moi part chez un ami avec un lien ; l'ami lui répond là ; lui, il accepte ou refuse avant de lire. Accepté, le même lien
  * reste leur conversation (§ 16).
  */
+import type { AttentionPublique, ReponseAttention } from "./mini-attentions";
 import type { Montre, RoleMini } from "./mini-clikme";
 import type { DroitCoups, GestePublic } from "./mini-gestes";
 import type { MatinPublic } from "./mini-matin";
@@ -35,7 +36,7 @@ export function ageDuMois(v: unknown, maintenant = new Date()): number | null {
 /** Peut-on lui répondre ici ? `demander` : on ne connaît pas encore son âge. */
 export type DroitLettres = "demander" | "oui" | "non";
 /** Un mot de leur conversation, après la première réponse. `moi` : celui qui regarde l'a écrit. */
-export type MotLettre = { id: string; moi: boolean; texte: string; le: string; /** à la place des mots (§ 17) */ piece?: PiecePublique; /** 🌤️ l'un des deux a changé leur monde (§ 24) */ ciel?: { change: Change; fond: Monde["fond"]; role?: RoleMini }; /** 😆 il réagit d'un geste (§ 29) ; `sur` : un mot, `PHRASE` ou `REPONSE` */ geste?: GestePublic };
+export type MotLettre = { id: string; moi: boolean; texte: string; le: string; /** à la place des mots (§ 17) */ piece?: PiecePublique; /** 🌤️ l'un des deux a changé leur monde (§ 24) */ ciel?: { change: Change; fond: Monde["fond"]; role?: RoleMini }; /** 😆 il réagit d'un geste (§ 29) ; `sur` : un mot, `PHRASE` ou `REPONSE` */ geste?: GestePublic; /** 🌷 (§ 36) */ attention?: AttentionPublique; reponse?: ReponseAttention };
 /** Les deux premiers mots de leur conversation n'ont pas de numéro à eux. */
 export const PHRASE = "phrase";
 export const REPONSE = "reponse";

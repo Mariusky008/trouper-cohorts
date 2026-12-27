@@ -61,6 +61,7 @@ await j.click("[data-onglet-ciel=ciel]");
 await j.click("[data-poser=etoiles]");
 vrai((await deLeo("suite-lettre")).suite.monde === null, "elle essaie : Léo ne voit rien");
 await j.click("[data-onglet-ciel=attention]");
+await j.click("[data-envie=musique]");
 await j.click("[data-poser=mot]");
 await j.fill("[data-petit-mot-champ]", "Un chocolat ?");
 await j.click("[data-envoyer-ciel]");

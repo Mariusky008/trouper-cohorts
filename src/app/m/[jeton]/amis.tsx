@@ -22,8 +22,9 @@ import { partageEnMots } from "@/lib/direct/mini-film";
 import { gesteMini, pourTous } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes, useGestesDeLaLettre } from "../gestes";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
+import { attentionDe, reponseEnMots } from "@/lib/direct/mini-attentions";
 import { dansSonDecor, fondDuMonde, fondDuRole, mondeEnMots } from "@/lib/direct/mini-monde";
-import { LigneReponse, useAttentions } from "../attentions/carte";
+import { LigneReponse, ligneDeLettre, useAttentions } from "../attentions/carte";
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useJour, useMonde } from "../monde";
 import { Gardable, type Garder } from "../garde";
 import { GarderSaPlace, PlaceLibre, type PourVenir } from "../place-libre";
@@ -276,7 +277,7 @@ const quand = (le: string) => {
   if (jour === "Hier") return jour;
   return new Date(le).toLocaleString("fr-FR", { timeZone: "Europe/Paris", ...(jour === "Aujourd’hui" ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" }) });
 };
-const enUnMot = (m: MotLettre, prenom: string) => (m.geste ? (m.moi ? gesteMini(m.geste.geste)?.moi : `${prenom} ${gesteMini(m.geste.geste)?.lui}`) : m.ciel ? `${m.moi ? "" : `${prenom} `}${mondeEnMots(m.moi, m.ciel.change)}` : `${m.moi ? "Toi : " : ""}${m.piece ? nomDeLaPiece(m.piece.quoi === "cachee" ? m.piece.de : m.piece.quoi) : m.texte}`);
+const enUnMot = (m: MotLettre, prenom: string) => (m.geste ? (m.moi ? gesteMini(m.geste.geste)?.moi : `${prenom} ${gesteMini(m.geste.geste)?.lui}`) : m.ciel ? `${m.moi ? "" : `${prenom} `}${mondeEnMots(m.moi, m.ciel.change)}` : m.attention ? (m.moi ? attentionDe(m.attention.attention)?.moi : `${prenom} ${attentionDe(m.attention.attention)?.lui}`) : m.reponse ? `${m.moi ? "" : `${prenom} `}${reponseEnMots(m.moi, m.reponse.oui, m.reponse.attention)}` : `${m.moi ? "Toi : " : ""}${m.piece ? nomDeLaPiece(m.piece.quoi === "cachee" ? m.piece.de : m.piece.quoi) : m.texte}`);
 const aVoir = (r: ReponsePublique) => r.texte === null || r.nouveaux > 0;
 /** Combien de conversations ont du nouveau : la pastille du menu. */
 export const aLire = (c: CarnetPublic) => c.amis.reduce((n, a) => n + a.nouveaux, 0) + c.demandes.filter((d) => d.etat === "attente").length + c.lettres.reponses.filter(aVoir).length;
@@ -286,7 +287,7 @@ type VersMessages = { ouvrir: (a: AmiPublic) => void; voirReponse: (id: string) 
 const lignesDe = (c: CarnetPublic, { ouvrir, voirReponse, voirDemande }: VersMessages) =>
   [
     ...c.lettres.reponses.map((r) => {
-      const d = r.mots.at(-1);
+      const d = r.mots.findLast((m) => !m.attention?.quand);
       return { id: r.id, le: d?.le ?? r.le, nom: r.prenom, image: "", rond: false, mot: r.texte === null ? "Veut te répondre" : d ? (enUnMot(d, r.prenom) ?? "") : r.texte, neuf: aVoir(r), faire: () => voirReponse(r.id), attributs: { "data-une-reponse": r.texte === null ? "attend" : "lue" } };
     }),
     ...c.demandes.map((d) => ({ id: d.id, le: d.le, nom: d.commerce, image: d.photo, rond: true, mot: d.etat === "attente" ? "Te veut dans son épisode" : d.episode ? "Ton épisode est sorti" : "Tu joues dans son épisode", neuf: d.etat === "attente", faire: () => voirDemande(d.id), attributs: { "data-demande-pro": d.id } })),
@@ -534,7 +535,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
     const t = window.setInterval(() => document.visibilityState === "visible" && void appel("etat"), pause);
     return () => window.clearInterval(t);
   }, [appel, pause]);
-  const dernier = x.mots.at(-1);
+  const dernier = x.mots.findLast((m) => !m.attention?.quand);
   const monde = useMonde(lue ? { monde: x.monde, jour: null } : null);
   const monMini = roles.find((r) => r.cle === monde.mini);
   // (l'inviter se passe dans WhatsApp : ce téléphone s'en souvient, rien n'est écrit à sa place dans la conversation)
@@ -552,10 +553,24 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
     fichiers: x.fichiers,
     jouer: true,
     // (🎬 sans son Mini-moi, le film dit ce qu'il lui faut ; il l'a déjà : il ne manque que d'être amis)
-    plus: x.ciel ? [{ cle: "film", nom: "Film à deux", trace: "lire", faire: () => (x.ami ? monde.vers("film") : venir("film")) }] : undefined,
+    plus: x.ciel ? [{ cle: "attention", nom: "Une attention", trace: "bisou", faire: () => monde.vers("attention") }, { cle: "film", nom: "Film à deux", trace: "lire", faire: () => (x.ami ? monde.vers("film") : venir("film")) }] : undefined,
     envoyer: async (piece) => Boolean(await appel("piece", { id, piece })),
     ouDeposer: async (type) => (await appel("ou-deposer", { id, type }))?.depot ?? null,
     retirer: async (message) => Boolean(await appel("retirer-piece", { id, message })),
+  });
+  const attentions = useAttentions({
+    fil: { fichiers: x.fichiers, pluie: false },
+    prenom: x.prenom,
+    moi: (monMini ?? moi).image,
+    lui: "",
+    ici: fondDuMonde(dansSonDecor(monde.la, x.fond)?.fond)?.cle ?? fondDuRole(monMini?.cle ?? moi.role),
+    envoyer: async (envoi) => {
+      const ok = Boolean(await appel("attention", { id, envoi }));
+      if (ok) monde.fermer();
+      return ok;
+    },
+    vivre: async (message, oui) => Boolean(await appel("vivre-attention", { id, message, oui })),
+    annuler: (message) => void appel("retirer-piece", { id, message }),
   });
   const choix: Choix[] = [
     { nom: lue ? "Effacer" : "Refuser", cle: "effacer", faire: () => decider("effacer") },
@@ -569,7 +584,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
       {...(monMini && monMini.cle !== moi.role ? { role: monMini.cle, image: monMini.image, vie: undefined } : {})}
       erreur={ecran.erreur || pieces.erreur}
       attente={ecran.attente || pieces.attente}
-      dessus={pieces.dessus}
+      dessus={pieces.dessus ?? attentions.dessus}
       voix={pieces.voix}
       voisin={lue ? { place: <PlaceLibre prenom={x.prenom} bouton={x.ami ? `Faire asseoir ${x.prenom}` : x.cadeau === "offert" ? "Mini-moi offert" : invite ? "Invitation envoyée" : `Inviter ${x.prenom}`} faire={x.ami ? () => decider("amis") : () => venir("place")} /> } : undefined}
       monde={dansSonDecor(monde.la, x.fond)}
@@ -587,7 +602,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
       suivre={`${lue} ${x.mots.length}`}
       bas={
         monde.ouvert ? (
-          <ChoisirCiel depart={monde.depart} la={monde.la} pose={x.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} minis={{ tous: roles, la: monde.mini ?? moi.role, choisi: monde.mini, vu: x.mots.findLast((m) => m.moi && m.ciel?.role)?.ciel?.role ?? x.role, prendre: monde.prendre }} film={<FilmADeux quand={x.ami ? "vous êtes amis sur ClikMe" : `${x.prenom} a son Mini-moi`} place={x.ami ? { nom: "Devenir amis sur ClikMe", faire: () => decider("amis") } : { nom: `Faire venir ${x.prenom}`, faire: () => venir("film") }} />} envoyer={async () => {
+          <ChoisirCiel key={monde.depart} attentions={{ permis: x.fichiers, preparer: attentions.preparer }} depart={monde.depart} la={monde.la} pose={x.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} minis={{ tous: roles, la: monde.mini ?? moi.role, choisi: monde.mini, vu: x.mots.findLast((m) => m.moi && m.ciel?.role)?.ciel?.role ?? x.role, prendre: monde.prendre }} film={<FilmADeux quand={x.ami ? "vous êtes amis sur ClikMe" : `${x.prenom} a son Mini-moi`} place={x.ami ? { nom: "Devenir amis sur ClikMe", faire: () => decider("amis") } : { nom: `Faire venir ${x.prenom}`, faire: () => venir("film") }} />} envoyer={async () => {
             if (!(await appel("ciel", { id, monde: monde.la, role: monde.mini }))) return;
             if (monde.mini && monde.mini !== moi.role) await appel("role", { role: monde.mini });
             monde.fermer();
@@ -628,7 +643,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
                 role={moi.role}
                 gestes={filmes}
                 coups={x.coups}
-                lu={x.mots.findLast((m) => !m.geste)?.moi ?? false}
+                lu={x.mots.findLast((m) => !m.geste && !m.attention?.quand)?.moi ?? false}
                 seul={() => {
                   fermer();
                   if (x.ami) decider("amis");
@@ -672,9 +687,9 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
             <Fragment key={m.id}>{pieces.une(m.id, m.moi, m.piece)}</Fragment>
           ) : m.ciel ? (
             <LigneDuCiel key={m.id} m={{ moi: m.moi, ...m.ciel }} prenom={x.prenom} />
-          ) : (
+          ) : ligneDeLettre(m, x.prenom, attentions.carte) ?? (
             <Gardable key={m.id} moi={m.moi} texte={m.texte} de={x.prenom} garder={garder} />
-          ), Boolean(m.ciel),
+          ), Boolean(m.ciel ?? m.reponse),
         ))}
         {x.cadeau === "offert" || x.cadeau === "pris" ? (
           <p className="pm-ligne-ciel" data-cadeau={x.cadeau}>
