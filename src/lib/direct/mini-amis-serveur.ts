@@ -17,7 +17,7 @@ import { depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type Montre, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { GESTES_OUVERTS, effetDe, estUnCoup, gesteMini, pourTous, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
-import { clipsDe, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
+import { clipsDe, clipsDuMot, filmsDuMot, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { EN_HAUT_MS, partageDuFilm, partageEnMots, type Duree, type FilmPublic, type MotDuPartage } from "./mini-film";
 import { adressesDuFilm, avancerFilm, creditsDe, effacerFilm, encoreLa, filmEnCours, finirFilm, libererPlateau, oublierFilms, preparerFilm, tournerFilm, type FicheFilm } from "./mini-film-serveur";
 import { jourDeParis, sceneDuJour } from "./mini-jour";
@@ -292,7 +292,11 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
   );
-  return { fil: { ami: a.id, prenom: a.prenom, lui, mien: mien?.role ?? null, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: MONDE_OUVERT, film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: MONDE_OUVERT ? { droit: fichiers, solde: await creditsDe(supabase, c), vente: venteMiniOuverte() } : null, jour: MONDE_OUVERT && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
+  const mot = f.messages.findLast((m) => m.quoi === "mot");
+  const jouer = async (id: string, x: Montre | null) => (x && mot ? clipsDuMot(supabase, id, x.role, mot.texte, mot.de === id) : { clips: {}, attend: false });
+  const [duMien, duSien] = sansGestes ? [] : await Promise.all([jouer(c.id, mien), jouer(a.id, lui)]);
+  const duMot = mot && duMien && duSien ? { mot: mot.id, mien: duMien.clips, lui: duSien.clips, attend: duMien.attend || duSien.attend } : null;
+  return { fil: { duMot, ami: a.id, prenom: a.prenom, lui, mien: mien?.role ?? null, messages, fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: MONDE_OUVERT, film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: MONDE_OUVERT ? { droit: fichiers, solde: await creditsDe(supabase, c), vente: venteMiniOuverte() } : null, jour: MONDE_OUVERT && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
 }
 /** 🎬 Le film qui se tourne, vu par celui qui l'a demandé (l'autre aura la surprise). Resté en route, il avance ou il est remboursé ici. */
 async function filmQuiSeTourne(supabase: Supabase, c: Carnet, ami: string): Promise<FilmPublic | null> {
@@ -437,14 +441,22 @@ export async function ceQuIlADit(supabase: Supabase, c: Carnet, ami: unknown): P
   };
 }
 /** ✍️ Un mot à son ami. */
-export async function ecrireMot(supabase: Supabase, c: Carnet, ami: unknown, texte: unknown): Promise<Resultat<{ fil: FilPublic }>> {
+export async function ecrireMot(supabase: Supabase, c: Carnet, ami: unknown, texte: unknown): Promise<Resultat<{ fil: FilPublic; films: () => Promise<{ carnet: Carnet; role: RoleMini; rush: Rush }[]> }>> {
   const a = c.amis?.find((x) => x.id === ami);
   const t = court(texte, MOT_MAX);
   if (!a) return { erreur: "Ton ami n’est plus là.", statut: 404 };
   if (!t) return { erreur: "Écris-lui un mot.", statut: 400 };
   if (motInterdit(t)) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
   await dire(supabase, c.id, a.id, { quoi: "mot", texte: t });
-  return filPublic(supabase, c, a.id);
+  const r = await filPublic(supabase, c, a.id);
+  if ("erreur" in r) return r;
+  // (🎬 § 35 : ce que ce mot fait filmer, une fois la réponse partie)
+  const films = async () => {
+    const x = await lireCarnet(supabase, a.id);
+    const { mien, lui } = r.fil;
+    return r.fil.sansGestes || x?.sansGestes?.includes(c.id) ? [] : filmsDuMot(t, mien && { carnet: c, role: mien }, x && lui && { carnet: x, role: lui.role });
+  };
+  return { fil: r.fil, films };
 }
 
 /** 😆 Il réagit au dernier message de son ami, avec un de ses Mini-moi ; un nouveau remplace le sien sur ce message (sauf un coup : la tomate, la poussée). `films` : ce qui se filme, si ce n'est pas déjà fait. */

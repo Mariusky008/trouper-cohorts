@@ -59,7 +59,7 @@ const film = async (p, nom, pas, n) => {
 };
 
 const l = await telephone();
-await mot(TOM, ID.LINA, "J’ai peur du vide.");
+await mot(TOM, ID.LINA, "Je ne saute pas sans toi.");
 await ouvrir(l, LINA, ID.TOM);
 const sait = async (role) => {
   if (role !== "heros") await l.click(`[data-changer=${role}]`);
