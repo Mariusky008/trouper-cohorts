@@ -22,7 +22,7 @@ import { partageEnMots } from "@/lib/direct/mini-film";
 import { gesteMini, pourTous } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes, useGestesDeLaLettre } from "../gestes";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
-import { dansSonDecor, mondeEnMots } from "@/lib/direct/mini-monde";
+import { dansSonDecor, fondDuMonde, fondDuRole, mondeEnMots } from "@/lib/direct/mini-monde";
 import { LigneReponse, useAttentions } from "../attentions/carte";
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useJour, useMonde } from "../monde";
 import { Gardable, type Garder } from "../garde";
@@ -766,6 +766,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
     prenom: a.prenom,
     moi: (monMini ?? moi).image,
     lui: lui?.image ?? "",
+    ici: fondDuMonde(monde.la?.fond)?.cle ?? fondDuRole(monMini?.cle ?? moi.role),
     demanderAge: pieces.barre.demanderAge,
     envoyer: async (envoi) => {
       const ok = recu(await appel("attention", { ami: a.id, envoi: { ...envoi, role: monde.mini ?? moi.role } }));

@@ -1,4 +1,4 @@
-/** 🌷 FAIRE PLAISIR (`docs/univers/album.md` § 35) : des fleurs, les bougies, le souffle. */
+/** 🌷 FAIRE PLAISIR (`docs/univers/album.md` § 36) : des fleurs, les bougies, le souffle. */
 import { borne, hasard, lueur, pinceau, poser, toile, type Moment, type Point, type Scene } from "./scene";
 
 const LA = "/mini/attentions";
@@ -68,7 +68,7 @@ export function fleurs(s: Scene): Moment {
     s.trace([]);
   };
   return {
-    decor: "toit",
+    decor: "ici",
     async commence() {
       im = await s.image(`${LA}/fleurs.webp`);
       if (trait.length) for (let i = 0; i < trait.length; i += 2) planter(trait[i] / 1000, trait[i + 1] / 1000, i / 2, 0);
@@ -214,7 +214,7 @@ export function bougies(s: Scene): Moment {
     });
   };
   return {
-    decor: "ville",
+    decor: "ici",
     async commence() {
       images = await Promise.all([s.image(`${LA}/gateau-allume.webp`), s.image(`${LA}/gateau-nuit.webp`)]);
     },
@@ -255,7 +255,7 @@ export function bougies(s: Scene): Moment {
       if (fete && t - noir < 9 && Math.random() < dt * 1.5) tirer();
       clarte += ((fete ? 1 : 0) - clarte) * dt * 1.4;
       const lueurs = feu * (0.93 + 0.07 * Math.sin(t * 11) * Math.sin(t * 7.3));
-      x.fillStyle = `rgba(5,6,18,${0.84 - 0.5 * clarte})`;
+      x.fillStyle = `rgba(5,6,18,${0.84 - (s.clair ? 0.2 : 0.5) * clarte})`;
       x.fillRect(0, 0, W, H);
       const cy = b + 0.28 * h;
       x.globalCompositeOperation = "destination-out";
@@ -380,7 +380,7 @@ export function souffle(s: Scene): Moment {
   };
   const lacher = (o: Graine, cx: number, cy: number) => Object.assign(o, { loin: true, x: cx + o.X * R * 0.6, y: cy + o.Y * R * 0.6, vx: hasard(60, 210), vy: hasard(-120, -10), r: Math.atan2(o.X, -o.Y), e: 1 });
   return {
-    decor: "pont",
+    decor: "ici",
     commence: fleurir,
     bas: () => void (doigt = true),
     leve: () => void (doigt = false),

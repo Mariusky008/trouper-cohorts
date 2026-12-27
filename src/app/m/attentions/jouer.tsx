@@ -1,12 +1,13 @@
 "use client";
 
 /**
- * 🌷 UNE ATTENTION EN PLEIN ÉCRAN (`docs/univers/album.md` § 35) : il la prépare, l'autre la vit, et chacun peut la revoir. La scène
+ * 🌷 UNE ATTENTION EN PLEIN ÉCRAN (`docs/univers/album.md` § 36) : il la prépare, l'autre la vit, et chacun peut la revoir. La scène
  * elle-même (`scene.ts`) ne connaît pas React ; ici, ce qu'on lui dit de faire, le mot, « quand », et les boutons.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { attentionDe, quandEnMots, quandsDe, type AttentionAEnvoyer, type CleAttention, type Quand, type Trait } from "@/lib/direct/mini-attentions";
 import { Trace } from "../ecrans";
+import { Tete } from "../messagerie";
 import { aurore, buee, lucioles, paume } from "./la";
 import { microPermis } from "./micro";
 import { bougies, fleurs, souffle } from "./plaisir";
@@ -22,7 +23,7 @@ const AIDES: Record<CleAttention, [string, string]> = {
   cafe: ["Écris l’heure dans la mousse", "Remue pour dire oui"],
   balade: ["Garde le doigt appuyé pour voir la promenade", "Garde le doigt appuyé pour dire oui, et marcher"],
   soiree: ["Ton idée s’éclaire sur le rideau", "Tire le rideau pour dire oui"],
-  buee: ["Écris sur la vitre avec ton doigt", "Essuie la vitre avec ta main"],
+  buee: ["Écris dans la buée avec ton doigt", "Essuie la buée avec ta main"],
   lucioles: ["Dessine dans la nuit", "Garde le doigt posé, elles viennent à toi"],
   paume: ["Garde ton doigt posé, pour laisser ton empreinte", "Pose ton doigt sur le sien, et reste"],
   aurore: ["Garde le doigt appuyé, et parle", "Touche le ciel pour écouter"],
@@ -34,6 +35,9 @@ const EFFACE: readonly CleAttention[] = ["fleurs", "buee", "lucioles", "aurore"]
 export type AJouer = {
   cle: CleAttention;
   prenom: string;
+  /** en haut, comme dans la conversation (vide : son initiale) */
+  tete: string;
+  ici: Reglages["ici"];
   images: Reglages["images"];
   ombre?: Reglages["ombre"];
   mot?: string;
@@ -93,8 +97,10 @@ export default function Jouer(x: AJouer) {
         cle,
         prepare,
         prenom: recue.prenom,
+        ici: recue.ici,
         mot: prepare ? lemot.current : (recue.mot ?? ""),
-        trait: recue.trait ?? [],
+        // (le téléphone a tourné : ce qu'il avait tracé est encore là)
+        trait: prepare ? trait.current : (recue.trait ?? []),
         voix: recue.voix ?? "",
         marche: recue.marche ?? ["", ""],
         images: recue.images,
@@ -123,7 +129,10 @@ export default function Jouer(x: AJouer) {
     // (le clavier change la hauteur, pas la largeur : on ne recommence que si le téléphone tourne)
     const large = la.s.W;
     const tourne = () => {
-      if (boite.current && boite.current.clientWidth !== large) setTour((n) => n + 1);
+      if (!boite.current || boite.current.clientWidth === large) return;
+      // (la voix, elle, est à redire)
+      if (prepare && attentionDe(cle)?.voix) setEtat({ aide: AIDES[cle][0], trace: false, finie: false });
+      setTour((n) => n + 1);
     };
     window.addEventListener("resize", tourne);
     return () => {
@@ -183,6 +192,10 @@ export default function Jouer(x: AJouer) {
         <div data-a="touche" role="application" tabIndex={0} aria-label={`${etat.aide || a.nom}. Au clavier : espace pour poser le doigt, les flèches pour le bouger.`} onPointerDown={() => setListe(false)} />
         <p data-a="bg" className="dit" />
         <p data-a="bd" className="dit" />
+      </div>
+      <div className="qui">
+        <Tete image={x.tete} nom={prenom} taille={42} />
+        <b>{prenom}</b>
       </div>
       <button type="button" className="pm-fermer" onClick={fermer} aria-label="Fermer" data-fermer>
         <Trace t="croix" />

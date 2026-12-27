@@ -1,6 +1,6 @@
-// 🌷 LE PETIT CLIKME : LES ATTENTIONS À VIVRE (`docs/univers/album.md` § 35), contre le faux Supabase et son faux moteur vidéo (0 $).
+// 🌷 LE PETIT CLIKME : LES ATTENTIONS À VIVRE (`docs/univers/album.md` § 36), contre le faux Supabase et son faux moteur vidéo (0 $).
 //
-// Lina écrit sur la vitre de Tom du bout du doigt ; il l'essuie. Un café, qu'il remue : c'est oui ; un tour, qu'il refuse, et leur
+// Lina écrit à Tom dans la buée, du bout du doigt ; il l'essuie. Un café, qu'il remue : c'est oui ; un tour, qu'il refuse, et leur
 // marche ne se filme qu'une fois. Puis « quand » (elle attend, il n'en sait rien), les gardes, et les dix moments s'ouvrent.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
@@ -24,7 +24,7 @@ const marches = async () => (await ia()).filter((x) => x.includes("WALKS ON THE 
 
 // ─── ce que le serveur refuse ───
 const avant = (await ia()).length;
-vrai((await envoyer(LINA, { attention: "chocolat" })).statut === 400 && (await envoyer(LINA, { attention: "buee", trait: [] })).statut === 400 && (await envoyer(LINA, { attention: "cafe", mot: " " })).statut === 400 && (await envoyer(LINA, { attention: "aurore" })).statut === 400, "une attention inconnue, une vitre vide, un café sans heure, une aurore sans voix : rien ne part");
+vrai((await envoyer(LINA, { attention: "chocolat" })).statut === 400 && (await envoyer(LINA, { attention: "buee", trait: [] })).statut === 400 && (await envoyer(LINA, { attention: "cafe", mot: " " })).statut === 400 && (await envoyer(LINA, { attention: "aurore" })).statut === 400, "une attention inconnue, une buée vide, un café sans heure, une aurore sans voix : rien ne part");
 vrai((await envoyer(LINA, { attention: "souffle", mot: "sale pute" })).statut === 400, "un gros mot ne se cache pas dans un pissenlit");
 vrai((await envoyer(LINA, { attention: "buee", trait: [[1, 2, 3, 4]] }, ID.MAX)).statut === 403 && (await envoyer(MAX, { attention: "cafe", mot: "15 h" }, ID.LINA)).statut === 403 && (await envoyer(LINA, { attention: "fleurs" }, ID.MAX)).ok, "entre un adulte et un mineur : des fleurs, oui ; ni rendez-vous, ni dessin");
 
@@ -102,7 +102,7 @@ await vue(lina, "1-choisir");
 await lina.click("[data-fermer-ciel]");
 
 await lina.preparer("la", "buee");
-vrai(await lina.locator("[data-envoyer-attention]").isDisabled(), "rien d'écrit sur la vitre : rien à envoyer");
+vrai(await lina.locator("[data-envoyer-attention]").isDisabled(), "rien d'écrit dans la buée : rien à envoyer");
 await lina.doigt([[0.3, 0.3], [0.3, 0.45], [0.5, 0.45], [0.5, 0.3]]);
 await lina.click("[data-choisir-quand]");
 vrai((await lina.locator("[data-quand]").allInnerTexts()).join() === "Maintenant,À son réveil,Quand il pleuvra chez Tom,Quand Tom t’écrira", "« quand » : quatre moments");
@@ -115,7 +115,7 @@ vrai((await lina.innerText("[data-carte-attention=buee]")).includes("Pas encore 
 const tom = await telephone(TOM);
 await tom.goto(`${BASE}/m/${TOM}`, { waitUntil: "networkidle" });
 await tom.click("[data-onglet-mini=messages]");
-vrai((await tom.innerText(`[data-fil="${ID.LINA}"]`)).includes("Lina a écrit sur ta vitre"), "dans sa liste : « Lina a écrit sur ta vitre »");
+vrai((await tom.innerText(`[data-fil="${ID.LINA}"]`)).includes("Lina t’a écrit dans la buée"), "dans sa liste : « Lina t’a écrit dans la buée »");
 await tom.ouvrir();
 await tom.vivre("buee");
 await tom.waitForTimeout(1500);

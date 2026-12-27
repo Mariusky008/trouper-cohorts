@@ -1,4 +1,4 @@
-/** ☕ ON SE VOIT ? (`docs/univers/album.md` § 35) : un café, un tour, ce soir. On y répond d'un geste ; « Pas cette fois » dit non. */
+/** ☕ ON SE VOIT ? (`docs/univers/album.md` § 36) : un café, un tour, ce soir. On y répond d'un geste ; « Pas cette fois » dit non. */
 import { chargerMarche, type Marche } from "../marche";
 import { BRUIT, type Programme } from "./lumiere";
 import { doree, vapeur } from "./plaisir";
@@ -107,7 +107,7 @@ export function cafe(s: Scene): Moment {
     s.son.accord([392, 523, 659, 784]);
   };
   return {
-    decor: "pont",
+    decor: "ici",
     async commence() {
       s.devant(true);
       images = await Promise.all(["table.jpg", "tasse.webp"].map((i) => s.image(`/mini/attentions/${i}`)));

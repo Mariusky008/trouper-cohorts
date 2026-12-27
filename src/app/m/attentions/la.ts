@@ -1,4 +1,4 @@
-/** 🌌 ÊTRE LÀ (`docs/univers/album.md` § 35) : la buée, les lucioles, « Je pense à toi », l'aurore. */
+/** 🌌 ÊTRE LÀ (`docs/univers/album.md` § 36) : la buée, les lucioles, « Je pense à toi », l'aurore. */
 import type { Trait } from "@/lib/direct/mini-attentions";
 import { BRUIT, flouter, type Programme } from "./lumiere";
 import { ouvrirDictee, type Dictee } from "./micro";
@@ -27,7 +27,7 @@ const loin = (t: number[], [a, b]: [number, number], d: number) => !t.length || 
 // ─── la buée ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const VITRE = `${BRUIT}
-uniform sampler2D Tnet,Tflou,Tmain,Tgout;uniform vec2 R;uniform float air;
+uniform sampler2D Tnet,Tflou,Tmain,Tgout;uniform vec2 R;uniform float air,monte;
 vec3 perles(vec2 q,float c){vec2 i=floor(q/c),f=fract(q/c)-.5;vec2 o=(vec2(h(i),h(i+7.3))-.5)*.5;float r=.12+.3*h(i+3.1);vec2 d=(f-o)/r;float l=dot(d,d);return l<1.&&h(i+9.)>.35?vec3(d,sqrt(1.-l)):vec3(0);}
 void main(){
   vec2 px=1./R;vec2 q=u*R;
@@ -39,21 +39,22 @@ void main(){
   vec3 fl=texture2D(Tflou,u+(vec2(n(q*.09),n(q*.09+40.))-.5)*.02).rgb;
   float ep=.8+.32*n(q*.015)+.16*n(q*.07);
   vec3 bu=fl*(1.02)+vec3(.30,.31,.33)*.42*ep*(.45+dot(fl,vec3(.6)))+vec3(.025,.03,.04);
+  bu*=mix(1.,.86,smoothstep(.6,1.2,dot(bu,vec3(.333))));
   bu*=.955+.09*h(floor(q*1.4));
   vec3 b=perles(q,5.5);if(b.z>0.)bu=mix(bu,texture2D(Tnet,u-b.xy*.05).rgb*.75+fl*.4+pow(max(0.,dot(b,normalize(vec3(-.5,-.7,.6)))),14.)*.35,.38);
   vec3 net=texture2D(Tnet,u+gm*.05).rgb;
   float bord=smoothstep(.05,.5,length(gm));
   vec3 co=mix(bu,net+bord*.10*max(0.,-gm.y*2.),ouvert);
-  float a=mix(1.,bord*.85,ouvert);
+  float a=mix(1.,bord*.85*(1.-air),ouvert);
   float go=smoothstep(.32,.5,g.r);
   vec2 nn=-gr*1.5;
   vec3 e=texture2D(Tnet,clamp(vec2(u.x,u.y)+nn*.32,0.,1.)).rgb*(.72+.6*clamp(nn.y+.5,0.,1.));
   e+=pow(max(0.,dot(normalize(vec3(nn*2.2,1.)),normalize(vec3(-.45,-.65,.62)))),26.)*.85;
   co=mix(co,e,go);a=max(a,go);
-  gl_FragColor=vec4(co*a,a);}`;
+  gl_FragColor=vec4(co*a,a)*monte;}`;
 type Goutte = { x: number; y: number; r: number; v: number; s: number; pousse?: true };
 
-/** Il écrit du doigt sur la vitre ; l'autre l'essuie, et le voit derrière, sous la pluie. */
+/** La buée monte là où ils sont, il y écrit du doigt ; l'autre l'essuie, et les revoit tous les deux, au même endroit. */
 export function buee(s: Scene): Moment {
   const [W, H] = [Math.round(s.W), Math.round(s.H)];
   // (`main` : ce que le doigt a ouvert, en rouge ; `eau` : les gouttes)
@@ -67,6 +68,9 @@ export function buee(s: Scene): Moment {
   let essuie = false;
   let air = 0;
   let mesure = 0;
+  /** la buée qui monte */
+  let monte = s.calme ? 1 : 0;
+  const soleil = lueur(128, [[0, "#fff3c8e0"], [0.3, "#ffd98a70"], [1, "#ffb84a00"]]);
   /** (chez l'autre, il s'écrit sous ses yeux) */
   let ecrit = 0;
   const longueur = trait.reduce((n, t) => n + t.length / 2, 0);
@@ -108,10 +112,10 @@ export function buee(s: Scene): Moment {
     ecrit = points;
   };
   return {
-    decor: "rue",
+    decor: "ici",
     async commence() {
       s.devant(true);
-      s.son.souffle("pluie", 1900, 0.13, 0.45);
+      if (s.pleut) s.son.souffle("pluie", 1900, 0.13, 0.45);
       noir();
       const net = await s.photo();
       if (s.parti() || !s.lumiere) return;
@@ -152,7 +156,9 @@ export function buee(s: Scene): Moment {
       s.trace([]);
     },
     image(x, t, dt) {
-      if (ecrit < longueur && !essuie) {
+      monte = Math.min(1, monte + dt / 1.1);
+      // (d'abord la buée, puis les mots)
+      if (monte === 1 && ecrit < longueur && !essuie) {
         ecrire(Math.min(longueur, s.calme || s.prepare ? longueur : ecrit + dt * Math.max(60, longueur / 2.4)));
         if (ecrit === longueur) couler(6);
       }
@@ -199,10 +205,10 @@ export function buee(s: Scene): Moment {
       if (vitre && s.lumiere) {
         s.lumiere.texture(vitre, 2, main);
         s.lumiere.texture(vitre, 3, eau);
-        s.lumiere.peindre(vitre, { Tnet: 0, Tflou: 1, Tmain: 2, Tgout: 3, R: [s.W, s.H], air });
+        s.lumiere.peindre(vitre, { Tnet: 0, Tflou: 1, Tmain: 2, Tgout: 3, R: [s.W, s.H], air, monte });
       } else {
         // (sans WebGL : une vitre blanche, où l'on voit les traits en creux)
-        x.globalAlpha = 0.8 * (1 - air);
+        x.globalAlpha = 0.8 * (1 - air) * monte;
         x.fillStyle = "#c9d3da";
         x.fillRect(0, 0, W, H);
         x.globalAlpha = 1 - air;
@@ -211,7 +217,11 @@ export function buee(s: Scene): Moment {
         x.globalCompositeOperation = "source-over";
         x.globalAlpha = 1;
       }
-      if (air) pleuvoir(x, s, t, 46, 0.3 * air);
+      if (!air) return;
+      if (s.pleut) return pleuvoir(x, s, t, 46, 0.3 * air);
+      // (la lumière revient avec eux)
+      x.globalCompositeOperation = "lighter";
+      poser(x, soleil, W * 0.78, H * 0.16, W * 0.75, air * (s.clair ? 0.75 : 0.3) * (0.94 + 0.06 * Math.sin(t)));
     },
   };
 }
@@ -258,7 +268,7 @@ export function lucioles(s: Scene): Moment {
   };
   viser();
   return {
-    decor: "plage",
+    decor: "ici",
     commence: () => undefined,
     bas(p) {
       doigt = p;
@@ -301,7 +311,7 @@ export function lucioles(s: Scene): Moment {
           s.apres(2300, () => s.fini("C’est pour moi, ça\u00a0?"));
         }
       }
-      x.fillStyle = "rgba(4,7,22,.66)";
+      x.fillStyle = s.clair ? "rgba(4,7,22,.84)" : "rgba(4,7,22,.66)";
       x.fillRect(0, 0, W, H);
       x.globalCompositeOperation = "destination-out";
       let pres = 0;
@@ -336,11 +346,11 @@ export function lucioles(s: Scene): Moment {
         o.x += o.vx * dt;
         o.y += o.vy * dt;
         o.l = vise ? 0.72 + 0.28 * Math.sin(t * o.f + o.a) : borne(0.25 + 0.75 * Math.sin(t * o.f * 0.7 + o.a), 0.06, 1);
-        if (i % 5 === 0) poser(x, noirci, o.x, o.y, W * 0.42, 0.3 * o.l);
+        if (i % 5 === 0) poser(x, noirci, o.x, o.y, W * 0.42, (s.clair ? 0.045 : 0.3) * o.l);
       });
       // (leur lumière arrive sur les visages)
       jour += ((forme ? 1 : borne(pres / 160)) - jour) * dt * 1.5;
-      for (const k of ["g", "d"] as const) poser(x, noirci, s.places[k].x, s.places[k].haut + W * 0.12, W * 0.34, 0.95 * jour);
+      for (const k of ["g", "d"] as const) poser(x, noirci, s.places[k].x, s.places[k].haut + W * 0.12, W * 0.34, (s.clair ? 0.6 : 0.95) * jour);
       x.globalCompositeOperation = "lighter";
       for (const o of la) poser(x, halo, o.x, o.y, 11 * o.s * (W / 360), o.l);
     },

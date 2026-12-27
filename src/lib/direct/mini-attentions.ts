@@ -1,5 +1,5 @@
 /**
- * 🌷 LES ATTENTIONS À VIVRE (`docs/univers/album.md` § 35, maquette https://claude.ai/artifact/Hf3jvis3EUXSwPdD2GH52d) : dix moments que
+ * 🌷 LES ATTENTIONS À VIVRE (`docs/univers/album.md` § 36, maquette https://claude.ai/artifact/Hf3jvis3EUXSwPdD2GH52d) : dix moments que
  * l'on prépare du bout du doigt, et que l'autre fait vivre avec le sien. Gratuits : tout est fait d'avance ; seule la marche d'« Un
  * tour » se filme, une fois par Mini-moi. Ici : la forme. Le serveur : `mini-attentions-serveur.ts` ; à l'écran : `src/app/m/attentions/`.
  */
@@ -25,7 +25,7 @@ export const ATTENTIONS = [
   { cle: "cafe", envie: "voir", nom: "Un café", moi: "Tu as servi un café", lui: "t’a servi un café", fait: "", mot: { nom: "Quand\u00a0?", depart: "15 h\u00a0?", max: 16 }, invite: "le café" },
   { cle: "balade", envie: "voir", nom: "Un tour", moi: "Tu as proposé un tour", lui: "voudrait marcher avec toi", fait: "", mot: { nom: "Quand\u00a0?", depart: "Samedi, on va prendre l’air\u00a0?", max: 34 }, invite: "le tour" },
   { cle: "soiree", envie: "voir", nom: "Ce soir", moi: "Tu as proposé une soirée", lui: "cache quelque chose derrière un rideau", fait: "", mot: { nom: "Le programme", depart: "Ce soir, 21 h", max: 26 }, invite: "la soirée" },
-  { cle: "buee", envie: "la", nom: "La buée", moi: "Tu as écrit sur sa vitre", lui: "a écrit sur ta vitre", fait: "a essuyé la vitre", dessine: true },
+  { cle: "buee", envie: "la", nom: "La buée", moi: "Tu as écrit dans la buée", lui: "t’a écrit dans la buée", fait: "a essuyé la buée", dessine: true },
   { cle: "lucioles", envie: "la", nom: "Les lucioles", moi: "Tu as dessiné dans la nuit", lui: "t’attend dans la nuit", fait: "a vu tes lucioles", dessine: true },
   { cle: "paume", envie: "la", nom: "Je pense à toi", moi: "Tu as laissé ton empreinte", lui: "pense à toi", fait: "a posé son doigt sur le tien", dessine: true },
   { cle: "aurore", envie: "la", nom: "L’aurore", moi: "Ta voix est dans le ciel", lui: "t’a parlé dans le ciel", fait: "a écouté ta voix", voix: true },

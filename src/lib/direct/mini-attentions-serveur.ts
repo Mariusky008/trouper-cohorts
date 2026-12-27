@@ -1,5 +1,5 @@
 /**
- * 🌷 LES ATTENTIONS À VIVRE, CÔTÉ SERVEUR (`docs/univers/album.md` § 35). La forme : `mini-attentions.ts`. Une attention est un message de
+ * 🌷 LES ATTENTIONS À VIVRE, CÔTÉ SERVEUR (`docs/univers/album.md` § 36). La forme : `mini-attentions.ts`. Une attention est un message de
  * leur conversation (`mini-amis-serveur.ts`) ; celle qui attend le réveil, la pluie ou un mot de l'autre est rangée à côté (`attend`),
  * et l'autre n'en sait rien jusque-là. Rien ne tourne en fond : on regarde si c'est le moment quand il ouvre ClikMe.
  */

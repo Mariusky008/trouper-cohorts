@@ -521,7 +521,7 @@ https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH. Plan en quatre lots, validé 
 - **Gratuit, 0 $** : tout est fait d'avance, rien ne se génère. Seul le bisou se filme, une fois par Mini-moi, comme les autres gestes (§ 18).
 - **Un petit nuage en verre**, à côté de « ··· ». Règle du propriétaire : rien de gros ni de blanc posé sur la scène. Il dit « Votre ciel » quatre
   secondes tant que rien n'est posé, puis se tait.
-- (27 décembre : les six objets dessinés, chocolat, fleurs, gâteau, lucioles, cœurs, ballons, ne se posent plus : voir § 35.)
+- (27 décembre : les six objets dessinés, chocolat, fleurs, gâteau, lucioles, cœurs, ballons, ne se posent plus : voir § 36.)
 - **On essaie sans rien envoyer** : chaque toucher se voit chez soi ; « Montrer à Léo » l'envoie. Une attention de chaque sorte à la fois
   (un objet, ce qui flotte, une musique, un petit mot de 40 lettres) ; la retoucher l'enlève.
 - **L'autre le voit changer** : à l'ouverture, d'abord celui d'avant, puis le nouveau se lève. Une ligne reste dans la conversation, une
@@ -868,7 +868,7 @@ https://claude.ai/artifact/NE2dyo2yV9nn7VPtNTemBK. Rien ne se génère, rien ne 
   règle que lorsqu'on en change dans le ciel, § 28). Avec une vidéo du jour, c'est la réaction qui choisit : rien ne change.
 - Essais : `mini-messages.mjs` (les choix, le glissé, les images, les petits écrans), `mini-lettres.mjs` (l'ami voit ce décor).
 
-## 35. 🌷 Les attentions à vivre (27 décembre 2026)
+## 36. 🌷 Les attentions à vivre (27 décembre 2026)
 
 Le propriétaire, 27 décembre : les attentions étaient « mauvaises et très année 2000 plutôt que 2030 », puis « des moments de la vie
 en fait ». Maquette validée à 12 h 24 : https://claude.ai/artifact/Hf3jvis3EUXSwPdD2GH52d. Une attention n'est plus une icône
@@ -882,13 +882,16 @@ posée : c'est un moment en plein écran, que l'un prépare du bout du doigt et 
 | On se voit ? | Un café | écrit l'heure dans la mousse | remue : c'est oui |
 | | Un tour | propose un moment | garde le doigt posé, ils marchent : c'est oui |
 | | Ce soir | écrit le programme en lumière | tire le rideau : c'est oui |
-| Être là | La buée | écrit sur la vitre | l'essuie, et le voit derrière |
+| Être là | La buée | la buée monte, il y écrit | l'essuie, et les revoit au même endroit |
 | | Les lucioles | dessine dans la nuit | elles accourent, puis redessinent |
 | | Je pense à toi | laisse son empreinte | pose son doigt dessus, le jour se lève |
 | | L'aurore | parle | touche le ciel, et l'écoute |
 
 - **Où** : le petit nuage, onglet « Attention », ou « Une attention » dans le « + ». Dans la conversation, une carte ; on peut la
   revivre. Quand il revoit la sienne, il la voit comme l'autre l'a vue.
+- **On ne change pas de lieu** (retour du propriétaire, 27 décembre) : fleurs, bougies, souffle, café, buée et lucioles se jouent là où
+  ils sont assis dans leur conversation (`decor: "ici"`), avec le prénom et la tête de l'ami en haut. Seuls voyagent « Un tour », « Ce
+  soir », « Je pense à toi » (la pluie, puis le jour) et l'aurore (la nuit).
 - **Une invitation se répond** d'un geste (oui) ou par « Pas cette fois ». La première réponse reste ; l'autre est prévenu.
 - **« Quand »** : maintenant, à son réveil (dès 6 h), quand il pleuvra chez lui (sa ville, jamais sa position ; au bout de
   14 jours elle arrive quand même), quand il m'écrira. Une invitation n'a que « maintenant » et « à son réveil ». L'autre n'en

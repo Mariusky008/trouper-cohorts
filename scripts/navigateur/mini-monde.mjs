@@ -66,7 +66,7 @@ await l.click("[data-changer-ciel]");
 await l.click("[data-poser=etoiles]");
 await l.click("[data-onglet-ciel=attention]");
 await l.click("[data-envie=musique]");
-vrai(!(await l.locator("[data-poser=tasse],[data-poser=lucioles]").count()), "le chocolat et les lucioles d'avant ne se posent plus (§ 35)");
+vrai(!(await l.locator("[data-poser=tasse],[data-poser=lucioles]").count()), "le chocolat et les lucioles d'avant ne se posent plus (§ 36)");
 await l.click("[data-poser=mot]");
 await l.fill("[data-petit-mot-champ]", "Demain sera plus doux");
 await l.waitForTimeout(1000);
@@ -78,7 +78,7 @@ await l.waitForSelector("[data-petit-mot]");
 await vue(l, "3-pose");
 
 // ─── Tom le voit changer ───
-// (un chocolat et des lucioles posés avant le § 35 : ils se voient toujours)
+// (un chocolat et des lucioles posés avant le § 36 : ils se voient toujours)
 await change(LINA, { fond: "etoiles", objet: "tasse", air: "lucioles", mot: "Demain sera plus doux" });
 const t = await telephone(TOM, ID.LINA);
 await t.goto(`${BASE}/m/${TOM}`, { waitUntil: "networkidle" });

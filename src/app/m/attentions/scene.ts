@@ -1,8 +1,9 @@
 /**
- * 🎬 LA SCÈNE D'UNE ATTENTION (`docs/univers/album.md` § 35) : le décor, les deux Mini-moi, le son, le doigt. Chaque attention est un
+ * 🎬 LA SCÈNE D'UNE ATTENTION (`docs/univers/album.md` § 36) : le décor, les deux Mini-moi, le son, le doigt. Chaque attention est un
  * `Moment` (`plaisir.ts`, `voir.ts`, `la.ts`) dessiné image par image par-dessus. Rien ne vient d'un serveur, sauf les Mini-moi.
  */
 import type { CleAttention, Trait } from "@/lib/direct/mini-attentions";
+import { fondDuMonde, type CleFond } from "@/lib/direct/mini-monde";
 import { ASSISE, ASSISE_REBORD } from "@/lib/direct/mini-scene";
 import { leSon } from "../film";
 import { ecouterSouffle } from "./micro";
@@ -13,7 +14,8 @@ type Dessin = CanvasRenderingContext2D;
 export type Cote = "g" | "d";
 /** `x`, `t`, `dt` : la toile, l'heure et le temps passé, en secondes. */
 export type Moment = {
-  decor: CleDecor;
+  /** `ici` : là où ils sont assis dans leur conversation, sans changer de lieu */
+  decor: CleDecor | "ici";
   commence: () => void | Promise<void>;
   image: (x: Dessin, t: number, dt: number) => void;
   bas?: (p: Point) => void;
@@ -31,6 +33,8 @@ export type Reglages = {
   /** il la prépare (sinon, il la reçoit) */
   prepare: boolean;
   prenom: string;
+  /** leur monde à deux */
+  ici: CleFond;
   mot: string;
   trait: Trait;
   /** 🎙️ la voix reçue, ou celle qu'il vient d'enregistrer */
@@ -52,7 +56,8 @@ export type Reglages = {
 
 const NUIT = "brightness(.5) saturate(.6) hue-rotate(190deg)";
 /** `muret` vide : ils sont sur le nuage ; `voile`, `nuage` : la lumière du ciel ; `large` : une image plus haute que les autres. */
-type Decor = { image: string; muret?: string; sol: string; lumiere: string; voile?: string; nuage?: string; large?: [number, number] };
+type Voile = readonly (readonly [number, string])[];
+type Decor = { image: string; muret?: string; sol: string; lumiere: string; voile?: Voile; nuage?: string; large?: [number, number] };
 const role = (r: string) => ({ image: `/mini/decors/${r}.jpg`, muret: `/mini/decors/${r}-muret.webp` });
 const monde = (m: string) => ({ image: `/mini/mondes/${m}.jpg`, muret: `/mini/mondes/${m}-muret.webp` });
 const CIEL = "/mini/decors/ange.jpg";
@@ -63,11 +68,22 @@ export const DECORS = {
   toit: { ...monde("toit"), sol: "#16202e", lumiere: "brightness(.95)" },
   ville: { ...role("heros"), sol: "#101528", lumiere: "sepia(.12)" },
   soiree: { image: "/mini/creer/rooftop.webp", large: [720, 1290], muret: "/mini/decors/showman-muret.webp", sol: "#1c0a08", lumiere: "brightness(1)" },
-  pluie: { image: CIEL, sol: "#1b2440", voile: "linear-gradient(#18213cf2,#3a4665e0)", nuage: "brightness(.5) saturate(.4)", lumiere: "brightness(.72) saturate(.6)" },
-  aube: { image: CIEL, sol: "#5a2743", voile: "linear-gradient(#3d2a7899,#e0637f8c 45%,#ffb05a66)", nuage: "sepia(.35) saturate(1.6) hue-rotate(-18deg)", lumiere: "sepia(.15) saturate(1.2) brightness(1.05)" },
-  nuit: { image: CIEL, sol: "#0d1038", voile: "linear-gradient(#04061af7,#0b1038ee 55%,#2a2f78cc)", nuage: NUIT, lumiere: "brightness(.8) saturate(.85)" },
+  pluie: { image: CIEL, sol: "#1b2440", voile: [[0, "#18213cf2"], [1, "#3a4665e0"]], nuage: "brightness(.5) saturate(.4)", lumiere: "brightness(.72) saturate(.6)" },
+  aube: { image: CIEL, sol: "#5a2743", voile: [[0, "#3d2a7899"], [0.45, "#e0637f8c"], [1, "#ffb05a66"]], nuage: "sepia(.35) saturate(1.6) hue-rotate(-18deg)", lumiere: "sepia(.15) saturate(1.2) brightness(1.05)" },
+  nuit: { image: CIEL, sol: "#0d1038", voile: [[0, "#04061af7"], [0.55, "#0b1038ee"], [1, "#2a2f78cc"]], nuage: NUIT, lumiere: "brightness(.8) saturate(.85)" },
 } as const satisfies Record<string, Decor>;
 export type CleDecor = keyof typeof DECORS;
+/** La lumière des ciels de « votre monde » (celle de `monde.tsx`, qui bouge ; ici, il faut aussi pouvoir la peindre). */
+const VOILES: Partial<Record<CleFond, Voile>> = {
+  soleil: [[0, "#ffe39a38"], [0.6, "#ffe39a00"]],
+  couchant: [[0, "#6a2a7ab0"], [0.45, "#ff6d4a90"], [1, "#ffae5a70"]],
+  etoiles: [[0, "#070c36f5"], [0.55, "#1b1a5ae0"], [1, "#3a2f86b8"]],
+  neige: [[0, "#5f7390c0"], [1, "#b9c8dcb0"]],
+  pluie: [[0, "#141d36e8"], [0.6, "#2d3a5cc0"], [1, "#3a4668b0"]],
+  orage: [[0, "#070b1cf5"], [0.6, "#1a2444d8"], [1, "#26315ad0"]],
+};
+const PLUVIEUX: readonly CleFond[] = ["pluie", "orage", "rue"];
+const CLAIRS: readonly CleFond[] = ["soleil", "arc", "neige", "couchant", "pont"];
 const NUAGE = "/mini/decors/nuage.webp";
 const OMBRE = "drop-shadow(0 4px 4px #0006)";
 type Boite = [x: number, y: number, l: number, h: number];
@@ -105,7 +121,12 @@ export function creerScene(boite: HTMLElement, reglages: Reglages, moments: Reco
   let dernier = 0;
   let debut = 0;
   let fait = false;
-  let decor: CleDecor = "rue";
+  let decor: Moment["decor"] = "ici";
+  const decorDe = (cle: Moment["decor"]): Decor => {
+    if (cle !== "ici") return DECORS[cle];
+    const f = fondDuMonde(reglages.ici)!;
+    return { image: f.image, muret: f.muret, sol: f.sol, lumiere: f.lumiere.replace(/drop-shadow\([^)]*\)/g, ""), nuage: f.nuage, voile: VOILES[reglages.ici] };
+  };
 
   // ─── les images : passées par `fetch`, pour qu'une toile ait le droit de les relire ───
   const lues = new Map<string, Promise<HTMLImageElement>>();
@@ -161,6 +182,9 @@ export function creerScene(boite: HTMLElement, reglages: Reglages, moments: Reco
     H: boite.clientHeight,
     r,
     calme: window.matchMedia("(prefers-reduced-motion:reduce)").matches,
+    /** là où ils sont : il pleut ; il y fait jour */
+    pleut: PLUVIEUX.includes(reglages.ici),
+    clair: CLAIRS.includes(reglages.ici),
     parti: () => parti,
     image,
     peindre,
@@ -204,10 +228,18 @@ export function creerScene(boite: HTMLElement, reglages: Reglages, moments: Reco
       const c = toile(s.W, s.H);
       const g = pinceau(c);
       const p = placer(decor);
-      const l = await Promise.all([image(DECORS[decor].image), image((DECORS[decor] as Decor).muret ?? NUAGE), mini("d"), mini("g")]);
-      g.fillStyle = DECORS[decor].sol;
+      const la = decorDe(decor);
+      const l = await Promise.all([image(la.image), image(la.muret ?? NUAGE), mini("d"), mini("g")]);
+      g.fillStyle = la.sol;
       g.fillRect(0, 0, s.W, s.H);
-      [p.ciel, p.siege, ...(await assis())].forEach((b, i) => b && peindre(g, l[i], ...b));
+      [p.ciel, p.siege, ...(await assis())].forEach((b, i) => {
+        if (b) peindre(g, l[i], ...b);
+        if (i || !la.voile) return;
+        const v = g.createLinearGradient(0, 0, 0, s.H);
+        for (const [ou, c] of la.voile) v.addColorStop(ou, c);
+        g.fillStyle = v;
+        g.fillRect(0, 0, s.W, s.H);
+      });
       const bas = g.createLinearGradient(0, s.H * 0.8, 0, s.H);
       bas.addColorStop(0, "#0000");
       bas.addColorStop(1, "#0009");
@@ -255,9 +287,9 @@ export function creerScene(boite: HTMLElement, reglages: Reglages, moments: Reco
     son: null as unknown as Son,
   };
 
-  function placer(cle: CleDecor): { y0: number; petit: number; ciel: Boite; siege: Boite } {
+  function placer(cle: Moment["decor"]): { y0: number; petit: number; ciel: Boite; siege: Boite } {
     const { W, H } = s;
-    const d: Decor = DECORS[cle];
+    const d = decorDe(cle);
     const y0 = H * 0.715;
     const petit = Math.min(W, H * 0.62);
     if (d.large) {
@@ -272,7 +304,7 @@ export function creerScene(boite: HTMLElement, reglages: Reglages, moments: Reco
   /** Où sont les deux, assis (à droite d'abord : le sien passe devant). */
   async function assis(): Promise<[Boite | null, Boite | null]> {
     const { y0, petit } = placer(decor);
-    const surNuage = !("muret" in DECORS[decor]);
+    const surNuage = !decorDe(decor).muret;
     const h = petit * 0.47;
     const un = async (k: Cote): Promise<Boite | null> => {
       const im = await mini(k);
@@ -290,16 +322,16 @@ export function creerScene(boite: HTMLElement, reglages: Reglages, moments: Reco
     if (b) Object.assign(el.style, { left: `${b[0]}px`, top: `${b[1]}px`, width: `${b[2]}px`, height: `${b[3]}px` });
   };
   /** `n` vide : la scène ; « 2 » : son double, dans une autre lumière. */
-  async function habiller(n: "" | "2", cle: CleDecor) {
+  async function habiller(n: "" | "2", cle: Moment["decor"]) {
     if (!n) decor = cle;
-    const d: Decor = DECORS[cle];
+    const d = decorDe(cle);
     const p = placer(cle);
     const el = (k: string) => q<HTMLImageElement>(`${k}${n}`);
     if (!n) boite.style.background = d.sol;
     mettre(el("ciel"), p.ciel);
     mettre(el("siege"), p.siege);
     el("siege").style.filter = d.nuage ?? "none";
-    q<HTMLElement>(`voile${n}`).style.background = d.voile ?? "none";
+    q<HTMLElement>(`voile${n}`).style.background = d.voile ? `linear-gradient(${d.voile.map(([ou, c]) => `${c} ${ou * 100}%`).join()})` : "none";
     const [ciel, siege, lui, moi, b] = await Promise.all([image(d.image), image(d.muret ?? NUAGE), mini("d"), mini("g"), assis()]);
     if (parti) return;
     el("ciel").src = ciel.src;

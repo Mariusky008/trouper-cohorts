@@ -1,10 +1,11 @@
 "use client";
 
-/** 🌷 LES ATTENTIONS DANS LA CONVERSATION (`docs/univers/album.md` § 35) : la carte, la réponse, le choix ; le plein écran est dans `jouer.tsx`. */
+/** 🌷 LES ATTENTIONS DANS LA CONVERSATION (`docs/univers/album.md` § 36) : la carte, la réponse, le choix ; le plein écran est dans `jouer.tsx`. */
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import { ATTENTIONS, attentionDe, pourTousLesAges, quandEnMots, reponseEnMots, type AttentionPublique, type CleAttention, type Envie } from "@/lib/direct/mini-attentions";
 import { costume, type FilPublic, type MessagePublic } from "@/lib/direct/mini-clikme";
+import type { CleFond } from "@/lib/direct/mini-monde";
 import { leSon } from "../film";
 import type { AJouer } from "./jouer";
 
@@ -85,6 +86,8 @@ export function useAttentions(o: {
   /** son Mini-moi ici, et celui de l'autre (vide : il n'en montre pas) */
   moi: string;
   lui: string;
+  /** là où ils sont assis, en haut de leur conversation */
+  ici: CleFond;
   demanderAge?: () => void;
   envoyer: NonNullable<AJouer["envoyer"]>;
   vivre: (message: string, oui: boolean) => Promise<boolean>;
@@ -107,6 +110,8 @@ export function useAttentions(o: {
         key={m?.id ?? ouverte.cle}
         cle={ouverte.cle}
         prenom={o.prenom}
+        tete={o.lui}
+        ici={o.ici}
         images={inverse ? { g: lui, d: o.moi } : { g: o.moi, d: lui }}
         ombre={o.lui ? undefined : inverse ? "g" : "d"}
         fermer={fermer}
@@ -133,7 +138,10 @@ export const STYLES_ATTENTIONS = `
 .pm-att [data-a=touche]:focus-visible{box-shadow:inset 0 0 0 3px #ffc46b}
 .pm-att .dit{position:absolute;z-index:8;margin:0;width:max-content;max-width:62%;padding:9px 15px;border-radius:20px;background:#fff;color:#1d1410;font:800 16px/1.25 var(--pm-texte),sans-serif;text-wrap:balance;transform:translate(-50%,8px) scale(.7);opacity:0;transition:.3s cubic-bezier(.2,1.5,.4,1);pointer-events:none}
 .pm-att .dit.la{opacity:1;transform:translate(-50%,0)}
+.pm-att{animation:pm-att-la .45s ease both}
+@keyframes pm-att-la{from{opacity:0}}
 .pm-att>.pm-fermer{z-index:9}
+.pm-att .qui{position:absolute;z-index:9;inset:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 72px 34px 14px;background:linear-gradient(#160d1fb0,#160d1f00);color:#fff;font:800 18px var(--pm-texte),sans-serif;pointer-events:none}
 .pm-att .commandes{position:absolute;z-index:9;inset:auto 0 0;padding:46px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000a 45%);pointer-events:none;color:#fff}
 .pm-att .commandes>form,.pm-att .actes{pointer-events:auto}
 .pm-att .commandes>*{max-width:520px;margin-inline:auto}
@@ -159,5 +167,5 @@ button.pm-att-carte{cursor:pointer}
 .pm-choisir .rangee.attentions{gap:10px}
 .pm-choisir .rangee.attentions button{width:92px}
 .pm-choisir .rangee.attentions img{width:92px;height:116px;border-radius:18px;object-fit:cover;background:#ffffff1f}
-@media (prefers-reduced-motion:reduce){.pm-att .dit{transition:none}}
+@media (prefers-reduced-motion:reduce){.pm-att{animation:none}.pm-att .dit{transition:none}}
 `;
