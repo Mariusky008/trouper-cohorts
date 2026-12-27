@@ -69,6 +69,11 @@ export default async function PageSeriePro() {
         {lignes.length} commerce{lignes.length > 1 ? "s" : ""} · IA ce mois-ci ({mois}) : <b>{dollars(total)}</b> · plafond d’usage par commerce : {dollars(plafond)} (la fabrication de la troupe n’y
         compte pas).
       </p>
+      <p style={{ margin: "12px 0 0" }}>
+        <Link href="/admin/humain/serie-pro/demo" style={{ display: "inline-block", padding: "10px 16px", borderRadius: 12, background: "#8b5cf6", color: "#fff", fontWeight: 700, textDecoration: "none" }} data-lien-demo>
+          🎬 La démo devant un pro
+        </Link>
+      </p>
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 16, fontSize: 14 }} data-series>
         <thead>
           <tr style={{ textAlign: "left", borderBottom: "2px solid #ddd" }}>

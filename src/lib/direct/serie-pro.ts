@@ -191,6 +191,8 @@ export type Serie = {
   offerts?: number;
   /** 📅 L'abonnement mensuel (voir `etatAbonnement`). */
   abonnement?: Abonnement;
+  /** 🎬 Une démo tournée devant le pro (`serie-pro-demo-serveur.ts`) : quand, et quand il l'a récupérée (« Je veux la suite »). */
+  demo?: { le: string; reclamee: string | null } | null;
 };
 /** 🏘️ Une demande de cross-over reçue : sa réponse, et l'épisode qui en est sorti. */
 export type Demande = {

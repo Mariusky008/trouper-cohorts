@@ -742,6 +742,28 @@ Le code : `annonce.tsx` (`Express`, `MODELES_EXPRESS`), `annonce-nouvelle` avec 
 (`serie-pro-annonce-serveur.ts`, `minuitParis()`). Les réponses automatiques aux clients ont été refusées. Essai :
 `serie-pro.mjs`.
 
+### 12.16 La démo devant un pro (27 décembre 2026)
+
+Maquette validée par le propriétaire (« ok ») : https://claude.ai/artifact/D7vrBxwMMzwtunPLyxKdDN. Un outil réservé au propriétaire
+(un admin), sur son téléphone, chez le pro : `/admin/humain/serie-pro/demo` (lien depuis « ClikMe Pro : les séries »).
+
+1. **Son prénom, son métier, son selfie, une photo de chez lui**, et son accord pour que son visage joue → « Tourner son épisode ».
+2. **Sa troupe se fabrique** sur la photo de chez lui : lui, son Ange, son Démon (le client fidèle n'est fabriqué que s'il garde
+   la série). Quelques minutes : le propriétaire le fait parler de son métier.
+3. **« Tends-lui ton téléphone »** : l'épisode 1 de sa semaine (écrit sur la photo de chez lui, avec leurs voix) se monte et se
+   joue sous ses yeux, et finit sur « La suite lundi… ».
+4. **Son WhatsApp** → « Lui envoyer son épisode » : WhatsApp s'ouvre avec le lien de la page de l'épisode.
+5. Sur cette page, sous l'épisode : « <prénom>, ta série a commencé », sa semaine (l'épisode 1, puis trois cadenas) et
+   **« Je veux la suite »** : la série passe au pro, une seule fois. Il reçoit un nouveau lien privé (celui du téléphone du
+   propriétaire ne marche plus), sa semaine gratuite commence à ce moment-là, le client fidèle rejoint sa troupe.
+
+Coût d'une démo, calculé avec `COUTS` et `COUTS_SEMAINE` : 3 images (0,05 $) + 6 rushes (0,076 $) + l'écriture de la semaine et
+les voix de l'épisode 1 (≈ 0,01 $) ≈ **0,62 $**. Pas de scène animée. Attente prévue : 4 à 5 minutes (à mesurer au premier essai).
+
+Le code : `serie-pro-demo-serveur.ts` (`creerDemo`, `reclamerDemo`, `insererSitePro` partagé avec « Créer ma série »),
+`/api/admin/humain/serie-pro/demo`, `/api/serie-pro/demo`, `admin/humain/serie-pro/demo/demo.tsx`,
+`serie-pro/episode/[jeton]/suite-demo.tsx`. Tout le reste passe par les gestes de « Ma série ». Essai : `serie-pro-demo.mjs`.
+
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
 Gardées pour mémoire ; **le cahier ci-dessus l'emporte** pour tout ce qui est montré et testé. Autres maquettes de la même

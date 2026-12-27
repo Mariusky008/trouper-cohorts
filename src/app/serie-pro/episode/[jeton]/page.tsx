@@ -1,12 +1,14 @@
 // 🎬 CLIKME PRO — LA PAGE PUBLIQUE D'UN ÉPISODE (lot P4, `docs/univers/clikme-pro.md` § 11.3) : le lien que le commerçant
-// partage (WhatsApp, Facebook, copié), ou celui d'une annonce (P5). La vidéo en grand, rien d'autre. Le lien meurt si l'épisode est remonté ailleurs.
+// partage (WhatsApp, Facebook, copié), ou celui d'une annonce (P5). La vidéo en grand ; sous l'épisode d'une démo tournée
+// devant le pro, « Je veux la suite » (§ 12.16). Le lien meurt si l'épisode est remonté ailleurs.
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { metaPartage } from "@/lib/og/partage";
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { JETON_EPISODE } from "@/lib/direct/serie-pro-semaine";
-import { serieProAllumee } from "@/lib/direct/serie-pro";
+import { abonnementAllume, serieProAllumee } from "@/lib/direct/serie-pro";
+import { SuiteDemo } from "./suite-demo";
 import { episodePublic } from "@/lib/direct/serie-pro-semaine-serveur";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,7 @@ export default async function Page({ params }: { params: Promise<{ jeton: string
       <p style={{ margin: "10px 16px 12px", fontSize: 14, opacity: 0.85, textAlign: "center" }}>
         <b>{e.commerce}</b> · {e.n ? `Épisode ${e.n} : ${e.titre}` : e.titre}
       </p>
+      {e.demo && <SuiteDemo jeton={e.demo.jeton} prenom={e.demo.prenom} photo={e.photo} abonnement={abonnementAllume()} />}
     </main>
   );
 }

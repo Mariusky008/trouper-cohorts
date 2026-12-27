@@ -11,15 +11,14 @@
  * dans sa série).
  */
 import { NextResponse } from "next/server";
-import { createHash, randomBytes } from "crypto";
+import { createHash } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { slugify } from "@/lib/popey-marketplace";
-import { resolveMetier } from "@/lib/site-internet/metier-profiles";
 import { nomPropre } from "@/lib/site-internet/nom-propre";
 import { serieProAllumee, texteCourt } from "@/lib/direct/serie-pro";
 import { commencerSerie } from "@/lib/direct/serie-pro-serveur";
 import { siteDuParrain } from "@/lib/direct/serie-pro-avis-serveur";
 import { emailPro } from "@/lib/direct/serie-pro-lien-serveur";
+import { insererSitePro } from "@/lib/direct/serie-pro-demo-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -58,32 +57,9 @@ export async function POST(request: Request) {
     /* sans compteur, on continue (comme public-generate) */
   }
 
-  const slug = `${slugify(nom).slice(0, 50) || "serie"}-${slugify(crypto.randomUUID()).slice(0, 6)}`.slice(0, 80);
-  const token = randomBytes(9).toString("base64url");
-  const maintenant = new Date().toISOString();
-  const { data, error } = await supabase
-    .from("human_vitrine_sites")
-    .insert({
-      slug,
-      channel: "letter",
-      business_name: nomPropre(nom),
-      city: ville,
-      activite: metier,
-      address: "",
-      source_website: "",
-      variant: "A",
-      google_rating: null,
-      google_reviews: null,
-      google_place_id: null,
-      diagnostic: { source: "sans_fiche", places_found: false, sans_fiche: true, profil: resolveMetier(metier).profil, photos: [], reviews_top: [], horaires: [], phone: "", ran_at: maintenant },
-      letter_status: "draft",
-      pro_token: token,
-      metadata: { serie_pro: true, serie_pro_ip: ipHash, serie_pro_at: maintenant, ...(email ? { serie_pro_email: email } : {}) },
-    })
-    .select("id")
-    .single();
-  const siteId = String((data as Record<string, unknown> | null)?.id ?? "");
-  if (error || !siteId) return non("La création a échoué. Réessayez dans un instant.", 500);
+  const site = await insererSitePro(supabase, { nom, metier, ville, metadata: { serie_pro_ip: ipHash, ...(email ? { serie_pro_email: email } : {}) } });
+  if (!site) return non("La création a échoué. Réessayez dans un instant.", 500);
+  const { siteId, slug, token } = site;
   // 🤝 venu par le lien d'un autre commerce (`?p=<son slug>`) : son parrain sera remercié quand il lancera sa série
   const parrain = p?.parrain ? await siteDuParrain(supabase, p.parrain).catch(() => null) : null;
   await commencerSerie(supabase, siteId, { nom: nomPropre(nom), metier, parrain });
