@@ -21,6 +21,7 @@
  * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
  * toutes rendent `garde`, son coin.
  * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `youtubeurs` (ceux qu’on propose), `trouver-youtubeur` {lien}, `mes-youtubeurs` {ids} (les siens, trois au plus) ; `video-refusee` {video} (YouTube ne la lit pas ici) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
+ * (🍽️ `mes-pros-serveur.ts`) `pros` ; `pro-vu` {table} (il lève la cloche) ; `pro-heure` {table, heure} (« » : il ne vient plus) ; `pro-ecrire` {cle, oui} : toutes rendent `mesPros`.
  * (🤡 `mini-rire-serveur.ts`) `essayer-rire` {role} : un Mini-moi pour rire, un jour, une seule fois.
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis ; les deux autres du trio suivent.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
@@ -48,6 +49,7 @@ import { essayerGestes, filmerGeste, reactionFilmee } from "@/lib/direct/mini-ge
 import { deposerDansLeCoin, effacerGarde, garder, gardePublique, nommerGarde } from "@/lib/direct/mini-garde-serveur";
 import { choisirYoutubeurs, trouverYoutubeur, youtubeursConnus } from "@/lib/direct/mini-youtubeurs-serveur";
 import { choisirPassions, signalerVideo, videosPubliques } from "@/lib/direct/mini-videos-serveur";
+import { choisirPro, prosPublics, repondreTable } from "@/lib/direct/mes-pros-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
 export const dynamic = "force-dynamic";
@@ -290,6 +292,9 @@ export async function POST(request: Request) {
     } else if (action === "garde" || action === "garder" || action === "nommer-garde" || action === "effacer-garde") {
       const r = action === "garder" ? await garder(supabase, c, { texte: p?.texte, de: p?.de, piece: p?.piece }) : action === "nommer-garde" ? await nommerGarde(supabase, c, p?.chose, p?.nom) : action === "effacer-garde" ? await effacerGarde(supabase, c, p?.chose) : await gardePublique(supabase, c);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, garde: r.garde });
+    } else if (action === "pros" || action === "pro-vu" || action === "pro-heure" || action === "pro-ecrire") {
+      const r = action === "pro-vu" ? await repondreTable(supabase, c, p?.table) : action === "pro-heure" ? await repondreTable(supabase, c, p?.table, s(p?.heure)) : action === "pro-ecrire" ? await choisirPro(supabase, c, p?.cle, p?.oui === true) : null;
+      return r && "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mesPros: await prosPublics(supabase, c) });
     } else if (action === "videos") {
       return NextResponse.json({ ok: true, duJour: await videosPubliques(supabase, c) });
     } else if (action === "youtubeurs") {

@@ -35,13 +35,14 @@ export function Naissance({ c, jeton, ne, effacer }: { c: CarnetPublic; jeton: s
   const lance = useRef(false);
   useEffect(() => {
     if (lance.current || !paye) return;
-    lance.current = true;
     const garde = selfieGarde();
-    const t = garde ? window.setTimeout(() => void fabriquer(garde), 0) : 0;
-    return () => {
-      window.clearTimeout(t);
-      lance.current = false;
-    };
+    if (!garde) return;
+    // (une seule fois : l'écran d'au-dessus se redessine pendant la fabrication, elle ne repart pas)
+    const t = window.setTimeout(() => {
+      lance.current = true;
+      void fabriquer(garde);
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [paye, fabriquer]);
 
   if (!paye)

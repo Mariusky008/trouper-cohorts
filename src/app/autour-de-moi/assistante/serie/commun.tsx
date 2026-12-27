@@ -12,7 +12,7 @@ import type { PersonnagePublic } from "@/lib/direct/serie-pro-serveur";
 export type { PersonnagePublic };
 
 /** Son selfie, réduit par le téléphone (1 024 px au plus) : il part léger, et le sens de la photo est déjà le bon. */
-export async function reduireSelfie(f: File): Promise<string> {
+export async function reduireSelfie(f: File, cote = 1024): Promise<string> {
   const url = URL.createObjectURL(f);
   try {
     const img = await new Promise<HTMLImageElement>((ok, ko) => {
@@ -21,7 +21,7 @@ export async function reduireSelfie(f: File): Promise<string> {
       i.onerror = () => ko(new Error("Cette photo ne s’ouvre pas."));
       i.src = url;
     });
-    const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    const k = Math.min(1, cote / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement("canvas");
     c.width = Math.round(img.naturalWidth * k);
     c.height = Math.round(img.naturalHeight * k);
