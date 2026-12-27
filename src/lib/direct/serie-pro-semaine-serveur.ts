@@ -445,7 +445,7 @@ export async function noterPartage(supabase: Supabase, siteId: string, sem: Sema
 export async function episodePublic(
   supabase: Supabase,
   jeton: string,
-): Promise<{ commerce: string; n: number; jour: string; titre: string; video: string; photo: string } | null> {
+): Promise<{ commerce: string; n: number; jour: string; titre: string; video: string; photo: string; demo?: { jeton: string; prenom: string } } | null> {
   if (!JETON_EPISODE.test(jeton)) return null;
   const o = json(await depotDans(supabase, LIENS).lire(`${jeton}.json`).catch(() => null));
   const siteId = s(o.site);
@@ -468,5 +468,12 @@ export async function episodePublic(
   const d = dossier(siteId, id);
   const [video, photo] = await Promise.all([signer(supabase, `${d}/${e.video}`, 86_400).catch(() => ""), sem.photo ? signer(supabase, `${d}/photo.jpg`, 7 * 86_400).catch(() => "") : Promise.resolve("")]);
   if (!video) return null;
-  return { commerce: serie.commerce.nom, n, jour: e.jour, titre: e.titre, video, photo };
+  // 🎬 une démo tournée devant le pro, pas encore récupérée : « Je veux la suite » (son jeton de démo)
+  let demo: { jeton: string; prenom: string } | undefined;
+  if (serie.demo && !serie.demo.reclamee) {
+    const { data } = await supabase.from("human_vitrine_sites").select("metadata").eq("id", siteId).maybeSingle();
+    const jetonDemo = s(((data as { metadata?: Record<string, unknown> } | null)?.metadata ?? {}).serie_pro_demo);
+    if (jetonDemo) demo = { jeton: jetonDemo, prenom: serie.personnages.find((p) => p.role === "patron")?.nom ?? "" };
+  }
+  return { commerce: serie.commerce.nom, n, jour: e.jour, titre: e.titre, video, photo, ...(demo ? { demo } : {}) };
 }
