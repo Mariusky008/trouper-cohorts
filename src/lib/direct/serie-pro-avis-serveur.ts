@@ -969,10 +969,11 @@ export async function retirerAvis(
 
 // ─── 4. « Mes avis » et les vidéos-messages ──────────────────────────────────────────────────────────────────────────────
 
-/** Tous ses avis (les 200 derniers), les plus récents d'abord ; ceux qui n'ont pas encore mis d'étoiles sont laissés. */
+/** Tous ses avis (les 200 derniers, ou `max`), les plus récents d'abord ; ceux qui n'ont pas encore mis d'étoiles sont laissés. */
 export async function lesAvis(
   supabase: Supabase,
   siteId: string,
+  max = 200,
 ): Promise<AvisClient[]> {
   const { data } = await supabase.storage
     .from(SEAU_FIGURINES)
@@ -987,7 +988,7 @@ export async function lesAvis(
   return tous
     .filter((a): a is AvisClient => Boolean(a?.note))
     .sort((x, y) => y.cree.localeCompare(x.cree))
-    .slice(0, 200);
+    .slice(0, max);
 }
 
 export async function lireMessage(
@@ -1272,6 +1273,11 @@ export async function stopMessages(
     contact: c.a.contact ? { ...c.a.contact, cadeaux: false } : c.a.contact,
   });
   return true;
+}
+
+/** 🍽️ « Qui peut m’écrire ? » (`mes-pros-serveur.ts`) : non, plus rien ne lui arrive de ce pro ; oui, il peut lui écrire dans Messages. */
+export async function direSesPros(supabase: Supabase, siteId: string, a: AvisClient, oui: boolean): Promise<void> {
+  await ecrireAvis(supabase, siteId, { ...a, pros: oui, stop: oui ? null : (a.stop ?? new Date().toISOString()), contact: a.contact && !oui ? { ...a.contact, cadeaux: false } : a.contact });
 }
 
 // ─── 5. 🤝 le parrainage ────────────────────────────────────────────────────────────────────────────────────────────────

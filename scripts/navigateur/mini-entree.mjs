@@ -59,6 +59,8 @@ await p.waitForSelector("[data-payer]");
 vrai(p.url().endsWith(`/m/${J}`), "il revient : son paiement l'attend");
 await vue("5-reprendre");
 await fetch(`${FAUX}/__stripe?paye=1`);
+let naissances = 0;
+p.on("request", (x) => x.url().endsWith("/api/mini") && x.postData()?.includes('"naitre"') && naissances++);
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-il-est-a-toi=normal]", { timeout: 60_000 });
 // (l'Ange et le Démon arrivent en quelques secondes ici : la phrase est lue si elle est encore là)
@@ -68,6 +70,7 @@ vrai((await p.innerText("[data-communique]")).includes("Communique différemment
 await p.screenshot({ path: `${D}/entree-6-le-premier.png`, fullPage: true });
 await p.waitForSelector("[data-trio-complet]", { timeout: 60_000 });
 vrai((await images()) === n + 3 && (await ia()).filter((x) => x.startsWith("STRIPE")).at(-1) === "STRIPE 299 mini-clikme", "payé 2,99 € une fois : lui, puis son Ange et son Démon, nés d'un seul selfie, trois images");
+vrai(naissances === 1, `la fabrication part une seule fois (${naissances})`);
 vrai(!(await p.evaluate(() => localStorage.getItem("clikme-mini-selfie"))), "son selfie est effacé du téléphone");
 await vue("6-ne");
 await mini(J, "naitre", { selfie: SELFIE });

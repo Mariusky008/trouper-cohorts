@@ -173,6 +173,8 @@ export type AvisClient = {
   contact?: Contact | null;
   /** « Ne plus rien recevoir » (le lien des vidéos-messages). */
   stop?: string | null;
+  /** 🍽️ « Qui peut m’écrire ? » dans son Messages (`mes-pros.ts`) ; sans réponse, sa case `cadeaux` */
+  pros?: boolean;
   envois?: { le: string; message: string }[];
 };
 
