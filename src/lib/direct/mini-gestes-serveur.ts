@@ -11,9 +11,10 @@ import sharp from "sharp";
 import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { boiteVisible, detourer } from "./detourage-vert";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { AMIS_EMMENES, CONSIGNES, GESTES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, REACTIONS, REACTIONS_FILMEES, VIDEOS_PAR_JOUR, VIDEOS_PAR_PERSONNE, rushDe, type Geste, type MesGestes, type Reaction, type Rush } from "./mini-gestes";
+import { AMIS_EMMENES, CONSIGNES, GESTES, GESTES_DU_MOT, GESTES_DU_MOT_FILMES, GESTES_OUVERTS, JEU_DU_GESTE, PRISES, REACTIONS, REACTIONS_FILMEES, RUSH_DU_SUJET, VIDEOS_PAR_JOUR, VIDEOS_PAR_PERSONNE, rushDe, type ClipsDuMot, type Geste, type GesteDuMot, type MesGestes, type Reaction, type Rush } from "./mini-gestes";
 import { ESSAYEURS } from "./mini-film";
 import { TRIO, estRoleRire, type Carnet, type RoleMini } from "./mini-clikme";
+import { comprendre } from "./mini-mots";
 import type { Acteur, Matin, MatinPublic } from "./mini-matin";
 import type { Moment, MomentPublic } from "./mini-videos";
 import { dossier, ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
@@ -214,11 +215,31 @@ export async function matinPublic(supabase: Supabase, id: string, m: Matin): Pro
   );
   return { matin: m.matin, acteurs: acteurs.filter((a) => a !== null), ...(m.pour ? { pour: m.pour } : {}) };
 }
-const rush = (g: Geste | Reaction): Rush => REACTIONS.find((r) => r === g) ?? rushDe(g as Geste);
+/**
+ * 🗣️ (§ 35) Ce que la scène peut jouer pour ce mot : les gestes déjà filmés de `role`, et celui qui se filme. `ecrit` : c'est lui qui l'a
+ * écrit ; sinon, il en reçoit l'effet. Rien ne se commande ici.
+ */
+export async function clipsDuMot(supabase: Supabase, id: string, role: RoleMini, texte: string, ecrit: boolean): Promise<{ clips: ClipsDuMot; attend: boolean }> {
+  if (!GESTES_OUVERTS) return { clips: {}, attend: false };
+  const sujet = comprendre(texte);
+  const joue = sujet && sujet !== "grave" ? RUSH_DU_SUJET[sujet] : undefined;
+  // (toujours : de quoi rire quand on le touche, et prendre une boule de neige)
+  const voulus = new Set<Rush>([...(estRoleRire(role) ? (["numero"] as const) : (["rire", "paf"] as const)), ...[ecrit ? joue?.lui : joue?.autre].flatMap((x) => (x && !estRoleRire(role) ? [x] : []))]);
+  const lire = clipsDe(supabase, id);
+  const la = await Promise.all([...voulus].map(async (r) => [r, await lire(role, r, "")] as const));
+  return { clips: Object.fromEntries(la.filter(([, x]) => x.clip).map(([r, x]) => [r, x.clip])), attend: la.some(([, x]) => x.attend) };
+}
+/** 🎬 (§ 35) Le premier mot qui l'appelle filme ce geste neuf : celui qui écrit, et celui qui le reçoit. */
+export function filmsDuMot(texte: string, qui: { carnet: Carnet; role: RoleMini } | null, autre: { carnet: Carnet; role: RoleMini } | null): { carnet: Carnet; role: RoleMini; rush: Rush }[] {
+  const sujet = GESTES_DU_MOT_FILMES ? comprendre(texte) : null;
+  const joue = sujet && sujet !== "grave" ? RUSH_DU_SUJET[sujet] : undefined;
+  return ([[qui, joue?.lui], [autre, joue?.autre]] as const).flatMap(([x, rush]) => (x && rush && !estRoleRire(x.role) && GESTES_DU_MOT.some((g) => g === rush) ? [{ ...x, rush }] : []));
+}
+const rush = (g: Geste | Reaction | GesteDuMot): Rush => REACTIONS.find((r) => r === g) ?? GESTES_DU_MOT.find((r) => r === g) ?? rushDe(g as Geste);
 export async function mesGestes(supabase: Supabase, c: Carnet): Promise<MesGestes> {
   if (!GESTES_OUVERTS) return null;
   const noms = await depotDans(supabase, chez(c.id)).lister().catch(() => [] as string[]);
-  const faits = (Object.keys(c.roles) as RoleMini[]).flatMap((role) => [...GESTES.map((g) => g.cle), ...REACTIONS].map((geste) => ({ role, geste }))).filter((x) => noms.includes(`${nomDe(x.role, rush(x.geste))}.mp4`));
+  const faits = (Object.keys(c.roles) as RoleMini[]).flatMap((role) => [...GESTES.map((g) => g.cle), ...REACTIONS, ...GESTES_DU_MOT].map((geste) => ({ role, geste }))).filter((x) => noms.includes(`${nomDe(x.role, rush(x.geste))}.mp4`));
   return Promise.all(faits.map(async (x) => ({ ...x, clip: await signerClip(supabase, c.id, nomDe(x.role, rush(x.geste))) })));
 }
 

@@ -67,10 +67,10 @@ await l.click("[data-plus]");
 vrai(!(await l.locator("[data-bibliotheque]").count()) && (await l.locator("[data-tiroir]").count()) === 1, "le « + » prend sa place");
 await l.click("[data-reagir]");
 await l.click("[data-changer=demon]");
-await l.waitForSelector("[data-decor=demon]");
+await l.waitForSelector("[data-changer=demon][aria-pressed=true]");
 vrai((await l.getAttribute("[data-changer=demon]", "aria-pressed")) === "true", "il change de Mini-moi sans sortir de la conversation");
 await l.click("[data-changer=ange]");
-await l.waitForSelector("[data-decor=ange]");
+await l.waitForSelector("[data-changer=ange][aria-pressed=true]");
 
 // ─── le premier rire : il se filme ───
 await l.click("[data-geste=rire]");

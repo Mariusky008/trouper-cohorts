@@ -34,5 +34,9 @@ const MOTS = [
 ];
 const MOTIF = new RegExp(`(^| )(${MOTS.join("|")})( |$)`);
 
+/** (« crève ! » ne se dit pas ; « je suis crevé », « j'ai la crève », « je crève de faim », si) */
+const CREVE = /crevé(?:e?s?)(?![a-zà-ÿ])/gi;
+const FATIGUE = /(^| )(la|une|je|j|suis|chui|chuis|jsuis|es|est|on|trop|tout|toute|tellement|completement|vraiment|grave|super|bien|encore) creve(?= |$)|(^| )creve(?= de | la dalle)/g;
+
 /** Ce texte contient-il un mot qu'une figurine ne dit pas ? */
-export const motInterdit = (texte: string): boolean => MOTIF.test(aPlat(texte));
+export const motInterdit = (texte: string): boolean => MOTIF.test(aPlat(texte.normalize("NFC").replace(CREVE, " ")).replace(FATIGUE, "$1$2$3"));
