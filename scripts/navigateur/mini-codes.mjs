@@ -123,6 +123,34 @@ const douze = await a.getAttribute("[data-libre]", "data-libre");
 const refuse = await mini(J, "utiliser-code", { role: "detective", code: douze });
 vrai(refuse.statut === 409 && JSON.stringify(refuse).includes("crédits de film"), "un code de crédits n'ouvre pas un Mini-moi");
 
+// ─── (27 décembre 2026) un seul code pour plusieurs personnes ───
+await a.check("[data-plusieurs]");
+vrai((await a.inputValue("[data-combien]")) === "30" && (await a.textContent("[data-cout]")).includes("Les 30 premières personnes"), "un seul code pour plusieurs : trente, et ce qu'il coûte au plus");
+await a.fill("[data-combien]", "3");
+await a.click("[data-creer-codes]");
+await a.waitForSelector("[data-places-servies='0']");
+const carteTrois = a.locator("[data-libre]", { has: a.locator("[data-places-servies]") });
+const trois = await carteTrois.getAttribute("data-libre");
+vrai(decodeURIComponent(await carteTrois.locator("[data-whatsapp]").getAttribute("href")).includes("pour les 3 premières personnes"), "son message dit pour combien de personnes");
+await vue(a, "11-plusieurs");
+const premier = await nouveau(trois);
+vrai(premier.statut === 200, "une première personne s'en sert");
+const cinq = await Promise.all([1, 2, 3, 4, 5].map(() => nouveau(trois)));
+vrai(cinq.filter((x) => x.statut === 200).length === 2, "cinq au même instant, deux places : deux l'ont");
+const plein = await poster("/api/mini", { action: "voir-code", code: trois });
+vrai(plein.statut === 409 && JSON.stringify(plein).includes("tous ses Mini-moi"), "plus de place : il le dit, et ça redevient payant");
+await a.reload({ waitUntil: "networkidle" });
+vrai((await a.locator(`[data-servi="${trois}"] [data-places-servies='3']`).count()) === 1, "il voit les trois personnes");
+await vue(a, "12-plusieurs-servis");
+await a.check("[data-plusieurs]");
+await a.fill("[data-combien]", "2");
+await a.click("[data-creer-codes]");
+await a.waitForSelector("[data-libre] [data-places-servies='0']");
+const arrete = await carteTrois.getAttribute("data-libre");
+await carteTrois.locator("[data-annuler]").click();
+await a.waitForFunction(() => !document.querySelector("[data-libre] [data-places-servies]"));
+vrai((await nouveau(arrete)).statut === 404, "supprimé : les places restantes ne marchent plus");
+
 // ─── les codes des pros, à part ───
 await a.click("[data-pour-qui=Pros]");
 await a.waitForSelector("[data-offre=mois]");
