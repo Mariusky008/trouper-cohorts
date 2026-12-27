@@ -5,6 +5,9 @@
  *
  * Le code est un fichier de `mini/_codes/` ; celui qui s'en sert pose le même nom dans `mini/_codes-pris/`, sans jamais écraser :
  * deux personnes au même instant, une seule l'a. Annuler un code, c'est le prendre soi-même.
+ *
+ * (27 décembre 2026) Un code peut aussi servir à PLUSIEURS personnes (`places`) : chacune pose le premier numéro libre de
+ * `mini/_codes-places/<CODE>/`, de la même façon. Tous posés : il ne marche plus, et le Mini-moi redevient payant.
  */
 import { createHash, randomInt } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -17,19 +20,23 @@ import type { OffrePro } from "./serie-pro-codes";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
-/** `credits` : il offre des secondes de film (`mini-credits-serveur.ts`), pas un Mini-moi ; `pro` : il est pour un commerçant (`serie-pro-codes.ts`) */
-type Code = { le: string; pour: string; credits?: number; pro?: OffrePro };
+/** `credits` : il offre des secondes de film (`mini-credits-serveur.ts`), pas un Mini-moi ; `pro` : il est pour un commerçant (`serie-pro-codes.ts`) ; `places` : combien de personnes peuvent s'en servir (rien : une seule) */
+type Code = { le: string; pour: string; credits?: number; pro?: OffrePro; places?: number };
 type Pris = { le: string; annule?: boolean; carnet?: string; prenom?: string; ville?: string; quoi?: string };
-export type CodeVu = Code & { code: string; pris: Pris | null };
+export type CodeVu = Code & { code: string; pris: Pris | null; /** ceux qui s'en sont servis, pour un code à plusieurs */ servis: Pris[] };
 
 const CODES = "mini/_codes";
 const PRIS = "mini/_codes-pris";
+const PLACES = "mini/_codes-places";
 /** Mauvais codes d'une même adresse, par jour : au-delà, c'est une machine. */
 const RATES_PAR_JOUR = 20;
 const CODES_VUS = 300;
 export const CODES_PAR_FOIS = 20;
+/** Un seul code, au plus pour tant de personnes. */
+export const PLACES_CODE_MAX = 100;
 
 const PAS_BON = { erreur: "Ce code ne marche pas, ou il a déjà servi.", statut: 404 };
+const COMPLET = { erreur: "Ce code a déjà offert tous ses Mini-moi.", statut: 409 };
 
 /** Le premier arrivé l'a : `false` si quelqu'un l'a déjà. */
 export async function prendre(supabase: Supabase, code: string, x: Pris): Promise<boolean> {
@@ -38,6 +45,23 @@ export async function prendre(supabase: Supabase, code: string, x: Pris): Promis
 }
 /** Il n'a finalement pas servi : il est de nouveau à prendre. */
 export const rendre = (supabase: Supabase, code: string) => depotDans(supabase, PRIS).effacer(`${code}.json`);
+/** Les numéros déjà posés d'un code à plusieurs. */
+async function numerosPris(supabase: Supabase, code: string): Promise<string[]> {
+  const { data, error } = await supabase.storage.from(SEAU_FIGURINES).list(`${PLACES}/${code}`, { limit: PLACES_CODE_MAX });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((f) => f.name).filter((n) => /^\d+\.json$/.test(n));
+}
+/** Une place d'un code à plusieurs : son numéro, ou `null` quand elles sont toutes prises. */
+async function prendrePlace(supabase: Supabase, code: string, places: number, x: Pris): Promise<string | null> {
+  const deja = new Set(await numerosPris(supabase, code));
+  for (let i = 1; i <= places; i++) {
+    const nom = `${i}.json`;
+    if (deja.has(nom)) continue;
+    const { error } = await supabase.storage.from(SEAU_FIGURINES).upload(`${PLACES}/${code}/${nom}`, Buffer.from(JSON.stringify(x)), { contentType: "application/json", upsert: false });
+    if (!error) return nom;
+  }
+  return null;
+}
 /** Un code neuf (pas encore inscrit). */
 export const unCode = () => Array.from({ length: 8 }, () => LETTRES_CODE[randomInt(LETTRES_CODE.length)]).join("");
 /** 🎁 Un ami l'a payé (`mini-cadeau-serveur.ts`) : il sert comme ceux du propriétaire. L'inscrire deux fois ne change rien. */
@@ -62,7 +86,7 @@ const AILLEURS: Record<Nature, string> = {
   pro: "Ce code est pour un commerçant. Il se tape dans sa série, sur pro.clikme.fr.",
 };
 /** Ce code peut-il servir ? (les essais ratés d'une même adresse sont comptés) */
-export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: Nature = "mini"): Promise<Resultat<{ code: string; credits: number; pro?: OffrePro }>> {
+export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: Nature = "mini"): Promise<Resultat<{ code: string; credits: number; pro?: OffrePro; places?: number }>> {
   const jour = new Date().toISOString().slice(0, 10);
   const compteur = `mini/_ip/${jour}-code-${createHash("sha256").update(`clikme-mini-ip:${ip}`).digest("hex").slice(0, 24)}.json`;
   const n = Number((await lireJson<{ n: number }>(supabase, compteur)).n) || 0;
@@ -71,7 +95,9 @@ export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: 
   const x = code ? await lireCode(supabase, code) : null;
   if (x && !(await lirePris(supabase, code))) {
     const nature: Nature = x.pro ? "pro" : x.credits ? "credits" : "mini";
-    return nature === pour ? { code, credits: x.credits ?? 0, pro: x.pro } : { erreur: AILLEURS[nature], statut: 409 };
+    if (nature !== pour) return { erreur: AILLEURS[nature], statut: 409 };
+    if (x.places && (await numerosPris(supabase, code)).length >= x.places) return COMPLET;
+    return { code, credits: x.credits ?? 0, pro: x.pro, places: x.places };
   }
   await ecrireJson(supabase, compteur, { n: n + 1 });
   return PAS_BON;
@@ -85,15 +111,19 @@ export async function utiliserCode(supabase: Supabase, c: Carnet, o: { code: unk
   if (mouvement ? !mouvementsFermes(c).includes(mouvement) || !Object.keys(c.roles).length : !estRoleMini(o.role) || !fermes.includes(o.role) || (estRoleRire(o.role) && !Object.keys(c.roles).length)) return { erreur: "Il est déjà à toi.", statut: 409 };
   const bon = await codeBon(supabase, o.code, o.ip);
   if ("erreur" in bon) return bon;
+  // (un code à plusieurs : une fois par personne)
+  if (bon.places && c.achats?.some((a) => a.commande === `code-${bon.code}`)) return { erreur: "Tu t’es déjà servi de ce code.", statut: 409 };
   const le = new Date().toISOString();
   const roles = estRoleMini(o.role) ? lotDe(fermes, o.role, !Object.keys(c.roles).length) : [];
-  if (!(await prendre(supabase, bon.code, { le, carnet: c.id, prenom: c.prenom, ville: c.ville, quoi: roles.join("+") || String(o.role) }))) return PAS_BON;
+  const pris: Pris = { le, carnet: c.id, prenom: c.prenom, ville: c.ville, quoi: roles.join("+") || String(o.role) };
+  const place = bon.places ? await prendrePlace(supabase, bon.code, bon.places, pris) : null;
+  if (bon.places ? !place : !(await prendre(supabase, bon.code, pris))) return bon.places ? COMPLET : PAS_BON;
   const carnet: Carnet = { ...c, achats: [...(c.achats ?? []), { commande: `code-${bon.code}`, roles, ...(mouvement ? { mouvement } : {}), centimes: 0, le }], ...garderEssai(c, roles) };
   try {
     await ecrireCarnet(supabase, carnet);
   } catch (e) {
     // (rien n'est noté chez lui : le code lui reste)
-    await rendre(supabase, bon.code);
+    await (place ? depotDans(supabase, `${PLACES}/${bon.code}`).effacer(place) : rendre(supabase, bon.code));
     throw e;
   }
   return { carnet };
@@ -125,11 +155,16 @@ export async function creerCodes(supabase: Supabase, combien: number, pour: stri
     if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le, pour: pour.trim().slice(0, 60), ...(pro ? { pro } : offerts ? { credits: offerts } : {}) }))) throw new Error("code refusé par le stockage");
   }
 }
+/** 👥 Un seul code pour plusieurs personnes : le trio pour chacune des `places` premières. */
+export async function creerCodePourPlusieurs(supabase: Supabase, combien: number, pour: string): Promise<void> {
+  const places = Math.min(PLACES_CODE_MAX, Math.max(2, Math.round(combien) || 2));
+  if (!(await ecrireJson(supabase, `${CODES}/${unCode()}.json`, { le: new Date().toISOString(), pour: pour.trim().slice(0, 60), places }))) throw new Error("code refusé par le stockage");
+}
 export async function annulerCode(supabase: Supabase, v: unknown): Promise<void> {
   const code = codeDansTexte(v);
   if (code && (await lireCode(supabase, code))) await prendre(supabase, code, { le: new Date().toISOString(), annule: true });
 }
-/** Les derniers codes, le plus récent d'abord ; sans ceux qu'il a annulés. */
+/** Les derniers codes, le plus récent d'abord ; sans ceux qu'il a annulés avant qu'ils servent. */
 export async function lesCodes(supabase: Supabase): Promise<CodeVu[]> {
   const lister = async (dossier: string) => {
     const { data, error } = await supabase.storage.from(SEAU_FIGURINES).list(dossier, { limit: CODES_VUS, sortBy: { column: "created_at", order: "desc" } });
@@ -141,8 +176,9 @@ export async function lesCodes(supabase: Supabase): Promise<CodeVu[]> {
   const lus = await Promise.all(
     codes.map(async (code) => {
       const [x, p] = await Promise.all([lireCode(supabase, code), deja.has(code) ? lirePris(supabase, code) : null]);
-      return x ? { ...x, code: codeLisible(code), pris: p } : null;
+      const servis = x?.places ? await Promise.all((await numerosPris(supabase, code)).map((n) => lireJson<Pris>(supabase, `${PLACES}/${code}/${n}`))) : [];
+      return x ? { ...x, code: codeLisible(code), pris: p, servis: servis.filter((s): s is Pris => Boolean(s.le)).sort((a, b) => a.le.localeCompare(b.le)) } : null;
     }),
   );
-  return lus.filter((x): x is CodeVu => Boolean(x && !x.pris?.annule)).sort((a, b) => b.le.localeCompare(a.le) || a.code.localeCompare(b.code));
+  return lus.filter((x): x is CodeVu => Boolean(x && (!x.pris?.annule || x.servis.length))).sort((a, b) => b.le.localeCompare(a.le) || a.code.localeCompare(b.code));
 }

@@ -35,15 +35,19 @@ export function CreerDesCodes({ creer, ...plus }: Reglages) {
   // « le trio » en annonçant le coût d'autre chose)
   return <Formulaire key={tour} creer={(f) => creer(f).then(() => setTour((t) => t + 1))} {...plus} />;
 }
-type Reglages = { /** les codes des commerçants */ pros?: boolean; creer: (f: FormData) => Promise<void>; max: number; creditsMax: number; coutTrio: { images: number; gestes: number } };
-function Formulaire({ pros = false, creer, max, creditsMax, coutTrio }: Reglages) {
+type Reglages = { /** les codes des commerçants */ pros?: boolean; creer: (f: FormData) => Promise<void>; max: number; creditsMax: number; /** un seul code, au plus pour tant de personnes */ placesMax: number; coutTrio: { images: number; gestes: number } };
+function Formulaire({ pros = false, creer, max, creditsMax, placesMax, coutTrio }: Reglages) {
   const [offre, setOffre] = useState<string>(pros ? "mois" : "trio");
   const [autre, setAutre] = useState("");
   const [combien, setCombien] = useState("1");
+  const [coche, setCoche] = useState(false);
   const offres: readonly { cle: string; nom: string; quoi: string; prix: string; credits: number }[] = pros ? POUR_UN_PRO : OFFRES;
   const libre = Number(autre) || 0;
   const credits = offre === "autre" ? libre : (offres.find((o) => o.cle === offre)?.credits ?? 0);
-  const n = Math.min(max, Math.max(1, Math.round(Number(combien)) || 1));
+  // (👥 un seul code pour tout le monde : le trio seulement)
+  const plusieurs = coche && !pros && offre === "trio";
+  const plafond = plusieurs ? placesMax : max;
+  const n = Math.min(plafond, Math.max(1, Math.round(Number(combien)) || 1));
   const pret = offre !== "autre" || (libre >= 1 && libre <= creditsMax);
   const carte = (la: boolean) => ({ display: "flex", alignItems: "center", gap: 12, minHeight: 58, padding: "8px 14px", borderRadius: 12, background: la ? "#fdeaf2" : "#fff", border: `2px solid ${la ? "#c2185b" : "#ddd"}`, cursor: "pointer" }) as const;
   return (
@@ -78,10 +82,16 @@ function Formulaire({ pros = false, creer, max, creditsMax, coutTrio }: Reglages
       </label>
       <label>
         Combien ?
-        <input name="combien" type="number" min={1} max={max} value={combien} onChange={(e) => setCombien(e.target.value)} style={champ} data-combien />
+        <input name="combien" type="number" min={plusieurs ? 2 : 1} max={plafond} value={combien} onChange={(e) => setCombien(e.target.value)} style={champ} data-combien />
       </label>
+      {!pros && offre === "trio" && (
+        <label style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 10, minHeight: 44, cursor: "pointer" }}>
+          <input type="checkbox" name="plusieurs" checked={coche} onChange={(e) => (setCoche(e.target.checked), setCombien(e.target.checked ? "30" : "1"))} style={{ width: 20, height: 20, accentColor: "#c2185b" }} data-plusieurs />
+          Un seul code pour plusieurs personnes
+        </label>
+      )}
       <p style={{ gridColumn: "1 / -1", margin: 0, color: "#555", lineHeight: 1.45 }} data-cout>
-        {pret ? `${n > 1 ? `Ces ${n} codes te coûtent` : "Ce code te coûte"} ${pros ? coutPro(offre as OffrePro, n) : coutEnMots(credits, coutTrio, n)}. Rien tant qu’on ne s’en sert pas.` : `Écris un nombre de 1 à ${creditsMax}.`}
+        {pret ? `${plusieurs ? `Les ${n} premières personnes auront leur trio. Si toutes s’en servent, il te coûte` : n > 1 ? `Ces ${n} codes te coûtent` : "Ce code te coûte"} ${pros ? coutPro(offre as OffrePro, n) : coutEnMots(credits, coutTrio, n)}. Rien tant qu’on ne s’en sert pas.` : `Écris un nombre de 1 à ${creditsMax}.`}
       </p>
       <Creer pret={pret} />
     </form>
@@ -101,7 +111,7 @@ export function OffrirLeTrio() {
 const messagePro = (code: string, pro: OffrePro) => `Je t’offre ${OFFRES_PRO[pro].offert} (${OFFRES_PRO[pro].prix}).${pro === "mois" ? " Rien ne sera prélevé à la fin." : ""} Ouvre ta série sur https://pro.clikme.fr, puis Compte, « J’ai un code ». Ton code, valable une seule fois : ${code}`;
 
 /** Le message prêt à envoyer : son lien a déjà le code dedans. */
-export function Envoyer({ code, credits = 0, pro }: { code: string; pro?: OffrePro; /** des crédits de film, à la place du trio */ credits?: number }) {
+export function Envoyer({ code, credits = 0, pro, places }: { code: string; /** combien de personnes peuvent s'en servir (rien : une seule) */ places?: number; pro?: OffrePro; /** des crédits de film, à la place du trio */ credits?: number }) {
   const [copie, setCopie] = useState("");
   const copier = (quoi: string, mots: string) =>
     void navigator.clipboard.writeText(mots).then(
@@ -112,7 +122,7 @@ export function Envoyer({ code, credits = 0, pro }: { code: string; pro?: OffreP
       () => window.prompt("À copier :", mots),
     );
   const clair = { ...rose, background: "#fff", color: "#c2185b", border: "1px solid #c2185b" };
-  const texte = pro ? messagePro(code, pro) : credits ? `Je t’offre ${enCredits(credits)} (${enEuros(credits)}) pour tourner un film avec un ami sur ClikMe. Dans une conversation, touche le nuage, puis Film, « En acheter », et tape ton code (valable une seule fois) : ${code}` : `Je t’offre ton Mini-moi, ton Ange et ton Démon sur ClikMe : https://www.clikme.fr/m?code=${code}\nTon code, valable une seule fois : ${code}`;
+  const texte = pro ? messagePro(code, pro) : credits ? `Je t’offre ${enCredits(credits)} (${enEuros(credits)}) pour tourner un film avec un ami sur ClikMe. Dans une conversation, touche le nuage, puis Film, « En acheter », et tape ton code (valable une seule fois) : ${code}` : `Je t’offre ton Mini-moi, ton Ange et ton Démon sur ClikMe : https://www.clikme.fr/m?code=${code}\nTon code, ${places ? `pour les ${places} premières personnes` : "valable une seule fois"} : ${code}`;
   return (
     <>
       <a href={`https://wa.me/?text=${encodeURIComponent(texte)}`} target="_blank" rel="noreferrer" style={{ ...rose, display: "inline-flex", alignItems: "center", textDecoration: "none" }} data-whatsapp>

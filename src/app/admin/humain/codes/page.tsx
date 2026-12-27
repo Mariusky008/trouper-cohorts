@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estRoleMini, mouvementMini, nomLot } from "@/lib/direct/mini-clikme";
-import { CODES_PAR_FOIS, CREDITS_OFFERTS_MAX, annulerCode, creerCodes, lesCodes } from "@/lib/direct/mini-codes-serveur";
+import { CODES_PAR_FOIS, CREDITS_OFFERTS_MAX, PLACES_CODE_MAX, annulerCode, creerCodePourPlusieurs, creerCodes, lesCodes, type CodeVu } from "@/lib/direct/mini-codes-serveur";
 import { enCredits, enEuros } from "@/lib/direct/mini-film";
 import { COUT_TRIO, compterTrios, offrirTrios } from "@/lib/direct/mini-trio-serveur";
 import { abonnementAllume } from "@/lib/direct/serie-pro";
@@ -24,6 +24,10 @@ async function creer(f: FormData) {
   const pour = String(f.get("pour") ?? "");
   if (estOffrePro(offre)) {
     await creerCodes(createAdminClient(), combien, pour, { pro: offre });
+    return revalidatePath("/admin/humain/codes");
+  }
+  if (offre === "trio" && f.get("plusieurs") && combien > 1) {
+    await creerCodePourPlusieurs(createAdminClient(), combien, pour);
     return revalidatePath("/admin/humain/codes");
   }
   const credits = offre === "trio" ? 0 : Math.round(Number(offre === "autre" ? f.get("autre") : offre)) || 0;
@@ -52,14 +56,27 @@ const nomDe = (quoi = "") => {
   return mouvementMini(quoi)?.nom ?? (roles.length ? nomLot(roles) : "un Mini-moi");
 };
 
+/** Encore à donner : personne ne l'a pris, ou il lui reste des places. */
+const encore = (c: CodeVu) => !c.pris && (!c.places || c.servis.length < c.places);
+const reste = (c: CodeVu) => (c.places ? c.places - c.servis.length : 1);
+/** Qui s'est servi d'un code à plusieurs. */
+function Servis({ c }: { c: CodeVu }) {
+  return (
+    <span data-places-servies={c.servis.length}>
+      {c.servis.length} sur {c.places} {c.servis.length > 1 ? "utilisés" : "utilisé"}
+      {c.servis.length > 0 && <small style={{ color: "#555" }}> : {c.servis.map((s) => `${s.prenom} (${s.ville})`).join(", ")}</small>}
+    </span>
+  );
+}
+
 export default async function PageCodes({ searchParams }: { searchParams: Promise<{ pour?: string }> }) {
   if (!(await isCurrentUserAdmin())) redirect("/admin");
   const pros = (await searchParams).pour === "pros";
   const supabase = createAdminClient();
   const [tous, trios] = await Promise.all([lesCodes(supabase).catch(() => null), pros ? null : compterTrios(supabase).catch(() => null)]);
   const codes = tous?.filter((c) => Boolean(c.pro) === pros);
-  const libres = codes?.filter((c) => !c.pris) ?? [];
-  const servis = codes?.filter((c) => c.pris) ?? [];
+  const libres = codes?.filter(encore) ?? [];
+  const servis = codes?.filter((c) => !encore(c)) ?? [];
   return (
     <main style={{ maxWidth: 640, margin: "0 auto", padding: "20px 14px 60px", fontFamily: "system-ui, sans-serif", color: "#1d1d1f" }}>
       <p style={{ margin: 0, display: "flex", gap: 18 }}>
@@ -69,7 +86,7 @@ export default async function PageCodes({ searchParams }: { searchParams: Promis
         </Link>
       </p>
       <h1 style={{ margin: "8px 0 4px", fontSize: 26 }}>🎁 Les codes gratuits</h1>
-      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Choisis ce que ton code offre. Il ne sert qu’une fois.</p>
+      <p style={{ margin: "0 0 16px", color: "#555", lineHeight: 1.5 }}>Choisis ce que ton code offre. Il ne sert qu’une fois, sauf si tu le crées pour plusieurs personnes.</p>
       <nav style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 20 }} aria-label="Pour qui">
         {[
           { la: !pros, mot: "Particuliers", href: "/admin/humain/codes" },
@@ -90,7 +107,7 @@ export default async function PageCodes({ searchParams }: { searchParams: Promis
           <OffrirLeTrio />
         </form>
       ) : null}
-      <CreerDesCodes key={String(pros)} pros={pros} creer={creer} max={CODES_PAR_FOIS} creditsMax={CREDITS_OFFERTS_MAX} coutTrio={COUT_TRIO} />
+      <CreerDesCodes key={String(pros)} pros={pros} creer={creer} max={CODES_PAR_FOIS} creditsMax={CREDITS_OFFERTS_MAX} placesMax={PLACES_CODE_MAX} coutTrio={COUT_TRIO} />
       {!codes && <p>La liste ne s’ouvre pas pour le moment. Recharge la page.</p>}
       {codes && (
         <h2 style={{ fontSize: 19, margin: "0 0 10px" }} data-libres={libres.length}>
@@ -101,15 +118,21 @@ export default async function PageCodes({ searchParams }: { searchParams: Promis
         <section key={c.code} style={{ border: "1px solid #ddd", borderRadius: 12, padding: "12px 14px", marginBottom: 10 }} data-libre={c.code}>
           <strong style={{ fontSize: 22, letterSpacing: 1 }}>{c.code}</strong>
           <br />
-          <span data-offre-du-code>{c.pro ? `${OFFRES_PRO[c.pro].nom}, ${OFFRES_PRO[c.pro].prix}` : c.credits ? `${enCredits(c.credits)} de film, ${enEuros(c.credits)}` : "Le trio, 2,99 €"}</span>
-          <small style={{ color: "#555" }}> · te coûte {c.pro ? coutPro(c.pro) : coutEnMots(c.credits ?? 0, COUT_TRIO)}</small>
+          <span data-offre-du-code>{c.pro ? `${OFFRES_PRO[c.pro].nom}, ${OFFRES_PRO[c.pro].prix}` : c.credits ? `${enCredits(c.credits)} de film, ${enEuros(c.credits)}` : c.places ? `Le trio, pour ${c.places} personnes` : "Le trio, 2,99 €"}</span>
+          <small style={{ color: "#555" }}> · te coûte {c.pro ? coutPro(c.pro) : coutEnMots(c.credits ?? 0, COUT_TRIO, reste(c))}</small>
           <br />
+          {c.places && (
+            <>
+              <Servis c={c} />
+              <br />
+            </>
+          )}
           <small style={{ color: "#555" }}>
             {c.pour ? `Pour ${c.pour} · ` : ""}
             créé le {quand(c.le)}
           </small>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-            <Envoyer code={c.code} credits={c.credits} pro={c.pro} />
+            <Envoyer code={c.code} credits={c.credits} pro={c.pro} places={c.places} />
             <form action={annuler}>
               <input type="hidden" name="code" value={c.code} />
               <button type="submit" style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid #bbb", background: "#fff", color: "#555", cursor: "pointer" }} data-annuler>
@@ -129,9 +152,16 @@ export default async function PageCodes({ searchParams }: { searchParams: Promis
           <strong>{c.code}</strong>
           {c.pour ? ` · pour ${c.pour}` : ""}
           <br />
-          <small style={{ color: "#555" }}>
-            {c.pris?.prenom} ({c.pris?.ville}), {c.pro ? OFFRES_PRO[c.pro].nom : c.credits ? `${enCredits(c.credits)} de film` : nomDe(c.pris?.quoi)}, le {quand(c.pris?.le ?? c.le)}
-          </small>
+          {c.places ? (
+            <>
+              <Servis c={c} />
+              {c.pris?.annule && <small style={{ color: "#555" }}> · supprimé le {quand(c.pris.le)}</small>}
+            </>
+          ) : (
+            <small style={{ color: "#555" }}>
+              {c.pris?.prenom} ({c.pris?.ville}), {c.pro ? OFFRES_PRO[c.pro].nom : c.credits ? `${enCredits(c.credits)} de film` : nomDe(c.pris?.quoi)}, le {quand(c.pris?.le ?? c.le)}
+            </small>
+          )}
         </p>
       ))}
     </main>
