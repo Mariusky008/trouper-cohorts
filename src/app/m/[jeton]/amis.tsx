@@ -33,7 +33,7 @@ import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../part
 import { SceneMoi } from "./moi-vivant";
 import { useSceneVivante, type MotDeScene } from "../scene-vivante";
 import { ChoisirLaScene, Glisser, useComme } from "./comme";
-import { MuretDesAmis } from "./muret";
+import { MuretDesAmis, type Assis } from "./muret";
 import { decorDe } from "@/lib/direct/mini-decors";
 import { PleineScene } from "../pleine";
 import { EnVitrine } from "./creer";
@@ -298,7 +298,7 @@ const SANS_CHERCHER = 7;
 const sansAccents = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Les trois petits boutons, puis ses conversations : la page sur un téléphone, le côté gauche sur un ordinateur. */
-export function MesConversations({ c, boutons, actif, ici, ...vers }: VersMessages & { c: CarnetPublic; /** 🌅 📺 🔖 */ boutons: ReactNode; actif?: string; /** c'est la page elle-même */ ici?: boolean }) {
+export function MesConversations({ c, boutons, actif, ici, onglets, pros, ...vers }: VersMessages & { c: CarnetPublic; /** 🍽️ « Mes amis | Mes pros » (`mes-pros.tsx`), et ce qu’on montre à la place de ses amis */ onglets?: ReactNode; pros?: ReactNode; /** 🌅 📺 🔖 */ boutons: ReactNode; actif?: string; /** c'est la page elle-même */ ici?: boolean }) {
   const [cherche, setCherche] = useState("");
   const lignes = lignesDe(c, vers);
   const vues = lignes.length > SANS_CHERCHER ? lignes.filter((l) => sansAccents(l.nom).includes(sansAccents(cherche.trim()))) : lignes;
@@ -308,9 +308,18 @@ export function MesConversations({ c, boutons, actif, ici, ...vers }: VersMessag
       {mot}
     </>
   );
+  if (pros)
+    return (
+      <aside className={ici ? "pm-cote-liste ici" : "pm-cote-liste"} aria-label="Mes pros">
+        <h1 className="pm-titre">Messages</h1>
+        {onglets}
+        {pros}
+      </aside>
+    );
   return (
     <aside className={ici ? "pm-cote-liste ici" : "pm-cote-liste"} aria-label="Mes conversations">
       <h1 className="pm-titre">Messages</h1>
+      {onglets}
       <div className="pm-caps">{boutons}</div>
       {lignes.length > SANS_CHERCHER ? (
         <label className="pm-chercher pm-verre">
@@ -366,13 +375,13 @@ type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => P
 type Commun = { jeton: string; /** « Préviens-moi », en grand */ previens: () => void; moi: Lui; appel: Appel; erreur: string; attente: string; nav: ReactNode; cote: ReactNode; /** 🔖 donner un message à son Ange gardien */ garder: Garder };
 
 /** Messages (`docs/univers/album.md` § 32) : sur le muret, ceux qui viennent de lui écrire ; dessous, toutes ses conversations. */
-export function Messages({ c, ecrire, fini, liste, vers, ...x }: Commun & { c: CarnetPublic; /** « Écrire à un ami » est ouvert */ ecrire: boolean; fini: () => void; liste: ReactNode; vers: VersMessages }) {
+export function Messages({ c, ecrire, fini, liste, vers, pros, ...x }: Commun & { /** 🍽️ « Mes pros » est ouvert : ceux qui l’attendent sur le muret */ pros?: Assis[]; c: CarnetPublic; /** « Écrire à un ami » est ouvert */ ecrire: boolean; fini: () => void; liste: ReactNode; vers: VersMessages }) {
   if (ecrire) return <NouveauMessage {...x} minis={c.roles.map((r) => ({ role: r.cle, image: r.image, vie: c.vies.find((v) => v.role === r.cle) }))} droit={c.lettres.droit} email={c.compte.email} fini={fini} />;
   const lignes = lignesDe(c, vers);
-  const assis = lignes.filter((l) => l.neuf);
+  const assis = pros ?? lignes.filter((l) => l.neuf);
   return (
     <EcranMini nav={x.nav} plein decor={x.moi.role} tchat="liste" titre={<span />} erreur={x.erreur} attente={x.attente}>
-      <MuretDesAmis {...x.moi} dit={assis.length ? "" : lignes.length ? "Tout est lu !" : "On écrit à qui ?"} assis={assis} inviter={vers.ecrire} />
+      <MuretDesAmis {...x.moi} dit={assis.length ? "" : pros ? "On mange où ?" : lignes.length ? "Tout est lu !" : "On écrit à qui ?"} assis={assis} inviter={vers.ecrire} />
       {liste}
     </EcranMini>
   );

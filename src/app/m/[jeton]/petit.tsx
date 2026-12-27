@@ -36,11 +36,13 @@ import { Naissance } from "./naissance";
 import { Inviter, MonBillet, OuvrirUnCadenas } from "./places";
 import { AccueilCreer, QuiSurLaScene, Vendre, enEuros, type Rappel } from "./creer";
 import { Studio, UnSouvenir, type Depart } from "./scene";
+import type { MesPros } from "@/lib/direct/mes-pros";
+import { ListeDesPros, OngletsMessages, TableDuPro, prosALire, prosAssis } from "./mes-pros";
 import { createClient } from "@/lib/supabase/client";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -58,6 +60,9 @@ export function Petit({ jeton }: { jeton: string }) {
   const [garde, setGarde] = useState<ChosePublique[] | null>(null);
   /** 📺 les vidéos du jour (`undefined` : pas encore lues) */
   const [duJour, setDuJour] = useState<VideosPubliques | undefined>(undefined);
+  /** 🍽️ les pros à qui il a dit oui, et leurs menus ; « Mes pros » est ouvert */
+  const [mesPros, setMesPros] = useState<MesPros | null>(null);
+  const [chezLesPros, setChezLesPros] = useState(false);
   /** 📒 l'histoire qu'il vient de coller */
   const [neuf, setNeuf] = useState("");
 
@@ -67,7 +72,7 @@ export function Petit({ jeton }: { jeton: string }) {
       if (mot) setAttente(mot);
       try {
         const r = await fetch("/api/mini", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jeton, action, ...plus }) });
-        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; garde?: ChosePublique[]; url?: string; fil?: FilPublic; surprise?: string; depot?: Depot; lettre?: string; histoire?: string; autre?: string; vue?: SurprisePublique; duJour?: VideosPubliques; error?: string };
+        const j = (await r.json().catch(() => ({}))) as { carnet?: CarnetPublic; efface?: boolean; garde?: ChosePublique[]; url?: string; fil?: FilPublic; surprise?: string; depot?: Depot; lettre?: string; histoire?: string; autre?: string; vue?: SurprisePublique; duJour?: VideosPubliques; mesPros?: MesPros; error?: string };
         if (r.status === 404) {
           setC(null);
           return null;
@@ -79,6 +84,7 @@ export function Petit({ jeton }: { jeton: string }) {
         if (j.carnet) setC(j.carnet);
         if (j.garde) setGarde(j.garde);
         if (j.duJour) setDuJour(j.duJour);
+        if (j.mesPros) setMesPros(j.mesPros);
         return j;
       } catch {
         setErreur("Pas de réseau. Réessaie.");
@@ -240,15 +246,17 @@ export function Petit({ jeton }: { jeton: string }) {
     (ou: string, avec: CarnetPublic) => {
       setOnglet("messages");
       setEcrire(false);
+      setChezLesPros(ou.startsWith("#pro-"));
+      if (ou.startsWith("#pro-")) return void appel("pros").then(() => (setOuvert({ quoi: "pro", id: ou.slice(5) }), window.scrollTo(0, 0)));
       const ami = avec.amis.find((a) => ou === `#fil-${a.id}`);
       const reponse = avec.lettres.reponses.find((r) => ou === `#reponse-${r.id}`);
       if (ami?.surprise) return void voirSurprise(ami.surprise);
       setOuvert(ami ? { quoi: "fil", id: ami.id } : reponse ? { quoi: "reponse", id: reponse.id } : null);
       window.scrollTo(0, 0);
     },
-    [voirSurprise],
+    [appel, voirSurprise],
   );
-  useArrivee((x) => void appel("etat").then((j) => x.mini === "ouvrir" && j?.carnet?.roles.length && suivreNotif(x.ou, j.carnet)));
+  useArrivee((x) => (x.mini === "ouvrir" && x.ou.startsWith("#pro-") ? undefined : void appel("pros"), void appel("etat").then((j) => x.mini === "ouvrir" && j?.carnet?.roles.length && suivreNotif(x.ou, j.carnet))));
   const lu = useRef(false);
   useEffect(() => {
     if (lu.current) return;
@@ -263,6 +271,7 @@ export function Petit({ jeton }: { jeton: string }) {
       if (essai) void appel("essayer-album").then((k) => k && setOnglet("moi"));
       if (gestes) void appel("essayer-gestes").then((k) => k && setOnglet("messages"));
       garderSurLeTelephone(jeton);
+      if (j.carnet.roles.length) void appel("pros");
       // (il arrive de chez le pro : ses trois places d'abord)
       if (window.location.hash === "#inviter" && !j.carnet.billet?.dort) {
         window.history.replaceState(null, "", window.location.pathname);
@@ -276,7 +285,7 @@ export function Petit({ jeton }: { jeton: string }) {
       // (🐣 son tout premier : `naissance.tsx` s'en occupe)
       if (!j.carnet.roles.length) return;
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
-      if (/^#(messages|fil-|reponse-)/.test(suite)) suivreNotif(suite, j.carnet);
+      if (/^#(messages|fil-|reponse-|pro-)/.test(suite)) suivreNotif(suite, j.carnet);
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
       const previens = !suite && estInstallee() && aProposer(jeton, true);
       // (🌅 sa première visite du jour : la surprise d'abord, le reste après)
@@ -519,7 +528,7 @@ export function Petit({ jeton }: { jeton: string }) {
     ouvrir(null);
     void appel("etat");
   };
-  const nouveaux = aLire(c);
+  const nouveaux = aLire(c) + prosALire(mesPros);
   const nav = (
     <nav className="pm-nav" aria-label="Menu">
       {(
@@ -539,7 +548,11 @@ export function Petit({ jeton }: { jeton: string }) {
             setNeuf("");
             setEcrire(false);
             // (💌 une réponse a pu arriver)
-            if (cle === "messages") void appel("etat");
+            if (cle === "messages") {
+              setChezLesPros(false);
+              void appel("etat");
+              void appel("pros");
+            }
           }}
           data-onglet-mini={cle}
         >
@@ -628,7 +641,11 @@ export function Petit({ jeton }: { jeton: string }) {
       setEcrire(true);
     },
   };
-  const liste = (actif: string, ici = false) => <MesConversations c={c} boutons={boutons} actif={actif} ici={ici} {...vers} />;
+  const ouvrirPro = (id: string) => ouvrir({ quoi: "pro", id });
+  // (sans pro qu'il connaisse, Messages reste comme avant)
+  const prosIci = chezLesPros && mesPros?.pros.length ? mesPros : null;
+  const onglets = mesPros?.pros.length ? <OngletsMessages pros={Boolean(prosIci)} neufs={prosALire(mesPros)} changer={(p) => (setChezLesPros(p), setEcrire(false), setOnglet("messages"), ouvrir(null))} /> : null;
+  const liste = (actif: string, ici = false) => <MesConversations c={c} onglets={onglets} pros={prosIci ? <ListeDesPros m={prosIci} actif={actif} ouvrir={ouvrirPro} ecrire={(cle, oui) => void appel("pro-ecrire", { cle, oui })} /> : undefined} boutons={boutons} actif={actif} ici={ici} {...vers} />;
   const deMessages = { jeton, previens, moi: { role: moi.cle, image: moi.image, vie }, appel, erreur, attente, nav, garder: async (texte: string, de?: string) => Boolean(await appel("garder", { texte, de })), cote: liste(ouvert && "id" in ouvert ? (ouvert.id ?? "") : "") };
   const payerLeReste = () => ouvrir({ quoi: "facons", role: TRIO.find((r) => !c.roles.some((x) => x.cle === r)) ?? "normal" });
   if (ouvert?.quoi === "previens") return <Previens {...deMessages} email={c.compte.email} fini={() => ouvrir(null)} />;
@@ -742,6 +759,13 @@ export function Petit({ jeton }: { jeton: string }) {
         decider={(quoi) => void appel("reponse", { id: reponse.id, quoi }, "Un instant…").then((j) => j && quoi !== "lire" && versMessages())}
       />
     );
+  const table = ouvert?.quoi === "pro" ? mesPros?.tables.find((t) => t.id === ouvert.id) : undefined;
+  if (table)
+    return (
+      <EcranMini plein decor={moi.cle} dessus={<TableDuPro key={table.id} t={table} moi={moi.image} erreur={erreur} retour={() => ouvrir(null)} vu={() => void appel("pro-vu", { table: table.id })} prendre={async (heure) => Boolean(await appel("pro-heure", { table: table.id, heure }))} />}>
+        {null}
+      </EcranMini>
+    );
   const demande = ouvert?.quoi === "demande" ? c.demandes.find((d) => d.id === ouvert.id) : undefined;
   if (demande)
     return <UneDemande d={demande} attente={attente} erreur={erreur} retour={versMessages} repondre={(oui) => void appel("repondre-pro", { demande: demande.id, oui }, "Un instant…").then((j) => j && !oui && versMessages())} />;
@@ -854,7 +878,7 @@ export function Petit({ jeton }: { jeton: string }) {
       />
     );
 
-  if (onglet === "messages") return <Messages {...deMessages} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} />;
+  if (onglet === "messages") return <Messages {...deMessages} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);

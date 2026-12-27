@@ -146,6 +146,9 @@ son Mini-moi et joue avec ; la place réservée, les cadenas, les surprises, les
 public, le Mini-moi qui répond, la conversation à trois, le compte par e-mail), lisez d'abord `docs/univers/album.md` : cahier
 du 23 décembre 2026, en six lots (AL1 à AL6), il l'emporte sur `mini-clikme.md` pour ces deux onglets. Votre monde à deux (le ciel partagé, les films, les crédits) : ses § 20 à 23. « Créer », l'ancien « Jouer » : son § 33. La scène qui joue ce qui s'écrit : son § 35.
 
+**Si vous touchez à « Mes pros »** (le pro envoie son menu du jour à ses clients, qui le reçoivent dans Messages, à côté de « Mes
+amis » : la cloche, l'heure, qui peut m'écrire), lisez d'abord `docs/univers/mes-pros.md` : décidé le 27 décembre 2026.
+
 **Si vous touchez à la page d'accueil de clikme.fr** (les deux portes « Créer mon Mini-moi » et « Je suis commerçant » vers
 pro.clikme.fr ; l'ancien accueil gardé à `/commercants`), lisez d'abord `docs/accueil.md` : décidée le 20 décembre 2026.
 

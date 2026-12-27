@@ -699,7 +699,7 @@ export function ClientAvis({ jeton }: { jeton: string }) {
                 }}
                 data-cadeaux-client
               />
-              J’accepte de recevoir les cadeaux et les vidéos-messages de{" "}
+              J’accepte de recevoir les cadeaux et les messages de{" "}
               {scene.commerce}. Je peux arrêter quand je veux.
             </label>
             <button
