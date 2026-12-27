@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { deQui, type CarnetPublic } from "@/lib/direct/mini-clikme";
 import { PHRASE, REPONSE, REPONSE_MAX, type LettrePublique, type SuitePublique } from "@/lib/direct/mini-lettres";
+import { dansSonDecor, fondDuMonde } from "@/lib/direct/mini-monde";
 import { SceneMoi } from "../../[jeton]/moi-vivant";
 import { appelMini } from "../../appel";
 import { DateNaissance } from "../../date-naissance";
@@ -145,11 +146,13 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         <CreerOuVoir aMini={aMini} />
       </EcranMini>
     );
+  // (🌇 le décor que son ami a choisi)
+  const sol = fondDuMonde(x.fond)?.sol;
   const fin = FIN[vue];
   if (fin)
     return (
-      <EcranMini plein decor={x.role} erreur={erreur}>
-        <SceneMoi role={x.role} image={x.image} alt={`Le Mini-moi ${deQui(x.prenom)}, assis`} dit={fin[1]} hauteur={200} titre={<h1>{fin[0]}</h1>} />
+      <EcranMini plein decor={x.role} sol={sol} erreur={erreur}>
+        <SceneMoi role={x.role} image={x.image} alt={`Le Mini-moi ${deQui(x.prenom)}, assis`} dit={fin[1]} monde={dansSonDecor(null, x.fond)} hauteur={200} titre={<h1>{fin[0]}</h1>} />
         <div className="pm-sous-lui" data-vue={vue}>
           <CreerOuVoir aMini={aMini} />
         </div>
@@ -281,6 +284,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       <EcranMini
         plein
         decor={x.role}
+        sol={sol}
         dessus={
           <Matin
             key={tours}
@@ -316,6 +320,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       <EcranMini
         plein
         decor={x.role}
+        sol={sol}
         attente={attente}
         dessus={
           <CadreVideo
@@ -349,7 +354,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       role={(lui ?? x).role}
       image={(lui ?? x).image}
       alt={`Le Mini-moi ${deQui(x.prenom)}, assis`}
-      monde={vue === "suite" ? monde.la : null}
+      monde={dansSonDecor(vue === "suite" ? monde.la : null, x.fond)}
       droite={vue === "suite" && lue && suite?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!suite.monde} faire={() => {
         setPlace(false);
         monde.ouvrir();

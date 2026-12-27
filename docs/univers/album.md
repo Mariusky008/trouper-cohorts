@@ -820,3 +820,19 @@ remplace le § 13 et les écrans (15) à (29) et (52) à (55) de `mini-clikme.md
 Code : `src/app/m/pleine.tsx` (l'écran plein et sa feuille), `[jeton]/creer.tsx` (l'accueil, la vitrine), `[jeton]/scene.tsx` (l'atelier),
 `src/app/m/toile.tsx`, `src/lib/direct/mini-scene-grande.ts` (le dessin), `partage.tsx` (Envoyer). Aucune génération en plus : 0 $.
 Essais : `mini-jouer.mjs`, `mini-scene.mjs`, `mini-clip.mjs`, `mini-balade.mjs`, `mini-achat.mjs`, `mini-amis.mjs`.
+
+## 34. 🎭 Choisir son Mini-moi et son décor avant d'écrire à un ami (27 décembre 2026)
+
+Le propriétaire, 27 décembre, 8 h 36 : « quand je veux contacter un ami j'ai obligatoirement cette photo, j'aurais aimé pouvoir
+choisir quel Mini-moi je veux que mon ami voie quand je lui envoie sur WhatsApp et aussi le décor ». Maquette validée à 8 h 40 :
+https://claude.ai/artifact/NE2dyo2yV9nn7VPtNTemBK. Rien ne se génère, rien ne se paie.
+
+- « Nouveau message » (`src/app/m/[jeton]/comme.tsx`) : au-dessus du champ, deux petits boutons en verre, son Mini-moi et son
+  décor. Chacun ouvre une bande de vignettes à la place des idées. Un seul Mini-moi : seul le décor se choisit.
+- Onze décors (`FONDS_LETTRE`, `mini-monde.ts`), ceux de « votre monde à deux ». Glisser sur la scène passe au suivant.
+- Un Mini-moi arrive avec son décor, sauf si un décor a déjà été choisi : il reste, et ce téléphone s'en souvient.
+- L'image de WhatsApp est dessinée avec ce choix (`carteDuMot`). Le décor part avec la lettre (`fond`) : l'ami le voit en ouvrant,
+  puis dans la conversation, des deux côtés, tant que personne n'y pose un autre ciel (`dansSonDecor`).
+- Le message parti, ce Mini-moi devient celui de son profil : sinon la conversation où l'ami répond en montrerait un autre (la même
+  règle que lorsqu'on en change dans le ciel, § 28). Avec une vidéo du jour, c'est la réaction qui choisit : rien ne change.
+- Essais : `mini-messages.mjs` (les choix, le glissé, les images, les petits écrans), `mini-lettres.mjs` (l'ami voit ce décor).
