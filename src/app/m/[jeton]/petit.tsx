@@ -18,6 +18,7 @@ import { jourParis } from "@/lib/jour-paris";
 import { matinDuJour, quiJoue, type Matin } from "@/lib/direct/mini-matin";
 import { BoutonDuMatin, MonMatin, doitSeJouer, garderVu, saitJouer } from "../matin/matin";
 import { MonImmeuble } from "../matin/mon-immeuble";
+import type { ChaineSuivie } from "@/lib/direct/chaines";
 import { BoutonDesVideos, VideosDuJour } from "../videos";
 import { aProposer, rafraichir, useArrivee } from "../notif";
 import type { Depot } from "../pieces";
@@ -688,6 +689,17 @@ export function Petit({ jeton }: { jeton: string }) {
             filmer={async (role, reaction) => (await appelMini<{ clip: string; attend: boolean }>({ jeton, action: "reaction-filmee", role, reaction }).then((r) => (r.erreur === undefined ? { clip: r.clip ?? "", attend: Boolean(r.attend) } : null)))}
             amis={sesAmis}
             gardien={leGardien.image}
+            youtubeurs={{
+              connus: async () => {
+                const r = await appelMini<{ connus: ChaineSuivie[] }>({ jeton, action: "youtubeurs" });
+                return r.erreur === undefined ? (r.connus ?? []) : [];
+              },
+              trouver: async (lien) => {
+                const r = await appelMini<{ chaine: ChaineSuivie }>({ jeton, action: "trouver-youtubeur", lien });
+                return (r.erreur === undefined ? r.chaine : r.erreur) ?? "Ça n’a pas marché. Réessaie.";
+              },
+              garder: async (ids) => ((await appel("mes-youtubeurs", { ids })) ? "" : "Ça n’a pas marché. Réessaie."),
+            }}
             refusee={(video) => void appelMini({ jeton, action: "video-refusee", video })}
             choisir={async (passions) => Boolean(await appel("passions", { passions }))}
             garder={async (texte) => Boolean(await appel("garder", { texte }))}

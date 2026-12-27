@@ -3,6 +3,7 @@
  * téléphone et le serveur partagent. Trois passions, trois vidéos YouTube par jour, « Là ! » à la seconde qui l'a marqué, et ce moment
  * part chez un ami. Le serveur : `mini-videos-serveur.ts` ; à l'écran : `src/app/m/videos.tsx`.
  */
+import type { ChaineSuivie } from "./chaines";
 import type { RoleMini } from "./mini-clikme";
 
 /** Les neuf bulles (des thèmes de `decouvrir.ts`, choisis pour être tout publics) ; `dit` : ce que dit son Mini-moi quand il la touche. */
@@ -28,25 +29,33 @@ export function passionsRecues(v: unknown): PassionMini[] | null {
 
 export type VideoMini = { id: string; titre: string; chaine: string; /** en secondes */ duree: number };
 /** Ce qu'il voit aujourd'hui. Une passion sans vidéo n'y est pas. */
-export type VideosPubliques = { jour: string; passions: PassionMini[]; videos: Partial<Record<PassionMini, VideoMini[]>> };
-/** Les trois du jour, une par passion ; `tour` : « En voir d'autres ». */
-export type VideoDeLui = VideoMini & { passion: PassionMini };
-export function troisDuJour({ passions, videos }: VideosPubliques, tour: number): VideoDeLui[] {
+export type VideosPubliques = { jour: string; passions: PassionMini[]; videos: Partial<Record<PassionMini, VideoMini[]>>; /** ses youtubeurs préférés */ youtubeurs: ChaineSuivie[]; /** la nouvelle vidéo de chacun, s'il en a sorti une */ nouvelles: VideoMini[] };
+/** D'où vient une vidéo : une de ses passions, ou un de ses youtubeurs. */
+export type SourceVideo = PassionMini | "youtubeur";
+/** Les trois du jour : ses youtubeurs d'abord, ses passions complètent (une par passion) ; `tour` : « En voir d'autres ». */
+export type VideoDeLui = VideoMini & { passion: SourceVideo };
+export function troisDuJour(d: VideosPubliques, tour: number): VideoDeLui[] {
+  if (!d.nouvelles.length) return desPassions(d, tour);
+  const eux = d.nouvelles.map((v) => ({ ...v, passion: "youtubeur" as const }));
+  return tour ? desPassions(d, tour - 1) : [...eux, ...desPassions(d, 0)].slice(0, PASSIONS_A_CHOISIR);
+}
+function desPassions({ passions, videos }: VideosPubliques, tour: number): VideoDeLui[] {
   return passions.flatMap((passion) => {
     const l = videos[passion];
     return l?.length ? [{ ...l[tour % l.length], passion }] : [];
   });
 }
 /** Au bout de combien de tours il a tout vu. */
-export const toursDuJour = ({ passions, videos }: VideosPubliques) => Math.max(1, ...passions.map((p) => videos[p]?.length ?? 0));
+export const toursDuJour = ({ passions, videos, nouvelles }: VideosPubliques) => Math.max(1, ...passions.map((p) => videos[p]?.length ?? 0)) + (nouvelles.length ? 1 : 0);
 
 /** 🚫 Ce que répond YouTube : 100, elle est partie ; 101 et 150, elle ne se lit que chez lui. Les autres codes ne parlent pas de la vidéo. */
 export const estRefusDeYouTube = (code: number) => [100, 101, 150].includes(code);
 /** Les mêmes, sans celles qui ne se lisent pas. */
-export const sansCelles = (d: VideosPubliques, ids: string[]): VideosPubliques => ({ ...d, videos: Object.fromEntries(Object.entries(d.videos).map(([p, l]) => [p, l.filter((v) => !ids.includes(v.id))])) });
-/** Celle qu'on propose à la place : de la même passion d'abord. */
-export function videoSuivante({ passions, videos }: VideosPubliques, v: VideoDeLui, passees: string[]): VideoDeLui | undefined {
-  return [v.passion, ...passions.filter((p) => p !== v.passion)].flatMap((passion) => (videos[passion] ?? []).map((x) => ({ ...x, passion }))).find((x) => x.id !== v.id && !passees.includes(x.id));
+export const sansCelles = (d: VideosPubliques, ids: string[]): VideosPubliques => ({ ...d, nouvelles: d.nouvelles.filter((v) => !ids.includes(v.id)), videos: Object.fromEntries(Object.entries(d.videos).map(([p, l]) => [p, l.filter((v) => !ids.includes(v.id))])) });
+/** Celle qu'on propose à la place : de la même passion (ou de ses youtubeurs) d'abord. */
+export function videoSuivante({ passions, videos, nouvelles }: VideosPubliques, v: VideoDeLui, passees: string[]): VideoDeLui | undefined {
+  const de = (s: SourceVideo) => (s === "youtubeur" ? nouvelles : (videos[s] ?? []));
+  return [v.passion, ...(["youtubeur", ...passions] as const).filter((p) => p !== v.passion)].flatMap((passion) => de(passion).map((x) => ({ ...x, passion }))).find((x) => x.id !== v.id && !passees.includes(x.id));
 }
 
 /** Comment son Mini-moi réagit, à la seconde. */
@@ -64,7 +73,7 @@ export type Moment = { video: string; titre: string; chaine: string; /** la seco
 /** Ce qu'en voit un téléphone ; `clip` : sa réaction filmée, si elle l'est déjà. */
 export type MomentPublic = Moment & { clip?: string };
 /** Un moment choisi, pas encore parti ; `passion` : où le serveur retrouve la vidéo. */
-export type MomentAEnvoyer = Moment & { passion: PassionMini };
+export type MomentAEnvoyer = Moment & { passion: SourceVideo };
 export const MOT_MOMENT_MAX = 120;
 /** La vidéo part un peu avant : on voit ce qui amène le moment. */
 export const AVANT_LE_MOMENT = 3;

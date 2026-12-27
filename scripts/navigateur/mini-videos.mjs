@@ -397,7 +397,12 @@ await x.waitForTimeout(2600);
 await x.click("[data-la-toucher]");
 const s0 = Number(await x.getAttribute("[data-la]", "data-la"));
 const cadre = x.frames().find((k) => /nocookie/.test(k.url()));
-vrai(s0 >= 1 && s0 <= 4 && (await cadre.title()) === `la ${s0}` && (await lecteurLibre(x)), `sans le script de YouTube : elle se lit quand même, et « Là ! » tombe sur la bonne seconde (${s0} s)`);
+// (l'ordre part par message : le cadre le reçoit un instant après)
+const recu = await cadre.waitForFunction((t) => document.title === `la ${t}`, s0, { timeout: 5000 }).then(
+  () => true,
+  () => false,
+);
+vrai(s0 >= 1 && s0 <= 4 && recu && (await lecteurLibre(x)), `sans le script de YouTube : elle se lit quand même, et « Là ! » tombe sur la bonne seconde (${s0} s)`);
 
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.slice(0, 3).join(" | ")})`);
 await b.close();

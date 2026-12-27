@@ -261,7 +261,7 @@ export async function effacerDossier(supabase: Supabase, id: string): Promise<vo
   if (!ID_MINI.test(id)) return;
   await oublierGestes(supabase, id);
   const fichiers = [...TOUS_LES_ROLES.flatMap((r) => ["base.png", "mini.webp", "mini.json", ...FICHIERS_MOUVEMENTS, ...FICHIERS_VIVANT].map((n) => `${dossier(id)}/roles/${r.cle}/${n}`))];
-  fichiers.push(`${dossier(id)}/album.json`, `${dossier(id)}/lettres.json`, `${dossier(id)}/garde.json`);
+  fichiers.push(`${dossier(id)}/album.json`, `${dossier(id)}/lettres.json`, `${dossier(id)}/garde.json`, `${dossier(id)}/passions.json`, `${dossier(id)}/chaines.json`, `${dossier(id)}/chaines-cherchees.json`);
   for (const d of ["souvenirs", "garde"]) {
     const { data } = await supabase.storage.from(SEAU_FIGURINES).list(`${dossier(id)}/${d}`, { limit: 1000 });
     for (const f of (Array.isArray(data) ? data : []) as { name?: string }[]) if (f.name) fichiers.push(`${dossier(id)}/${d}/${f.name}`);

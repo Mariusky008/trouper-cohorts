@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { jourAvant, jourParis } from "@/lib/jour-paris";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { mesNouvelles } from "./mini-youtubeurs-serveur";
 import { ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { estRoleMini, type Carnet } from "./mini-clikme";
 import { dossier } from "./mini-clikme-serveur";
@@ -28,8 +29,8 @@ async function duJour(supabase: Supabase, jour: string, p: PassionMini): Promise
 
 export async function videosPubliques(supabase: Supabase, c: Carnet): Promise<VideosPubliques> {
   const jour = jourParis();
-  const [garde, ...listes] = await Promise.all([lireJson<{ passions: unknown }>(supabase, cheminPassions(c.id)), ...PASSIONS_MINI.map((p) => duJour(supabase, jour, p.cle))]);
-  return { jour, passions: passionsRecues(garde.passions) ?? [], videos: Object.fromEntries(PASSIONS_MINI.flatMap((p, k) => (listes[k].length ? [[p.cle, listes[k].slice(0, PAR_PASSION)]] : []))) };
+  const [garde, eux, ...listes] = await Promise.all([lireJson<{ passions: unknown }>(supabase, cheminPassions(c.id)), mesNouvelles(supabase, c.id, jour), ...PASSIONS_MINI.map((p) => duJour(supabase, jour, p.cle))]);
+  return { jour, passions: passionsRecues(garde.passions) ?? [], ...eux, videos: Object.fromEntries(PASSIONS_MINI.flatMap((p, k) => (listes[k].length ? [[p.cle, listes[k].slice(0, PAR_PASSION)]] : []))) };
 }
 export async function choisirPassions(supabase: Supabase, c: Carnet, v: unknown): Promise<{ videos: VideosPubliques } | Refus> {
   const passions = passionsRecues(v);
@@ -44,6 +45,7 @@ export async function momentRecu(supabase: Supabase, c: Carnet, v: unknown): Pro
   const p = passionMini(x.passion)?.cle;
   const jour = jourParis();
   const connues = p ? (await Promise.all([deCeJour(supabase, jour, p), deCeJour(supabase, jourAvant(jour, 1), p)])).flat() : [];
+  if (x.passion === "youtubeur") connues.push(...(await mesNouvelles(supabase, c.id, jour, true)).nouvelles);
   const video = connues.find((y) => y.id === x.video);
   if (!video) return { erreur: "Cette vidéo n’est plus là. Prends-en une d’aujourd’hui.", statut: 410 };
   const role = estRoleMini(x.role) ? x.role : c.role;

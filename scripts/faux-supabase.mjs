@@ -1277,6 +1277,8 @@ http
             return repondre(res, 200, { items: [{ id, snippet: { title: nom, thumbnails: { default: { url: vignette(id) } } } }] });
           }
           const id = url.searchParams.get("id") || "";
+          // (⭐ plusieurs d'un coup : les youtubeurs qu'on propose dans /m)
+          if (id.includes(",")) return repondre(res, 200, { items: id.split(",").map((x) => ({ id: x, snippet: { title: "La chaîne d’essai", thumbnails: { default: { url: vignette(x) } } } })) });
           if (!/^UC[\w-]{22}$/.test(id)) return repondre(res, 200, { items: [] });
           return repondre(res, 200, { items: [{ id, snippet: { title: chainesConnues.get(id) || "La chaîne d’essai", thumbnails: { default: { url: vignette(id) } } } }] });
         }

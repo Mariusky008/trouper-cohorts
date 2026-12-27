@@ -753,6 +753,23 @@ vidéo, « Là ! » restait, et les refus n'arrivaient jamais au serveur (il dem
   personnes le disent ; trente par jour au plus (`decouvrir/refus/<jour>.json`, sans garder qui).
 - La sélection de la nuit demande des vidéos lisibles hors de YouTube (`videoSyndicated`) et permises en France.
 
+### 30.9 Ses youtubeurs préférés (27 décembre 2026)
+
+Le propriétaire : « leur permettre de mettre leurs youtubeurs préférés pour avoir leurs vidéos ». Maquette validée :
+https://claude.ai/artifact/4yZqhjsjcLGx5Nw5EanmVg.
+
+- Sous ses trois vidéos, « Tes youtubeurs » : **trois au plus**, en touchant des bulles (leur photo de YouTube) autour de son Mini-moi.
+  Vingt-quatre proposés, huit par écran : on fait défiler (doigt, molette, flèches). « Un autre » : un @nom, un lien de chaîne ou de vidéo.
+- **Leurs nouvelles vidéos d'abord**, une de chacun, puis ses passions complètent. « Nouvelle » : sortie hier ou aujourd'hui ; le jour où
+  il les choisit, de la semaine. « En voir d'autres » : ses passions.
+- **Le même filtre pour tous** : rien de réservé aux adultes, d'alcoolisé ni en hauteur ; de 1 à 60 minutes. Un ami sans compte peut être
+  mineur. L'administrateur peut retirer une chaîne (`chaines-serveur.ts`).
+- **0 €, aucune recherche** : une chaîne est lue une fois par nuit pour tous ceux qui la suivent (2 unités sur 10 000 par jour) ; vingt
+  @noms cherchés par jour et par personne. Une vidéo sortie dans la journée arrive le lendemain matin.
+
+Code : `mini-youtubeurs.ts`, `mini-youtubeurs-serveur.ts`, `src/app/m/youtubeurs.tsx`. Rangé dans `mini/<id>/chaines.json`. Essai :
+`mini-youtubeurs.mjs`.
+
 Les Mini-moi pour rire (80 ans, bébé, zombie, diva) : `mini-clikme.md` § 3.12.
 
 Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une

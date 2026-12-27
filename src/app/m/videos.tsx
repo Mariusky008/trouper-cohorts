@@ -39,11 +39,12 @@ import { SceneMoi, type GesteJoue, type Voisin } from "./[jeton]/moi-vivant";
 import { Trace, garderIci, lireIci } from "./ecrans";
 import { Lecteur, type Telecommande } from "./lecteur";
 import { Tete } from "./messagerie";
+import { LigneYoutubeurs, Youtubeurs, type DesYoutubeurs } from "./youtubeurs";
 
-type Lui = { role: RoleMini; image: string; vie?: ViePublique };
+export type Lui = { role: RoleMini; image: string; vie?: ViePublique };
 const VUES = "clikme-videos-vues";
 const REFUSEES = "clikme-videos-refusees";
-const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Assez de passions ont une vidéo aujourd'hui : sinon, sa ligne n'est pas là. */
 const assez = (v: VideosPubliques) => Object.keys(v.videos).length >= PASSIONS_A_CHOISIR;
 
@@ -218,8 +219,8 @@ export function MomentJoint({ m, oter }: { m: Moment; oter?: () => void }) {
 type Filmer = (role: RoleMini, reaction: ReactionVideo) => Promise<{ clip: string; attend: boolean } | null>;
 /** À qui la montrer. */
 type AQui = { id: string; prenom: string; image?: string };
-export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filmer, amis, gardien, choisir, garder, montrer, nouvelAmi, refusee, retour }: { duJour: VideosPubliques; moi: Lui; /** son Démon, s'il l'a : c'est lui qui adore */ demon?: Lui; /** ses gestes déjà filmés */ gestes?: MesGestes; /** ses réactions se filment quand il les choisit */ filmer?: Filmer; amis: A[]; /** la tête de celui qui garde */ gardien: string; choisir: (p: PassionMini[]) => Promise<boolean>; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; /** (avant 15 ans, son ami ne peut pas répondre ici) */ nouvelAmi?: (m: MomentAEnvoyer) => void; /** YouTube refuse de lire celle-ci ici */ refusee: (id: string) => void; retour: () => void }) {
-  const [vue, setVue] = useState<"passions" | "jour">(duJour.passions.length ? "jour" : "passions");
+export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filmer, amis, gardien, choisir, garder, montrer, nouvelAmi, refusee, youtubeurs, retour }: { duJour: VideosPubliques; moi: Lui; /** son Démon, s'il l'a : c'est lui qui adore */ demon?: Lui; /** ses gestes déjà filmés */ gestes?: MesGestes; /** ses réactions se filment quand il les choisit */ filmer?: Filmer; amis: A[]; /** la tête de celui qui garde */ gardien: string; choisir: (p: PassionMini[]) => Promise<boolean>; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; /** (avant 15 ans, son ami ne peut pas répondre ici) */ nouvelAmi?: (m: MomentAEnvoyer) => void; /** YouTube refuse de lire celle-ci ici */ refusee: (id: string) => void; youtubeurs: DesYoutubeurs; retour: () => void }) {
+  const [vue, setVue] = useState<"passions" | "jour" | "youtubeurs">(duJour.passions.length ? "jour" : "passions");
   const [tour, setTour] = useState(0);
   const [v, setV] = useState<VideoDeLui | null>(null);
   /** 🚫 celles qui ne se lisent pas : `refusees` par YouTube, plus jamais proposées ici ; `ratees`, seulement passées, le temps de cet écran */
@@ -251,6 +252,20 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filme
         retour={() => (duJour.passions.length ? setVue("jour") : retour())}
       />
     );
+  if (vue === "youtubeurs")
+    return (
+      <Youtubeurs
+        {...youtubeurs}
+        siens={duJour.youtubeurs}
+        moi={moi}
+        fini={() => {
+          setNeuves(true);
+          setTour(0);
+          setVue("jour");
+        }}
+        retour={() => setVue("jour")}
+      />
+    );
   if (v) return <Regarder key={v.id} v={v} {...{ moi, demon, gestes, filmer, amis, gardien, garder, montrer, nouvelAmi, rate }} suivante={videoSuivante(lisibles, v, ratees)} passer={setV} retour={() => setV(null)} />;
   const tours = toursDuJour(lisibles);
   return (
@@ -266,7 +281,7 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filme
     >
       <div className={neuves ? "trois neuves" : "trois"} key={tour} data-trois={tour}>
         {trois.map((x) => (
-          <button key={x.passion} type="button" onClick={() => setV(x)} data-video={x.id}>
+          <button key={x.id} type="button" onClick={() => setV(x)} data-video={x.id}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={imageVideo(x.id)} alt="" />
             <b>{x.titre}</b>
@@ -288,6 +303,7 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filme
           {tour + 1 === tours ? "Revoir les trois premières" : "En voir d’autres"}
         </button>
       ) : null}
+      <LigneYoutubeurs siens={duJour.youtubeurs} neuf={duJour.nouvelles.length > 0} ouvrir={() => setVue("youtubeurs")} />
       <SceneVideo lui={moi} dit="On regarde laquelle ?" />
     </CadreVideo>
   );
@@ -435,7 +451,7 @@ function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien
 }
 
 /** Où flottent les neuf bulles, en % ; la place de son Mini-moi reste libre. */
-const OU = [
+export const OU = [
   [17, 17],
   [50, 15],
   [83, 17],
@@ -587,6 +603,8 @@ const STYLES = `
 .pm-vj .trois button{border:0;background:none;color:#fff;cursor:pointer;padding:0;text-align:left;font:inherit;display:flex;flex-direction:column;align-items:stretch;animation:pm-vj-monte .3s both}.pm-vj .trois button:first-child,.pm-vj .trois p{grid-column:1/3}
 .pm-vj .trois img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;background:#2c1b3a;box-shadow:0 8px 24px #160d1f66}
 .pm-vj .trois b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:800;line-height:1.22;margin-top:7px;overflow-wrap:anywhere}.pm-vj .trois button:first-child b{font-size:19px}.pm-vj .trois small{display:block;font-size:14px;color:#ffffffd9}
+.pm-vj .eux{margin:2px 14px 0;min-height:64px;border-radius:22px;display:flex;align-items:center;gap:13px;padding:8px 14px 8px 11px;text-align:left;color:#fff;cursor:pointer;font:inherit}.pm-vj .eux b{display:block;font-weight:800;font-size:17px;line-height:1.2}.pm-vj .eux small{display:block;font-size:14px;color:#ffffffde;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-vj .eux .mots{flex:1;min-width:0}
+.pm-vj .eux .ronds{display:flex;flex:none}.pm-vj .eux .ronds span{position:relative;width:44px;height:44px;margin-left:-12px;border-radius:50%;border:2px dashed #ffffffb3;background:#3b2249;display:grid;place-items:center;font-size:19px;overflow:hidden}.pm-vj .eux .ronds span:first-child{margin-left:0}.pm-vj .eux .ronds .la1{border:2px solid #ffe27a}.pm-vj .eux img{width:100%;height:100%;object-fit:cover;display:block}
 .pm-vj .trois.neuves button{animation:pm-vj-arrive .7s cubic-bezier(.3,1.4,.5,1) both}.pm-vj .trois.neuves button:nth-child(2){animation-delay:.14s}.pm-vj .trois.neuves button:nth-child(3){animation-delay:.28s}
 @keyframes pm-vj-monte{from{transform:translateY(12px);opacity:0}}@keyframes pm-vj-arrive{from{opacity:0;transform:translateY(-70px) scale(.35)}}
 .pm-vj .plonge{position:fixed;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(14px) saturate(1.2);opacity:.62;animation:pm-vj-plonge .55s both;pointer-events:none}@keyframes pm-vj-plonge{from{opacity:0}}
