@@ -20,6 +20,7 @@ import { FICHIERS_VIVANT, aFilmer, filmable, oublierVie, seFilme, viesPubliques 
 import { TOUS_LES_ROLES, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
 import { rirePublic, sansEssaiFini } from "./mini-rire-serveur";
 import { oublierNotif } from "./mini-notif-serveur";
+import { oublierPros } from "./mes-pros-serveur";
 import { oublierCredits } from "./mini-credits-serveur";
 import { motInterdit } from "./mots-interdits";
 import { court } from "./serie-pro-semaine";
@@ -227,6 +228,7 @@ export async function retirerSouvenir(supabase: Supabase, c: Carnet, id: unknown
 
 /** 🗑️ « Tout effacer » : son petit ClikMe, son lien, et les avis d'où il vient. */
 export async function effacerCarnet(supabase: Supabase, c: Carnet, /** le lien qui l’ouvre (vide : effacé depuis l’admin, `comptes-serveur.ts`) */ jeton = ""): Promise<void> {
+  await oublierPros(supabase, c);
   for (const x of c.commerces) {
     const a = await avisDuClientParId(supabase, x.site, x.avis).catch(() => null);
     if (a) await retirerAvis(supabase, x.site, a);
