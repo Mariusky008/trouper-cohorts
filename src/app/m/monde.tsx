@@ -12,6 +12,8 @@ import { Trace, garderIci, lireIci } from "./ecrans";
 import { STYLES_FILM } from "./film-a-deux";
 import { STYLES_PLACE } from "./place-libre";
 import { STYLES_SCENE } from "./scene-vivante";
+import { ChoisirAttention, STYLES_ATTENTIONS } from "./attentions/carte";
+import { ENVIES, type CleAttention, type Envie } from "@/lib/direct/mini-attentions";
 
 // ─── ce qu'on voit ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -171,8 +173,8 @@ export function useMonde(fil: Pick<FilPublic, "monde" | "jour"> | null) {
   // (🎭 celui de ses Mini-moi qu'il y met : il se voit tout de suite, chez lui seulement)
   const [mini, setMini] = useState<RoleMini | null>(null);
   const [ouvert, setOuvert] = useState(false);
-  /** 🎬 ouvert par « Film à deux » : tout de suite à la bonne page */
-  const [film, setFilm] = useState(false);
+  /** ouvert par « Film à deux », « Une attention » : tout de suite à la bonne page */
+  const [depart, setDepart] = useState<Depart>("ciel");
   const attend = m && arrive === m.id && vu !== m.id ? m.id : "";
   const image = fondDuMonde(m?.la.fond)?.image ?? "";
   useEffect(() => {
@@ -190,13 +192,13 @@ export function useMonde(fil: Pick<FilPublic, "monde" | "jour"> | null) {
   const [matin, setMatin] = useState<{ fond: Monde["fond"]; sur: string } | null | undefined>(undefined);
   if (fil && matin === undefined) setMatin(fil.jour ? { fond: fil.jour.fond, sur: m?.id ?? "" } : null);
   const reste = { ouvert, essayer: setEssai, ouvrir: () => {
-    setFilm(false);
+    setDepart("ciel");
     if (ouvert) fermer();
     else setOuvert(true);
-  }, versFilm: () => {
-    setFilm(true);
+  }, vers: (page: Depart) => {
+    setDepart(page);
     setOuvert(true);
-  }, depart: film ? ("film" as const) : ("ciel" as const), fermer, mini, prendre: setMini };
+  }, depart, fermer, mini, prendre: setMini };
   if (essai === null && matin && matin.sur === (m?.id ?? "")) return { la: { fond: matin.fond } as Monde, duJour: true, ...reste };
   return { duJour: false, la: essai ?? (attend ? m!.avant : (m?.la ?? null)), ...reste };
 }
@@ -257,6 +259,7 @@ const ONGLETS = [
   { cle: "attention", nom: "Attention" },
   { cle: "film", nom: "Film" },
 ] as const;
+type Depart = (typeof ONGLETS)[number]["cle"];
 /** 🎬 À deux seulement : l'un des deux n'a pas encore de Mini-moi. */
 export const FilmADeux = ({ quand, place }: { quand: string; /** la place à prendre, ou à garder */ place?: { nom: string; faire: () => void } }) => (
   <>
@@ -271,8 +274,9 @@ export const FilmADeux = ({ quand, place }: { quand: string; /** la place à pre
   </>
 );
 /** Le choix, à la place de quoi écrire : tout se voit au-dessus, rien ne part avant le bouton. */
-export function ChoisirCiel({ depart = "ciel", la, pose, prenom, voir, fermer, envoyer, film, minis }: { depart?: "ciel" | "film"; /** 🎭 lequel de ses Mini-moi s'y assoit (`vu` : celui que l'autre voit déjà) */ minis?: { tous: { cle: RoleMini; image: string }[]; la: RoleMini; /** touché */ choisi: RoleMini | null; vu: RoleMini | null; prendre: (r: RoleMini) => void }; /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
-  const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]["cle"]>(depart);
+export function ChoisirCiel({ depart = "ciel", la, pose, prenom, voir, fermer, envoyer, film, minis, attentions }: { depart?: Depart; /** 🌷 (`attentions/carte.tsx`) ; absent : seulement la musique et le petit mot */ attentions?: { permis: FilPublic["fichiers"]; preparer: (cle: CleAttention) => void }; /** 🎭 lequel de ses Mini-moi s'y assoit (`vu` : celui que l'autre voit déjà) */ minis?: { tous: { cle: RoleMini; image: string }[]; la: RoleMini; /** touché */ choisi: RoleMini | null; vu: RoleMini | null; prendre: (r: RoleMini) => void }; /** 🎬 ce qu'on demande pour un film (`film-a-deux.tsx`) */ film?: ReactNode; la: Monde | null; /** ce qui est posé pour de vrai */ pose: Monde | null; prenom: string; voir: (m: Monde) => void; fermer: () => void; envoyer: () => Promise<unknown> }) {
+  const [onglet, setOnglet] = useState<Depart>(depart);
+  const [envie, setEnvie] = useState<Envie | "musique">(attentions ? "plaisir" : "musique");
   const [part, setPart] = useState(false);
   const [ecrit, setEcrit] = useState(Boolean(la?.mot));
   const m: Monde = la ?? { fond: "" };
@@ -324,13 +328,26 @@ export function ChoisirCiel({ depart = "ciel", la, pose, prenom, voir, fermer, e
             <Trace t="croix" taille={20} />
           </button>
         </div>
+        {onglet === "attention" && attentions ? (
+          <div className="envies" role="group" aria-label="Pour quoi">
+            {[...ENVIES, { cle: "musique", nom: "Musique, petit mot" } as const].map((e) => (
+              <button key={e.cle} type="button" aria-pressed={envie === e.cle} onClick={() => setEnvie(e.cle)} data-envie={e.cle}>
+                {e.nom}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {onglet === "film" ? (
           film
+        ) : onglet === "attention" && attentions && envie !== "musique" ? (
+          <ChoisirAttention envie={envie} permis={attentions.permis} preparer={attentions.preparer} />
         ) : (
         <div className="rangee" key={onglet}>
           {onglet === "attention" ? (
             <>
-              {OBJETS.map((o) => une("objet", o.cle, o.nom, dessin(o.cle)))}
+              {/* (l'ancien chocolat, les anciens ballons : déjà posés, on peut seulement les enlever) */}
+              {OBJETS.map((o) => (pose?.objet === o.cle ? une("objet", o.cle, o.nom, dessin(o.cle)) : null))}
+              {AIRS.map((o) => (pose?.air === o.cle ? une("air", o.cle, o.nom, dessin(o.cle)) : null))}
               <button type="button" aria-pressed={ecrit} onClick={() => {
                 setEcrit(!ecrit);
                 if (ecrit) voir({ ...m, mot: undefined });
@@ -340,7 +357,6 @@ export function ChoisirCiel({ depart = "ciel", la, pose, prenom, voir, fermer, e
                 </i>
                 Petit mot
               </button>
-              {AIRS.map((o) => une("air", o.cle, o.nom, dessin(o.cle)))}
               {MUSIQUES.map((o) => une("musique", o.cle, o.nom, <i className="pm-pastille dessin"><Trace t="note" taille={26} /></i>))}
             </>
           ) : (
@@ -348,8 +364,8 @@ export function ChoisirCiel({ depart = "ciel", la, pose, prenom, voir, fermer, e
           )}
         </div>
         )}
-        {ecrit && onglet === "attention" ? <input className="pm-champ" value={m.mot ?? ""} maxLength={PETIT_MOT_MAX} placeholder="Ton petit mot" aria-label="Ton petit mot" onChange={(e) => voir({ ...m, mot: e.target.value || undefined })} data-petit-mot-champ /> : null}
-        {onglet === "film" ? null : (
+        {ecrit && onglet === "attention" && envie === "musique" ? <input className="pm-champ" value={m.mot ?? ""} maxLength={PETIT_MOT_MAX} placeholder="Ton petit mot" aria-label="Ton petit mot" onChange={(e) => voir({ ...m, mot: e.target.value || undefined })} data-petit-mot-champ /> : null}
+        {onglet === "film" || (onglet === "attention" && envie !== "musique") ? null : (
           <button type="submit" className="pm-pilule" disabled={part || (memeMonde(la, pose) && (!minis?.choisi || minis.choisi === minis.vu))} data-envoyer-ciel>
             Montrer à {prenom}
           </button>
@@ -438,4 +454,4 @@ const STYLES = `
 .pm-choisir .pm-pilule{margin:0 12px}
 @media (prefers-reduced-motion:reduce){.pm-decor.monde i,.pm-decor.monde i:after,.pm-air>*,.pm-objet,.pm-objet .fume,.pm .pm-petit-mot{animation:none!important}.pm .pm-petit-mot{transform:translateX(-50%)}.pm-air .monte{opacity:1}.monde.arrive{animation-duration:.01s!important}}
 `;
-export const StylesDuMonde = () => <style>{STYLES + STYLES_FILM + STYLES_PLACE + STYLES_SCENE}</style>;
+export const StylesDuMonde = () => <style>{STYLES + STYLES_FILM + STYLES_PLACE + STYLES_SCENE + STYLES_ATTENTIONS}</style>;

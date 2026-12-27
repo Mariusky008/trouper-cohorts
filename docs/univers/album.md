@@ -521,6 +521,7 @@ https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH. Plan en quatre lots, validé 
 - **Gratuit, 0 $** : tout est fait d'avance, rien ne se génère. Seul le bisou se filme, une fois par Mini-moi, comme les autres gestes (§ 18).
 - **Un petit nuage en verre**, à côté de « ··· ». Règle du propriétaire : rien de gros ni de blanc posé sur la scène. Il dit « Votre ciel » quatre
   secondes tant que rien n'est posé, puis se tait.
+- (27 décembre : les six objets dessinés, chocolat, fleurs, gâteau, lucioles, cœurs, ballons, ne se posent plus : voir § 36.)
 - **On essaie sans rien envoyer** : chaque toucher se voit chez soi ; « Montrer à Léo » l'envoie. Une attention de chaque sorte à la fois
   (un objet, ce qui flotte, une musique, un petit mot de 40 lettres) ; la retoucher l'enlève.
 - **L'autre le voit changer** : à l'ouverture, d'abord celui d'avant, puis le nouveau se lève. Une ligne reste dans la conversation, une
@@ -722,7 +723,7 @@ vidéo qui nous a marqué ». Maquette validée : https://claude.ai/artifact/QNs
 | Ses passions | trois parmi neuf, en touchant des bulles autour de son Mini-moi, **jamais une grille** ; chaque bulle montre une vidéo du jour |
 | Trois vidéos | une par passion ; « En voir d'autres » passe aux suivantes |
 | « Là ! » | la vidéo s'arrête sur la seconde (± 1 s) ; il choisit sa réaction : MDR !, Quoi ?!, La honte…, J'adore ! (son Démon, s'il l'a) |
-| À qui | « Pour moi » (un lien, à la seconde, chez son Ange gardien), un ami, un ami sans compte déjà lu, ou un nouvel ami par un lien |
+| À qui | « Pour moi » (un lien, à la seconde, chez son Ange gardien), un ami, un ami sans compte déjà lu, un nouvel ami par un lien (« WhatsApp »), ou « Réseaux » (§ 30.10) |
 | Rien ne part tout seul | la vidéo se pose au-dessus du champ ; un mot si l'on veut, puis il envoie |
 | Chez l'ami | prête trois secondes avant ; il la lance ; à la seconde, le Mini-moi réagit **sous** la vidéo ; sans compte, il répond là |
 | ▶️ YouTube | rien devant le lecteur, ses boutons à lui, 200 × 200 px au moins, aucune vidéo copiée |
@@ -774,6 +775,19 @@ Les Mini-moi pour rire (80 ans, bébé, zombie, diva) : `mini-clikme.md` § 3.12
 
 Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une
 lettre (`mini-lettres.ts`). Rangé dans `mini/<id>/passions.json`. Essai : `mini-videos.mjs`.
+
+### 30.10 À quoi sert « Là ! » (27 décembre 2026)
+
+Le propriétaire : « on ne sait pas ce que veut dire "Touche Là !" ; il faudrait préciser qu'on peut partager le moment précis à un ami,
+sur la messagerie, WhatsApp ou les réseaux sociaux ».
+
+- Avant : son Mini-moi dit « Un moment à montrer ? Touche « Là ! » », et sous le bouton « Partage ce moment précis / Messages, WhatsApp,
+  réseaux ».
+- Après : ses amis défilent ; « WhatsApp » et « Réseaux » ne défilent pas, on les voit toujours.
+- « WhatsApp » : le lien pour **un** ami, qui peut répondre (§ 12).
+- « Réseaux » : **jamais ce lien**, une seule personne peut y répondre, et un inconnu n'a pas à lui écrire. Une image (son Mini-moi, sa
+  réaction, la seconde, le titre) et la vidéo YouTube à cette seconde partent par la feuille de partage du téléphone. Sur un ordinateur :
+  Facebook, X, l'image à enregistrer, le lien à copier. L'image ne reprend rien de la vidéo.
 
 ## 31. 🌅 La surprise du matin
 
@@ -893,3 +907,45 @@ propriétaire (8 h 53) : « lorsque je dis bonjour le soleil se lève derrière,
 - Pas fait : l'ami qui reçoit la boule de neige sur son téléphone ; la page de celui qui répond sans compte (`mot.tsx`).
 
 Essais : `verifier-mini-mots.mjs` (les phrases, et ce qui s'envoie), `mini-scene-vivante.mjs`.
+
+## 36. 🌷 Les attentions à vivre (27 décembre 2026)
+
+Le propriétaire, 27 décembre : les attentions étaient « mauvaises et très année 2000 plutôt que 2030 », puis « des moments de la vie
+en fait ». Maquette validée à 12 h 24 : https://claude.ai/artifact/Hf3jvis3EUXSwPdD2GH52d. Une attention n'est plus une icône
+posée : c'est un moment en plein écran, que l'un prépare du bout du doigt et que l'autre fait vivre avec le sien.
+
+| Envie | Attention | Il la prépare | L'autre la vit |
+|---|---|---|---|
+| Faire plaisir | Des fleurs | trace un chemin | passe la main, elles éclosent |
+| | Les bougies | les allume une à une | fait un vœu et souffle : feu d'artifice |
+| | Le souffle | cache des mots | souffle le pissenlit, les graines les écrivent |
+| On se voit ? | Un café | écrit l'heure dans la mousse | remue : c'est oui |
+| | Un tour | propose un moment | garde le doigt posé, ils marchent : c'est oui |
+| | Ce soir | écrit le programme en lumière | tire le rideau : c'est oui |
+| Être là | La buée | la buée monte, il y écrit | l'essuie, et les revoit au même endroit |
+| | Les lucioles | dessine dans la nuit | elles accourent, puis redessinent |
+| | Je pense à toi | laisse son empreinte | pose son doigt dessus, le jour se lève |
+| | L'aurore | parle | touche le ciel, et l'écoute |
+
+- **Où** : le petit nuage, onglet « Attention », ou « Une attention » dans le « + ». Dans la conversation, une carte ; on peut la
+  revivre. Quand il revoit la sienne, il la voit comme l'autre l'a vue.
+- **On ne change pas de lieu** (retour du propriétaire, 27 décembre) : fleurs, bougies, souffle, café, buée et lucioles se jouent là où
+  ils sont assis dans leur conversation (`decor: "ici"`), avec le prénom et la tête de l'ami en haut. Seuls voyagent « Un tour », « Ce
+  soir », « Je pense à toi » (la pluie, puis le jour) et l'aurore (la nuit).
+- **Une invitation se répond** d'un geste (oui) ou par « Pas cette fois ». La première réponse reste ; l'autre est prévenu.
+- **« Quand »** : maintenant, à son réveil (dès 6 h), quand il pleuvra chez lui (sa ville, jamais sa position ; au bout de
+  14 jours elle arrive quand même), quand il m'écrira. Une invitation n'a que « maintenant » et « à son réveil ». L'autre n'en
+  sait rien ; celui qui l'a préparée peut l'annuler. Rien ne tourne en fond : le réveil et la pluie se regardent quand l'autre
+  ouvre ClikMe, donc sans notification à l'heure dite.
+- **Souffler pour de vrai** (bougies, pissenlit) : le micro, si on le veut ; rien n'est enregistré. Sinon, le doigt appuyé.
+- **La marche d'« Un tour »** se filme une seule fois par Mini-moi (≈ 0,08 $, accord du propriétaire le 27 décembre), à la
+  première invitation, dans la limite des 20 gestes par jour. Pas encore filmée : on avance à la première personne, et ils sont
+  assis à l'arrivée. On ne la simule jamais avec une image fixe. Tout le reste est gratuit.
+- **Entre un adulte et un mineur** : seulement « Faire plaisir » (ni rendez-vous, ni dessin, ni voix). Âge inconnu : il se dit d'abord.
+- **Les anciennes** (chocolat, ballons…) déjà posées se voient toujours, et s'enlèvent. La musique et le petit mot restent.
+- **Le code** : la forme `src/lib/direct/mini-attentions.ts`, le serveur `mini-attentions-serveur.ts` ; à l'écran
+  `src/app/m/attentions/` (`scene.ts` le moteur, `plaisir.ts`, `voir.ts`, `la.ts` les moments, `jouer.tsx` le plein écran, `carte.tsx`
+  la conversation). Les fleurs, le gâteau et la tasse ont été rendus une fois en 3D (`public/mini/attentions/`).
+- **Essai** : `mini-attentions.mjs`.
+- **Reste** : les attentions dans la conversation avec un ami sans compte (musique et petit mot seulement, pour l'instant) ; un
+  essai sur un vrai iPhone ; la première vraie marche filmée.

@@ -11,7 +11,7 @@ import { Trace } from "./ecrans";
 import { FeuilleEnBas } from "./pleine";
 
 export type Partage = "partage" | "annule" | "enregistre";
-type Demande = { fichier: File; url: string; /** jamais à un ami d'ici */ dehors?: boolean } | { texte: string; lien: string };
+type Demande = { fichier: File; url: string; /** jamais à un ami d'ici */ dehors?: boolean; /** 🌍 pour ses réseaux : ce qui part avec l'image */ avec?: { texte: string; lien: string } } | { texte: string; lien: string };
 type EnCours = Demande & { fini: (x: Partage) => void };
 
 /** 👯 Une conversation de « Messages » : un ami, quelqu'un qui a répondu à son lien, ou son Ange gardien. */
@@ -60,6 +60,13 @@ export async function partagerFichier(fichier: File, dehors = false): Promise<Pa
   }
   enregistrer(fichier);
   return "enregistre";
+}
+/** 🌍 Pour ses réseaux : une image, et le lien qui va avec. Un ordinateur n'a pas de feuille de partage : la nôtre. */
+export async function partagerSurMesReseaux(fichier: File, texte: string, lien: string): Promise<Partage> {
+  const donnees = { files: [fichier], text: `${texte} ${lien}` };
+  if (surOrdinateur() || !navigator.canShare?.(donnees)) return demander({ fichier, url: URL.createObjectURL(fichier), dehors: true, avec: { texte, lien } });
+  const x = await parLeSysteme(donnees);
+  return x === "refuse" ? "annule" : x;
 }
 /** Un lien, avec un mot. `refuse` : le téléphone veut un nouveau toucher. */
 export async function partagerLien(texte: string, lien: string): Promise<Partage | "refuse"> {
@@ -171,6 +178,7 @@ function Choix({ x }: { x: EnCours }) {
         x.fini("partage");
       });
   };
+  if ("fichier" in x && x.avec) return <SurMesReseaux x={x} avec={x.avec} fermer={fermer} />;
   if (amis && "fichier" in x)
     return (
       <FeuilleEnBas nom="Envoyer" fermer={fermer} data-choix-partage="">
@@ -305,5 +313,69 @@ function Choix({ x }: { x: EnCours }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** 🌍 Ses réseaux, sans feuille de partage du téléphone : le lien s'ouvre tout écrit chez eux, ou l'image s'enregistre (une story). */
+function SurMesReseaux({ x, avec, fermer }: { x: { fichier: File; url: string; fini: (x: Partage) => void }; avec: { texte: string; lien: string }; fermer: () => void }) {
+  const [fait, setFait] = useState("");
+  const chez = (adresse: string) => {
+    window.open(adresse, "_blank", "noopener");
+    x.fini("partage");
+    fermer();
+  };
+  return (
+    <FeuilleEnBas nom="Tes réseaux" fermer={fermer} data-choix-partage="reseaux">
+      <div className="pm-cr-envoi">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={x.url} alt="Ce que tu partages" />
+        <h2>Tu le partages où ?</h2>
+      </div>
+      <div className="pm-cr-dehors">
+        <button type="button" onClick={() => chez(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(avec.lien)}`)} data-reseau="facebook">
+          Facebook
+        </button>
+        <button type="button" onClick={() => chez(`https://x.com/intent/post?text=${encodeURIComponent(avec.texte)}&url=${encodeURIComponent(avec.lien)}`)} data-reseau="x">
+          X
+        </button>
+      </div>
+      <div className="pm-cr-dehors">
+        <button
+          type="button"
+          onClick={() => {
+            enregistrer(x.fichier);
+            x.fini("enregistre");
+            setFait("Image enregistrée : mets-la dans ta story.");
+          }}
+          data-enregistrer
+        >
+          <Trace t="range" taille={21} />
+          L’image
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            void navigator.clipboard.writeText(avec.lien).then(
+              () => {
+                x.fini("partage");
+                setFait("Lien copié. Colle-le où tu veux.");
+              },
+              () => window.prompt("Copie ce lien :", avec.lien),
+            )
+          }
+          data-copier-lien
+        >
+          Copier le lien
+        </button>
+      </div>
+      {fait ? (
+        <p className="pm-cr-dit" role="status" data-partage-dit="reseaux">
+          {fait}
+        </p>
+      ) : null}
+      <button type="button" className="pm-cr-lien" onClick={fermer} data-fermer-partage>
+        {fait ? "C’est fait" : "Annuler"}
+      </button>
+    </FeuilleEnBas>
   );
 }

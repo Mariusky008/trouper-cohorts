@@ -119,6 +119,7 @@ await l.click(`[data-trois='0'] [data-video="${id("humour", 1)}"]`);
 // ─── « Là ! » ───
 await l.waitForFunction(() => window.__yt?.some((x) => x.joue));
 vrai((await lecteurLibre(l)) && (await lecteur(l)).controls === 1, "le lecteur de YouTube, entier : rien devant, ses boutons, 200 px au moins");
+vrai(/Un moment à montrer/.test(await l.innerText("[data-bulle]")) && /Partage ce moment précis/.test(await l.innerText(".pm-vj")), "avant de toucher « Là ! », on sait à quoi il sert");
 await vue(l, "5-regarder");
 await avancer(l, 73);
 await l.waitForTimeout(150);
@@ -177,6 +178,16 @@ await l.waitForFunction(() => window.__yt?.some((x) => x.joue));
 await avancer(l, 8.6);
 await l.click("[data-la-toucher]");
 await l.click("[data-reaction=quoi]");
+// (🌍 ses réseaux : son image et le lien à la seconde partent par la feuille de partage du téléphone)
+await l.evaluate(() => {
+  navigator.share = async (x) => void (window.__reseaux = { texte: x.text, taille: x.files[0].size, image: await new Promise((ok) => Object.assign(new FileReader(), { onload: (e) => ok(e.target.result) }).readAsDataURL(x.files[0])) });
+  navigator.canShare = () => true;
+});
+await l.click("[data-mes-reseaux]:enabled");
+await l.waitForFunction(() => window.__reseaux);
+const reseaux = await l.evaluate(() => window.__reseaux);
+vrai(reseaux.texte === `Regarde à 0:08 : https://youtu.be/${id("foot", 1)}?t=8` && reseaux.taille > 20_000, "ses réseaux : son Mini-moi en image, et la vidéo à la seconde");
+fs.writeFileSync(`${D}/videos-6b-image-reseaux.jpg`, Buffer.from(reseaux.image.split(",")[1], "base64"));
 await l.click("[data-montrer-a=nouveau]");
 await l.waitForSelector(`[data-joint="${id("foot", 1)}"]`);
 vrai((await l.innerText("[data-bulle]")) === "Quoi ?!" && (await l.locator("[data-idee-message]").count()) === 0, "un ami de plus : la vidéo jointe, et son Mini-moi dit déjà quelque chose");
@@ -256,6 +267,18 @@ await o.waitForFunction(() => window.__yt?.some((x) => x.joue));
 await avancer(o, 20);
 await o.click("[data-la-toucher]");
 await vue(o, "23-ordinateur-la");
+await o.click("[data-mes-reseaux]:enabled");
+await o.waitForSelector("[data-choix-partage=reseaux]");
+await vue(o, "23b-ordinateur-reseaux");
+const sorties = [];
+await o.exposeFunction("sortie", (x) => void sorties.push(x));
+await o.evaluate(() => void (window.open = (x) => (window.sortie(x), null)));
+await o.click("[data-reseau=facebook]");
+await o.waitForFunction(() => !document.querySelector("[data-choix-partage]"));
+await o.click("[data-mes-reseaux]");
+await o.click("[data-reseau=x]");
+await o.waitForTimeout(200);
+vrai(sorties.length === 2 && sorties.every((x) => /^https:\/\/(www\.facebook|x)\.com\//.test(x) && /youtu\.be%2F.+t%3D(19|20)/.test(x)), "sur un ordinateur, sans feuille de partage : Facebook et X s'ouvrent avec la vidéo à la seconde");
 
 // ─── son rire, déjà filmé dans une conversation, se joue pour de vrai (les autres réactions : son image bouge) ───
 const f = await page({ reducedMotion: "no-preference" });

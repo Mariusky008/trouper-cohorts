@@ -92,7 +92,7 @@ export async function filmerGeste(supabase: Supabase, c: Carnet, role: RoleMini,
   const ligne = `${c.id}-${le.replace(/\D/g, "")}-${prise}`;
   const r = await (async () => {
     if (!(await d.ecrire("video.json", enJson({ id: "", le }), "application/json")) || !(await poserUneFois(supabase, `${compte}/${ligne}`, { le }))) return { erreur: "le stockage refuse" };
-    return commanderUneVideoGoogle(`${geste === "rire" || geste === "numero" || REACTIONS.some((x) => x === geste) ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, sienne ? await baseADeux(base, sienne) : await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
+    return commanderUneVideoGoogle(`${geste === "marche" || geste === "rire" || geste === "numero" || REACTIONS.some((x) => x === geste) ? STYLE_VERT : STYLE_VERT.replace("no objects, ", "")} ${geste === "marche" ? "" : JEU_DU_GESTE}\nAction: ${CONSIGNES[geste](role)}`, sienne ? await baseADeux(base, sienne) : await baseAvecMarge(base, MARGE_AILES), { resolution: "360p", secondes: 3, boucle: false });
   })().catch((e) => ({ erreur: e instanceof Error ? e.message : String(e) }));
   if ("erreur" in r) {
     console.warn("[mini] geste refusé", r.erreur);

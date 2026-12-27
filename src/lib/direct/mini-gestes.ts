@@ -106,7 +106,7 @@ export const saitFaire = (role: RoleMini, g: Geste) => gesteMini(g)?.par?.includ
 /** 😆 Ce qui se fait avec tout le monde, même entre un adulte et un mineur, même offert par un avis. */
 export const pourTous = (g: Geste) => g === "rire" || g === "numero";
 /** Ce qu'on filme : un geste, ou ce que l'autre en reçoit. */
-export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | "numero" | Effet | Reaction | GesteDuMot;
+export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | "numero" | Effet | Reaction | "marche" | GesteDuMot;
 /**
  * 🎬 (§ 35) Ce que la scène joue quand un message en parle. Le premier mot qui l'appelle le filme, une fois par Mini-moi, dans les
  * plafonds ci-dessus (le propriétaire, 27 décembre 2026, 12 h 05 : « Oui, au premier mot »). `false` : plus rien ne se filme pour un mot.
@@ -135,6 +135,8 @@ export const RUSH_DU_SUJET: Partial<Record<Sujet, { lui: Rush; autre?: Rush }>> 
   honte: { lui: "honte" },
   quoi: { lui: "quoi" },
 };
+const marche = () =>
+  "The figurine cheerfully hops down from its seat onto its own small feet during the first half second, and is then standing, full body visible down to the shoes. From 0.6 seconds to the very last frame it WALKS ON THE SPOT facing the camera, like on an invisible treadmill: a relaxed, bouncy, steady walk, always the same rhythm and the same size, knees lifting, feet stepping, arms swinging naturally, a happy smile, glancing once to the RIGHT at a friend walking beside it. It never stops walking, never turns around, never leaves the center of the frame.";
 /** 📺 Une réaction qui ne sert que sous une vidéo du jour. */
 export type Reaction = "quoi" | "honte" | "adore";
 export const REACTIONS: readonly Reaction[] = ["quoi", "honte", "adore"];
@@ -152,7 +154,7 @@ const DU_MOT: Record<GesteDuMot, (role: RoleMini) => string> = {
   lance: () => "The figurine scoops up a handful of white snow from beside it, packs a round white snowball in both hands with a mischievous grin, winds its whole arm far back, then at 1.4 seconds hurls the snowball as hard as it can, horizontally, toward the RIGHT edge of the frame: the snowball flies out of the frame on the RIGHT. The arm swings all the way through and the torso twists. In the last second its hands are empty and it laughs out loud, pointing toward the RIGHT.",
   paf: () => "The figurine smiles calmly. At 0.5 seconds a big white snowball flies in fast from the LEFT edge of the frame and bursts on the side of its head, on the left side of the frame: white powder and chunks of snow exploding everywhere. The head is knocked toward the RIGHT by the impact, eyes shut, mouth open in shock. Snow stays on its hair, its forehead and its nose. It opens its eyes wide, stunned, shakes its head like a wet dog sending snow flying, then bursts into an amused, vengeful grin looking toward the LEFT edge of the frame.",
 };
-export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol, quoi, honte, adore, numero, ...DU_MOT };
+export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol, quoi, honte, adore, numero, marche, ...DU_MOT };
 /** 🦸 Le vol se filme pour chaque ami : cinq au plus. */
 export const AMIS_EMMENES = 5;
 
