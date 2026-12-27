@@ -52,14 +52,29 @@ Une réponse refusée rend 410 ou 409, **jamais 404** : le petit ClikMe prend un
 ## 6. Les limites
 
 - Ne touche que les clients qui ont un Mini-moi ; notifiés s'ils ont accepté les notifications, sinon ils le voient en ouvrant.
-- Le pro voit les réponses quand son écran est ouvert : il n'a pas encore de notification.
+- Pour un menu, le pro voit les réponses quand son écran est ouvert (pas de notification ; pour les heures libres, un e-mail : § 7).
 - Les prix se tapent. Les lire sur la photo du menu demande une IA : chiffrer d'abord, et attendre l'accord du propriétaire.
 - « C'est complet » se décide à la main : aucun nombre de places n'est compté.
 
-## 7. La suite
+## 7. Les métiers à rendez-vous : les heures libres
 
-1. **Les métiers à rendez-vous** (hypnothérapeute, coiffeur…) : les heures libres posées sur la table. Jamais un mot sur la raison pour
-   laquelle quelqu'un consulte, et jamais dire par qui une heure est prise.
-2. **« Y aller avec un ami »** : le plat part dans la conversation, une table pour deux. Jamais pour un métier de santé.
+Le même comptoir, dans un cabinet, avec un **réveil** à la place de la cloche (`surRendezVous` : tous les métiers, sauf ceux où l'on
+mange et ceux où l'on entre sans rendez-vous, comme un fleuriste ou une boutique).
 
-Essai : `scripts/navigateur/mini-mes-pros.mjs`.
+- **Le pro** (`serie/heures.tsx`), « Mes heures libres » : un jour (sept devant lui), une à six heures d'un toucher, ou « Autre » pour
+  14 h 15. Le réveil se règle sur l'heure touchée et sonne. Puis « À qui ? », comme pour le menu.
+- **Le client** touche une heure, le réveil tourne, « Je prends 17 h ». Il peut dire « Je ne peux plus venir » : son heure est rendue.
+- **Une heure, une personne** : `<id>/h/<heure>.json` ne se crée qu'une fois (sans écrasement), même si deux clients la prennent à la
+  même seconde. Le second voit l'heure barrée.
+- **Prise au téléphone** : le pro touche une heure libre, elle est barrée chez tous. Il ne peut pas retirer celle d'un client.
+- **Le pro est prévenu par e-mail** quand on prend, change ou rend une heure, s'il a donné son adresse dans Compte.
+- **Discrétion (métiers de santé)** : jamais dire par qui une heure est prise ; jamais un mot sur la raison ; et la notification ne dit ni
+  le nom du pro ni son métier (« Des heures libres t'attendent, demain »), car elle se lit sur un écran verrouillé.
+
+Essai : `scripts/navigateur/mini-mes-heures.mjs`.
+
+## 8. La suite
+
+**« Y aller avec un ami »** : le plat part dans la conversation, une table pour deux. Jamais pour un métier à rendez-vous.
+
+Essai du menu : `scripts/navigateur/mini-mes-pros.mjs`.

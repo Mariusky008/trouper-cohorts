@@ -166,7 +166,7 @@ for (const [nom, p] of [["petit", r], ["ordinateur", await ouvrir({ width: 1280,
 const s = await ouvrir();
 await s.goto(`${BASE}/m/${SEULE}#messages`, { waitUntil: "networkidle" });
 vrai(!(await s.locator("[data-mes-pros]").count()), "sans pro, Messages reste comme avant");
-await pro("reglages", { metier: "Hypnothérapeute" });
+await pro("reglages", { metier: "Fleuriste" });
 await k.goto(`${BASE}/autour-de-moi/assistante/serie?site=${K}&k=jeton-test`, { waitUntil: "networkidle" });
 await k.click("[data-creer]");
 vrai(!(await k.locator("[data-creer-menu]").count()), "la cloche n'est que pour les métiers où l'on mange");

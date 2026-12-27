@@ -467,7 +467,7 @@ await ordi("serie-pro-6-ma-troupe");
 // la semaine, à l'écran
 await p.click("[data-creer]");
 await p.waitForSelector("[data-feuille-creer]");
-vrai((await p.locator(".carte-creer").count()) === 5 && (await p.isVisible(".onglet-ciel [data-parole]")), "☁️ Créer : cinq grandes cartes, l’express en tête, et un Mini-moi qui parle dans le ciel");
+vrai((await p.locator(".carte-creer").count()) === 6 && (await p.locator(".carte-creer").first().getAttribute("data-creer-express")) !== null && (await p.isVisible(".onglet-ciel [data-parole]")), "☁️ Créer : six grandes cartes (⏰ les heures libres comprises), l’express en tête, et un Mini-moi qui parle dans le ciel");
 await p.screenshot({ path: `${D}/serie-pro-6b-creer.png` });
 await ordi("serie-pro-6b-creer");
 await p.click("[data-creer-semaine]");
