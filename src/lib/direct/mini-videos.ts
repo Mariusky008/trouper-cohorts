@@ -30,7 +30,8 @@ export type VideoMini = { id: string; titre: string; chaine: string; /** en seco
 /** Ce qu'il voit aujourd'hui. Une passion sans vidéo n'y est pas. */
 export type VideosPubliques = { jour: string; passions: PassionMini[]; videos: Partial<Record<PassionMini, VideoMini[]>> };
 /** Les trois du jour, une par passion ; `tour` : « En voir d'autres ». */
-export function troisDuJour({ passions, videos }: VideosPubliques, tour: number): (VideoMini & { passion: PassionMini })[] {
+export type VideoDeLui = VideoMini & { passion: PassionMini };
+export function troisDuJour({ passions, videos }: VideosPubliques, tour: number): VideoDeLui[] {
   return passions.flatMap((passion) => {
     const l = videos[passion];
     return l?.length ? [{ ...l[tour % l.length], passion }] : [];
@@ -38,6 +39,15 @@ export function troisDuJour({ passions, videos }: VideosPubliques, tour: number)
 }
 /** Au bout de combien de tours il a tout vu. */
 export const toursDuJour = ({ passions, videos }: VideosPubliques) => Math.max(1, ...passions.map((p) => videos[p]?.length ?? 0));
+
+/** 🚫 Ce que répond YouTube : 100, elle est partie ; 101 et 150, elle ne se lit que chez lui. Les autres codes ne parlent pas de la vidéo. */
+export const estRefusDeYouTube = (code: number) => [100, 101, 150].includes(code);
+/** Les mêmes, sans celles qui ne se lisent pas. */
+export const sansCelles = (d: VideosPubliques, ids: string[]): VideosPubliques => ({ ...d, videos: Object.fromEntries(Object.entries(d.videos).map(([p, l]) => [p, l.filter((v) => !ids.includes(v.id))])) });
+/** Celle qu'on propose à la place : de la même passion d'abord. */
+export function videoSuivante({ passions, videos }: VideosPubliques, v: VideoDeLui, passees: string[]): VideoDeLui | undefined {
+  return [v.passion, ...passions.filter((p) => p !== v.passion)].flatMap((passion) => (videos[passion] ?? []).map((x) => ({ ...x, passion }))).find((x) => x.id !== v.id && !passees.includes(x.id));
+}
 
 /** Comment son Mini-moi réagit, à la seconde. */
 export const REACTIONS_VIDEO = [

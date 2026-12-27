@@ -8,8 +8,7 @@
  * YouTube : rien ne passe devant le lecteur (ses boutons, sa marque et ses pubs restent à lui), jamais plus petit que 200 × 200, et
  * aucune vidéo n'est copiée. Tout ce qui est à nous est donc au-dessus ou en dessous.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { chargerYouTube, signalerVideoRefusee } from "@/app/univers/tele-duo";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RoleMini } from "@/lib/direct/mini-clikme";
 import type { MesGestes } from "@/lib/direct/mini-gestes";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
@@ -18,26 +17,32 @@ import {
   PASSIONS_A_CHOISIR,
   PASSIONS_MINI,
   REACTIONS_VIDEO,
+  estRefusDeYouTube,
   imageVideo,
   lienVideo,
   minutesVideo,
   passionMini,
   reactionVideo,
+  sansCelles,
   toursDuJour,
   troisDuJour,
+  videoSuivante,
   type Moment,
   type MomentPublic,
   type MomentAEnvoyer,
   type PassionMini,
   type ReactionVideo,
+  type VideoDeLui,
   type VideosPubliques,
 } from "@/lib/direct/mini-videos";
 import { SceneMoi, type GesteJoue, type Voisin } from "./[jeton]/moi-vivant";
 import { Trace, garderIci, lireIci } from "./ecrans";
+import { Lecteur, type Telecommande } from "./lecteur";
 import { Tete } from "./messagerie";
 
 type Lui = { role: RoleMini; image: string; vie?: ViePublique };
 const VUES = "clikme-videos-vues";
+const REFUSEES = "clikme-videos-refusees";
 const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Assez de passions ont une vidéo aujourd'hui : sinon, sa ligne n'est pas là. */
 const assez = (v: VideosPubliques) => Object.keys(v.videos).length >= PASSIONS_A_CHOISIR;
@@ -131,68 +136,6 @@ const REAGIR: Record<ReactionVideo, Keyframe[]> = {
   adore: [{ transform: "none" }, { transform: "rotate(-9deg) scale(1.08)" }, { transform: "rotate(9deg) scale(1.1)" }, { transform: "rotate(-9deg) scale(1.1)" }, { transform: "rotate(9deg) scale(1.08)" }, { transform: "none" }].map((x) => ({ ...x, transformOrigin: "50% 80%" })),
 };
 
-type Joueur = { playVideo?: () => void; pauseVideo?: () => void; seekTo?: (s: number, vraiment: boolean) => void; getCurrentTime?: () => number; destroy?: () => void };
-/** Ce qu'on demande au lecteur, d'en dehors. */
-type Telecommande = { ou: () => number; arreter: (la: number) => void; repartir: () => void };
-/** Le lecteur de YouTube, tel quel. `temps` : où il en est, cinq fois par seconde. */
-function Lecteur({ id, debut = 0, auto, mainRef, temps }: { id: string; debut?: number; /** il vient de la choisir : elle part */ auto?: boolean; mainRef?: RefObject<Telecommande | null>; temps?: (t: number) => void }) {
-  const place = useRef<HTMLDivElement | null>(null);
-  const [rate, setRate] = useState(false);
-  const dire = useRef(temps);
-  useEffect(() => {
-    dire.current = temps;
-  }, [temps]);
-  useEffect(() => {
-    let parti = false;
-    let joueur: Joueur | null = null;
-    const boite = place.current;
-    const ici = document.createElement("div");
-    boite?.append(ici);
-    void chargerYouTube().then(
-      (YT) => {
-        if (parti) return;
-        joueur = new YT.Player(ici, {
-          videoId: id,
-          host: "https://www.youtube-nocookie.com",
-          width: "100%",
-          height: "100%",
-          playerVars: { autoplay: auto ? 1 : 0, playsinline: 1, rel: 0, controls: 1, ...(debut ? { start: debut } : {}), origin: window.location.origin },
-          events: {
-            onReady: () => auto && joueur?.playVideo?.(),
-            onError: (e: { data?: number }) => {
-              signalerVideoRefusee(id, e?.data);
-              if (!parti) setRate(true);
-            },
-          },
-        }) as Joueur;
-      },
-      () => !parti && setRate(true),
-    );
-    const ou = () => Number(joueur?.getCurrentTime?.()) || 0;
-    if (mainRef) mainRef.current = { ou, arreter: (la) => (joueur?.pauseVideo?.(), joueur?.seekTo?.(la, true)), repartir: () => joueur?.playVideo?.() };
-    const t = window.setInterval(() => dire.current?.(ou()), 200);
-    return () => {
-      parti = true;
-      window.clearInterval(t);
-      if (mainRef) mainRef.current = null;
-      joueur?.destroy?.();
-      boite?.replaceChildren();
-    };
-  }, [id, debut, auto, mainRef]);
-  return (
-    <div className="lecteur" data-lecteur={id}>
-      <div ref={place} hidden={rate} />
-      {rate ? (
-        <p role="alert">
-          Cette vidéo ne veut pas se lire ici.
-          <a className="pm-pilule" href={lienVideo(id, debut)} target="_blank" rel="noreferrer">
-            La voir sur YouTube
-          </a>
-        </p>
-      ) : null}
-    </div>
-  );
-}
 const SousLaVideo = ({ titre, chaine }: { titre: string; chaine: string }) => (
   <p className="sous">
     <b>{titre}</b>
@@ -275,14 +218,25 @@ export function MomentJoint({ m, oter }: { m: Moment; oter?: () => void }) {
 type Filmer = (role: RoleMini, reaction: ReactionVideo) => Promise<{ clip: string; attend: boolean } | null>;
 /** À qui la montrer. */
 type AQui = { id: string; prenom: string; image?: string };
-export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filmer, amis, gardien, choisir, garder, montrer, nouvelAmi, retour }: { duJour: VideosPubliques; moi: Lui; /** son Démon, s'il l'a : c'est lui qui adore */ demon?: Lui; /** ses gestes déjà filmés */ gestes?: MesGestes; /** ses réactions se filment quand il les choisit */ filmer?: Filmer; amis: A[]; /** la tête de celui qui garde */ gardien: string; choisir: (p: PassionMini[]) => Promise<boolean>; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; /** (avant 15 ans, son ami ne peut pas répondre ici) */ nouvelAmi?: (m: MomentAEnvoyer) => void; retour: () => void }) {
+export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filmer, amis, gardien, choisir, garder, montrer, nouvelAmi, refusee, retour }: { duJour: VideosPubliques; moi: Lui; /** son Démon, s'il l'a : c'est lui qui adore */ demon?: Lui; /** ses gestes déjà filmés */ gestes?: MesGestes; /** ses réactions se filment quand il les choisit */ filmer?: Filmer; amis: A[]; /** la tête de celui qui garde */ gardien: string; choisir: (p: PassionMini[]) => Promise<boolean>; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; /** (avant 15 ans, son ami ne peut pas répondre ici) */ nouvelAmi?: (m: MomentAEnvoyer) => void; /** YouTube refuse de lire celle-ci ici */ refusee: (id: string) => void; retour: () => void }) {
   const [vue, setVue] = useState<"passions" | "jour">(duJour.passions.length ? "jour" : "passions");
   const [tour, setTour] = useState(0);
-  const [vid, setVid] = useState("");
+  const [v, setV] = useState<VideoDeLui | null>(null);
+  /** 🚫 celles qui ne se lisent pas : `refusees` par YouTube, plus jamais proposées ici ; `ratees`, seulement passées, le temps de cet écran */
+  const [refusees, setRefusees] = useState<string[]>(() => lireIci(REFUSEES).split(" ").filter(Boolean));
+  const [ratees, setRatees] = useState<string[]>([]);
   const [neuves, setNeuves] = useState(false);
   useEffect(() => garderIci(VUES, duJour.jour), [duJour.jour]);
-  const trois = troisDuJour(duJour, tour);
-  const v = trois.find((x) => x.id === vid);
+  const lisibles = useMemo(() => sansCelles(duJour, refusees), [duJour, refusees]);
+  const trois = troisDuJour(lisibles, tour);
+  const rate = (id: string, code: number) => {
+    setRatees((l) => [...l, id]);
+    if (!estRefusDeYouTube(code) || refusees.includes(id)) return;
+    const l = [...refusees, id].slice(-100);
+    setRefusees(l);
+    garderIci(REFUSEES, l.join(" "));
+    refusee(id);
+  };
   if (vue === "passions")
     return (
       <Passions
@@ -297,8 +251,8 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filme
         retour={() => (duJour.passions.length ? setVue("jour") : retour())}
       />
     );
-  if (v) return <Regarder key={v.id} v={v} {...{ moi, demon, gestes, filmer, amis, gardien, garder, montrer, nouvelAmi }} retour={() => setVid("")} />;
-  const tours = toursDuJour(duJour);
+  if (v) return <Regarder key={v.id} v={v} {...{ moi, demon, gestes, filmer, amis, gardien, garder, montrer, nouvelAmi, rate }} suivante={videoSuivante(lisibles, v, ratees)} passer={setV} retour={() => setV(null)} />;
+  const tours = toursDuJour(lisibles);
   return (
     <CadreVideo
       nom="Les vidéos du jour"
@@ -312,7 +266,7 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filme
     >
       <div className={neuves ? "trois neuves" : "trois"} key={tour} data-trois={tour}>
         {trois.map((x) => (
-          <button key={x.passion} type="button" onClick={() => setVid(x.id)} data-video={x.id}>
+          <button key={x.passion} type="button" onClick={() => setV(x)} data-video={x.id}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={imageVideo(x.id)} alt="" />
             <b>{x.titre}</b>
@@ -340,9 +294,11 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filme
 }
 
 /** ▶️ Il la regarde ; « Là ! », il règle la seconde, choisit comment il réagit, et à qui il la montre. */
-function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien, garder, montrer, nouvelAmi, retour }: { v: ReturnType<typeof troisDuJour>[number]; moi: Lui; demon?: Lui; gestes?: MesGestes; filmer?: Filmer; amis: A[]; gardien: string; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; nouvelAmi?: (m: MomentAEnvoyer) => void; retour: () => void }) {
+function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien, garder, montrer, nouvelAmi, rate, suivante, passer, retour }: { v: VideoDeLui; moi: Lui; demon?: Lui; gestes?: MesGestes; filmer?: Filmer; amis: A[]; gardien: string; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; nouvelAmi?: (m: MomentAEnvoyer) => void; rate: (id: string, code: number) => void; /** si celle-ci ne se lit pas */ suivante?: VideoDeLui; passer: (v: VideoDeLui) => void; retour: () => void }) {
   const main = useRef<Telecommande | null>(null);
   const [la, setLa] = useState<number | null>(null);
+  /** elle se charge, elle est là, ou elle ne se lit pas : « Là ! » n'existe que s'il y a quelque chose à montrer */
+  const [etat, setEtat] = useState<"charge" | "prete" | "ratee">("charge");
   const [reaction, setReaction] = useState<ReactionVideo>("rire");
   const [coup, setCoup] = useState(0);
   const [dit, setDit] = useState("Touche « Là ! »");
@@ -411,7 +367,19 @@ function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien
       }}
       droite={la === null ? null : <span style={{ width: 44 }} />}
     >
-      <Lecteur id={v.id} auto mainRef={main} />
+      <Lecteur
+        id={v.id}
+        auto
+        mainRef={main}
+        pret={() => setEtat("prete")}
+        rate={(code) => {
+          setEtat("ratee");
+          setLa(null);
+          setDit(suivante ? "Oh non… Une autre ?" : "Oh non…");
+          rate(v.id, code);
+        }}
+        autre={suivante ? () => passer(suivante) : undefined}
+      />
       {la === null ? <SousLaVideo titre={v.titre} chaine={v.chaine} /> : null}
       <SceneVideo lui={lui} dit={dit} coup={{ n: coup, reaction, dit, clip }} />
       {la === null ? null : (
@@ -423,10 +391,11 @@ function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien
           ))}
         </div>
       )}
-      {la === null ? (
+      {etat === "ratee" ? null : la === null ? (
         <button
           type="button"
           className="la"
+          disabled={etat === "charge"}
           onClick={() => {
             // (le temps de toucher : c'était juste avant)
             aller(Math.floor(Math.max(0, (main.current?.ou() ?? 0) - 0.4)));
@@ -597,14 +566,14 @@ const STYLES = `
 .pm-vj .rond{width:44px;height:44px;border:0;border-radius:50%;background:#160d1f73;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
 .pm-vj .lecteur{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;max-height:46dvh;background:#000}
 .pm-vj .lecteur>div,.pm-vj .lecteur iframe{width:100%;height:100%;border:0;display:block}.pm-vj .lecteur>[hidden]{display:none}
-.pm-vj .lecteur p{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center}
+.pm-vj .lecteur .rate{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center}.pm-vj .lecteur .rate small{opacity:.6}
 .pm-vj .sous{margin:0;padding:9px 14px 0;text-shadow:0 1px 6px #1d1229}.pm-vj .sous b,.pm-vj .sous small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-vj .sous b{font-weight:800}.pm-vj .sous small{font-size:14px;color:#ffffffd9}
 .pm-vj .ecran>.scene,.pm-vj .ecran>.tient,.pm-vj .tient>.scene,.pm-vj .milieu>.scene{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 .pm-vj .tient,.pm-vj .milieu{display:flex;flex-direction:column}
 .pm-dessus.pm-vj .pm-pose{zoom:1}
 .pm-vj .scene .pm-bord{flex:1;min-height:0;margin:0;padding:0 0 calc(var(--h)*.42);overflow:visible}
 .pm-vj .pm-pose .pm-bulle{margin:8px 0 14px;max-width:min(270px,70vw);width:max-content}
-.pm-vj button.la{align-self:center;width:210px;height:clamp(64px,10dvh,84px);margin:4px 0 20px;border:0;border-radius:99px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#ff4a9f,#c41468);font:400 44px/1 var(--pm-bd),sans-serif;letter-spacing:1.5px;box-shadow:0 7px 0 #7f0b45,0 14px 26px #0005;transition:transform .08s,box-shadow .08s}
+.pm-vj button.la:disabled{opacity:.45;cursor:default}.pm-vj button.la{align-self:center;width:210px;height:clamp(64px,10dvh,84px);margin:4px 0 20px;border:0;border-radius:99px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#ff4a9f,#c41468);font:400 44px/1 var(--pm-bd),sans-serif;letter-spacing:1.5px;box-shadow:0 7px 0 #7f0b45,0 14px 26px #0005;transition:transform .08s,box-shadow .08s}
 .pm-vj button.la:active{transform:translateY(6px);box-shadow:0 1px 0 #7f0b45}
 .pm-vj .regle{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}.pm-vj .regle button{min-width:60px;height:44px;border-radius:99px;color:#fff;cursor:pointer;font:800 15px var(--pm-texte),sans-serif}.pm-vj .regle output{min-width:76px;text-align:center;font:400 32px/1 var(--pm-bd),sans-serif;letter-spacing:1px;color:#ffe27a}
 .pm-vj .reactions{position:relative;z-index:5;flex:none;display:flex;justify-content:center;gap:6px;padding:0 8px 10px}

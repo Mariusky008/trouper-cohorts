@@ -688,6 +688,7 @@ export function Petit({ jeton }: { jeton: string }) {
             filmer={async (role, reaction) => (await appelMini<{ clip: string; attend: boolean }>({ jeton, action: "reaction-filmee", role, reaction }).then((r) => (r.erreur === undefined ? { clip: r.clip ?? "", attend: Boolean(r.attend) } : null)))}
             amis={sesAmis}
             gardien={leGardien.image}
+            refusee={(video) => void appelMini({ jeton, action: "video-refusee", video })}
             choisir={async (passions) => Boolean(await appel("passions", { passions }))}
             garder={async (texte) => Boolean(await appel("garder", { texte }))}
             montrer={(a, moment) => ouvrir({ quoi: a.quoi, id: a.id, moment })}

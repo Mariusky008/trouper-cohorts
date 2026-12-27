@@ -740,6 +740,19 @@ vidéo qui nous a marqué ». Maquette validée : https://claude.ai/artifact/QNs
   et se joue dès qu'elle arrive. Chacune une seule fois par personne, avec le Mini-moi qui la joue ce jour-là (≈ 0,23 $ les trois), dans les
   plafonds des gestes (20 vidéos par jour pour toute l'appli). Sinon son image bouge. `REACTIONS_FILMEES` (`mini-gestes.ts`) referme tout.
 
+### 30.8 Une vidéo qui ne se lit pas (27 décembre 2026)
+
+Le propriétaire, sur son ordinateur : « en fait aucune des 3 n'était visible ». Le premier refus de YouTube, quel qu'il soit, fermait la
+vidéo, « Là ! » restait, et les refus n'arrivaient jamais au serveur (il demandait le compte de l'ancienne appli).
+
+- **Trois façons de la lire** (`src/app/m/lecteur.tsx`) : `youtube-nocookie.com`, puis `www.youtube.com`, et le cadre seul si le script de
+  YouTube est bloqué. Au bout, l'écran le dit **avec le code** : 100, 101, 150, elle ne se lit que chez YouTube ; un autre (153 : page
+  mal reconnue, 0 : aucune réponse), la vidéo n'y est pour rien et reste proposée.
+- « Là ! » attend que la vidéo soit prête, et s'en va si elle ne se lit pas ; « Une autre vidéo » prend la suivante, même passion d'abord.
+- Une vidéo refusée n'est plus proposée sur ce téléphone. Elle quitte la sélection de tous si YouTube le confirme (1 unité), ou si deux
+  personnes le disent ; trente par jour au plus (`decouvrir/refus/<jour>.json`, sans garder qui).
+- La sélection de la nuit demande des vidéos lisibles hors de YouTube (`videoSyndicated`) et permises en France.
+
 Les Mini-moi pour rire (80 ans, bébé, zombie, diva) : `mini-clikme.md` § 3.12.
 
 Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une

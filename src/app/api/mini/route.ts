@@ -20,7 +20,7 @@
  * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role} ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
  * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
  * toutes rendent `garde`, son coin.
- * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
+ * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `video-refusee` {video} (YouTube ne la lit pas ici) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
  * (🤡 `mini-rire-serveur.ts`) `essayer-rire` {role} : un Mini-moi pour rire, un jour, une seule fois.
  * (🐣 `mini-naissance-serveur.ts`) `naitre` {selfie} : son premier Mini-moi, payé sans avis ; les deux autres du trio suivent.
  * Sans petit ClikMe : `voir-code` {code} (sert-il encore ? il n'est pas pris) ; `commencer` {role, prenom, ville, code?} (il s'ouvre, encore vide, au moment de payer, ou avec un code gratuit) ; `retrouver-code` {email} ; `retrouver` {email, code} ; `voir-place` {place} ; `reserver` {place, selfie, prenom, ville, tel?, offres?} ; `voir-comptoir` {comptoir}.
@@ -46,7 +46,7 @@ import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-co
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { essayerGestes, filmerGeste, reactionFilmee } from "@/lib/direct/mini-gestes-serveur";
 import { deposerDansLeCoin, effacerGarde, garder, gardePublique, nommerGarde } from "@/lib/direct/mini-garde-serveur";
-import { choisirPassions, videosPubliques } from "@/lib/direct/mini-videos-serveur";
+import { choisirPassions, signalerVideo, videosPubliques } from "@/lib/direct/mini-videos-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
 export const dynamic = "force-dynamic";
@@ -291,6 +291,9 @@ export async function POST(request: Request) {
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, garde: r.garde });
     } else if (action === "videos") {
       return NextResponse.json({ ok: true, duJour: await videosPubliques(supabase, c) });
+    } else if (action === "video-refusee") {
+      await signalerVideo(supabase, c, p?.video);
+      return NextResponse.json({ ok: true });
     } else if (action === "passions") {
       const r = await choisirPassions(supabase, c, p?.passions);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, duJour: r.videos });
