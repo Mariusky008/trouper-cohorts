@@ -1054,6 +1054,15 @@ http
             const temps = [...new Set(texte.split("starting with ")[1].split(";")[0].match(/\[\d+-\d+s\]/g))];
             return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ titre: "Notre petite folie", lieu: "toit", depart: `They are ready: ${idee}.`, recit: temps.map((x) => `${x} They do something funny.`) }) }] } }] });
           }
+          // 🎭 LEURS MESSAGES TRANSFORMÉS EN SCÈNE (§ 37) : un moment par message, puis où sont les têtes dans le film
+          if (texte.startsWith("You direct tiny cinematic comedies")) {
+            const temps = [...texte.matchAll(/^(\[[\d.]+-[\d.]+s\]) ([AB]) says/gm)];
+            return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ titre: "Le dîner du siècle", objet: "a plate", depart: "A and B face each other.", recit: temps.map((x) => `${x[1]} ${x[2]} lifts the plate.`), son: "A lonely whistle." }) }] } }] });
+          }
+          if (texte.startsWith("You locate heads in a short animated film")) {
+            const tetes = [...texte.matchAll(/^\d+: ([AB]) at/gm)].map((x) => (x[1] === "A" ? { tete: [150, 250, 550, 450], bouche: [450, 380] } : { tete: [100, 600, 500, 800], bouche: [430, 640] }));
+            return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify(tetes) }] } }] });
+          }
           const ids = [...new Set([...texte.matchAll(/\[id:([a-z0-9]{8})\]/g)].map((x) => x[1]))];
           // 📣 (lot P5) LES TROIS PROPOSITIONS D'UNE ANNONCE : chaque Mini-moi choisi reprend les mots du commerçant
           if (texte.includes("Tu écris une ANNONCE courte")) {

@@ -434,7 +434,7 @@ export async function commanderUneVideoGoogle(
   consigne: string,
   image: Buffer,
   /** (🎬 les rushes de la mini-série : 360p, 3 s, sans revenir à l'image de départ ; par défaut une boucle en 720p) */
-  o: { resolution?: "360p" | "720p"; secondes?: number; boucle?: boolean } = {},
+  o: { resolution?: "360p" | "720p"; secondes?: number; boucle?: boolean; /** 🎭 en 16:9 (l'image de départ aussi) */ large?: boolean } = {},
 ): Promise<{ id: string; modele: string } | { erreur: string }> {
   if (!cleGoogle()) return { erreur: "Le moteur vidéo de Google n’est pas branché ici (GEMINI_VIDEO_API_KEY)." };
   const texte = `${o.boucle === false ? "<FIRST_FRAME>@Image1" : "<FIRST_FRAME>@Image1 <LAST_FRAME>@Image1"}\n${consigne}`;
@@ -442,7 +442,7 @@ export async function commanderUneVideoGoogle(
     { type: "text", text: texte },
     { type: "image", data: image.toString("base64"), mime_type: "image/png" },
   ];
-  const format = { type: "video", aspect_ratio: "9:16", resolution: o.resolution ?? "720p" };
+  const format = { type: "video", aspect_ratio: o.large ? "16:9" : "9:16", resolution: o.resolution ?? "720p" };
   const duree = `${o.secondes ?? secondesVideo()}s`;
   // (refusée pour sa forme : la suivante — sans durée imposée, puis sans arrière-plan : la réponse attend la vidéo)
   const formes = [
