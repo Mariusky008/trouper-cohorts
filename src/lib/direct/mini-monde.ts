@@ -4,7 +4,7 @@
  * voit changer en ouvrant. Gratuit : tout est fait d'avance, rien ne se génère. Ici : la forme. Le serveur : `mini-amis-serveur.ts`
  * (le monde est le dernier message « ciel » de leur conversation) ; à l'écran : `src/app/m/monde.tsx`.
  */
-import { DECORS } from "./mini-decors";
+import { DECORS, decorDe } from "./mini-decors";
 import type { RoleMini } from "./mini-clikme";
 
 /** Le ciel, les films, les crédits et le cadeau : ouverts à tous (le propriétaire, 25 décembre 2026, 16 h 20). `false` : tout se referme. */
@@ -37,6 +37,23 @@ export const FONDS = [
 export type CleFond = (typeof FONDS)[number]["cle"];
 export const fondDuMonde = (cle: unknown): (Fond & { cle: CleFond }) | null => FONDS.find((f) => f.cle === cle) ?? null;
 
+/** Le fond où ce Mini-moi est assis tant qu'on n'en a pas choisi un autre. */
+export const fondDuRole = (role: RoleMini): CleFond => FONDS.find((f) => f.image === decorDe(role).image)!.cle;
+/** 💌 Les décors d'un message à un ami (`album.md` § 34), dans l'ordre où l'on glisse de l'un à l'autre. */
+export const FONDS_LETTRE: { cle: CleFond; nom: string }[] = [
+  { cle: "pont", nom: "Le pont" },
+  { cle: "soleil", nom: "Les nuages" },
+  { cle: "plage", nom: "La plage" },
+  { cle: "toit", nom: "Sur le toit" },
+  { cle: "ville", nom: "New York" },
+  { cle: "tokyo", nom: "Tokyo" },
+  { cle: "lune", nom: "La Lune" },
+  { cle: "espace", nom: "L’espace" },
+  { cle: "volcan", nom: "Le volcan" },
+  { cle: "theatre", nom: "Le théâtre" },
+  { cle: "rue", nom: "Vieille rue" },
+];
+
 /** 🎁 Les attentions : une de chaque sorte à la fois. */
 export const OBJETS = [
   { cle: "tasse", nom: "Chocolat" },
@@ -62,6 +79,9 @@ type Cle<T extends readonly { cle: string }[]> = T[number]["cle"];
 export type Monde = { fond: CleFond | ""; objet?: Cle<typeof OBJETS>; air?: Cle<typeof AIRS>; musique?: Cle<typeof MUSIQUES>; mot?: string };
 /** Ce qu'il voit : le monde, qui l'a changé en dernier, et celui d'avant (pour le voir changer, la première fois). */
 export type MondePublic = { id: string; moi: boolean; neuf: boolean; la: Monde; avant: Monde | null };
+
+/** Leur monde, dans le décor choisi avec la lettre tant qu'aucun des deux n'en a posé un autre. */
+export const dansSonDecor = (la: Monde | null, fond?: CleFond): Monde | null => (fond && !la?.fond ? { ...la, fond } : la);
 
 const dans = <T extends readonly { cle: string }[]>(l: T, v: unknown): Cle<T> | undefined => l.find((x) => x.cle === v)?.cle;
 /** Ce que son téléphone a envoyé, remis en ordre (vide : le monde redevient comme avant). */

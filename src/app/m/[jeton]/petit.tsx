@@ -712,7 +712,7 @@ export function Petit({ jeton }: { jeton: string }) {
         {null}
       </EcranMini>
     );
-  if (ouvert?.quoi === "montrer") return <NouveauMessage {...deMessages} moi={(ouvert.moment && enScene(ouvert.moment.role)) ?? deMessages.moi} moment={ouvert.moment} matin={ouvert.matin} mot={ouvert.mot} droit={c.lettres.droit} email={c.compte.email} fini={versMessages} />;
+  if (ouvert?.quoi === "montrer") return <NouveauMessage {...deMessages} minis={c.roles.flatMap((r) => enScene(r.cle) ?? [])} moi={(ouvert.moment && enScene(ouvert.moment.role)) ?? deMessages.moi} moment={ouvert.moment} matin={ouvert.matin} mot={ouvert.mot} droit={c.lettres.droit} email={c.compte.email} fini={versMessages} />;
   if (ouvert?.quoi === "garde")
     return (
       <MonGardien

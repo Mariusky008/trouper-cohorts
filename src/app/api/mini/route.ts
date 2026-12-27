@@ -347,7 +347,7 @@ export async function POST(request: Request) {
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
     } else if (action === "lettre") {
-      const r = await envoyerLettre(supabase, c, { phrase: p?.phrase, role: p?.role, image: p?.image, moment: p?.moment, matin: p?.matin });
+      const r = await envoyerLettre(supabase, c, { phrase: p?.phrase, role: p?.role, image: p?.image, fond: p?.fond, moment: p?.moment, matin: p?.matin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, lettre: r.jeton });
     } else if (action === "reponse") {
       const r = await deciderReponse(supabase, c, p?.id, p?.quoi);

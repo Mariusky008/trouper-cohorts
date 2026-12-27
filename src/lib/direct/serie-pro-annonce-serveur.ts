@@ -13,12 +13,13 @@ import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
 import { MOT_PLAFOND, auPlafond, compter, ecrireSerie } from "./serie-pro-serveur";
 import { peutJouer, presents, type Serie } from "./serie-pro";
-import { COUTS_SEMAINE, PARTAGES, jsonSouple, lundiDe, texteDit, type OuPartage, type Replique } from "./serie-pro-semaine";
+import { COUTS_SEMAINE, PARTAGES, court, jsonSouple, lundiDe, texteDit, type OuPartage, type Replique } from "./serie-pro-semaine";
 import { creerLienPublic, direUneReplique, imageAvecReferences, lireMemoire } from "./serie-pro-semaine-serveur";
 import {
   ANNONCES_PAR_MOIS,
   COUT_ANNONCE,
   EPINGLE_JOURS,
+  ETIQUETTE_MAX,
   ID_ANNONCE,
   MINI_MOI_PAR_ANNONCE,
   OU_ANNONCE,
@@ -27,6 +28,7 @@ import {
   consigneImageAnnonce,
   consigneVideoAnnonce,
   lirePropositions,
+  minuitParis,
   texteAnnonce,
   type Annonce,
   type OuAnnonce,
@@ -110,6 +112,15 @@ function compterAnnonce(serie: Serie, quoi: "scene" | "animee"): Serie {
   return { ...serie, annoncesMois: { [m]: { ...avant, [quoi]: avant[quoi] + 1 } } };
 }
 
+/** ✍️ Les répliques qu'il a écrites lui-même : seuls les Mini-moi de l'annonce parlent, cinq au plus. */
+function lignesAnnonce(v: unknown, qui: string[]): Replique[] {
+  return (Array.isArray(v) ? v : [])
+    .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+    .filter((x) => qui.includes(s(x.qui)) && texteAnnonce(x.texte))
+    .slice(0, 5)
+    .map((x) => ({ qui: s(x.qui), texte: texteAnnonce(x.texte).slice(0, 140) }));
+}
+
 // ─── 1. quoi et qui ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** 📣 Une nouvelle annonce : ses mots, ses Mini-moi (1 à 3), où, la voix, et la photo (la sienne, ou celle de la semaine). */
@@ -117,7 +128,7 @@ export async function nouvelleAnnonce(
   supabase: Supabase,
   siteId: string,
   serie: Serie,
-  o: { texte: unknown; qui: unknown; ou: unknown; voix: unknown; photo: Buffer | null },
+  o: { texte: unknown; qui: unknown; ou: unknown; voix: unknown; photo: Buffer | null; express?: unknown; etiquette?: unknown; lignes?: unknown },
 ): Promise<Resultat<{ annonce: Annonce }>> {
   const texte = texteAnnonce(o.texte);
   if (texte.length < 3) return { erreur: "Qu’est-ce que tu veux annoncer ?", statut: 400 };
@@ -134,6 +145,14 @@ export async function nouvelleAnnonce(
   const jpeg = await sharp(photo).rotate().resize(1080, 1440, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
   await depotDans(supabase, dossier(siteId, id)).ecrire("photo.jpg", jpeg, "image/jpeg");
   const annonce: Annonce = { id, creee: new Date().toISOString(), texte, qui, ou, voix, repliques: [] };
+  // ⚡ l'annonce express : au bord, ses répliques déjà écrites (sa phrase, et peut-être celle de son Démon), sa pastille
+  if (o.express === true) {
+    if (ou !== "bord") return { erreur: "L’annonce express se dit au bord.", statut: 400 };
+    annonce.express = true;
+    annonce.etiquette = court(o.etiquette, ETIQUETTE_MAX) || null;
+    annonce.repliques = lignesAnnonce(o.lignes, qui);
+    if (!annonce.repliques.length) annonce.repliques = [{ qui: qui[0], texte: texte.slice(0, 140) }];
+  }
   await ecrireAnnonce(supabase, siteId, annonce);
   await ecrireIndex(supabase, siteId, [id, ...(await lireIndex(supabase, siteId)).filter((x) => x !== id)]);
   return { annonce };
@@ -173,13 +192,7 @@ export async function choisirTexte(supabase: Supabase, siteId: string, a: Annonc
   let repliques: Replique[] | null = null;
   const k = Number(o.k);
   if (Number.isInteger(k) && a.propositions?.[k]) repliques = a.propositions[k];
-  else if (Array.isArray(o.lignes)) {
-    repliques = (o.lignes as unknown[])
-      .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
-      .filter((x) => a.qui.includes(s(x.qui)) && texteAnnonce(x.texte))
-      .slice(0, 5)
-      .map((x) => ({ qui: s(x.qui), texte: texteAnnonce(x.texte).slice(0, 140) }));
-  }
+  else if (Array.isArray(o.lignes)) repliques = lignesAnnonce(o.lignes, a.qui);
   if (!repliques?.length) return { erreur: "Quel texte ?", statut: 400 };
   // (un nouveau texte : les anciennes voix ne vont plus)
   const d = depotDans(supabase, dossier(siteId, a.id));
@@ -315,7 +328,7 @@ export async function validerAnnonce(supabase: Supabase, siteId: string, a: Anno
   const d = depotDans(supabase, dossier(siteId, a.id));
   if (!(await d.lister().catch(() => [] as string[])).includes(fichier)) return { erreur: "L’annonce n’est pas arrivée. Réessaie.", statut: 400 };
   if (a.video && a.video !== fichier) await d.effacer(a.video).catch(() => undefined);
-  const annonce: Annonce = { ...a, video: fichier, epingleeJusqua: a.epingleeJusqua ?? new Date(Date.now() + EPINGLE_JOURS * 86_400_000).toISOString() };
+  const annonce: Annonce = { ...a, video: fichier, epingleeJusqua: a.epingleeJusqua ?? (a.express ? minuitParis() : new Date(Date.now() + EPINGLE_JOURS * 86_400_000).toISOString()) };
   await ecrireAnnonce(supabase, siteId, annonce);
   if (!a.video) {
     const m = await lireMemoire(supabase, siteId);

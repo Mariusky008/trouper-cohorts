@@ -66,6 +66,47 @@ fs.writeFileSync(`${D}/messages-carte-ange.jpg`, carte);
 vrai(!(await p.locator("[data-previens]").count()), "avant 15 ans : rien ne lui répondra ici, on ne demande pas son e-mail");
 await vue("2-partie");
 
+// ─── il choisit son Mini-moi et son décor (§ 34) ───
+const decor = () => p.innerText("[data-ouvrir-choix=decor] span");
+vrai((await decor()) === "Les nuages" && (await p.innerText("[data-ouvrir-choix=mini] span")) === "Mon Ange", "son Ange, dans son ciel, tant qu'il n'a rien choisi");
+await p.fill("[data-ma-phrase]", "Resto samedi ?");
+await p.click("[data-ouvrir-choix=mini]");
+await p.click("[data-prendre=demon]");
+vrai((await decor()) === "Le volcan", "un autre Mini-moi arrive avec son décor");
+await vue("2b-mini");
+await p.click("[data-ouvrir-choix=decor]");
+vrai((await p.locator("[data-prendre]").count()) === 11, "onze décors");
+await p.click("[data-prendre=toit]");
+await vue("2c-decor");
+const [x0, x1, y] = await p.evaluate(() => { const r = document.querySelector("[data-glisser]").getBoundingClientRect(); return [r.left + r.width * 0.75, r.left + r.width * 0.25, r.top + r.height / 2]; });
+await p.mouse.move(x0, y);
+await p.mouse.down();
+await p.mouse.move(x1, y);
+await p.mouse.up();
+vrai((await decor()) === "New York" && (await p.inputValue("[data-ma-phrase]")) === "Resto samedi ?", "glisser sur la scène : le décor suivant, son message reste");
+await p.click("[data-ouvrir-choix=mini]");
+await p.click("[data-prendre=normal]");
+vrai((await decor()) === "New York", "le décor qu'il a choisi reste, quel que soit le Mini-moi");
+for (const cle of ["lune", "soleil", "plage"]) {
+  if (cle === "lune") await p.click("[data-ouvrir-choix=decor]");
+  await p.click(`[data-prendre=${cle}]`);
+  await p.waitForTimeout(700);
+  await p.waitForSelector("[data-envoyer-a-un-ami]:enabled");
+  await p.evaluate(() => (window.__carte = ""));
+  await p.click("[data-envoyer-a-un-ami]");
+  await p.waitForFunction(() => window.__carte);
+  fs.writeFileSync(`${D}/messages-carte-choix-${cle}.jpg`, Buffer.from((await p.evaluate(() => window.__carte)).split(",")[1], "base64"));
+}
+for (const [l, h] of [[360, 600], [390, 664]]) {
+  await p.setViewportSize({ width: l, height: h });
+  await vue(`2d-choix-${l}`, l);
+  vrai(await p.evaluate(() => { const b = document.querySelector("[data-envoyer-a-un-ami]").getBoundingClientRect(); return b.bottom <= innerHeight && document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest("[data-envoyer-a-un-ami]") !== null; }), `${l} × ${h} : tout ouvert, le gros bouton se touche encore`);
+}
+await p.setViewportSize({ width: 390, height: 844 });
+await ouvrir();
+vrai((await decor()) === "La plage" && (await p.innerText("[data-ouvrir-choix=mini] span")) === "Moi", "la fois suivante, il retrouve son dernier choix");
+await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("clikme-decor-")).forEach((k) => localStorage.removeItem(k)));
+
 // ─── les autres rôles, chacun sa phrase et son décor ───
 for (const role of ["normal", "demon", "heros", "detective", "showman"]) {
   await mini(JADE, "role", { role });
@@ -82,6 +123,11 @@ vrai(true, "les cinq autres : leur carte aussi");
 await mini(JADE, "role", { role: "ange" });
 await p.setViewportSize({ width: 1264, height: 830 });
 await ouvrir();
+await p.click("[data-ouvrir-choix=decor]");
+await vue("3b-ordinateur-decor", 1264);
+const bas = () => p.evaluate(() => innerHeight - document.querySelector("[data-envoyer-a-un-ami]").getBoundingClientRect().bottom);
+vrai((await bas()) >= 0, "sur un ordinateur aussi, la bande ouverte laisse voir le gros bouton");
+await p.click("[data-ouvrir-choix=decor]");
 await vue("3-ordinateur", 1264);
 const cote = await p.evaluate(() => document.querySelector("[data-ma-phrase]").getBoundingClientRect().left - document.querySelector(".pm-cote-liste").getBoundingClientRect().right);
 vrai(cote >= 20, "sur un ordinateur : ses conversations à gauche, son message à droite");

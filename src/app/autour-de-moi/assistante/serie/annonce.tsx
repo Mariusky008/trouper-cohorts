@@ -5,6 +5,10 @@
  * où, la voix, la photo) → ce qu'ils disent (« ✨ L'IA écrit » trois dialogues à partir de ses seuls mots, ou « ✍️ J'écris »)
  * → la scène (au bord : rien à fabriquer ; dans la scène : une image ; animée : une vidéo) → l'aperçu monté dans le
  * téléphone → « ✓ Garder » (épinglée 7 jours dans « Ma série ») → Partager, Enregistrer.
+ *
+ * ⚡ L'ANNONCE EXPRESS (27 décembre 2026, maquette validée) : une phrase toute prête (« Il me reste une place
+ * aujourd'hui à 15 h »), modifiable, dite par son Mini-moi au bord de la photo, tout de suite : rien à fabriquer, aucune
+ * IA. Son Démon peut ajouter une petite phrase (écrite d'avance, modifiable). Épinglée jusqu'à minuit.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MINI_MOI_PAR_ANNONCE, OU_ANNONCE, type OuAnnonce, type VoixAnnonce } from "@/lib/direct/serie-pro-annonce";
@@ -25,11 +29,13 @@ const VOIX: { cle: VoixAnnonce; nom: string }[] = [
   { cle: "bulles", nom: "💬 Bulles seules" },
 ];
 
-export function AnnonceEcran({ serie, appel, onFermer }: { serie: SeriePublique; appel: Appel; onFermer: () => void }) {
+/** `depart` : la liste (« Mes annonces »), l'express ou l'annonce complète (les deux cartes de « ＋ Créer »). */
+export function AnnonceEcran({ serie, appel, onFermer, depart = "liste" }: { serie: SeriePublique; appel: Appel; onFermer: () => void; depart?: "liste" | "express" | "complete" }) {
   const [liste, setListe] = useState<AnnoncePublique[] | undefined>(undefined);
   const [quotas, setQuotas] = useState<Quotas>({ scene: 0, animee: 0 });
   const [ouverte, setOuverte] = useState<AnnoncePublique | null>(null);
-  const [nouvelle, setNouvelle] = useState(false);
+  const [nouvelle, setNouvelle] = useState(depart === "complete");
+  const [rapide, setRapide] = useState(depart === "express");
   const appelA = useCallback(
     async (action: string, plus: Record<string, unknown> = {}, mot = "") => {
       const j = await appel(action, plus, mot);
@@ -62,10 +68,12 @@ export function AnnonceEcran({ serie, appel, onFermer }: { serie: SeriePublique;
         onRetour={() => {
           setOuverte(null);
           setNouvelle(false);
+          setRapide(false);
           void appelA("annonces");
         }}
       />
     );
+  if (rapide) return <Express serie={serie} appel={appelA} onRetour={onFermer} />;
   if (nouvelle) return <Nouvelle serie={serie} quotas={quotas} appel={appelA} onRetour={() => (liste.length ? setNouvelle(false) : onFermer())} />;
   return (
     <>
@@ -76,12 +84,15 @@ export function AnnonceEcran({ serie, appel, onFermer }: { serie: SeriePublique;
         <h2>Mes annonces</h2>
       </div>
       <div className="corps">
-        <button type="button" className="btn" onClick={() => setNouvelle(true)} data-nouvelle-annonce>
-          📣 Nouvelle annonce
+        <button type="button" className="btn" onClick={() => setRapide(true)} data-nouvelle-express>
+          ⚡ Une annonce express
+        </button>
+        <button type="button" className="btn gris petit" onClick={() => setNouvelle(true)} data-nouvelle-annonce>
+          📣 Une annonce complète
         </button>
         {liste.map((a) => (
           <button type="button" key={a.id} className="c" style={{ marginTop: 10 }} onClick={() => setOuverte(a)} data-annonce={a.id}>
-            <span className="ic">{OU_ANNONCE.find((x) => x.cle === a.ou)?.emoji}</span>
+            <span className="ic">{a.express ? "⚡" : OU_ANNONCE.find((x) => x.cle === a.ou)?.emoji}</span>
             <span>
               <b>{a.texte.length > 60 ? `${a.texte.slice(0, 59)}…` : a.texte}</b>
               <small>{new Date(a.creee).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small>
@@ -209,6 +220,184 @@ function Nouvelle({ serie, quotas, appel, onRetour }: { serie: SeriePublique; qu
   );
 }
 
+// ─── ⚡ l'annonce express ────────────────────────────────────────────────────────────────────────────────────────────────
+
+type Modele = { cle: string; ic: string; nom: string; quand?: boolean; heure?: boolean; phrase: (o: { jour: string; heure: string }) => string; etiquette: (o: { jour: string; heure: string }) => string; demon: string };
+/** Les phrases toutes prêtes : il les touche, elles se remplissent, il peut tout changer. Aucun fait ajouté. */
+export const MODELES_EXPRESS: Modele[] = [
+  {
+    cle: "place",
+    ic: "🕒",
+    nom: "Une place se libère",
+    quand: true,
+    heure: true,
+    phrase: (o) => `Il me reste une place ${o.jour} à ${o.heure}. Premier qui m’écrit, premier servi !`,
+    etiquette: (o) => (o.jour === "demain" ? `Demain · ${o.heure}` : `1 place · ${o.heure}`),
+    demon: "Moi je dis : fonce. Elle ne restera pas longtemps.",
+  },
+  { cle: "ferme", ic: "🚪", nom: "Fermé", quand: true, phrase: (o) => `C’est fermé ${o.jour}. On se retrouve très vite !`, etiquette: (o) => `Fermé ${o.jour}`, demon: "Même les meilleurs ont besoin d’une pause." },
+  { cle: "retard", ic: "⏰", nom: "Petit retard", phrase: () => "J’ai un petit quart d’heure de retard. Merci de votre patience !", etiquette: () => "Petit retard", demon: "Profitez-en pour souffler un peu." },
+  { cle: "horaires", ic: "📅", nom: "Nouveaux horaires", phrase: () => "Nouveaux horaires : ", etiquette: () => "Nouveaux horaires", demon: "Plus aucune excuse pour ne pas venir !" },
+  { cle: "libre", ic: "✍️", nom: "Autre chose", phrase: () => "", etiquette: () => "", demon: "Je n’ai rien à ajouter. Pour une fois." },
+];
+const JOURS_EXPRESS = ["aujourd’hui", "demain"];
+const HEURES_EXPRESS = ["9 h", "10 h", "11 h", "14 h", "15 h", "16 h", "17 h", "18 h"];
+
+function Express({ serie, appel, onRetour }: { serie: SeriePublique; appel: Appel; onRetour: () => void }) {
+  const prets = serie.personnages.filter((p) => p.fabrication === "pret" && (!p.reel || (p.accord && !p.accord.retire)));
+  const patron = prets.find((p) => p.role === "patron") ?? prets[0];
+  const demon = prets.find((p) => p.role === "demon");
+  const [cle, setCle] = useState("place");
+  const [jour, setJour] = useState(JOURS_EXPRESS[0]);
+  const [heure, setHeure] = useState("15 h");
+  const m = MODELES_EXPRESS.find((x) => x.cle === cle)!;
+  const [texte, setTexte] = useState(m.phrase({ jour, heure }));
+  const [change, setChange] = useState(false);
+  const [avecDemon, setAvecDemon] = useState(false);
+  const [ligneDemon, setLigneDemon] = useState(m.demon);
+  const [voix, setVoix] = useState<VoixAnnonce>("ia");
+  const [photo, setPhoto] = useState("");
+  const [photoSemaine, setPhotoSemaine] = useState<string | null | undefined>(undefined);
+  const prendre = useRef<HTMLInputElement>(null);
+  const galerie = useRef<HTMLInputElement>(null);
+  const lu = useRef(false);
+  useEffect(() => {
+    if (lu.current) return;
+    lu.current = true;
+    void appel("semaine").then((j) => setPhotoSemaine(((j?.semaine as { photoUrl?: string } | null | undefined)?.photoUrl as string | undefined) ?? null));
+  }, [appel]);
+
+  // une phrase toute prête se remplit à chaque toucher (tant qu'il ne l'a pas changée à la main)
+  const choisir = (o: { cle?: string; jour?: string; heure?: string }) => {
+    const n = MODELES_EXPRESS.find((x) => x.cle === (o.cle ?? cle))!;
+    const j = o.jour ?? jour;
+    const h = o.heure ?? heure;
+    if (o.cle) setCle(o.cle);
+    if (o.jour) setJour(o.jour);
+    if (o.heure) setHeure(o.heure);
+    setTexte(n.phrase({ jour: j, heure: h }));
+    setChange(false);
+    if (o.cle) setLigneDemon(n.demon);
+  };
+  const lirePhoto = async (f?: File) => {
+    if (f) setPhoto(await reduireSelfie(f).catch(() => ""));
+  };
+  const fond = photo || photoSemaine || "";
+  const etiquette = change || cle === "libre" ? "" : m.etiquette({ jour, heure });
+  const pret = texte.trim().length >= 3 && Boolean(patron) && Boolean(fond);
+  const dire = () => {
+    if (!patron) return;
+    const qui = [patron.id, ...(avecDemon && demon && ligneDemon.trim() ? [demon.id] : [])];
+    const lignes = [{ qui: patron.id, texte: texte.trim() }, ...(qui.length > 1 && demon ? [{ qui: demon.id, texte: ligneDemon.trim() }] : [])];
+    void appel("annonce-nouvelle", { texte: texte.trim(), qui, ou: "bord", voix, express: true, etiquette, lignes, ...(photo ? { photo } : {}) }, "Ton Mini-moi se prépare…");
+  };
+  return (
+    <>
+      <div className="haut">
+        <button type="button" className="ret" onClick={onRetour} aria-label="Retour">
+          ‹
+        </button>
+        <h2>⚡ Qu’est-ce qu’on annonce ?</h2>
+      </div>
+      <div className="corps" data-express>
+        <div className="puces">
+          {MODELES_EXPRESS.map((x) => (
+            <button type="button" key={x.cle} className={`puce${cle === x.cle ? " on" : ""}`} onClick={() => choisir({ cle: x.cle })} data-modele-express={x.cle}>
+              {x.ic} {x.nom}
+            </button>
+          ))}
+        </div>
+        {m.quand && (
+          <>
+            <div className="lab">Quand</div>
+            <div className="puces">
+              {JOURS_EXPRESS.map((j) => (
+                <button type="button" key={j} className={`puce${jour === j ? " on" : ""}`} onClick={() => choisir({ jour: j })} data-jour-express={j === "demain" ? "demain" : "aujourdhui"}>
+                  {j === "demain" ? "Demain" : "Aujourd’hui"}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {m.heure && (
+          <>
+            <div className="lab">À quelle heure</div>
+            <div className="puces">
+              {HEURES_EXPRESS.map((h) => (
+                <button type="button" key={h} className={`puce${heure === h ? " on" : ""}`} onClick={() => choisir({ heure: h })} data-heure-express={h.replace(" h", "")}>
+                  {h}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <div className="lab">{cle === "libre" ? "Ta phrase" : "Ta phrase (tu peux la changer)"}</div>
+        <textarea
+          className="champ"
+          rows={3}
+          maxLength={140}
+          value={texte}
+          onChange={(e) => (setTexte(e.target.value), setChange(true))}
+          placeholder={`Ce que ${patron?.nom || "ton Mini-moi"} doit dire…`}
+          aria-label="Ta phrase"
+          data-texte-express
+        />
+        <div className="lab">La photo</div>
+        <input ref={prendre} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void lirePhoto(e.target.files?.[0])} data-photo-express />
+        <input ref={galerie} type="file" accept="image/*" hidden onChange={(e) => void lirePhoto(e.target.files?.[0])} />
+        <div className="ligne">
+          {fond ? <span style={{ width: 54, height: 54, borderRadius: 12, background: `#000 url(${fond}) center/cover`, flex: "none" }} /> : <span style={{ fontSize: 26 }}>📸</span>}
+          <div style={{ flex: 1 }}>
+            <b>{photo ? "Ta photo" : fond ? "La photo de la semaine" : "Il faut une photo"}</b>
+            <small>{patron?.nom || "Ton Mini-moi"} s’assoit au bord.</small>
+          </div>
+        </div>
+        <div className="puces">
+          <button type="button" className="puce" onClick={() => prendre.current?.click()} data-prendre-express>
+            📷 Prendre
+          </button>
+          <button type="button" className="puce" onClick={() => galerie.current?.click()}>
+            🖼️ Mes photos
+          </button>
+          {photo && photoSemaine && (
+            <button type="button" className="puce" onClick={() => setPhoto("")}>
+              ↺ Celle de la semaine
+            </button>
+          )}
+        </div>
+        <div className="lab">La voix</div>
+        <div className="puces">
+          {VOIX.map((v) => (
+            <button type="button" key={v.cle} className={`puce${voix === v.cle ? " on" : ""}`} onClick={() => setVoix(v.cle)} data-voix-express={v.cle}>
+              {v.cle === "ia" ? "🔊 Sa voix" : v.nom}
+            </button>
+          ))}
+        </div>
+        {demon && (
+          <>
+            <div className="ligne">
+              <Rond p={demon} />
+              <div style={{ flex: 1 }}>
+                <b>{demon.nom || "Ton Démon"} ajoute son grain de sel</b>
+                <small>Une petite phrase en plus, que tu peux changer.</small>
+              </div>
+              <button type="button" className={`puce${avecDemon ? " on" : ""}`} aria-pressed={avecDemon} onClick={() => setAvecDemon(!avecDemon)} data-demon-express>
+                {avecDemon ? "Oui" : "Non"}
+              </button>
+            </div>
+            {avecDemon && <input className="champ" maxLength={140} value={ligneDemon} onChange={(e) => setLigneDemon(e.target.value)} aria-label="Ce que dit ton Démon" data-ligne-demon />}
+          </>
+        )}
+      </div>
+      <div className="bas">
+        <button type="button" className="btn" disabled={!pret} onClick={dire} data-dire-express>
+          ▶ {patron?.nom || "Mon Mini-moi"} le dit
+        </button>
+      </div>
+    </>
+  );
+}
+
 // ─── 2 à 4 : ce qu'ils disent, la scène, l'aperçu, garder et partager ──────────────────────────────────────────────────
 
 function EcranAnnonce({ serie, a, appel, onRetour }: { serie: SeriePublique; a: AnnoncePublique; appel: Appel; onRetour: () => void }) {
@@ -285,6 +474,7 @@ function EcranAnnonce({ serie, a, appel, onRetour }: { serie: SeriePublique; a: 
         titre,
         aSuivre: "",
         annonce: true,
+        ...(ici.etiquette ? { etiquette: `⚡ ${ici.etiquette}` } : ici.express ? { etiquette: "⚡ Annonce express" } : {}),
         ...(ici.ou === "scene" && ici.sceneUrl ? { fond: ici.sceneUrl } : {}),
         ...(ici.ou === "animee" && ici.animeeUrl ? { spectacle: ici.animeeUrl } : {}),
       },
@@ -432,7 +622,7 @@ function EcranAnnonce({ serie, a, appel, onRetour }: { serie: SeriePublique; a: 
         {a.video && !fichier && !joue && (
           <div className="puces" style={{ marginTop: 10 }}>
             <button type="button" className={`puce${a.epinglee ? " on" : ""}`} onClick={() => void appel("annonce-epingler", { id: a.id, oui: !a.epinglee })} data-epingler>
-              📌 {a.epinglee ? "Épinglée dans Ma série" : "Épingler 7 jours"}
+              📌 {a.epinglee ? (a.express ? "Épinglée jusqu’à minuit" : "Épinglée dans Ma série") : "Épingler 7 jours"}
             </button>
             <button type="button" className="puce" onClick={async () => (await appel("annonce-effacer", { id: a.id }, "On efface…")) && onRetour()} data-effacer-annonce>
               🗑️ Effacer

@@ -725,6 +725,23 @@ fois ; ce qu'il coûte au plus en IA est écrit avant de le créer.
 - Le code : `serie-pro-codes.ts`, `serie-pro-codes-serveur.ts`, `code-pro.tsx`, et le registre commun `mini-codes-serveur.ts`.
   Essais : `serie-pro-abonnement.mjs`, `mini-codes.mjs`.
 
+### 12.15 L'annonce express (27 décembre 2026)
+
+Maquette validée par le propriétaire (« parfait ») : https://claude.ai/artifact/CWYocWhtMX72Na7p8iSsZS. Une annonce en trois
+gestes, en tête de « ＋ Créer » (« ⚡ L'annonce express », illimitée) :
+
+1. **Une phrase toute prête** : 🕒 Une place se libère (aujourd'hui ou demain, une heure), 🚪 Fermé, ⏰ Petit retard,
+   📅 Nouveaux horaires, ✍️ Autre chose. La phrase se remplit et reste modifiable. La photo : celle de la semaine, ou une autre
+   (📷 Prendre, 🖼️ Mes photos). La voix : sa voix (IA, § 10), la voix du pro ou les bulles seules.
+2. **Son Mini-moi la dit**, assis au bord de la photo : rien à fabriquer, aucune IA pour le texte (les mots du pro, tels quels).
+   Son Démon peut ajouter une petite phrase, écrite d'avance pour chaque phrase toute prête et modifiable. Le carton
+   d'ouverture porte une pastille (« ⚡ 1 place · 15 h ») tant que la phrase n'a pas été changée à la main.
+3. **Partager** comme toute annonce. Elle reste épinglée dans « Ma série » **jusqu'à minuit** (heure de Paris), pas 7 jours.
+
+Le code : `annonce.tsx` (`Express`, `MODELES_EXPRESS`), `annonce-nouvelle` avec `{express: true, etiquette, lignes}`
+(`serie-pro-annonce-serveur.ts`, `minuitParis()`). Les réponses automatiques aux clients ont été refusées. Essai :
+`serie-pro.mjs`.
+
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
 Gardées pour mémoire ; **le cahier ci-dessus l'emporte** pour tout ce qui est montré et testé. Autres maquettes de la même

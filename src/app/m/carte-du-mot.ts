@@ -4,6 +4,7 @@
  */
 import type { RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
+import { fondDuMonde, type CleFond } from "@/lib/direct/mini-monde";
 import { ASSISE, ASSISE_REBORD, HAUTE, LARGE, bulle, chargerImage, chargerSilhouette, couvrir } from "@/lib/direct/mini-scene";
 
 /** Où il est assis, et sa taille. */
@@ -28,9 +29,10 @@ function ombreAssise(g: CanvasRenderingContext2D, x: number, y: number, t: numbe
   }
 }
 
-export async function carteDuMot(role: RoleMini, image: string, phrase: string): Promise<File> {
-  const d = decorDe(role);
-  const ciel = role === "ange";
+export async function carteDuMot(role: RoleMini, image: string, phrase: string, /** le décor qu'il a choisi (sans rien : celui de ce Mini-moi) */ choisi?: CleFond): Promise<File> {
+  const f = fondDuMonde(choisi);
+  const d = { image: f?.image ?? decorDe(role).image, muret: f?.muret ?? decorDe(role).muret };
+  const ciel = f ? f.sorte === "ciel" : role === "ange";
   const style = getComputedStyle(document.querySelector(".pm")!);
   const L = { bd: style.getPropertyValue("--pm-bd"), texte: style.getPropertyValue("--pm-texte"), titre: style.getPropertyValue("--pm-titre") };
   const [fond, siege, lui] = await Promise.all([chargerImage(d.image), chargerImage(ciel ? NUAGE : d.muret), chargerSilhouette(image), document.fonts.load(`400 50px ${L.bd}`).catch(() => null), document.fonts.load(`800 34px ${L.texte}`).catch(() => null)]);
