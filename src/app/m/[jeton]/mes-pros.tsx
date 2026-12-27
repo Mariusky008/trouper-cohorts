@@ -5,15 +5,15 @@
  * pros à qui il a dit oui. Un menu arrive sous sa cloche ; il la lève, choisit son heure. « Qui peut m'écrire ? » : un interrupteur par pro.
  */
 import { useEffect, useRef, useState } from "react";
-import { heureEnMots, heuresLibres, jusquA, menuDeQuand, type MesPros, type TableRecue } from "@/lib/direct/mes-pros";
+import { heureEnMots, heuresLibres, jusquA, menuDeQuand, nomDuJour, type MesPros, type TableRecue } from "@/lib/direct/mes-pros";
 import { Trace } from "../ecrans";
 import { Tete } from "../messagerie";
-import { LaCarte, MenuDebout, MenuEnGrand, SceneTable, type Dit } from "../table";
+import { LaCarte, MenuDebout, MenuEnGrand, Reveil, SceneTable, type Dit } from "../table";
 import type { Assis } from "./muret";
 
 export const prosALire = (m: MesPros | null) => m?.tables.filter((t) => t.neuf).length ?? 0;
 /** Sur le muret : ceux dont la cloche est encore fermée. */
-export const prosAssis = (m: MesPros, ouvrir: (id: string) => void): Assis[] => m.tables.filter((t) => t.neuf).map((t) => ({ id: t.id, nom: t.commerce, mot: "Mon menu est prêt !", image: t.pro, faire: () => ouvrir(t.id) }));
+export const prosAssis = (m: MesPros, ouvrir: (id: string) => void): Assis[] => m.tables.filter((t) => t.neuf).map((t) => ({ id: t.id, nom: t.commerce, mot: t.quand.heures ? "J’ai de la place !" : "Mon menu est prêt !", image: t.pro, faire: () => ouvrir(t.id) }));
 
 export function OngletsMessages({ pros, neufs, changer }: { pros: boolean; neufs: number; changer: (pros: boolean) => void }) {
   return (
@@ -32,7 +32,10 @@ export function OngletsMessages({ pros, neufs, changer }: { pros: boolean; neufs
   );
 }
 
-const enBref = (t: TableRecue) => (t.heure ? `Ta table à ${heureEnMots(t.heure)}` : t.neuf ? `Son menu ${menuDeQuand(t.quand)} t’attend` : t.plats[0] ? `${t.plats[0].nom}${t.plats[0].prix ? `, ${t.plats[0].prix}` : ""}` : "Son plat du jour");
+const quel = (t: TableRecue) => nomDuJour(t.quand.jour).toLowerCase();
+/** Celles qu'on peut encore prendre. */
+const libres = (t: TableRecue) => heuresLibres(t.quand).filter((h) => !t.prises.includes(h));
+const enBref = (t: TableRecue) => (t.quand.heures ? (t.heure ? `Ton heure : ${heureEnMots(t.heure)}` : libres(t).length ? "Des heures libres t’attendent" : "Tout est pris") : t.heure ? `Ta table à ${heureEnMots(t.heure)}` : t.neuf ? `Son menu ${menuDeQuand(t.quand)} t’attend` : t.plats[0] ? `${t.plats[0].nom}${t.plats[0].prix ? `, ${t.plats[0].prix}` : ""}` : "Son plat du jour");
 export function ListeDesPros({ m, actif, ouvrir, ecrire }: { m: MesPros; actif?: string; ouvrir: (id: string) => void; ecrire: (cle: string, oui: boolean) => void }) {
   const [choisir, setChoisir] = useState(false);
   const aucun = !m.pros.some((p) => p.oui);
@@ -56,14 +59,14 @@ export function ListeDesPros({ m, actif, ouvrir, ecrire }: { m: MesPros; actif?:
     <>
       {m.tables.map((t) => (
         <button key={t.id} type="button" className={`pm-carte-pro pm-verre${t.neuf ? " neuf" : ""}`} aria-current={actif === t.id ? "true" : undefined} onClick={() => ouvrir(t.id)} data-menu-recu={t.id} data-neuf={t.neuf ? "" : undefined}>
-          <span className="vue" style={{ backgroundImage: `url("${t.neuf ? "/mini/table/bar.webp" : t.plat}")` }}>
+          <span className="vue" style={{ backgroundImage: `url("${t.quand.heures ? "/mini/table/cabinet.webp" : t.neuf ? "/mini/table/bar.webp" : t.plat}")` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {t.neuf ? <img src="/mini/table/petite-cloche.webp" alt="" /> : null}
+            {t.quand.heures ? <img className="reveil" src="/mini/table/petit-reveil.webp" alt="" /> : t.neuf ? <img src="/mini/table/petite-cloche.webp" alt="" /> : null}
           </span>
           <span className="mots">
             <b>{t.commerce}</b>
             <span>{enBref(t)}</span>
-            <small>{t.complet && !t.heure ? "Complet" : jusquA(t.quand)}</small>
+            <small>{t.quand.heures ? nomDuJour(t.quand.jour) : t.complet && !t.heure ? "Complet" : jusquA(t.quand)}</small>
           </span>
         </button>
       ))}
@@ -74,7 +77,7 @@ export function ListeDesPros({ m, actif, ouvrir, ecrire }: { m: MesPros; actif?:
         </>
       ) : m.tables.length ? null : (
         <p className="pm-sous" role="status" data-rien-des-pros>
-          Rien pour l’instant. Leurs menus arriveront ici.
+          Rien pour l’instant. Leurs nouvelles arriveront ici.
         </p>
       )}
       {aucun ? null : (
@@ -86,8 +89,84 @@ export function ListeDesPros({ m, actif, ouvrir, ecrire }: { m: MesPros; actif?:
   );
 }
 
+type DuPro = { t: TableRecue; /** son Mini-moi */ moi: string; erreur: string; retour: () => void; vu: () => void; prendre: (heure: string) => Promise<boolean> };
+export const TableDuPro = (p: DuPro) => (p.t.quand.heures ? <HeuresDuPro {...p} /> : <MenuDuPro {...p} />);
+const Entete = ({ t, retour }: { t: TableRecue; retour: () => void }) => (
+  <>
+    <button type="button" className="tb-rond tb-verre" onClick={retour} aria-label="Retour" data-retour-des-pros>
+      <Trace t="retour" taille={22} />
+    </button>
+    <div className="tb-nom tb-verre">
+      <span className="tb-visage">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={t.pro} alt="" />
+      </span>
+      <span>{t.commerce}</span>
+    </div>
+  </>
+);
+
+/** ⏰ Ses heures libres : il en touche une, le réveil se règle dessus, il la prend. Une heure prise est barrée, sans dire par qui. */
+function HeuresDuPro({ t, moi, erreur, retour, vu, prendre }: DuPro) {
+  const [choix, setChoix] = useState("");
+  const [dit, setDit] = useState<Dit>({ qui: "pro", texte: "J’ai de la place !" });
+  const [occupe, setOccupe] = useState(false);
+  const suite = useRef(0);
+  const vuUneFois = useRef(false);
+  useEffect(() => {
+    if (t.neuf && !vuUneFois.current) vu();
+    vuUneFois.current = true;
+  }, [t.neuf, vu]);
+  useEffect(() => () => window.clearTimeout(suite.current), []);
+  const reste = libres(t);
+  const vise = !t.heure && reste.includes(choix) ? choix : "";
+  const choisir = async (heure: string) => {
+    setOccupe(true);
+    const ok = await prendre(heure);
+    setOccupe(false);
+    setChoix("");
+    if (!ok) return setDit(null);
+    if (!heure) return setDit({ qui: "client", texte: "Finalement, pas cette fois." });
+    setDit({ qui: "client", texte: `Je prends ${heureEnMots(heure)} !` });
+    suite.current = window.setTimeout(() => setDit({ qui: "pro", texte: `${heureEnMots(heure)}, c’est noté !` }), 1600);
+  };
+  return (
+    <SceneTable nom={t.commerce} lieu="cabinet" lignes={3} pro={t.pro} client={moi} dit={dit} erreur={erreur} pose={<Reveil heure={t.heure || vise || reste[0] || t.quand.heures![0]} sonne={t.heure || vise} />} tete={<Entete t={t} retour={retour} />}>
+      <div className="tb-carte">
+        {t.heure ? (
+          <p className="tb-mot grand" data-mon-rendez-vous={t.heure}>
+            {nomDuJour(t.quand.jour)} à {heureEnMots(t.heure)}
+          </p>
+        ) : (
+          <>
+            <p className="tb-mot jour">{reste.length ? `Tu viens ${quel(t)} à…` : `Tout est pris ${quel(t)}.`}</p>
+            <div className="tb-puces" role="group" aria-label="Les heures libres">
+              {t.quand.heures!.map((h) => (
+                <button key={h} type="button" className={reste.includes(h) ? undefined : "barree"} aria-label={reste.includes(h) ? undefined : `${heureEnMots(h)}, prise`} aria-pressed={vise === h} disabled={occupe || !reste.includes(h)} onClick={() => setChoix(h)} data-heure={h}>
+                  {heureEnMots(h)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <div className="tb-pied">
+        {t.heure ? (
+          <button type="button" className="tb-btn verre" disabled={occupe} onClick={() => void choisir("")} data-je-ne-viens-plus>
+            Je ne peux plus venir
+          </button>
+        ) : reste.length ? (
+          <button type="button" className="tb-btn" disabled={!vise || occupe} onClick={() => void choisir(vise)} data-je-prends={vise}>
+            {vise ? `Je prends ${heureEnMots(vise)}` : "Choisis ton heure"}
+          </button>
+        ) : null}
+      </div>
+    </SceneTable>
+  );
+}
+
 /** 🛎️ Son menu : la cloche, puis le plat en grand, puis l'heure. */
-export function TableDuPro({ t, moi, erreur, retour, vu, prendre }: { t: TableRecue; /** son Mini-moi */ moi: string; erreur: string; retour: () => void; vu: () => void; prendre: (heure: string) => Promise<boolean> }) {
+function MenuDuPro({ t, moi, erreur, retour, vu, prendre }: DuPro) {
   const [etape, setEtape] = useState<"cloche" | "leve" | "menu">(t.neuf ? "cloche" : "menu");
   const [dit, setDit] = useState<Dit>(null);
   const [grand, setGrand] = useState(false);
@@ -145,20 +224,7 @@ export function TableDuPro({ t, moi, erreur, retour, vu, prendre }: { t: TableRe
           </>
         )
       }
-      tete={
-        <>
-          <button type="button" className="tb-rond tb-verre" onClick={retour} aria-label="Retour" data-retour-des-pros>
-            <Trace t="retour" taille={22} />
-          </button>
-          <div className="tb-nom tb-verre">
-            <span className="tb-visage">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={t.pro} alt="" />
-            </span>
-            <span>{t.commerce}</span>
-          </div>
-        </>
-      }
+      tete={<Entete t={t} retour={retour} />}
     >
       {etape === "menu" ? <LaCarte plats={t.plats} haut /> : null}
       {etape === "leve" ? null : (
@@ -205,6 +271,7 @@ const STYLES = `
 .pm-carte-pro{width:100%;min-height:98px;border-radius:24px;overflow:hidden;display:flex;align-items:stretch;padding:0;margin-bottom:10px;color:#fff;text-align:left;cursor:pointer;flex:none;font:600 15px/1.25 var(--pm-texte),sans-serif}
 .pm-carte-pro .vue{width:118px;flex:none;position:relative;background:50% 60%/cover}
 .pm-carte-pro .vue img{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);width:90px;filter:drop-shadow(0 6px 5px #000a)}
+.pm-carte-pro .vue .reveil{width:74px}
 .pm-carte-pro .mots{flex:1;min-width:0;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:3px}
 .pm-carte-pro b{font-weight:800;font-size:18px;line-height:1.2}
 .pm-carte-pro .mots>span{font-weight:700;color:#ffffffe0}.pm-carte-pro.neuf .mots>span{color:#ffe6a8;font-weight:800}

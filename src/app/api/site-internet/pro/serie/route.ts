@@ -42,7 +42,8 @@
  *     `avis-depot` {type} ; `avis-garder` {fichier} ;
  *   · `avis-message` {clients, cadeau, promo} ; `avis-message-depot` {id, type} ; `avis-message-garder` {id, fichier}.
  * 🍽️ Le menu sous la cloche (`mes-pros-serveur.ts`) : `tables` (son Mini-moi, ses clients qui ont dit oui, ses menus ouverts) ;
- *   `tables-suivre` (qui vient) ; `table-envoyer` {plat, menu?, plats, quand, clients} ; `table-complet` {id, oui}.
+ *   `tables-suivre` (qui vient) ; `table-envoyer` {plat, menu?, plats, quand, clients} ; `table-complet` {id, oui} ;
+ *   ⏰ `table-heure` {id, heure, oui} (métiers à rendez-vous : il ferme une heure, ou la rouvre).
  */
 import { NextResponse } from "next/server";
 import { annulerInvite, demandesPubliques, inviterClient, inviterVoisin, lienGuest, prevenirLesVoisins, relireVoisin, repondreVoisin, retirerVoisin, voisinsDeLaVille } from "@/lib/direct/serie-pro-invites-serveur";
@@ -120,7 +121,7 @@ import {
 } from "@/lib/direct/serie-pro-avis-serveur";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { chercherFigurants, demanderFigurant } from "@/lib/direct/mini-figurant-serveur";
-import { direComplet, envoyerTable, mesTables, tablesDuPro } from "@/lib/direct/mes-pros-serveur";
+import { direComplet, envoyerTable, fermerHeure, mesTables, tablesDuPro } from "@/lib/direct/mes-pros-serveur";
 import { placesDuPro } from "@/lib/direct/mini-places-serveur";
 import { MINI_MOI_PAR_PACK, MINI_MOI_OFFERTS_PARRAINAGE, PRIX_OPTION_AVIS_CENTIMES } from "@/lib/direct/serie-pro-avis";
 import {
@@ -522,11 +523,15 @@ export async function POST(request: Request) {
     }
 
     // ─── 🍽️ le menu sous la cloche ───
-    if ((action === "tables" || action === "tables-suivre" || action === "table-envoyer" || action === "table-complet") && miniAllumee()) {
+    if ((action === "tables" || action === "tables-suivre" || action === "table-envoyer" || action === "table-complet" || action === "table-heure") && miniAllumee()) {
       if (!serie.lancee) return non("Entre d’abord dans ta série.");
       if (action === "tables") return NextResponse.json({ ok: true, mesTables: await mesTables(supabase, siteId, serie) });
       if (action === "table-envoyer") {
         const r = await envoyerTable(supabase, siteId, serie, { plat: p?.plat, menu: p?.menu, plats: p?.plats, quand: p?.quand, clients: p?.clients });
+        if ("erreur" in r) return non(r.erreur, r.statut);
+      }
+      if (action === "table-heure") {
+        const r = await fermerHeure(supabase, siteId, p?.id, p?.heure, p?.oui !== false);
         if ("erreur" in r) return non(r.erreur, r.statut);
       }
       if (action === "table-complet") await direComplet(supabase, siteId, p?.id, p?.oui !== false);

@@ -19,19 +19,19 @@ export type Dit = { qui: "pro" | "client"; texte: string } | null;
  * `bas` : le comptoir plus bas, pour la cloche en grand ; `lignes` : les plats écrits dessous (sur un petit téléphone, le comptoir remonte) ; `plat` : la photo derrière eux (vide : le restaurant) ; `client` : son Mini-moi,
  * s'il est là ; `pose` : ce qui est sur le comptoir ; `children` : le devant du comptoir et les boutons.
  */
-export function SceneTable({ nom, bas, lignes = 0, plat, pro, client, dit, pose, vapeur, tete, erreur, children }: { nom: string; bas?: boolean; lignes?: number; plat?: string; pro: string; client?: string; dit?: Dit; pose?: ReactNode; vapeur?: boolean; tete?: ReactNode; erreur?: string; children?: ReactNode }) {
+export function SceneTable({ nom, lieu = "bar", bas, lignes = 0, plat, pro, client, dit, pose, vapeur, tete, erreur, children }: { nom: string; /** le comptoir du restaurant, ou le cabinet */ lieu?: "bar" | "cabinet"; bas?: boolean; lignes?: number; plat?: string; pro: string; client?: string; dit?: Dit; pose?: ReactNode; vapeur?: boolean; tete?: ReactNode; erreur?: string; children?: ReactNode }) {
   return (
     <div className={`tb ${bd.variable} ${texte.variable} ${carte.variable}`} role="region" aria-label={nom}>
       <style href="tb-comptoir" precedence="default">
         {STYLES}
       </style>
       <div className="tb-tel">
-        <div className={bas ? "tb-jeu bas" : "tb-jeu"} style={{ "--n": lignes } as CSSProperties}>
-          <div className="tb-fond" />
+        <div className={bas ? "tb-jeu bas" : "tb-jeu"} data-lignes={lignes} style={{ "--n": lignes } as CSSProperties}>
+          <div className="tb-fond" style={{ backgroundImage: `url(/mini/table/${lieu}.webp)` }} />
           {plat ? <div key={plat} className="tb-photo" style={{ backgroundImage: `url("${plat}")` }} data-photo-du-plat /> : null}
           <div className="tb-scene">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="tb-comptoir" src={`/mini/table/${client ? "table" : "solo"}-bar.webp`} alt="" />
+            <img className="tb-comptoir" src={`/mini/table/${client ? "table" : "solo"}-${lieu}.webp`} alt="" />
             <div className="tb-pose">{pose}</div>
             {vapeur ? (
               <div className="tb-vapeur" aria-hidden="true">
@@ -87,6 +87,25 @@ export function MenuEnGrand({ src, fermer }: { src: string; fermer: () => void }
     </button>
   );
 }
+/** ⏰ Le réveil : ses aiguilles tournent jusqu'à l'heure touchée ; `sonne` change : il sonne. */
+export function Reveil({ heure, sonne }: { heure: string; sonne?: string }) {
+  const [h, m] = heure.split(":").map(Number);
+  return (
+    <div key={sonne || "-"} className={sonne ? "tb-reveil sonne" : "tb-reveil"} aria-hidden="true" data-reveil={heure}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/mini/table/reveil.webp" alt="" />
+      <svg viewBox="0 0 561 671">
+        <g style={{ "--a": `${((h % 12) + m / 60) * 30}deg` } as CSSProperties}>
+          <path d="M280.5 291v-49" strokeWidth="9" />
+        </g>
+        <g style={{ "--a": `${m * 6}deg` } as CSSProperties}>
+          <path d="M280.5 293v-73" strokeWidth="5.5" />
+        </g>
+        <circle cx="280.5" cy="283" r="6.5" />
+      </svg>
+    </div>
+  );
+}
 /** Les plats et leurs prix, écrits sur le devant du comptoir. */
 export function LaCarte({ plats, haut }: { plats: Plat[]; /** ce qu'il y a dessous est plus haut */ haut?: boolean }) {
   return (
@@ -112,7 +131,7 @@ const STYLES = `
 .tb-jeu{position:absolute;inset:0;--W:max(100cqw,min(120cqw,74cqh));--H:calc(var(--W)/.9);--L:clamp(32px,6.2cqh,46px);--E:min(50cqh,100cqh - .165*var(--H) - var(--n)*var(--L) - 130px)}
 .tb-jeu.bas{--E:63cqh}
 .tb-fond,.tb-scene{position:absolute;top:0;left:calc(50% - var(--W)/2);width:var(--W);transition:transform .9s cubic-bezier(.4,0,.2,1)}
-.tb-fond{height:calc(.49*var(--H) + 26cqh);transform:translateY(calc(var(--E) - .604*var(--H) - 26cqh));background:url(/mini/table/bar.webp) 50% 100%/cover no-repeat}
+.tb-fond{height:calc(.49*var(--H) + 26cqh);transform:translateY(calc(var(--E) - .604*var(--H) - 26cqh));background:50% 100%/cover no-repeat}
 .tb-photo{position:absolute;left:0;right:0;top:0;height:calc(var(--E) - .114*var(--H));background:50% 50%/cover no-repeat;transform-origin:50% 100%;animation:tb-plat .75s cubic-bezier(.2,1,.3,1);transition:height .9s cubic-bezier(.4,0,.2,1)}
 @keyframes tb-plat{from{transform:scale(.12);opacity:0}}
 .tb-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(#120a08b3,#120a0800 32%,#120a0800 76%,#120a0899)}
@@ -129,6 +148,19 @@ const STYLES = `
 .tb-cloche{left:24%;top:22%;width:52%;height:56%;scale:1.24;translate:0 -1.5%;z-index:3;pointer-events:none!important;animation:tb-tombe .55s cubic-bezier(.3,1.5,.5,1);transition:transform .8s cubic-bezier(.5,0,.3,1),opacity .4s .4s}
 @keyframes tb-tombe{from{transform:translateY(-60%);opacity:0}}
 .tb-cloche.leve{animation:none;transform:translate(10%,-95%) rotate(16deg);opacity:0}
+.tb-reveil{left:24%;top:22%;width:52%;height:56%;pointer-events:none!important}
+.tb-reveil img,.tb-reveil svg{position:absolute;inset:0;width:100%;height:100%}
+.tb-reveil path{stroke:#2a2422;stroke-linecap:round;fill:none}.tb-reveil circle{fill:#d9a24e;stroke:#7a4d17;stroke-width:1.5}
+.tb-reveil g{transform-origin:280.5px 283px;transform:rotate(var(--a));filter:drop-shadow(1px 2px 1px #0004)}
+.tb-reveil.sonne g{animation:tb-aiguille .7s cubic-bezier(.3,1.3,.5,1)}@keyframes tb-aiguille{from{transform:rotate(calc(var(--a) - 150deg))}}
+.tb-reveil.sonne{transform-origin:50% 57%;animation:tb-sonne .55s .55s}@keyframes tb-sonne{0%,to{transform:none}15%,45%,75%{transform:rotate(-5deg)}30%,60%,90%{transform:rotate(5deg)}}
+.tb-puces{width:100%;max-width:360px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tb-puces.quatre{grid-template-columns:repeat(4,1fr);gap:7px}
+.tb .tb-puces>*{height:clamp(44px,6.4cqh,50px);border-radius:16px;background:#ffffff21;color:#fff;font-weight:800;font-size:17px;white-space:nowrap;line-height:1.1;overflow:hidden}
+.tb .tb-puces small{display:block;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.tb .tb-puces button[aria-pressed=true],.tb .tb-puces .pris{background:#ffe27a;color:#1c1026}
+.tb .tb-puces .barree,.tb .tb-puces .fermee[aria-pressed=true]{background:#ffffff12;color:#ffffffa6}.tb .tb-puces .barree{text-decoration:line-through}
+.tb .tb-puces.quatre button:disabled{opacity:.38}
+.tb-petit{margin:9px 0 0;font-size:15px;color:#ffffffd0;text-align:center}
 .tb-toucher{left:26%;top:30%;width:48%;height:32%}
 .tb-vapeur{left:30%;top:20%;width:40%;height:38%;z-index:3;pointer-events:none}
 .tb-vapeur i{position:absolute;bottom:0;width:34%;height:70%;border-radius:50%;background:#fff;filter:blur(3cqw);opacity:0;animation:tb-vapeur 1.7s forwards}
@@ -143,6 +175,8 @@ const STYLES = `
 .tb-ligne b{font-weight:600;overflow:hidden;text-overflow:ellipsis}.tb-ligne i{flex:1;min-width:14px;border-bottom:1.5px dotted #f0d8aa66;margin-top:9px}
 .tb-pied{position:absolute;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:7;display:grid;gap:9px}
 .tb-mot{margin:0;text-align:center;font-weight:800;font-size:18px;text-wrap:balance}
+.tb-mot.jour{margin-bottom:10px}.tb-mot.grand{font-size:25px}
+@container (max-height:650px){.tb-jeu[data-lignes="4"] .tb-bulle{display:none}}
 .tb-heures{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .tb .tb-heures button{height:54px;border-radius:27px;background:#ffe27a;color:#1c1026;font-weight:800;font-size:17px;white-space:nowrap}
 .tb .tb-heures.prise button{background:#ffffff24;color:#fff}.tb .tb-heures.prise button[aria-pressed=true]{background:#ffe27a;color:#1c1026}

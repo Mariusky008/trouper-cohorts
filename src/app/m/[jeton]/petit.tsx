@@ -77,6 +77,7 @@ export function Petit({ jeton }: { jeton: string }) {
           setC(null);
           return null;
         }
+        if (j.mesPros) setMesPros(j.mesPros);
         if (!r.ok) {
           setErreur(j.error || "Ça n’a pas marché. Réessaie.");
           return null;
@@ -84,7 +85,6 @@ export function Petit({ jeton }: { jeton: string }) {
         if (j.carnet) setC(j.carnet);
         if (j.garde) setGarde(j.garde);
         if (j.duJour) setDuJour(j.duJour);
-        if (j.mesPros) setMesPros(j.mesPros);
         return j;
       } catch {
         setErreur("Pas de réseau. Réessaie.");
