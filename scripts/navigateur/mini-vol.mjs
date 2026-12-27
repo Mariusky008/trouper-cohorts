@@ -59,7 +59,7 @@ const film = async (p, nom, pas, n) => {
 };
 
 const l = await telephone();
-await mot(TOM, ID.LINA, "J’ai peur du vide.");
+await mot(TOM, ID.LINA, "Je ne saute pas sans toi.");
 await ouvrir(l, LINA, ID.TOM);
 const sait = async (role) => {
   if (role !== "heros") await l.click(`[data-changer=${role}]`);
@@ -109,7 +109,7 @@ await calme(l);
 vrai(!(await l.locator(".pm-duo.envole").count()), "ils sont rassis");
 
 // ─── l'ovation, la loupe ───
-await mot(TOM, ID.LINA, "J’ai eu mon permis !");
+await mot(TOM, ID.LINA, "Le bus est au coin de la rue.");
 vrai((await reagir("bravo", "showman")).fil && (await reagir("louche", "detective")).fil, "ni l'ovation ni la loupe n'attendent une réponse");
 await mot(LINA, ID.TOM, "Tu me ramènes ?");
 vrai((await reagir("vu", "detective")).fil?.messages.at(-1).sur, "« Tu as lu » se pose sur ce qu'elle lui a écrit");

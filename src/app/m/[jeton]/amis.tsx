@@ -19,7 +19,7 @@ import { MOT_MATIN_MAX, type Matin } from "@/lib/direct/mini-matin";
 import { MatinJoint } from "../matin/matin";
 import { MomentJoint } from "../videos";
 import { partageEnMots } from "@/lib/direct/mini-film";
-import { gesteMini, pourTous } from "@/lib/direct/mini-gestes";
+import { gesteMini, pourTous, type ClipsDuMot } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes, useGestesDeLaLettre } from "../gestes";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
 import { attentionDe, reponseEnMots } from "@/lib/direct/mini-attentions";
@@ -33,6 +33,7 @@ import { usePieces, type Depot } from "../pieces";
 import { LignePrevenir, Previens } from "../previens";
 import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../partage";
 import { SceneMoi } from "./moi-vivant";
+import { useSceneVivante, type MotDeScene } from "../scene-vivante";
 import { ChoisirLaScene, Glisser, useComme } from "./comme";
 import { MuretDesAmis, type Assis } from "./muret";
 import { decorDe } from "@/lib/direct/mini-decors";
@@ -518,6 +519,8 @@ export function NouveauMessage({ jeton, moi: depart, minis, droit, email, appel,
   );
 }
 
+/** 🎭 Ce que ce Mini-moi sait déjà faire en vidéo. */
+const clipsDe = (gestes: CarnetPublic["gestes"], role: RoleMini): ClipsDuMot => Object.fromEntries((gestes ?? []).filter((g) => g.role === role).map((g) => [g.geste === "louche" || g.geste === "vu" ? "loupe" : g.geste === "bravo" ? "fete" : g.geste, g.clip]));
 /** 💬 Sa conversation avec un ami sans compte : il accepte d'abord de le lire (ou refuse), puis ils se parlent. */
 export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment, matin, decider, retour, jeton, email, previens, moi, appel, garder, ...ecran }: Commun & { /** 😆 ses gestes déjà filmés */ gestes: CarnetPublic["gestes"]; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; /** ses Mini-moi */ roles: CarnetPublic["roles"]; /** ce qu'il voulait lui envoyer */ brouillon?: string; email: boolean; x: ReponsePublique; decider: (quoi: Decision) => void; retour: () => void }) {
   const lue = x.texte !== null;
@@ -558,12 +561,13 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
     ouDeposer: async (type) => (await appel("ou-deposer", { id, type }))?.depot ?? null,
     retirer: async (message) => Boolean(await appel("retirer-piece", { id, message })),
   });
+  const leur = dansSonDecor(monde.la, x.fond);
   const attentions = useAttentions({
     fil: { fichiers: x.fichiers, pluie: false },
     prenom: x.prenom,
     moi: (monMini ?? moi).image,
     lui: "",
-    ici: fondDuMonde(dansSonDecor(monde.la, x.fond)?.fond)?.cle ?? fondDuRole(monMini?.cle ?? moi.role),
+    ici: fondDuMonde(leur?.fond)?.cle ?? fondDuRole(monMini?.cle ?? moi.role),
     envoyer: async (envoi) => {
       const ok = Boolean(await appel("attention", { id, envoi }));
       if (ok) monde.fermer();
@@ -572,6 +576,18 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
     vivre: async (message, oui) => Boolean(await appel("vivre-attention", { id, message, oui })),
     annuler: (message) => void appel("retirer-piece", { id, message }),
   });
+  // (🎭 son ami n'a pas de Mini-moi ici : ses mots changent le ciel, les siens le font jouer)
+  const mot: MotDeScene | null = !lue ? null : !dernier ? { id: REPONSE, moi: false, texte: x.texte! } : dernier.texte && !dernier.piece && !dernier.ciel && !dernier.geste ? dernier : null;
+  const vivant = useSceneVivante({
+    pret: lue,
+    mot,
+    libre: !monde.ouvert && !gestes.scene && !gestes.dit && pieces.voix === null && !joint,
+    fond: leur?.fond ?? "",
+    clips: { 0: clipsDe(filmes, monMini?.cle ?? moi.role), 1: {} },
+    images: { 0: monMini?.image ?? moi.image, 1: "" },
+    deux: false,
+  });
+  const joue = vivant.jeu?.texte && !vivant.jeu.qui ? vivant.jeu.texte : "";
   const choix: Choix[] = [
     { nom: lue ? "Effacer" : "Refuser", cle: "effacer", faire: () => decider("effacer") },
     { nom: "Bloquer", cle: "bloquer", faire: () => window.confirm(`Bloquer ${x.prenom} ? Ses messages n’arriveront plus.`) && decider("bloquer") },
@@ -587,13 +603,14 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
       dessus={pieces.dessus ?? attentions.dessus}
       voix={pieces.voix}
       voisin={lue ? { place: <PlaceLibre prenom={x.prenom} bouton={x.ami ? `Faire asseoir ${x.prenom}` : x.cadeau === "offert" ? "Mini-moi offert" : invite ? "Invitation envoyée" : `Inviter ${x.prenom}`} faire={x.ami ? () => decider("amis") : () => venir("place")} /> } : undefined}
-      monde={dansSonDecor(monde.la, x.fond)}
+      monde={leur}
+      vivant={lue ? vivant : undefined}
       droite={x.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!x.monde} faire={() => {
         setPlace(null);
         monde.ouvrir();
       }} /> : null}
       geste={gestes.scene}
-      dit={gestes.dit || (monde.ouvert ? "" : joint ? reactionVideo(joint.reaction).dit : lue ? enBref(x.mots.filter((m) => m.moi && m.texte).at(-1)?.texte ?? x.phrase) : "On lit ?")}
+      dit={gestes.dit || enBref(joue) || (monde.ouvert ? "" : joint ? reactionVideo(joint.reaction).dit : lue ? enBref(x.mots.filter((m) => m.moi && m.texte).at(-1)?.texte ?? x.phrase) : "On lit ?")}
       nom={x.prenom}
       sous={x.majeur ? "18 ans ou plus" : undefined}
       tete={<Tete nom={x.prenom} taille={42} />}
@@ -748,7 +765,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
   const monde = useMonde(fil);
   useEffect(() => void relire(), [relire]);
   // (un geste se filme : il se joue dès qu'il est prêt)
-  const pause = gestes.vite || fil?.film?.etat === "tourne" ? 4_000 : 20_000;
+  const pause = gestes.vite || fil?.duMot?.attend || fil?.film?.etat === "tourne" ? 4_000 : 20_000;
   useEffect(() => {
     const t = window.setInterval(() => document.visibilityState === "visible" && void relire(), pause);
     return () => window.clearInterval(t);
@@ -878,6 +895,20 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
   const { joue } = gestes;
   const libre = monde.duJour && !monde.ouvert && !film.haut && !film.dit && !gestes.dit && !joue && pieces.voix === null;
   const scene = jour && libre && !joint ? jour : null;
+  // (🎭 la scène joue le dernier mot, tant que rien d'autre ne se passe là-haut)
+  const tout = fil?.messages.at(-1);
+  const vivant = useSceneVivante({
+    pret: Boolean(fil),
+    mot: tout?.quoi === "mot" ? tout : null,
+    libre: !monde.ouvert && !film.haut && !film.dit && !gestes.dit && !joue && pieces.voix === null && !joint && !attentions.dessus,
+    fond: monde.la?.fond ?? "",
+    clips: { 0: clipsDe(c.gestes, monMini?.cle ?? moi.role), 1: {} },
+    duMot: monMini && monMini.cle !== fil?.mien ? null : fil?.duMot,
+    images: { 0: monMini?.image ?? moi.image, 1: lui?.image ?? "" },
+    deux: Boolean(lui),
+    bisous: fil?.coups !== "non",
+  });
+  const enJeu = vivant.jeu?.texte ? vivant.jeu : null;
   const mesGestes = c.gestes && [...c.gestes, ...(fil?.messages ?? []).flatMap((m) => (m.quoi === "geste" && m.moi && m.clip ? [m] : []))];
   const mien = fil?.messages.filter((m) => m.quoi === "mot" && m.moi).at(-1);
   return (
@@ -891,9 +922,10 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
       voix={pieces.voix}
       film={film.haut && !monde.ouvert ? <FilmEnHaut key={film.haut.id} film={film.haut} voir={() => film.voir(film.haut)} /> : undefined}
       monde={monde.la}
-      parleur={scene?.parleur}
+      vivant={vivant}
+      parleur={enJeu && lui ? enJeu.qui : scene?.parleur}
       droite={fil?.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!fil.monde} faire={monde.ouvrir} /> : null}
-      dit={gestes.dit || film.dit || scene?.dit || (monde.ouvert ? "" : joint ? reactionVideo(joint.reaction).dit : mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
+      dit={gestes.dit || film.dit || (enJeu ? (lui || !enJeu.qui ? enBref(enJeu.texte) : "") : "") || scene?.dit || (monde.ouvert ? "" : joint ? reactionVideo(joint.reaction).dit : mien?.quoi === "mot" ? enBref(mien.texte) : "On est bien, là !")}
       geste={joue ? { id: `${joue.id}-${gestes.tour}`, clip: joue.clip, image: joue.image, parleur: joue.moi ? 0 : 1, effet: joue.effet, dit: gesteMini(joue.geste)?.dit, vers: !pourTous(joue.geste), fini: gestes.fini } : undefined}
       voisin={joue && !joue.moi ? { image: joue.image } : joue?.effet?.image ? { image: joue.effet.image } : lui ? { image: lui.image } : pieces.voix === 1 ? { image: costume("normal"), ombre: true } : undefined}
       nom={a.prenom}
