@@ -22,7 +22,8 @@ import { partageEnMots } from "@/lib/direct/mini-film";
 import { gesteMini, pourTous } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes, useGestesDeLaLettre } from "../gestes";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
-import { dansSonDecor, mondeEnMots } from "@/lib/direct/mini-monde";
+import { dansSonDecor, fondDuMonde, fondDuRole, mondeEnMots } from "@/lib/direct/mini-monde";
+import { LigneReponse, useAttentions } from "../attentions/carte";
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useJour, useMonde } from "../monde";
 import { Gardable, type Garder } from "../garde";
 import { GarderSaPlace, PlaceLibre, type PourVenir } from "../place-libre";
@@ -264,7 +265,7 @@ const dernierMot = (a: AmiPublic): string => {
   const d = a.dernier;
   if (!d || d.quoi === "ami") return "Vous êtes amis";
   if (d.quoi === "mot" || d.quoi === "piece" || d.quoi === "film") return `${d.moi ? "Toi : " : ""}${d.texte}`;
-  if (d.quoi === "geste" || d.quoi === "ciel" || d.quoi === "partage") return d.moi ? d.texte : `${a.prenom} ${d.texte}`;
+  if (d.quoi === "geste" || d.quoi === "ciel" || d.quoi === "partage" || d.quoi === "attention" || d.quoi === "reponse") return d.moi ? d.texte : `${a.prenom} ${d.texte}`;
   if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
   if (d.quoi === "scene") return d.moi ? "Ta scène est partie" : "T’a envoyé une scène";
   return d.moi ? "Ta surprise est partie" : "Une surprise";
@@ -551,7 +552,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
     fichiers: x.fichiers,
     jouer: true,
     // (🎬 sans son Mini-moi, le film dit ce qu'il lui faut ; il l'a déjà : il ne manque que d'être amis)
-    plus: x.ciel ? [{ cle: "film", nom: "Film à deux", trace: "lire", faire: () => (x.ami ? monde.versFilm() : venir("film")) }] : undefined,
+    plus: x.ciel ? [{ cle: "film", nom: "Film à deux", trace: "lire", faire: () => (x.ami ? monde.vers("film") : venir("film")) }] : undefined,
     envoyer: async (piece) => Boolean(await appel("piece", { id, piece })),
     ouDeposer: async (type) => (await appel("ou-deposer", { id, type }))?.depot ?? null,
     retirer: async (message) => Boolean(await appel("retirer-piece", { id, message })),
@@ -759,7 +760,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
     nom: a.prenom,
     fichiers: fil?.fichiers ?? "non",
     jouer: Boolean(fil),
-    plus: [...(fil?.studio ? [{ cle: "film", nom: "Film à deux", trace: "lire" as const, faire: monde.versFilm }] : []), { cle: "surprendre", nom: `${a.prenom} dans ma photo`, trace: "moi", faire: meVenger }],
+    plus: [...(fil?.ciel ? [{ cle: "attention", nom: "Une attention", trace: "bisou" as const, faire: () => monde.vers("attention") }] : []), ...(fil?.studio ? [{ cle: "film", nom: "Film à deux", trace: "lire" as const, faire: () => monde.vers("film") }] : []), { cle: "surprendre", nom: `${a.prenom} dans ma photo`, trace: "moi", faire: meVenger }],
     envoyer: async (piece) => recu(await appel("piece", { ami: a.id, piece })),
     ouDeposer: async (type) => (await appel("ou-deposer", { ami: a.id, type }))?.depot ?? null,
     retirer: async (message) => recu(await appel("retirer-piece", { ami: a.id, message })),
@@ -769,7 +770,24 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
       return Boolean(j);
     },
   });
+  const attentions = useAttentions({
+    fil,
+    prenom: a.prenom,
+    moi: (monMini ?? moi).image,
+    lui: lui?.image ?? "",
+    ici: fondDuMonde(monde.la?.fond)?.cle ?? fondDuRole(monMini?.cle ?? moi.role),
+    demanderAge: pieces.barre.demanderAge,
+    envoyer: async (envoi) => {
+      const ok = recu(await appel("attention", { ami: a.id, envoi: { ...envoi, role: monde.mini ?? moi.role } }));
+      if (ok) monde.fermer();
+      return ok;
+    },
+    vivre: async (message, oui) => recu(await appel("vivre-attention", { ami: a.id, message, oui })),
+    annuler: (message) => void appel("retirer-piece", { ami: a.id, message }).then(recu),
+  });
   const ligne = (m: MessagePublic) => {
+    if (m.quoi === "attention") return attentions.carte(m);
+    if (m.quoi === "reponse") return <LigneReponse m={m} prenom={a.prenom} />;
     if (m.quoi === "mot") return <Gardable moi={m.moi} texte={m.texte} de={a.prenom} garder={garder} />;
     if (m.quoi === "scene")
       return (
@@ -854,7 +872,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
       {...(monMini && monMini.cle !== moi.role ? { role: monMini.cle, image: monMini.image, vie: undefined } : {})}
       erreur={ecran.erreur || pieces.erreur || (film.rate ? "Le film n’a pas pu se faire. Tes crédits te sont rendus." : "")}
       attente={ecran.attente || pieces.attente}
-      dessus={film.dessus ?? pieces.dessus}
+      dessus={film.dessus ?? pieces.dessus ?? attentions.dessus}
       voix={pieces.voix}
       film={film.haut && !monde.ouvert ? <FilmEnHaut key={film.haut.id} film={film.haut} voir={() => film.voir(film.haut)} /> : undefined}
       monde={monde.la}
@@ -873,7 +891,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
       ]}
       suivre={fil?.messages.length}
       bas={monde.ouvert ? (
-          <ChoisirCiel depart={monde.depart} la={monde.duJour ? (fil?.monde?.la ?? null) : monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} minis={{ tous: c.roles, la: monde.mini ?? moi.role, choisi: monde.mini, vu: fil?.mien ?? null, prendre: monde.prendre }} film={fil?.studio ? (
+          <ChoisirCiel key={monde.depart} attentions={{ permis: fil?.fichiers ?? "non", preparer: attentions.preparer }} depart={monde.depart} la={monde.duJour ? (fil?.monde?.la ?? null) : monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} minis={{ tous: c.roles, la: monde.mini ?? moi.role, choisi: monde.mini, vu: fil?.mien ?? null, prendre: monde.prendre }} film={fil?.studio ? (
               <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} offrir={async (code) => recu(await appel("code-credits", { ami: a.id, code }))} payer={async (credits, accord) => {
                 const j = await appel("acheter-credits", { ami: a.id, credits, accord, renonce: true });
                 if (j?.url) window.location.assign(j.url);

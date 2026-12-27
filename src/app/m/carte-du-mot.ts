@@ -29,7 +29,34 @@ function ombreAssise(g: CanvasRenderingContext2D, x: number, y: number, t: numbe
   }
 }
 
-export async function carteDuMot(role: RoleMini, image: string, phrase: string, /** le décor qu'il a choisi (sans rien : celui de ce Mini-moi) */ choisi?: CleFond): Promise<File> {
+/** Tout en haut, au-dessus de sa bulle : la seconde, en grand, et le titre sur deux lignes au plus. */
+function legende(g: CanvasRenderingContext2D, L: { bd: string; texte: string }, vu: { quand: string; titre: string }) {
+  const y = 58;
+  g.save();
+  const voile = g.createLinearGradient(0, 0, 0, 300);
+  voile.addColorStop(0, "rgba(22,13,31,.86)");
+  voile.addColorStop(1, "rgba(22,13,31,0)");
+  g.fillStyle = voile;
+  g.fillRect(0, 0, LARGE, 300);
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  g.font = `400 72px ${L.bd}`;
+  g.fillStyle = "#ffe27a";
+  g.fillText(`À ${vu.quand}`, LARGE / 2, y + 40);
+  g.font = `800 38px ${L.texte}`;
+  g.fillStyle = "#fff";
+  const lignes = [""];
+  for (const mot of vu.titre.split(/\s+/)) {
+    const suite = `${lignes[lignes.length - 1]} ${mot}`.trim();
+    if (g.measureText(suite).width <= LARGE - 120 || !lignes[lignes.length - 1]) lignes[lignes.length - 1] = suite;
+    else lignes.push(mot);
+  }
+  if (lignes.length > 2) lignes.splice(1, lignes.length, `${lignes[1]}…`);
+  lignes.forEach((x, k) => g.fillText(x, LARGE / 2, y + 100 + k * 48, LARGE - 80));
+  g.restore();
+}
+
+export async function carteDuMot(role: RoleMini, image: string, phrase: string, /** le décor qu'il a choisi (sans rien : celui de ce Mini-moi) */ choisi?: CleFond, /** 📺 ce qu'il a vu, écrit au-dessus : la seconde, et le titre */ vu?: { quand: string; titre: string }): Promise<File> {
   const f = fondDuMonde(choisi);
   const d = { image: f?.image ?? decorDe(role).image, muret: f?.muret ?? decorDe(role).muret };
   const ciel = f ? f.sorte === "ciel" : role === "ange";
@@ -53,6 +80,7 @@ export async function carteDuMot(role: RoleMini, image: string, phrase: string, 
   if (!ciel) ombreAssise(g, LARGE / 2, BORD, TAILLE);
   g.drawImage(lui.img, (LARGE - l) / 2, haut, l, TAILLE);
   bulle(g, L, phrase, { x: LARGE / 2 + l * (lui.tete - 0.5), y: haut }, 760, [24, LARGE - 24], "#ffe27a");
+  if (vu) legende(g, L, vu);
   g.textAlign = "right";
   g.textBaseline = "middle";
   g.font = `800 38px ${L.texte}`;

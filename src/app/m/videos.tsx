@@ -36,9 +36,11 @@ import {
   type VideosPubliques,
 } from "@/lib/direct/mini-videos";
 import { SceneMoi, type GesteJoue, type Voisin } from "./[jeton]/moi-vivant";
+import { carteDuMot } from "./carte-du-mot";
 import { Trace, garderIci, lireIci } from "./ecrans";
 import { Lecteur, type Telecommande } from "./lecteur";
 import { Tete } from "./messagerie";
+import { partagerSurMesReseaux } from "./partage";
 import { LigneYoutubeurs, Youtubeurs, type DesYoutubeurs } from "./youtubeurs";
 
 export type Lui = { role: RoleMini; image: string; vie?: ViePublique };
@@ -309,6 +311,8 @@ export function VideosDuJour<A extends AQui>({ duJour, moi, demon, gestes, filme
   );
 }
 
+/** Ce que dit son Mini-moi tant qu'il n'a rien touché : à quoi sert le bouton (le propriétaire, 27 décembre 2026). */
+const INVITE = "Un moment à montrer\u00a0? Touche\u00a0«\u00a0Là\u00a0!\u00a0»";
 /** ▶️ Il la regarde ; « Là ! », il règle la seconde, choisit comment il réagit, et à qui il la montre. */
 function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien, garder, montrer, nouvelAmi, rate, suivante, passer, retour }: { v: VideoDeLui; moi: Lui; demon?: Lui; gestes?: MesGestes; filmer?: Filmer; amis: A[]; gardien: string; garder: (texte: string) => Promise<boolean>; montrer: (a: A, m: MomentAEnvoyer) => void; nouvelAmi?: (m: MomentAEnvoyer) => void; rate: (id: string, code: number) => void; /** si celle-ci ne se lit pas */ suivante?: VideoDeLui; passer: (v: VideoDeLui) => void; retour: () => void }) {
   const main = useRef<Telecommande | null>(null);
@@ -317,7 +321,7 @@ function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien
   const [etat, setEtat] = useState<"charge" | "prete" | "ratee">("charge");
   const [reaction, setReaction] = useState<ReactionVideo>("rire");
   const [coup, setCoup] = useState(0);
-  const [dit, setDit] = useState("Touche « Là ! »");
+  const [dit, setDit] = useState(INVITE);
   const [neufs, setNeufs] = useState<Record<string, string>>({});
   const lui = la !== null && reaction === "adore" && demon ? demon : moi;
   const cle = `${lui.role}-${reaction}`;
@@ -359,6 +363,25 @@ function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien
     setCoup((n) => n + 1);
   };
   const moment = (): MomentAEnvoyer => ({ video: v.id, titre: v.titre, chaine: v.chaine, la: la ?? 0, role: lui.role, reaction, passion: v.passion });
+  /** 🌍 son image pour ses réseaux, dessinée d'avance : la feuille de partage doit s'ouvrir dans la foulée du toucher */
+  const [carte, setCarte] = useState<{ de: string; fichier: File } | null>(null);
+  const deLaCarte = la === null ? "" : `${lui.role} ${lui.image} ${reaction} ${la}`;
+  useEffect(() => {
+    if (la === null) return;
+    let parti = false;
+    const t = window.setTimeout(
+      () =>
+        void carteDuMot(lui.role, lui.image, reactionVideo(reaction).dit, undefined, { quand: minutesVideo(la), titre: v.titre })
+          .then((fichier) => parti || setCarte({ de: deLaCarte, fichier }))
+          .catch(() => undefined),
+      300,
+    );
+    return () => {
+      parti = true;
+      window.clearTimeout(t);
+    };
+  }, [deLaCarte, la, lui.role, lui.image, reaction, v.titre]);
+  const prete = carte && carte.de === deLaCarte ? carte.fichier : null;
   return (
     <CadreVideo
       nom={v.titre}
@@ -378,7 +401,7 @@ function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien
       retour={() => {
         if (la === null) return retour();
         setLa(null);
-        setDit("Touche « Là ! »");
+        setDit(INVITE);
         main.current?.repartir();
       }}
       droite={la === null ? null : <span style={{ width: 44 }} />}
@@ -408,41 +431,57 @@ function Regarder<A extends AQui>({ v, moi, demon, gestes, filmer, amis, gardien
         </div>
       )}
       {etat === "ratee" ? null : la === null ? (
-        <button
-          type="button"
-          className="la"
-          disabled={etat === "charge"}
-          onClick={() => {
-            // (le temps de toucher : c'était juste avant)
-            aller(Math.floor(Math.max(0, (main.current?.ou() ?? 0) - 0.4)));
-            reagir("rire", "Là !!");
-          }}
-          data-la-toucher
-        >
-          Là !
-        </button>
+        <>
+          <button
+            type="button"
+            className="la"
+            disabled={etat === "charge"}
+            onClick={() => {
+              // (le temps de toucher : c'était juste avant)
+              aller(Math.floor(Math.max(0, (main.current?.ou() ?? 0) - 0.4)));
+              reagir("rire", "Là !!");
+            }}
+            data-la-toucher
+          >
+            Là !
+          </button>
+          <p className="pourquoi">
+            <b>Partage ce moment précis</b>
+            <small>Messages, WhatsApp, réseaux</small>
+          </p>
+        </>
       ) : (
         <div className="aqui pm-verre">
-          <h2>À qui tu montres ça ?</h2>
+          <h2>Tu partages ce moment avec qui ?</h2>
           <div>
-            <button type="button" onClick={() => void garder(`${lienVideo(v.id, la)} ${v.titre}`).then((ok) => setDit(ok ? "C’est gardé !" : "Ça n’a pas marché."))} data-pour-moi>
-              <Tete image={gardien} taille={56} />
-              Pour moi
-            </button>
-            {amis.map((a) => (
-              <button key={a.id} type="button" onClick={() => montrer(a, moment())} data-montrer-a={a.id}>
-                <Tete image={a.image} taille={56} />
-                <span>{a.prenom}</span>
+            <div className="gens">
+              <button type="button" onClick={() => void garder(`${lienVideo(v.id, la)} ${v.titre}`).then((ok) => setDit(ok ? "C’est gardé !" : "Ça n’a pas marché."))} data-pour-moi>
+                <Tete image={gardien} taille={56} />
+                Pour moi
               </button>
-            ))}
-            {nouvelAmi ? (
-              <button type="button" onClick={() => nouvelAmi(moment())} data-montrer-a="nouveau">
-                <span className="pm-rond vide" style={{ width: 56, height: 56 }}>
-                  <Trace t="plus" />
+              {amis.map((a) => (
+                <button key={a.id} type="button" onClick={() => montrer(a, moment())} data-montrer-a={a.id}>
+                  <Tete image={a.image} taille={56} />
+                  <span>{a.prenom}</span>
+                </button>
+              ))}
+            </div>
+            <div className="ailleurs">
+              {nouvelAmi ? (
+                <button type="button" onClick={() => nouvelAmi(moment())} data-montrer-a="nouveau">
+                  <span className="pm-rond dehors" style={{ width: 56, height: 56 }}>
+                    <Trace t="whatsapp" />
+                  </span>
+                  WhatsApp
+                </button>
+              ) : null}
+              <button type="button" disabled={!prete} onClick={() => prete && void partagerSurMesReseaux(prete, `Regarde à ${minutesVideo(la)} :`, lienVideo(v.id, la))} data-mes-reseaux>
+                <span className="pm-rond dehors" style={{ width: 56, height: 56 }}>
+                  <Trace t="partager" />
                 </span>
-                {amis.length ? "Un autre" : "Un ami"}
+                Réseaux
               </button>
-            ) : null}
+            </div>
           </div>
         </div>
       )}
@@ -589,15 +628,16 @@ const STYLES = `
 .pm-dessus.pm-vj .pm-pose{zoom:1}
 .pm-vj .scene .pm-bord{flex:1;min-height:0;margin:0;padding:0 0 calc(var(--h)*.42);overflow:visible}
 .pm-vj .pm-pose .pm-bulle{margin:8px 0 14px;max-width:min(270px,70vw);width:max-content}
-.pm-vj button.la:disabled{opacity:.45;cursor:default}.pm-vj button.la{align-self:center;width:210px;height:clamp(64px,10dvh,84px);margin:4px 0 20px;border:0;border-radius:99px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#ff4a9f,#c41468);font:400 44px/1 var(--pm-bd),sans-serif;letter-spacing:1.5px;box-shadow:0 7px 0 #7f0b45,0 14px 26px #0005;transition:transform .08s,box-shadow .08s}
+.pm-vj button.la:disabled{opacity:.45;cursor:default}.pm-vj button.la{position:relative;z-index:6;align-self:center;width:210px;height:clamp(64px,10dvh,84px);margin:4px 0 17px;border:0;border-radius:99px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#ff4a9f,#c41468);font:400 44px/1 var(--pm-bd),sans-serif;letter-spacing:1.5px;box-shadow:0 7px 0 #7f0b45,0 14px 26px #0005;transition:transform .08s,box-shadow .08s}
+.pm-vj .pourquoi{margin:0;padding:0 14px 12px;text-align:center;text-shadow:0 1px 6px #1d1229}.pm-vj .pourquoi b,.pm-vj .pourquoi small{display:block;line-height:1.25}.pm-vj .pourquoi b{font-weight:800}.pm-vj .pourquoi small{font-size:14px;color:#ffffffd9}
 .pm-vj button.la:active{transform:translateY(6px);box-shadow:0 1px 0 #7f0b45}
 .pm-vj .regle{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}.pm-vj .regle button{min-width:60px;height:44px;border-radius:99px;color:#fff;cursor:pointer;font:800 15px var(--pm-texte),sans-serif}.pm-vj .regle output{min-width:76px;text-align:center;font:400 32px/1 var(--pm-bd),sans-serif;letter-spacing:1px;color:#ffe27a}
 .pm-vj .reactions{position:relative;z-index:5;flex:none;display:flex;justify-content:center;gap:6px;padding:0 8px 10px}
 .pm-vj .reactions button{min-height:46px;border-radius:99px;padding:0 12px;color:#fff;cursor:pointer;font:400 18px/1 var(--pm-bd),sans-serif;letter-spacing:.4px;white-space:nowrap}.pm-vj .reactions [aria-pressed=true]{background:#ffe27a;color:#1c1026}
 .pm-vj .aqui{padding:12px 0 14px;border-radius:26px 26px 0 0;border-width:1px 0 0}.pm-vj .aqui h2{font:800 18px/1.1 var(--pm-texte),sans-serif;text-align:center;margin-bottom:9px}
-.pm-vj .aqui>div{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px}.pm-vj .aqui>div:before,.pm-vj .aqui>div:after{content:"";margin:auto}
+.pm-vj .aqui>div{display:flex;justify-content:center;padding:0 6px}.pm-vj .aqui .gens{display:flex;min-width:0;overflow-x:auto;scrollbar-width:none}.pm-vj .aqui .ailleurs{display:flex;flex:none;margin-left:5px;padding-left:5px;border-left:1px solid #ffffff40}
 .pm-vj .aqui button{flex:none;width:80px;border:0;background:none;color:#fff;cursor:pointer;padding:2px;display:flex;flex-direction:column;align-items:center;gap:5px;font:800 14px/1.15 var(--pm-texte),sans-serif}.pm-vj .aqui button>span:last-child:not(.pm-rond){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-vj .aqui .pm-rond{border:2px solid #ffe6a8}.pm-vj .aqui .pm-rond.vide{border:2px dashed #ffffffb0;background:none;color:#fff}
+.pm-vj .aqui .pm-rond{border:2px solid #ffe6a8}.pm-vj .aqui .pm-rond.dehors{border-color:#ffffff59;background:#ffffff24;color:#fff}.pm-vj .aqui button:disabled{opacity:.5}
 .pm-vj .pm-bas{padding-left:12px;padding-right:12px}
 .pm-vj .trois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 11px;padding:6px 14px 12px;flex:0 1 auto!important;min-height:0;overflow-y:auto;scrollbar-width:none}
 .pm-vj .trois button{border:0;background:none;color:#fff;cursor:pointer;padding:0;text-align:left;font:inherit;display:flex;flex-direction:column;align-items:stretch;animation:pm-vj-monte .3s both}.pm-vj .trois button:first-child,.pm-vj .trois p{grid-column:1/3}

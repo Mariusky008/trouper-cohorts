@@ -1,7 +1,7 @@
 // 🌤️ LE PETIT CLIKME : VOTRE MONDE À DEUX (`docs/univers/album.md` § 20), contre le faux Supabase (0 $, rien ne se génère).
 //
 // Lina touche le petit nuage, essaie des ciels sans rien envoyer, en montre un à Tom avec un petit mot. Tom ouvre : il voit d'abord
-// celui d'avant, puis le nouveau. Il répond par un lieu et des fleurs. Puis les gardes : les mots, une seule ligne et un
+// celui d'avant, puis le nouveau. Il répond par un lieu et de la musique. Puis les gardes : les mots, une seule ligne et un
 // seul bruit tant que l'autre n'a pas vu, un vieux monde qui reste, ne plus être amis.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
@@ -65,8 +65,8 @@ vrai(true, "elle ferme : rien n'a changé");
 await l.click("[data-changer-ciel]");
 await l.click("[data-poser=etoiles]");
 await l.click("[data-onglet-ciel=attention]");
-await l.click("[data-poser=tasse]");
-await l.click("[data-poser=lucioles]");
+await l.click("[data-envie=musique]");
+vrai(!(await l.locator("[data-poser=tasse],[data-poser=lucioles]").count()), "le chocolat et les lucioles d'avant ne se posent plus (§ 36)");
 await l.click("[data-poser=mot]");
 await l.fill("[data-petit-mot-champ]", "Demain sera plus doux");
 await l.waitForTimeout(1000);
@@ -78,6 +78,8 @@ await l.waitForSelector("[data-petit-mot]");
 await vue(l, "3-pose");
 
 // ─── Tom le voit changer ───
+// (un chocolat et des lucioles posés avant le § 36 : ils se voient toujours)
+await change(LINA, { fond: "etoiles", objet: "tasse", air: "lucioles", mot: "Demain sera plus doux" });
 const t = await telephone(TOM, ID.LINA);
 await t.goto(`${BASE}/m/${TOM}`, { waitUntil: "networkidle" });
 await t.click("[data-onglet-mini=messages]");
@@ -95,7 +97,7 @@ await t.ouvrir();
 await t.waitForSelector("[data-fond=etoiles]");
 vrai((await fil(TOM)).monde.neuf === false, "déjà vu : il est là tout de suite");
 
-// ─── il répond par un lieu, des fleurs, de la musique ───
+// ─── il répond par un lieu, de la musique, et enlève le chocolat ───
 // (Lina n'est plus devant sa conversation : restée ouverte, elle verrait le nouveau ciel toute seule)
 await l.goto("about:blank");
 await t.ouvrir();
@@ -104,7 +106,8 @@ await t.click("[data-onglet-ciel=lieu]");
 await t.click("[data-poser=lune]");
 await t.waitForTimeout(300);
 await t.click("[data-onglet-ciel=attention]");
-await t.click("[data-poser=bouquet]");
+await t.click("[data-envie=musique]");
+await t.click("[data-poser=tasse]");
 await t.click("[data-poser=douce]");
 await t.click("[data-poser=mot]");
 await t.click("[data-envoyer-ciel]");
@@ -112,7 +115,7 @@ await t.waitForSelector("[data-ligne-ciel=lune]");
 await t.waitForTimeout(1500);
 await vue(t, "5-la-lune");
 const m = await fil(LINA);
-vrai(m.monde.neuf && m.monde.la.fond === "lune" && m.monde.la.objet === "bouquet" && !m.monde.la.mot && m.monde.avant.fond === "etoiles" && ciels(m).length === 2, "chez Lina : la Lune, les fleurs ; le petit mot est parti, et elle verra d'abord les étoiles");
+vrai(m.monde.neuf && m.monde.la.fond === "lune" && !m.monde.la.objet && m.monde.la.air === "lucioles" && !m.monde.la.mot && m.monde.avant.fond === "etoiles" && ciels(m).length === 2, "chez Lina : la Lune, sans le chocolat ; le petit mot est parti, et elle verra d'abord les étoiles");
 await l.ouvrir();
 await l.waitForSelector("[data-fond=lune]");
 await l.click("[data-musique]");
@@ -126,7 +129,7 @@ await change(LINA, { fond: "pluie" });
 await change(LINA, { fond: "orage" });
 let f = await fil(LINA);
 vrai(ciels(f).length === 3 && f.monde.la.fond === "orage" && f.monde.avant.fond === "lune", "deux de suite sans que Tom ait vu : une seule ligne, et il verra d'abord la Lune");
-await change(LINA, { fond: "lune", objet: "bouquet", air: "lucioles", musique: "douce" });
+await change(LINA, { fond: "lune", air: "lucioles", musique: "douce" });
 vrai(ciels(await fil(LINA)).length === 2, "elle remet comme avant : il ne s'est rien passé");
 vrai((await change(LINA, { fond: "lune", mot: "connard" })).statut === 400 && (await mini(LINA, "ciel", { ami: "aaaaaaaaaaaa", monde: { fond: "lune" } })).statut === 404, "un gros mot, quelqu'un qui n'est pas son ami : refusés");
 f = await change(LINA, { fond: "nimporte", objet: "voiture", mot: "x".repeat(200) });

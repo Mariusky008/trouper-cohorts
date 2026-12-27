@@ -105,11 +105,13 @@ export const saitFaire = (role: RoleMini, g: Geste) => gesteMini(g)?.par?.includ
 /** 😆 Ce qui se fait avec tout le monde, même entre un adulte et un mineur, même offert par un avis. */
 export const pourTous = (g: Geste) => g === "rire" || g === "numero";
 /** Ce qu'on filme : un geste, ou ce que l'autre en reçoit. */
-export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | "numero" | Effet | Reaction;
+export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | "numero" | Effet | Reaction | "marche";
+const marche = () =>
+  "The figurine cheerfully hops down from its seat onto its own small feet during the first half second, and is then standing, full body visible down to the shoes. From 0.6 seconds to the very last frame it WALKS ON THE SPOT facing the camera, like on an invisible treadmill: a relaxed, bouncy, steady walk, always the same rhythm and the same size, knees lifting, feet stepping, arms swinging naturally, a happy smile, glancing once to the RIGHT at a friend walking beside it. It never stops walking, never turns around, never leaves the center of the frame.";
 /** 📺 Une réaction qui ne sert que sous une vidéo du jour. */
 export type Reaction = "quoi" | "honte" | "adore";
 export const REACTIONS: readonly Reaction[] = ["quoi", "honte", "adore"];
-export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol, quoi, honte, adore, numero };
+export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol, quoi, honte, adore, numero, marche };
 /** 🦸 Le vol se filme pour chaque ami : cinq au plus. */
 export const AMIS_EMMENES = 5;
 
