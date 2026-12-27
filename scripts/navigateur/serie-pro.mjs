@@ -663,6 +663,12 @@ vrai((lienMax.headers.get("location") ?? "").includes("/autour-de-moi/assistante
   await q.screenshot({ path: `${D}/serie-pro-30-arrivee.png`, fullPage: true });
   vrai(await q.isVisible("video"), "🚪 la page d'arrivée : l'épisode de Kilian");
   vrai(!(await q.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)), "🚪 la page d'arrivée ne déborde pas");
+  vrai((await q.locator("[data-dispute]").count()) === 6 && (await q.locator("[data-jour]").count()) === 4, "🚪 la dispute dans six métiers, les quatre épisodes de la semaine");
+  vrai((await q.textContent("[data-prix]")).includes("29,90 €"), "🚪 le prix, puisque l'abonnement est ouvert");
+  await q.click("[data-dispute='coiffeur']");
+  await q.waitForFunction(() => document.querySelector("[data-bulle]")?.textContent.includes("juste les pointes"));
+  vrai(true, "🚪 toucher un métier : l'Ange et le Démon s'en mêlent");
+  await q.evaluate(() => window.scrollTo(0, 0));
   await q.click("[data-deja]");
   vrai(await q.isVisible("[data-deja-aide]"), "🚪 « J'ai déjà ma série » sans lien gardé : où le retrouver");
   await q.click("[data-creer]");
