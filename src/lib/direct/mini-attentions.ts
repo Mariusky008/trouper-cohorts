@@ -94,6 +94,7 @@ export type AttentionPublique = {
   /** 🚶 « Un tour » : eux deux qui marchent, celui qui l'envoie d'abord (vide : pas encore filmé) */
   marche?: [string, string];
 };
+export type ReponseAttention = { attention: CleAttention; oui: boolean; mot: string };
 export type AttentionAEnvoyer = { attention: CleAttention; mot?: string; trait?: Trait; donnees?: string; quand?: Quand; role?: RoleMini };
 /** « Tu as dit oui pour le café » ; « (Léa) ne peut pas cette fois pour le tour ». */
 export const reponseEnMots = (moi: boolean, oui: boolean, cle: CleAttention) => `${moi ? (oui ? "Tu as dit oui" : "Tu ne peux pas cette fois") : oui ? "dit oui" : "ne peut pas cette fois"} pour ${attentionDe(cle)?.invite ?? "ça"}`;

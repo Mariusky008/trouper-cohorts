@@ -28,7 +28,7 @@ import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Mond
 import { apres, corpsDuMot, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
 import { motsDeLaPiece, nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, droitFichiers, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
-import { PLUIE_JOURS_MAX, attentionDe, dessinEnMots, pourTousLesAges, reponseEnMots, reveilArrive, type CleAttention, type Quand, type Trait } from "./mini-attentions";
+import { PLUIE_JOURS_MAX, attentionDe, dessinEnMots, pourTousLesAges, reponseEnMots, reveilArrive, type CleAttention, type Quand, type ReponseAttention, type Trait } from "./mini-attentions";
 import { meteoDe } from "./meteo-serveur";
 import { motInterdit } from "./mots-interdits";
 import { villeSlug } from "./ville";
@@ -37,7 +37,7 @@ import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 export type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree; /** 🎭 leurs messages, rejoués */ scene?: SceneDuFilm } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage } | { /** 🌷 (`mini-attentions-serveur.ts`) */ quoi: "attention"; attention: CleAttention; role: RoleMini; mot?: string; trait?: Trait; voix?: { fichier: string; duree: number }; /** 🚶 le Mini-moi avec qui il marche */ cible?: RoleMini; /** l'autre l'a vécue, à quelle heure ; ce qu'il a répondu */ vecue?: string; oui?: boolean } | { quoi: "reponse"; attention: CleAttention; oui: boolean; mot: string });
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree; /** 🎭 leurs messages, rejoués */ scene?: SceneDuFilm } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage } | { /** 🌷 (`mini-attentions-serveur.ts`) */ quoi: "attention"; attention: CleAttention; role: RoleMini; mot?: string; trait?: Trait; voix?: { fichier: string; duree: number }; /** 🚶 le Mini-moi avec qui il marche */ cible?: RoleMini; /** l'autre l'a vécue, à quelle heure ; ce qu'il a répondu */ vecue?: string; oui?: boolean } | ({ quoi: "reponse" } & ReponseAttention));
 /** `attend` : des attentions pas encore arrivées ; l'autre n'en sait rien. */
 type Fil = { messages: Message[]; /** jusqu'où chacun a lu */ lu: Record<string, string>; attend?: (UneAttention & { quand: Quand })[] };
 export type UneAttention = Extract<Message, { quoi: "attention" }>;
@@ -143,10 +143,12 @@ function motDeLaNotif(m: SansDate<Message>, prenom: string): { titre: string; co
 }
 
 /** 📬 Ce qu'ils s'étaient dit par un lien, avant d'être amis : leur conversation commence avec. */
-export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece; ciel?: { monde: Monde; avant: Monde | null; role?: RoleMini }; geste?: { geste: Geste; role: RoleMini } }[]): Promise<void> {
+export async function reprendreLesMots(supabase: Supabase, a: string, b: string, mots: { de: string; le: string; texte: string; piece?: Piece; ciel?: { monde: Monde; avant: Monde | null; role?: RoleMini }; geste?: { geste: Geste; role: RoleMini }; attention?: Omit<UneAttention, "id" | "de" | "le" | "quoi"> & { quand?: Quand }; reponse?: ReponseAttention }[]): Promise<void> {
   const f = await lireFil(supabase, a, b);
-  const messages: Message[] = [...mots.map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, ...(m.piece ? { quoi: "piece" as const, piece: m.piece } : m.ciel ? { quoi: "ciel" as const, ...m.ciel } : m.geste ? { quoi: "geste" as const, geste: m.geste.geste, role: m.geste.role, sur: "" } : { quoi: "mot" as const, texte: m.texte }) })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
-  await ecrire(supabase, FILS, nomDuFil(a, b), { ...f, messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [a]: new Date().toISOString() } });
+  // (🌷 celles qui attendaient leur moment l'attendent encore)
+  const attend = mots.flatMap(({ de, le, attention: x }) => (x?.quand ? [{ id: nouvelId(10), de, le, quoi: "attention" as const, ...x, quand: x.quand }] : []));
+  const messages: Message[] = [...mots.filter((m) => !m.attention?.quand).map((m) => ({ id: nouvelId(10), de: m.de, le: m.le, ...(m.attention ? { quoi: "attention" as const, ...m.attention } : m.reponse ? { quoi: "reponse" as const, ...m.reponse } : m.piece ? { quoi: "piece" as const, piece: m.piece } : m.ciel ? { quoi: "ciel" as const, ...m.ciel } : m.geste ? { quoi: "geste" as const, geste: m.geste.geste, role: m.geste.role, sur: "" } : { quoi: "mot" as const, texte: m.texte }) })), ...f.messages].sort((x, y) => x.le.localeCompare(y.le));
+  await ecrire(supabase, FILS, nomDuFil(a, b), { ...f, messages: messages.slice(-MESSAGES_MAX), lu: { ...f.lu, [a]: new Date().toISOString() }, ...(attend.length ? { attend: [...(f.attend ?? []), ...attend] } : {}) });
 }
 
 // ─── devenir amis, ne plus l'être ────────────────────────────────────────────────────────────────────────────────────────

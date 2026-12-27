@@ -9,7 +9,8 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { deQui, type CarnetPublic } from "@/lib/direct/mini-clikme";
 import { PHRASE, REPONSE, REPONSE_MAX, type LettrePublique, type SuitePublique } from "@/lib/direct/mini-lettres";
-import { dansSonDecor, fondDuMonde } from "@/lib/direct/mini-monde";
+import { dansSonDecor, fondDuMonde, fondDuRole } from "@/lib/direct/mini-monde";
+import { ligneDeLettre, useAttentions } from "../../attentions/carte";
 import { SceneMoi } from "../../[jeton]/moi-vivant";
 import { appelMini } from "../../appel";
 import { DateNaissance } from "../../date-naissance";
@@ -126,12 +127,27 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     fichiers: suite?.fichiers ?? "non",
     // (ses scènes à lui viennent une fois amis, avec son Mini-moi)
     jouer: false,
+    plus: suite?.ciel ? [{ cle: "attention", nom: "Une attention", trace: "bisou", faire: () => monde.vers("attention") }] : undefined,
     envoyer: async (piece) => recu(await agir("piece", { cle, piece })),
     ouDeposer: async (type) => {
       const r = await agir("ou-deposer", { cle, type });
       return r.erreur === undefined ? (r.depot ?? null) : null;
     },
     retirer: async (message) => recu(await agir("retirer-piece", { cle, message })),
+  });
+  const attentions = useAttentions({
+    fil: { fichiers: suite?.fichiers ?? "non", pluie: false },
+    prenom: x?.prenom ?? "",
+    moi: sien,
+    lui: lui?.image ?? "",
+    ici: fondDuMonde(dansSonDecor(monde.la, x?.fond)?.fond)?.cle ?? fondDuRole(lui?.role ?? "normal"),
+    envoyer: async (envoi) => {
+      const ok = recu(await agir("attention", { cle, envoi }));
+      if (ok) monde.fermer();
+      return ok;
+    },
+    vivre: async (message, oui) => recu(await agir("vivre-attention", { cle, message, oui })),
+    annuler: (message) => void agir("retirer-piece", { cle, message }).then(recu),
   });
 
   if (!x || (x.etat === "fermee" && vue === "scene"))
@@ -251,7 +267,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         </a>
       </div>
     ) : monde.ouvert ? (
-      <ChoisirCiel la={monde.la} pose={suite?.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} film={<FilmADeux quand={aMini ? "vous êtes amis sur ClikMe" : "tu as ton Mini-moi"} place={aMini ? undefined : { nom: "Prendre ma place", faire: prendre }} />} envoyer={async () => recu(await agir("ciel", { cle, monde: monde.la })) && monde.fermer()} />
+      <ChoisirCiel key={monde.depart} depart={monde.depart} attentions={{ permis: suite?.fichiers ?? "non", preparer: attentions.preparer }} la={monde.la} pose={suite?.monde?.la ?? null} prenom={x.prenom} voir={monde.essayer} fermer={monde.fermer} film={<FilmADeux quand={aMini ? "vous êtes amis sur ClikMe" : "tu as ton Mini-moi"} place={aMini ? undefined : { nom: "Prendre ma place", faire: prendre }} />} envoyer={async () => recu(await agir("ciel", { cle, monde: monde.la })) && monde.fermer()} />
     ) : place && !aMini ? (
       // (la demande d'ami l'attend de l'autre côté, `petit.tsx`)
       <PrendreMaPlace de={x.prenom} image={x.image} code={suite?.cadeau ?? ""} fermer={() => setPlace(false)} partir={() => garderIci(DEVENIR_AMIS, JSON.stringify({ lettre: jeton, cle }))} />
@@ -371,7 +387,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       suivre={`${vue} ${suite?.mots.length ?? 0}`}
       attente={attente || pieces.attente}
       erreur={erreur || pieces.erreur}
-      dessus={pieces.dessus}
+      dessus={pieces.dessus ?? attentions.dessus}
       voix={pieces.voix}
       bas={bas}
     >
@@ -384,11 +400,11 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
             <Fragment key={m.id}>{pieces.une(m.id, m.moi, m.piece.quoi === "joue" && !m.moi && sien ? { ...m.piece, images: [m.piece.images[0], sien] } : m.piece)}</Fragment>
           ) : m.ciel ? (
             <LigneDuCiel key={m.id} m={{ moi: m.moi, ...m.ciel }} prenom={x.prenom} />
-          ) : (
+          ) : ligneDeLettre(m, x.prenom, attentions.carte) ?? (
             <Bulle key={m.id} moi={m.moi}>
               {m.texte}
             </Bulle>
-          ), Boolean(m.ciel),
+          ), Boolean(m.ciel ?? m.reponse),
         ))}
         {suite?.cadeau ? (
           <p className="pm-ligne-ciel" data-cadeau-recu>

@@ -39,7 +39,7 @@ import { acheterCredits } from "@/lib/direct/mini-credits-achat-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
-import { offrirSonMiniMoi, rattraperCadeaux, cielDansLaLettre, gesteDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
+import { attentionDansLaLettre, attentionParLAmi, vivreDansLaLettre, offrirSonMiniMoi, rattraperCadeaux, cielDansLaLettre, gesteDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { envoyerAttention, vivreAttention } from "@/lib/direct/mini-attentions-serveur";
@@ -121,6 +121,10 @@ export async function POST(request: Request) {
     }
     if (p?.lettre && action === "ciel") {
       const r = await cielParLAmi(supabase, p.lettre, p.cle, p.monde);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, suite: r.suite });
+    }
+    if (p?.lettre && (action === "attention" || action === "vivre-attention")) {
+      const r = await attentionParLAmi(supabase, p.lettre, p.cle, action === "attention" ? { envoi: p.envoi } : { message: p.message, oui: p.oui });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, suite: r.suite });
     }
     if (p?.lettre && action === "ou-deposer") {
@@ -257,6 +261,9 @@ export async function POST(request: Request) {
     } else if (action === "ciel") {
       const r = await changerMonde(supabase, c, p?.ami, p?.monde, p?.role);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (p?.id && (action === "attention" || action === "vivre-attention")) {
+      const r = action === "attention" ? await attentionDansLaLettre(supabase, c, p.id, p.envoi) : await vivreDansLaLettre(supabase, c, p.id, p.message, p.oui);
+      if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "attention") {
       const r = await envoyerAttention(supabase, c, p?.ami, p?.envoi);
       if ("erreur" in r) return non(r.erreur, r.statut);

@@ -2,9 +2,10 @@
 
 /** 🌷 LES ATTENTIONS DANS LA CONVERSATION (`docs/univers/album.md` § 36) : la carte, la réponse, le choix ; le plein écran est dans `jouer.tsx`. */
 import dynamic from "next/dynamic";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { ATTENTIONS, attentionDe, pourTousLesAges, quandEnMots, reponseEnMots, type AttentionPublique, type CleAttention, type Envie } from "@/lib/direct/mini-attentions";
 import { costume, type FilPublic, type MessagePublic } from "@/lib/direct/mini-clikme";
+import type { MotLettre } from "@/lib/direct/mini-lettres";
 import type { CleFond } from "@/lib/direct/mini-monde";
 import { leSon } from "../film";
 import type { AJouer } from "./jouer";
@@ -12,6 +13,11 @@ import type { AJouer } from "./jouer";
 // (les dix scènes ne se téléchargent qu'à la première qu'on ouvre)
 const Jouer = dynamic(() => import("./jouer"), { ssr: false, loading: () => <div className="pm-dessus" /> });
 type UneAttention = Extract<MessagePublic, { quoi: "attention" }>;
+/** 💌 Avec un ami sans compte (§ 36) : la même carte, la même réponse. Rien : ce mot n'en est pas une. */
+export const ligneDeLettre = (m: MotLettre, prenom: string, carte: (x: UneAttention) => ReactNode): ReactNode => {
+  const { id, moi, le } = m;
+  return m.attention ? carte({ id, moi, le, quoi: "attention", ...m.attention }) : m.reponse ? <LigneReponse m={{ id, moi, le, quoi: "reponse", ...m.reponse }} prenom={prenom} /> : null;
+};
 const vignette = (cle: CleAttention) => `/mini/attentions/petites/${cle}.webp`;
 
 const maj = (t: string) => t.slice(0, 1).toUpperCase() + t.slice(1);
@@ -81,9 +87,10 @@ export function ChoisirAttention({ envie, permis, preparer }: { envie: Envie; pe
 
 /** Tout ce qu'il faut à la conversation : la carte d'une attention, et ce qui s'ouvre par-dessus. */
 export function useAttentions(o: {
-  fil: FilPublic | null;
+  /** (avec un ami sans compte : seulement ce qu'ils ont le droit de s'envoyer) */
+  fil: Pick<FilPublic, "fichiers" | "pluie"> | null;
   prenom: string;
-  /** son Mini-moi ici, et celui de l'autre (vide : il n'en montre pas) */
+  /** son Mini-moi ici, et celui de l'autre (vide : il n'en a pas, ou n'en montre pas) */
   moi: string;
   lui: string;
   /** là où ils sont assis, en haut de leur conversation */
@@ -100,7 +107,7 @@ export function useAttentions(o: {
     setOuverte({ cle, m });
   };
   const m = ouverte?.m;
-  const lui = o.lui || costume("normal");
+  const [moi, lui] = [o.moi || costume("normal"), o.lui || costume("normal")];
   // (à gauche, celui qui la reçoit : quand il revoit la sienne, il la voit comme l'autre l'a vue)
   const inverse = Boolean(m?.moi);
   const marche = (x: AttentionPublique): AJouer["marche"] => x.marche && [x.marche[1], x.marche[0]];
@@ -112,8 +119,8 @@ export function useAttentions(o: {
         prenom={o.prenom}
         tete={o.lui}
         ici={o.ici}
-        images={inverse ? { g: lui, d: o.moi } : { g: o.moi, d: lui }}
-        ombre={o.lui ? undefined : inverse ? "g" : "d"}
+        images={inverse ? { g: lui, d: moi } : { g: moi, d: lui }}
+        ombre={!o.lui ? (inverse ? "g" : "d") : !o.moi ? (inverse ? "d" : "g") : undefined}
         fermer={fermer}
         {...(m ? { mot: m.mot, trait: m.trait, voix: m.voix, marche: marche(m), vivre: m.moi || m.vecue ? undefined : (oui: boolean) => o.vivre(m.id, oui) } : { envoyer: o.envoyer, pluie: o.fil?.pluie })}
       />
