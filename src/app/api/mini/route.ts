@@ -277,7 +277,7 @@ export async function POST(request: Request) {
       const r = await offrirSonMiniMoi(supabase, c, p?.id, { renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "film") {
-      const r = await demanderFilm(supabase, c, p?.ami, { idee: p?.idee, secondes: p?.secondes, origine: new URL(request.url).origin });
+      const r = await demanderFilm(supabase, c, p?.ami, { idee: p?.idee, secondes: p?.secondes, ...(p?.scene ? { scene: p.scene as { messages: unknown; style: unknown } } : {}), origine: new URL(request.url).origin });
       if ("erreur" in r) return non(r.erreur, r.statut);
       after(() => r.tourner().catch((e) => console.warn("[mini] film", e instanceof Error ? e.message : String(e))));
       return NextResponse.json({ ok: true, fil: r.fil });

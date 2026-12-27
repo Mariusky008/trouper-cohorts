@@ -18,10 +18,10 @@ import { MOT_MOMENT_MAX, minutesVideo, reactionVideo, type MomentAEnvoyer } from
 import { MOT_MATIN_MAX, type Matin } from "@/lib/direct/mini-matin";
 import { MatinJoint } from "../matin/matin";
 import { MomentJoint } from "../videos";
-import { partageEnMots } from "@/lib/direct/mini-film";
+import { SCENE_MAX, SCENE_MIN, partageEnMots } from "@/lib/direct/mini-film";
 import { gesteMini, pourTous, type ClipsDuMot } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes, useGestesDeLaLettre } from "../gestes";
-import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
+import { CarteFilm, DemanderUnFilm, FilmEnHaut, MotAChoisir, TransformerEnScene, useFilm } from "../film-a-deux";
 import { attentionDe, reponseEnMots } from "@/lib/direct/mini-attentions";
 import { dansSonDecor, fondDuMonde, fondDuRole, mondeEnMots } from "@/lib/direct/mini-monde";
 import { LigneReponse, ligneDeLettre, useAttentions } from "../attentions/carte";
@@ -785,6 +785,14 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
   const pret = a.prets.find((r) => r.cle === lui?.role) ?? a.prets[0];
   const monMini = c.roles.find((r) => r.cle === monde.mini);
   const jour = useJour(fil, a.id, Boolean(lui));
+  // (🎭 § 37 : les messages qu'il met dans la scène ; `null` : il n'en fait pas)
+  const [aJouer, setAJouer] = useState<string[] | null>(null);
+  const derniersMots = fil?.messages.filter((m) => m.quoi === "mot").slice(-SCENE_MAX).map((m) => m.id) ?? [];
+  const payerCredits = async (credits: number, accord: "majeur" | "parent") => {
+    const j = await appel("acheter-credits", { ami: a.id, credits, accord, renonce: true });
+    if (j?.url) window.location.assign(j.url);
+  };
+  const codeCredits = async (code: string) => recu(await appel("code-credits", { ami: a.id, code }));
   const pieces = usePieces({
     moi,
     lui: pret ? { role: pret.cle, image: pret.image } : null,
@@ -792,7 +800,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
     nom: a.prenom,
     fichiers: fil?.fichiers ?? "non",
     jouer: Boolean(fil),
-    plus: [...(fil?.ciel ? [{ cle: "attention", nom: "Une attention", trace: "bisou" as const, faire: () => monde.vers("attention") }] : []), ...(fil?.studio ? [{ cle: "film", nom: "Film à deux", trace: "lire" as const, faire: () => monde.vers("film") }] : []), { cle: "surprendre", nom: `${a.prenom} dans ma photo`, trace: "moi", faire: meVenger }],
+    plus: [...(fil?.ciel ? [{ cle: "attention", nom: "Une attention", trace: "bisou" as const, faire: () => monde.vers("attention") }] : []), ...(fil?.studio ? [{ cle: "film", nom: "Film à deux", trace: "lire" as const, faire: () => monde.vers("film") }] : []), ...(fil?.studio && derniersMots.length >= SCENE_MIN ? [{ cle: "en-scene", nom: "Transformer en scène", trace: "clap" as const, faire: () => setAJouer(derniersMots) }] : []), { cle: "surprendre", nom: `${a.prenom} dans ma photo`, trace: "moi", faire: meVenger }],
     envoyer: async (piece) => recu(await appel("piece", { ami: a.id, piece })),
     ouDeposer: async (type) => (await appel("ou-deposer", { ami: a.id, type }))?.depot ?? null,
     retirer: async (message) => recu(await appel("retirer-piece", { ami: a.id, message })),
@@ -820,6 +828,7 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
   const ligne = (m: MessagePublic) => {
     if (m.quoi === "attention") return attentions.carte(m);
     if (m.quoi === "reponse") return <LigneReponse m={m} prenom={a.prenom} />;
+    if (m.quoi === "mot" && aJouer) return <MotAChoisir moi={m.moi} texte={m.texte} choisi={aJouer.includes(m.id)} plein={aJouer.length >= SCENE_MAX} toucher={() => setAJouer(aJouer.includes(m.id) ? aJouer.filter((x) => x !== m.id) : [...aJouer, m.id])} />;
     if (m.quoi === "mot") return <Gardable moi={m.moi} texte={m.texte} de={a.prenom} garder={garder} />;
     if (m.quoi === "scene")
       return (
@@ -936,18 +945,17 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
         { nom: "Signaler", cle: "signaler", rouge: true, faire: () => window.confirm(`Signaler ${a.prenom} ? On relira ses messages, et vous ne serez plus amis.`) && signaler() },
         { nom: "Ne plus être amis", cle: "quitter", rouge: true, faire: () => window.confirm(`Ne plus être ami avec ${a.prenom} ? Vos messages et vos surprises disparaissent.`) && quitter() },
       ]}
-      suivre={fil?.messages.length}
+      suivre={`${fil?.messages.length} ${aJouer !== null}`}
       bas={monde.ouvert ? (
           <ChoisirCiel key={monde.depart} attentions={{ permis: fil?.fichiers ?? "non", preparer: attentions.preparer }} depart={monde.depart} la={monde.duJour ? (fil?.monde?.la ?? null) : monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} minis={{ tous: c.roles, la: monde.mini ?? moi.role, choisi: monde.mini, vu: fil?.mien ?? null, prendre: monde.prendre }} film={fil?.studio ? (
-              <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} offrir={async (code) => recu(await appel("code-credits", { ami: a.id, code }))} payer={async (credits, accord) => {
-                const j = await appel("acheter-credits", { ami: a.id, credits, accord, renonce: true });
-                if (j?.url) window.location.assign(j.url);
-              }} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
+              <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} offrir={codeCredits} payer={payerCredits} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
             ) : null} envoyer={async () => {
               if (!recu(await appel("ciel", { ami: a.id, monde: monde.duJour ? (fil?.monde?.la ?? { fond: "" }) : monde.la, role: monde.mini }))) return;
               if (monde.mini && monde.mini !== moi.role) await appel("role", { role: monde.mini });
               monde.fermer();
             }} />
+        ) : aJouer && fil?.studio ? (
+          <TransformerEnScene studio={fil.studio} combien={aJouer.length} prenom={a.prenom} fermer={() => setAJouer(null)} direAge={pieces.barre.demanderAge} offrir={codeCredits} payer={payerCredits} demander={async (style) => recu(await appel("film", { ami: a.id, scene: { messages: aJouer, style } })) && setAJouer(null)} />
         ) : (
         <div className="pm-bas">
           {fil?.messages.some((m) => m.moi && m.quoi !== "ami") ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${a.prenom} répond\u00a0?`} email={Boolean(c.compte.email)} ouvrir={previens} /> : null}

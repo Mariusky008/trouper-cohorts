@@ -110,6 +110,12 @@ il choisit le trio (2,99 €), un film (2 €), un long film (3,75 €), trois f
 créer ce que ça lui coûtera chez Google. Un code de crédits se tape là où on les achète (`album.md` § 22). Les codes des commerçants sont à
 part, onglet « Pros » (`clikme-pro.md` § 12.14).
 
+**Un seul code pour plusieurs personnes** (27 décembre 2026, Marius, pour offrir des Mini-moi depuis la présentation aux
+investisseurs : « 30 au total, après ça redevient payant »). En créant un trio, il coche « Un seul code pour plusieurs personnes » et
+dit combien (100 au plus). Chacun a son trio, une fois ; toutes les places prises, l'écran revient à 2,99 €. L'admin montre qui s'en est
+servi ; supprimer le code arrête tout de suite les places restantes. Une place = un fichier numéroté de `mini/_codes-places/<CODE>/`, posé
+sans jamais écraser : deux personnes au même instant n'ont pas la même.
+
 ### 3.10 Les aperçus des liens (24 décembre 2026)
 
 Marius, sur l'aperçu WhatsApp de son lien : « le design qui est pas bon du tout » (le fantôme, « votre commerce en direct »).

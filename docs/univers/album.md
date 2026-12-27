@@ -952,3 +952,28 @@ posée : c'est un moment en plein écran, que l'un prépare du bout du doigt et 
   (`vecues`) et ce qui est arrivé chez lui (`venues`). S'ils deviennent amis, tout les suit, même celle qui attend.
 - **Essais** : `mini-attentions.mjs`, `mini-lettre-attentions.mjs`.
 - **Reste** : un essai sur un vrai iPhone ; la première vraie marche filmée.
+
+## 37. 🎭 Transformer en scène (27 décembre 2026)
+
+Demandé par le propriétaire (« la dispute en western est ta meilleure idée »), après deux essais réussis du premier coup : quelques
+messages de la conversation, un genre, et leurs Mini-moi rejouent la dispute comme un vrai film. **Leurs mots restent les leurs** : le
+film est muet de paroles, l'appli pose chaque message dans sa bulle.
+
+- **Où** : le « + » de la conversation, « Transformer en scène » (dès qu'il y a deux messages écrits, et là où « Film à deux » existe).
+  Les derniers messages sont déjà choisis (cinq au plus) ; on touche ceux qu'on veut ou non. Puis le genre : western, film policier,
+  telenovela, tribunal, espace.
+- **La durée et le prix viennent du nombre de messages** : 2 ou 3 → 8 s, 8 crédits (2 €) ; 4 ou 5 → 15 s, 15 crédits (3,75 €). Les
+  mêmes crédits, les mêmes limites et les mêmes gardes que les films (§ 21, § 23) : prêté, jamais un adulte et un mineur, un seul
+  tournage à la fois, 5 par personne et 15 en tout par jour, rendus si ça rate. L'ami ne voit jamais de prix.
+- **Les mots graves** (un deuil, une rupture, une détresse : `comprendre`) : refusé avant de rien prendre. L'auteur du film peut
+  refuser aussi : les crédits reviennent. Le serveur relit les messages dans la conversation, jamais ceux que le téléphone envoie.
+- **La recette** (`mini-film-serveur.ts`) : un seul plan large 16:9, un ton sérieux, un moment par message, un objet du quotidien traité
+  comme le plus dramatique du monde, une fin douce. Une fois tourné, le modèle de texte regarde le film et rend, pour chaque message,
+  où sont la tête et la bouche de celui qui parle ; illisible : à gauche, à droite.
+- **À l'écran** (`film-a-deux.tsx`) : le film en haut, cadré sur les deux têtes ; leurs messages dessous, celui qui se joue s'allume
+  au moment où sa bulle sort de la bouche. Puis il reste en haut de la conversation 24 h, comme un film à deux.
+- **Pas encore** : « Partager ». Les bulles sont posées par l'appli, elles ne sont pas dans le fichier : partagé tel quel, le film
+  partirait sans leurs mots.
+- Comme l'idée d'un film, les messages choisis (ceux de l'ami aussi) partent chez Google pour écrire la scène.
+- **Essai** : `mini-en-scene.mjs`. **Reste** : tribunal et espace n'ont jamais été tournés pour de vrai, ni les Mini-moi en Ange et en
+  Démon ; un essai sur un vrai iPhone.
