@@ -294,7 +294,9 @@ export async function POST(request: Request) {
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, garde: r.garde });
     } else if (action === "pros" || action === "pro-vu" || action === "pro-heure" || action === "pro-ecrire") {
       const r = action === "pro-vu" ? await repondreTable(supabase, c, p?.table) : action === "pro-heure" ? await repondreTable(supabase, c, p?.table, s(p?.heure)) : action === "pro-ecrire" ? await choisirPro(supabase, c, p?.cle, p?.oui === true) : null;
-      return r && "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, mesPros: await prosPublics(supabase, c) });
+      // (refusé ou non : une heure vient peut-être de partir, il la voit barrée)
+      const mesPros = await prosPublics(supabase, c);
+      return r && "erreur" in r ? NextResponse.json({ error: r.erreur, mesPros }, { status: r.statut }) : NextResponse.json({ ok: true, mesPros });
     } else if (action === "videos") {
       return NextResponse.json({ ok: true, duJour: await videosPubliques(supabase, c) });
     } else if (action === "youtubeurs") {

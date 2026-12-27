@@ -5,16 +5,17 @@
  * photos (le plat, le menu), les prix, à qui, et c'est envoyé sous une cloche dans le Messages de ses clients. Puis qui vient, et quand.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GROUPES, PLATS_MAX, PLAT_MAX, PRIX_MAX, heureEnMots, prixEnMots, quandPossibles, type ClientDuPro, type MesTables, type Plat, type TableEnvoyee } from "@/lib/direct/mes-pros";
+import { GROUPES, PLATS_MAX, PLAT_MAX, PRIX_MAX, heureEnMots, joursPossibles, nomDuJour, prixEnMots, quandPossibles, type ClientDuPro, type MesTables, type Plat, type TableEnvoyee } from "@/lib/direct/mes-pros";
 import { Trace } from "@/app/m/ecrans";
 import { MenuDebout, MenuEnGrand, SceneTable } from "@/app/m/table";
 import { reduireSelfie } from "./commun";
+import { HeuresEnvoyees, PreparerHeures, Quand } from "./heures";
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<Record<string, unknown> | null>;
 const VIDE: Plat = { nom: "", prix: "" };
 const REPASSER_MS = 10_000;
 
-export function TableEcran({ appel, erreur, onFermer, onAvis }: { appel: Appel; erreur: string; onFermer: () => void; /** personne ne lui a encore dit oui : ses avis */ onAvis: () => void }) {
+export function TableEcran({ rdv, appel, erreur, onFermer, onAvis }: { /** ⏰ un métier à rendez-vous : ses heures libres */ rdv: boolean; appel: Appel; erreur: string; onFermer: () => void; /** personne ne lui a encore dit oui : ses avis */ onAvis: () => void }) {
   const [e, setE] = useState<MesTables | null>(null);
   const [vue, setVue] = useState<"prepare" | "qui" | "envoyes">("prepare");
   /** celui qu'il regarde, s'il en a deux ouverts */
@@ -27,6 +28,11 @@ export function TableEcran({ appel, erreur, onFermer, onAvis }: { appel: Appel; 
   const quands = useMemo(() => quandPossibles(), []);
   const [quand, setQuand] = useState(0);
   const [envoi, setEnvoi] = useState(false);
+  const jours = useMemo(() => joursPossibles(), []);
+  // (demain : aujourd'hui, il est souvent trop tard)
+  const [jour, setJour] = useState(1);
+  const [heures, setHeures] = useState<string[]>([]);
+  const nom = rdv ? "Mes heures libres" : "Mon menu du jour";
 
   const garderTables = useCallback((j: Record<string, unknown> | null) => {
     if (j?.tables) setE((x) => x && { ...x, tables: j.tables as TableEnvoyee[] });
@@ -63,7 +69,7 @@ export function TableEcran({ appel, erreur, onFermer, onAvis }: { appel: Appel; 
       <Trace t="retour" taille={22} />
     </button>
   );
-  if (!e) return <SceneTable nom="Mon menu du jour" pro="" tete={retour(onFermer)} erreur={erreur} />;
+  if (!e) return <SceneTable nom={nom} lieu={rdv ? "cabinet" : "bar"} pro="" tete={retour(onFermer)} erreur={erreur} />;
 
   if (vue === "qui")
     return (
@@ -75,13 +81,14 @@ export function TableEcran({ appel, erreur, onFermer, onAvis }: { appel: Appel; 
         avis={onAvis}
         envoyer={async (clients) => {
           setEnvoi(true);
-          const j = await appel("table-envoyer", { plat, menu, plats, quand: quands[quand], clients });
+          const j = await appel("table-envoyer", rdv ? { quand: { jour: jours[jour], heures }, clients } : { plat, menu, plats, quand: quands[quand], clients });
           setEnvoi(false);
           if (!j) return;
           garderTables(j);
           setK(0);
           [setPlat, setMenu].forEach((f) => f(""));
           setPlats([VIDE]);
+          setHeures([]);
           setVue("envoyes");
         }}
       />
@@ -89,8 +96,21 @@ export function TableEcran({ appel, erreur, onFermer, onAvis }: { appel: Appel; 
 
   if (vue === "envoyes" && e.tables.length) {
     const t = e.tables[Math.min(k, e.tables.length - 1)];
+    const tete = (
+      <>
+        {retour(onFermer)}
+        {e.tables.length > 1 ? <Quand noms={e.tables.map((x) => nomDuService(x))} k={k} choisir={setK} /> : <div className="tb-nom tb-verre seul">{nomDuService(t)}</div>}
+      </>
+    );
+    if (t.quand.heures)
+      return (
+        <>
+          <Styles />
+          <HeuresEnvoyees key={t.id} t={t} pro={e.pro} tete={tete} erreur={erreur} fermer={(heure, oui) => void appel("table-heure", { id: t.id, heure, oui }).then(garderTables)} nouvelles={() => setVue("prepare")} />
+        </>
+      );
     const dernier = t.viennent.at(-1);
-    const heures = [...new Set(t.viennent.map((v) => v.heure))];
+    const servies = [...new Set(t.viennent.map((v) => v.heure))];
     return (
       <SceneTable
         key={t.id}
@@ -101,16 +121,11 @@ export function TableEcran({ appel, erreur, onFermer, onAvis }: { appel: Appel; 
         dit={dernier ? { qui: "client", texte: `J’arrive à ${heureEnMots(dernier.heure)} !` } : { qui: "pro", texte: "C’est parti !" }}
         erreur={erreur}
         pose={t.menu ? <MenuDebout src={t.menu} x={dernier ? 50 : 33} lire={() => setGrand(t.menu)} /> : null}
-        tete={
-          <>
-            {retour(onFermer)}
-            {e.tables.length > 1 ? <Quand noms={e.tables.map((x) => nomDuService(x))} k={k} choisir={setK} /> : <div className="tb-nom tb-verre seul">{nomDuService(t)}</div>}
-          </>
-        }
+        tete={tete}
       >
         <div className="tb-carte releve viennent" data-qui-vient={t.viennent.length}>
           {t.viennent.length ? (
-            heures.map((h) => (
+            servies.map((h) => (
               <div key={h} className="tb-ligne">
                 <b>{heureEnMots(h)}</b>
                 <i />
@@ -138,6 +153,20 @@ export function TableEcran({ appel, erreur, onFermer, onAvis }: { appel: Appel; 
     );
   }
 
+  if (rdv)
+    return (
+      <PreparerHeures
+        pro={e.pro}
+        jours={jours}
+        jour={jour}
+        choisirJour={(k) => (setJour(k), setHeures([]))}
+        heures={heures}
+        changer={setHeures}
+        erreur={erreur}
+        retour={retour(e.tables.length ? () => setVue("envoyes") : onFermer)}
+        suite={() => setVue("qui")}
+      />
+    );
   const changer = (i: number, plus: Partial<Plat>) => setPlats((l) => l.map((x, n) => (n === i ? { ...x, ...plus } : x)));
   return (
     <SceneTable
@@ -196,18 +225,7 @@ export function TableEcran({ appel, erreur, onFermer, onAvis }: { appel: Appel; 
   );
 }
 
-const nomDuService = (t: TableEnvoyee) => quandPossibles().find((q) => q.jour === t.quand.jour && q.service === t.quand.service)?.nom ?? (t.quand.service === "midi" ? "Ce midi" : "Ce soir");
-function Quand({ noms, k, choisir }: { noms: string[]; k: number; choisir: (k: number) => void }) {
-  return (
-    <div className="tb-quand tb-verre" role="group" aria-label="Pour quand">
-      {noms.map((nom, i) => (
-        <button key={i} type="button" aria-pressed={i === k} onClick={() => choisir(i)} data-quand={i}>
-          {nom}
-        </button>
-      ))}
-    </div>
-  );
-}
+const nomDuService = (t: TableEnvoyee) => (t.quand.heures ? nomDuJour(t.quand.jour) : undefined) ?? quandPossibles().find((q) => q.jour === t.quand.jour && q.service === t.quand.service)?.nom ?? (t.quand.service === "midi" ? "Ce midi" : "Ce soir");
 
 const SANS_CHERCHER = 8;
 const sansAccents = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -293,16 +311,12 @@ const STYLES = `
 .tb-depot.plat{left:12%;right:12%;top:calc(74px + env(safe-area-inset-top));height:calc(var(--E) - .36*var(--H) - 74px);z-index:6;border-radius:18px;font-size:18px}
 .tb-depot.plat.pose{left:50%;right:auto;translate:-50% 0;height:40px;border-radius:20px;padding:0 16px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:7px;white-space:nowrap}
 .tb-menu.tb-depot.vide{width:20%;border-radius:12px;font-size:14px;line-height:1.15}
-.tb-quand,.tb-nom.seul{margin-left:auto}.tb-nom.seul{padding:0 16px}
-.tb-quand{border-radius:22px;padding:3px;display:flex;min-width:0}
-.tb-quand button{min-height:38px;border-radius:19px!important;padding:0 12px!important;font-weight:800!important;font-size:14px!important;white-space:nowrap}
-.tb-quand [aria-pressed=true]{background:#ffffff38!important}
+.tb-nom.seul{margin-left:auto;padding:0 16px}
 .tb-carte.ecrire{align-content:center;gap:4px}
 .tb-ligne input{flex:1;min-width:0;height:100%;border:0;border-radius:10px;background:#ffffff17;color:#fff;padding:0 11px;font:inherit}
 .tb-ligne input::placeholder{color:#f0d8aa9e}.tb-ligne input.prix{flex:none;width:84px;text-align:right}
 .tb .tb-ajouter{min-height:36px;padding:0 14px;font-weight:800;font-size:15px;color:#ffe27a}
 .tb-carte.viennent{align-content:center}.tb-carte.viennent .tb-ligne span{overflow:hidden;text-overflow:ellipsis;max-width:70%}
-.tb-petit{margin:6px 0 0;font-size:15px;color:#ffffffd0}
 .tb-pied.deux{grid-template-columns:1fr 1fr}
 .tb-qui-recoit{position:fixed;inset:0;z-index:30;margin:0 auto;max-width:max(520px,58dvh);background:radial-gradient(120% 50% at 50% 0,#5a3320,#1c110d 75%);color:#fff;display:flex;flex-direction:column;padding-top:calc(12px + env(safe-area-inset-top));font:700 15px/1.3 system-ui,sans-serif}
 .tb-qui-recoit *{box-sizing:border-box}

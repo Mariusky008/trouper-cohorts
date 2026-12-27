@@ -19,7 +19,7 @@ import { SemaineEcran } from "./semaine";
 import { AnnonceEcran } from "./annonce";
 import { AvisEcran, CLE_OUVRIR_AVIS } from "./avis";
 import { TableEcran } from "./table";
-import { onYMange } from "@/lib/direct/mes-pros";
+import { onYMange, surRendezVous } from "@/lib/direct/mes-pros";
 import { Partager } from "./partager";
 import type { AnnoncePublique } from "@/lib/direct/serie-pro-annonce-serveur";
 import { fichierRappels } from "./partager";
@@ -250,7 +250,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
       {ecran.ou === "app" && creer === null && !annonce && avis && <AvisEcran serie={serie} appel={appel as unknown as Parameters<typeof AvisEcran>[0]["appel"]} onFermer={() => setAvis(false)} />}
       {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} depart={departAnnonce} onFermer={() => (setAnnonce(false), setDepartAnnonce("liste"))} />}
-      {ecran.ou === "app" && table && <TableEcran appel={appel as unknown as Parameters<typeof TableEcran>[0]["appel"]} erreur={erreur} onFermer={() => (setErreur(""), setTable(false))} onAvis={() => (setTable(false), setAvis(true))} />}
+      {ecran.ou === "app" && table && <TableEcran rdv={surRendezVous(serie.commerce.metier)} appel={appel as unknown as Parameters<typeof TableEcran>[0]["appel"]} erreur={erreur} onFermer={() => (setErreur(""), setTable(false))} onAvis={() => (setTable(false), setAvis(true))} />}
       {ecran.ou === "app" && creer === null && !annonce && !avis && (
         <>
           {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} onAvis={() => setAvis(true)} onMenu={() => setTable(true)} onAjouter={() => setEcran({ ou: "ajouter" })} />}
@@ -939,7 +939,7 @@ const DERRIERE = [
   { x: 62, y: 37, h: 96 },
   { x: 86, y: 39, h: 96 },
 ] as const;
-type Vise = "menu" | "express" | "semaine" | "annonce" | "avis" | "perso";
+type Vise = "menu" | "heures" | "express" | "semaine" | "annonce" | "avis" | "perso";
 
 /** Ce que dit un Mini-moi dans le ciel : son rôle (ou le nuage « ＋ Ajouter ») et sa phrase. */
 type Parole = { qui: Role | "ajout"; texte: string };
@@ -961,6 +961,7 @@ type ProprietesScene = {
 const PAROLES_CREER: Record<Vise | "rien", Parole> = {
   rien: { qui: "demon", texte: "Une photo, et on s’occupe du reste." },
   menu: { qui: "patron", texte: "Je le cache sous une cloche !" },
+  heures: { qui: "patron", texte: "J’ai de la place !" },
   express: { qui: "patron", texte: "Une place à remplir ? Dis-moi, je l’annonce !" },
   semaine: { qui: "demon", texte: "Une photo, et on en fait 4 épisodes !" },
   annonce: { qui: "ange", texte: "Je l’annonce à tout le monde !" },
@@ -1145,6 +1146,12 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis, onMenu, onAjou
               <b>Mon menu du jour</b>
               <small>Sous une cloche, chez tes clients</small>
             </button>
+          ) : surRendezVous(serie.commerce.metier) ? (
+            <button type="button" onClick={onMenu} data-carte-heures>
+              <span>⏰</span>
+              <b>Mes heures libres</b>
+              <small>Tes clients choisissent la leur</small>
+            </button>
           ) : null}
           <button type="button" onClick={onAvis} data-carte-avis>
             <span>⭐</span>
@@ -1189,6 +1196,7 @@ function OngletCreer({
   const restantsAvis = serie.avis?.restants;
   const cartes: { v: Vise; ic: string; titre: string; texte: string; tag: string; ouvre: () => void; attr: string }[] = [
     ...(onYMange(serie.commerce.metier) ? [{ v: "menu" as const, ic: "🍽️", titre: "Mon menu du jour", texte: "Sous une cloche, dans la messagerie de tes clients. Ils choisissent leur heure.", tag: "2 par jour", ouvre: onMenu, attr: "data-creer-menu" }] : []),
+    ...(surRendezVous(serie.commerce.metier) ? [{ v: "heures" as const, ic: "⏰", titre: "Mes heures libres", texte: "Dans la messagerie de tes clients. Une heure prise, c’est une seule personne.", tag: "2 par jour", ouvre: onMenu, attr: "data-creer-heures" }] : []),
     { v: "express", ic: "⚡", titre: "L’annonce express", texte: "Une phrase, ton Mini-moi la dit, c’est prêt à partager.", tag: "3 gestes · illimitée", ouvre: onExpress, attr: "data-creer-express" },
     { v: "semaine", ic: "📸", titre: "L’épisode de la semaine", texte: "Une photo, et ta troupe en fait 4 épisodes.", tag: JOURS.join(" · "), ouvre: onSemaine, attr: "data-creer-semaine" },
     { v: "annonce", ic: "📣", titre: "Une annonce complète", texte: "Plusieurs Mini-moi, dans la scène, animée : tes Mini-moi le disent.", tag: "Au bord : illimité", ouvre: onAnnonce, attr: "data-creer-annonce" },
