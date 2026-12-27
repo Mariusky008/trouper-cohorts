@@ -35,7 +35,7 @@ const erreurs = [];
 const FAUX_YT = `
 window.__yt = [];
 window.YT = { Player: function (el, o) {
-  const moi = { id: o.videoId, debut: (o.playerVars || {}).start || 0, controls: (o.playerVars || {}).controls, t: (o.playerVars || {}).start || 0, joue: false, parti: false };
+  const moi = { host: o.host, id: o.videoId, debut: (o.playerVars || {}).start || 0, controls: (o.playerVars || {}).controls, t: (o.playerVars || {}).start || 0, joue: false, parti: false };
   window.__yt.push(moi);
   const f = document.createElement("iframe");
   f.srcdoc = "<body style='margin:0;background:#234'></body>";
@@ -46,7 +46,8 @@ window.YT = { Player: function (el, o) {
   this.seekTo = (s) => { moi.t = s; };
   this.getCurrentTime = () => moi.t;
   this.destroy = () => { moi.parti = true; clearInterval(h); f.remove(); };
-  setTimeout(() => o.events && o.events.onReady && o.events.onReady({ target: this }), 40);
+  const code = window.__refus && window.__refus(o.videoId, o.host);
+  setTimeout(() => (code ? o.events.onError({ data: code, target: this }) : o.events && o.events.onReady && o.events.onReady({ target: this })), 40);
 } };
 window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
 const page = async (o = {}) => {
@@ -335,6 +336,73 @@ const roleDeTom = (await mini(TOM, "etat")).carnet.role;
 const trop = await filmer(TOM, roleDeTom, "quoi");
 await new Promise((ok) => setTimeout(ok, 1000));
 vrai(trop.statut === 200 && !trop.attend && !trop.clip && (await films()).length === 3, "vingt vidéos aujourd'hui : on n'en commande plus, son image bouge");
+
+// ─── YouTube refuse de lire une vidéo : jamais un cul-de-sac ───
+const refus = async (regle, o) => {
+  const q = await page(o);
+  await q.addInitScript(`window.__refus = ${regle}`);
+  await messages(q, LINA);
+  await q.click("[data-videos-du-jour]");
+  await q.click(`[data-video="${id("foot", 1)}"]`);
+  return q;
+};
+// (sa première façon de lire ne marche pas : la deuxième, sans rien dire)
+const n = await refus(`(v, h) => (/nocookie/.test(h) ? 153 : 0)`);
+await n.waitForFunction(() => window.__yt?.some((x) => x.joue));
+vrai((await lecteur(n)).host === "https://www.youtube.com" && (await n.locator("[data-rate]").count()) === 0 && (await n.isEnabled("[data-la-toucher]")), "un premier refus : le lecteur essaie autrement, et elle part");
+// (YouTube ne répond pas du tout : on ne le dit pas de la vidéo)
+const u = await refus("() => 153", { viewport: { width: 360, height: 640 } });
+await u.waitForSelector("[data-rate='153']");
+vrai(/YouTube ne répond pas ici/.test(await u.innerText("[data-rate]")) && (await u.locator("[data-la-toucher]").count()) === 0, "rien ne se lit : c'est dit, avec le code, et « Là ! » n'est plus là");
+await vue(u, "26-youtube-muet");
+await u.click("[data-retour]");
+vrai((await u.locator(`[data-video="${id("foot", 1)}"]`).count()) === 1, "… et la vidéo, qui n'y est pour rien, reste proposée");
+// (son propriétaire l'interdit ailleurs que sur YouTube)
+const w = await refus(`(v) => (v === "${id("foot", 1)}" ? 150 : 0)`);
+await w.waitForSelector("[data-rate='150']");
+vrai(/que sur YouTube/.test(await w.innerText("[data-rate]")) && (await w.locator("[data-la-toucher]").count()) === 0, "une vidéo interdite ici : « Là ! » s'en va");
+await vue(w, "27-refusee");
+await w.click("[data-une-autre]");
+await w.waitForSelector(`[data-lecteur="${id("foot", 2)}"]`);
+await w.waitForFunction(() => window.__yt.at(-1).joue);
+vrai(await w.isEnabled("[data-la-toucher]"), "« Une autre vidéo » : celle d'après, de la même passion, et « Là ! » revient");
+await w.click("[data-retour]");
+await w.waitForSelector("[data-trois]");
+vrai((await w.locator(`[data-video="${id("foot", 1)}"]`).count()) === 0 && (await w.locator("[data-video]").count()) === 3, "elle n'est plus proposée, et il y en a toujours trois");
+const encoreLa = async () => JSON.stringify((await mini(LINA, "videos")).duJour.videos.foot).includes(id("foot", 1));
+vrai(await encoreLa(), "un seul téléphone ne l'enlève pas aux autres");
+await mini(LINA, "video-refusee", { video: id("foot", 1) });
+vrai(await encoreLa(), "… même s'il le redit");
+await mini(TOM, "video-refusee", { video: id("foot", 1) });
+vrai(!(await encoreLa()), "deux personnes : elle quitte la sélection");
+// (un bloqueur arrête le script de YouTube : le cadre seul, avec les mêmes ordres)
+const x = await page();
+await x.route("https://www.youtube.com/iframe_api", (r) => r.abort());
+await x.route("https://www.youtube-nocookie.com/embed/**", (r) =>
+  r.fulfill({
+    status: 200,
+    contentType: "text/html",
+    body: `<body style="margin:0;background:#234"><script>
+let t = 0, joue = false, dit = (o) => parent.postMessage(JSON.stringify(o), "*");
+setInterval(() => { if (joue) { t += 0.1; dit({ event: "infoDelivery", info: { currentTime: t } }); } }, 100);
+addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.event === "listening") dit({ event: "onReady", info: null }); if (m.func === "playVideo") joue = true; if (m.func === "pauseVideo") joue = false; if (m.func === "seekTo") { t = m.args[0]; document.title = "la " + t; } });
+</script>`,
+  }),
+);
+await messages(x, LINA);
+await x.click("[data-videos-du-jour]");
+await x.locator("[data-video]").first().click();
+await x.waitForSelector("[data-la-toucher]:enabled");
+await x.waitForTimeout(2600);
+await x.click("[data-la-toucher]");
+const s0 = Number(await x.getAttribute("[data-la]", "data-la"));
+const cadre = x.frames().find((k) => /nocookie/.test(k.url()));
+// (l'ordre part par message : le cadre le reçoit un instant après)
+const recu = await cadre.waitForFunction((t) => document.title === `la ${t}`, s0, { timeout: 5000 }).then(
+  () => true,
+  () => false,
+);
+vrai(s0 >= 1 && s0 <= 4 && recu && (await lecteurLibre(x)), `sans le script de YouTube : elle se lit quand même, et « Là ! » tombe sur la bonne seconde (${s0} s)`);
 
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.slice(0, 3).join(" | ")})`);
 await b.close();

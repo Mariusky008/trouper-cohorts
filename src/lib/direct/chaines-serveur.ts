@@ -65,7 +65,7 @@ export async function mesChaines(supabase: Supabase, h: string): Promise<ChaineS
 }
 
 /** Retrouver une chaîne sur YouTube : par son identifiant, son `@nom`, ou une de ses vidéos ; sinon `null`. */
-async function trouverChaine(q: { id: string } | { poignee: string } | { video: string } | { nom: string }): Promise<ChaineSuivie | null> {
+export async function trouverChaine(q: { id: string } | { poignee: string } | { video: string } | { nom: string }): Promise<ChaineSuivie | null> {
   let id = "id" in q ? q.id : "";
   if ("nom" in q) {
     // (🏅 un nom écrit : la chaîne la plus pertinente en France ; `search.list`, 100 unités, comptée dans le budget du jour)
@@ -114,7 +114,7 @@ export async function rafraichirChaine(supabase: Supabase, id: string): Promise<
  * 📺 Suivre une chaîne : `lien` (son lien, son `@nom`, le lien d'une de ses vidéos) ou `video` (l'identifiant d'une
  * vidéo de ma télé : « Suivre cette chaîne »). 10 au plus. Ses vidéos sont cherchées tout de suite.
  */
-export async function suivreChaine(supabase: Supabase, moi: Habitant, x: { lien?: unknown; video?: unknown; nom?: unknown }): Promise<Resultat<{ chaine?: ChaineSuivie; chaines?: ChaineSuivie[]; deja?: true }>> {
+export async function suivreChaine(supabase: Supabase, moi: Pick<Habitant, "id">, x: { lien?: unknown; video?: unknown; nom?: unknown }): Promise<Resultat<{ chaine?: ChaineSuivie; chaines?: ChaineSuivie[]; deja?: true }>> {
   const video = s(x.video);
   // (🏅 lot T3 de `choisir-ses-themes.md` : « Écris un nom » — un nom qui n'est ni un lien ni un @nom est cherché sur YouTube)
   const nom = s(x.nom).slice(0, 60);
@@ -154,7 +154,7 @@ export async function suivreChaine(supabase: Supabase, moi: Habitant, x: { lien?
 }
 
 /** ✕ Ne plus suivre une chaîne. */
-export async function nePlusSuivre(supabase: Supabase, moi: Habitant, id: unknown): Promise<Resultat<{ chaines?: ChaineSuivie[] }>> {
+export async function nePlusSuivre(supabase: Supabase, moi: Pick<Habitant, "id">, id: unknown): Promise<Resultat<{ chaines?: ChaineSuivie[] }>> {
   const i = s(id);
   if (!ID_CHAINE.test(i)) return { error: "Demande incomplète.", statut: 400 };
   const f = await lireJson<FicheMesChaines>(supabase, cheminMesChaines(moi.id)).catch(() => ({}) as FicheMesChaines);

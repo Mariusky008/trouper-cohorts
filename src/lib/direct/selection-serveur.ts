@@ -59,6 +59,8 @@ async function chercher(q: string, jeunes: boolean, depuis: string): Promise<str
     regionCode: "FR",
     relevanceLanguage: "fr",
     videoEmbeddable: "true",
+    // (27 décembre 2026 : « se lit ailleurs » ne suffit pas, certaines ne se lisent que sur youtube.com)
+    videoSyndicated: "true",
     safeSearch: jeunes ? "strict" : "moderate",
     publishedAfter: depuis,
   });
@@ -78,7 +80,7 @@ export async function details(ids: string[], o: { min?: number; max?: number } =
       items?: {
         id?: string;
         snippet?: { title?: string; channelTitle?: string; channelId?: string; publishedAt?: string; liveBroadcastContent?: string };
-        contentDetails?: { duration?: string; contentRating?: { ytRating?: string } };
+        contentDetails?: { duration?: string; contentRating?: { ytRating?: string }; regionRestriction?: { allowed?: string[]; blocked?: string[] } };
         status?: { embeddable?: boolean; privacyStatus?: string };
         statistics?: { viewCount?: string };
         player?: { embedWidth?: string | number; embedHeight?: string | number };
@@ -92,6 +94,8 @@ export async function details(ids: string[], o: { min?: number; max?: number } =
       if (!v.id || v.status?.embeddable === false || (v.status?.privacyStatus && v.status.privacyStatus !== "public")) continue;
       if (v.snippet?.liveBroadcastContent && v.snippet.liveBroadcastContent !== "none") continue;
       if (v.contentDetails?.contentRating?.ytRating === "ytAgeRestricted") continue;
+      const pays = v.contentDetails?.regionRestriction;
+      if (pays?.blocked?.includes("FR") || (pays?.allowed && !pays.allowed.includes("FR"))) continue;
       if (duree < min || duree > max || !titre || MOTS_EXCLUS.test(titre)) continue;
       const chaineId = s(v.snippet?.channelId);
       const vues = Number(v.statistics?.viewCount);

@@ -740,6 +740,36 @@ vidéo qui nous a marqué ». Maquette validée : https://claude.ai/artifact/QNs
   et se joue dès qu'elle arrive. Chacune une seule fois par personne, avec le Mini-moi qui la joue ce jour-là (≈ 0,23 $ les trois), dans les
   plafonds des gestes (20 vidéos par jour pour toute l'appli). Sinon son image bouge. `REACTIONS_FILMEES` (`mini-gestes.ts`) referme tout.
 
+### 30.8 Une vidéo qui ne se lit pas (27 décembre 2026)
+
+Le propriétaire, sur son ordinateur : « en fait aucune des 3 n'était visible ». Le premier refus de YouTube, quel qu'il soit, fermait la
+vidéo, « Là ! » restait, et les refus n'arrivaient jamais au serveur (il demandait le compte de l'ancienne appli).
+
+- **Trois façons de la lire** (`src/app/m/lecteur.tsx`) : `youtube-nocookie.com`, puis `www.youtube.com`, et le cadre seul si le script de
+  YouTube est bloqué. Au bout, l'écran le dit **avec le code** : 100, 101, 150, elle ne se lit que chez YouTube ; un autre (153 : page
+  mal reconnue, 0 : aucune réponse), la vidéo n'y est pour rien et reste proposée.
+- « Là ! » attend que la vidéo soit prête, et s'en va si elle ne se lit pas ; « Une autre vidéo » prend la suivante, même passion d'abord.
+- Une vidéo refusée n'est plus proposée sur ce téléphone. Elle quitte la sélection de tous si YouTube le confirme (1 unité), ou si deux
+  personnes le disent ; trente par jour au plus (`decouvrir/refus/<jour>.json`, sans garder qui).
+- La sélection de la nuit demande des vidéos lisibles hors de YouTube (`videoSyndicated`) et permises en France.
+
+### 30.9 Ses youtubeurs préférés (27 décembre 2026)
+
+Le propriétaire : « leur permettre de mettre leurs youtubeurs préférés pour avoir leurs vidéos ». Maquette validée :
+https://claude.ai/artifact/4yZqhjsjcLGx5Nw5EanmVg.
+
+- Sous ses trois vidéos, « Tes youtubeurs » : **trois au plus**, en touchant des bulles (leur photo de YouTube) autour de son Mini-moi.
+  Vingt-quatre proposés, huit par écran : on fait défiler (doigt, molette, flèches). « Un autre » : un @nom, un lien de chaîne ou de vidéo.
+- **Leurs nouvelles vidéos d'abord**, une de chacun, puis ses passions complètent. « Nouvelle » : sortie hier ou aujourd'hui ; le jour où
+  il les choisit, de la semaine. « En voir d'autres » : ses passions.
+- **Le même filtre pour tous** : rien de réservé aux adultes, d'alcoolisé ni en hauteur ; de 1 à 60 minutes. Un ami sans compte peut être
+  mineur. L'administrateur peut retirer une chaîne (`chaines-serveur.ts`).
+- **0 €, aucune recherche** : une chaîne est lue une fois par nuit pour tous ceux qui la suivent (2 unités sur 10 000 par jour) ; vingt
+  @noms cherchés par jour et par personne. Une vidéo sortie dans la journée arrive le lendemain matin.
+
+Code : `mini-youtubeurs.ts`, `mini-youtubeurs-serveur.ts`, `src/app/m/youtubeurs.tsx`. Rangé dans `mini/<id>/chaines.json`. Essai :
+`mini-youtubeurs.mjs`.
+
 Les Mini-moi pour rire (80 ans, bébé, zombie, diva) : `mini-clikme.md` § 3.12.
 
 Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une
