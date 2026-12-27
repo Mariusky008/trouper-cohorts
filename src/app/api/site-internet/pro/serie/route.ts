@@ -29,7 +29,8 @@
  *   · (le voisin, dans SA série) `demandes` ; `demande-repondre` {id, oui} ; `demande-relire` {id, lignes} ;
  *     `demande-retirer` {id}.
  * Les annonces (lot P5, `serie-pro-annonce-serveur.ts`) :
- *   · `annonces` : les siennes et ce qu'il reste ce mois-ci ; `annonce-nouvelle` {texte, qui, ou, voix, photo?} ;
+ *   · `annonces` : les siennes et ce qu'il reste ce mois-ci ; `annonce-nouvelle` {texte, qui, ou, voix, photo?} (⚡ express :
+ *     + {express: true, etiquette, lignes}, au bord, répliques déjà écrites, épinglée jusqu'à minuit) ;
  *   · `annonce-proposer` {id} (✨ trois dialogues) ; `annonce-texte` {id, k | lignes} ; `annonce-voix` {id} ;
  *   · `annonce-depot` {id, quoi: voix|video, type, i?} ; `annonce-ma-voix` {id, i, fichier} ;
  *   · `annonce-scene` {id} (dans la scène ; animée) ; `annonce-suivre` {id} ; `annonce-valider` {id, fichier} ;
@@ -524,7 +525,7 @@ export async function POST(request: Request) {
       if (action === "annonce-nouvelle") {
         const photo = p?.photo ? photoDe(p.photo) : null;
         if (p?.photo && !photo) return non("Photo trop lourde (3 Mo au plus).");
-        const r = await nouvelleAnnonce(supabase, siteId, serie, { texte: p?.texte, qui: p?.qui, ou: p?.ou, voix: p?.voix, photo });
+        const r = await nouvelleAnnonce(supabase, siteId, serie, { texte: p?.texte, qui: p?.qui, ou: p?.ou, voix: p?.voix, photo, express: p?.express, etiquette: p?.etiquette, lignes: p?.lignes });
         if ("erreur" in r) return non(r.erreur, r.statut);
         return avec(r.annonce);
       }

@@ -75,6 +75,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
   /** Ma troupe : le Mini-moi dont la fiche est ouverte. */
   const [choisi, setChoisi] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState(false);
+  const [departAnnonce, setDepartAnnonce] = useState<"liste" | "express" | "complete">("liste");
   /** ⭐ L'option avis (son invitation, ses avis). */
   const [avis, setAvis] = useState(false);
 
@@ -244,7 +245,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       {ecran.ou === "fabrique" && <Fabrique serie={serie} onRetour={() => setEcran({ ou: "troupe" })} erreur={err} onSuite={async () => void ((await appel("lancer")) && setEcran({ ou: "app", onglet: "serie" }))} onRelancer={async (id) => void (await appel("refaire", { id }))} />}
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
       {ecran.ou === "app" && creer === null && !annonce && avis && <AvisEcran serie={serie} appel={appel as unknown as Parameters<typeof AvisEcran>[0]["appel"]} onFermer={() => setAvis(false)} />}
-      {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} onFermer={() => setAnnonce(false)} />}
+      {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} depart={departAnnonce} onFermer={() => (setAnnonce(false), setDepartAnnonce("liste"))} />}
       {ecran.ou === "app" && creer === null && !annonce && !avis && (
         <>
           {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} onAvis={() => setAvis(true)} onAjouter={() => setEcran({ ou: "ajouter" })} />}
@@ -254,7 +255,8 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
               vise={vise}
               setVise={setVise}
               onSemaine={() => (setEcran({ ou: "app", onglet: "serie" }), setCreer(0))}
-              onAnnonce={() => (setEcran({ ou: "app", onglet: "serie" }), setAnnonce(true))}
+              onAnnonce={() => (setEcran({ ou: "app", onglet: "serie" }), setDepartAnnonce("complete"), setAnnonce(true))}
+              onExpress={() => (setEcran({ ou: "app", onglet: "serie" }), setDepartAnnonce("express"), setAnnonce(true))}
               onAvis={() => (setEcran({ ou: "app", onglet: "serie" }), setAvis(true))}
               onPerso={() => setEcran({ ou: "ajouter" })}
             />
@@ -931,7 +933,7 @@ const DERRIERE = [
   { x: 62, y: 37, h: 96 },
   { x: 86, y: 39, h: 96 },
 ] as const;
-type Vise = "semaine" | "annonce" | "avis" | "perso";
+type Vise = "express" | "semaine" | "annonce" | "avis" | "perso";
 
 /** Ce que dit un Mini-moi dans le ciel : son rôle (ou le nuage « ＋ Ajouter ») et sa phrase. */
 type Parole = { qui: Role | "ajout"; texte: string };
@@ -952,6 +954,7 @@ type ProprietesScene = {
 
 const PAROLES_CREER: Record<Vise | "rien", Parole> = {
   rien: { qui: "demon", texte: "Une photo, et on s’occupe du reste." },
+  express: { qui: "patron", texte: "Une place à remplir ? Dis-moi, je l’annonce !" },
   semaine: { qui: "demon", texte: "Une photo, et on en fait 4 épisodes !" },
   annonce: { qui: "ange", texte: "Je l’annonce à tout le monde !" },
   avis: { qui: "patron", texte: "Vos clients s’assoient avec nous." },
@@ -1121,7 +1124,7 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis, onAjouter }: {
           <div key={a.id} className="ligne" style={{ display: "block", marginTop: 10 }} data-epinglee={a.id}>
             <button type="button" onClick={onAnnonces} style={{ background: "none", border: "none", color: "var(--txt)", padding: 0, textAlign: "left", cursor: "pointer", width: "100%" }}>
               <b>📌 {a.texte.length > 60 ? `${a.texte.slice(0, 59)}…` : a.texte}</b>
-              <small>Ton annonce, épinglée jusqu’au {new Date(a.epingleeJusqua ?? a.creee).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small>
+              <small>{a.express ? "Ton annonce express, épinglée jusqu’à minuit" : `Ton annonce, épinglée jusqu’au ${new Date(a.epingleeJusqua ?? a.creee).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`}</small>
             </button>
             <div style={{ marginTop: 8 }}>
               <Partager e={{ n: 0, id: a.id, titre: a.texte.length > 48 ? `${a.texte.slice(0, 47)}…` : a.texte, video: a.video }} commerce={serie.commerce.nom} appel={appel as unknown as Parameters<typeof Partager>[0]["appel"]} petit />
@@ -1153,6 +1156,7 @@ function OngletCreer({
   setVise,
   onSemaine,
   onAnnonce,
+  onExpress,
   onAvis,
   onPerso,
 }: {
@@ -1161,14 +1165,16 @@ function OngletCreer({
   setVise: (v: Vise) => void;
   onSemaine: () => void;
   onAnnonce: () => void;
+  onExpress: () => void;
   onAvis: () => void;
   onPerso: () => void;
 }) {
   const reste = comprisRestants(serie);
   const restantsAvis = serie.avis?.restants;
   const cartes: { v: Vise; ic: string; titre: string; texte: string; tag: string; ouvre: () => void; attr: string }[] = [
+    { v: "express", ic: "⚡", titre: "L’annonce express", texte: "Une phrase, ton Mini-moi la dit, c’est prêt à partager.", tag: "3 gestes · illimitée", ouvre: onExpress, attr: "data-creer-express" },
     { v: "semaine", ic: "📸", titre: "L’épisode de la semaine", texte: "Une photo, et ta troupe en fait 4 épisodes.", tag: JOURS.join(" · "), ouvre: onSemaine, attr: "data-creer-semaine" },
-    { v: "annonce", ic: "📣", titre: "Une annonce", texte: "Nouveauté, horaires, fermeture, événement : tes Mini-moi le disent.", tag: "Au bord : illimité", ouvre: onAnnonce, attr: "data-creer-annonce" },
+    { v: "annonce", ic: "📣", titre: "Une annonce complète", texte: "Plusieurs Mini-moi, dans la scène, animée : tes Mini-moi le disent.", tag: "Au bord : illimité", ouvre: onAnnonce, attr: "data-creer-annonce" },
     {
       v: "avis",
       ic: "⭐",

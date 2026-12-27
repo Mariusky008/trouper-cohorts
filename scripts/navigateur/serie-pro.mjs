@@ -273,6 +273,27 @@ vrai((await pro(B, "annonce-nouvelle", { texte: "Encore une", qui: [dem], ou: "a
 await pro(B, "annonce-suivre", { id: am.id });
 r = await pro(B, "annonce-suivre", { id: am.id });
 vrai(r.annonce.animee?.etat === "pret" && r.annonce.animeeUrl, "🎬 l'animée est prête");
+// ⚡ l'annonce express : au bord, ses répliques déjà écrites, sa pastille, épinglée jusqu'à minuit
+vrai((await pro(B, "annonce-nouvelle", { texte: "Fermé demain", qui: [pat], ou: "scene", express: true, lignes: [{ qui: pat, texte: "Fermé demain" }] })).statut === 400, "⚡ l'express se dit au bord seulement");
+const iaAvantExpress = (await ia()).length;
+r = await pro(B, "annonce-nouvelle", {
+  texte: "Il me reste une place aujourd'hui à 15 h.",
+  qui: [pat, dem],
+  ou: "bord",
+  voix: "bulles",
+  express: true,
+  etiquette: "1 place · 15 h",
+  lignes: [{ qui: pat, texte: "Il me reste une place aujourd'hui à 15 h." }, { qui: dem, texte: "Moi je dis : fonce." }, { qui: "zzzzzzzz", texte: "intrus" }],
+});
+const ex = r.annonce;
+vrai(r.statut === 200 && ex.express && ex.etiquette === "1 place · 15 h" && ex.repliques.length === 2 && ex.repliques[0].qui === pat && ex.repliques[1].texte === "Moi je dis : fonce.", "⚡ l'express : ses deux répliques et sa pastille, tout de suite");
+vrai((await ia()).length === iaAvantExpress, "⚡ l'express n'appelle aucune IA");
+d = await pro(B, "annonce-depot", { id: ex.id, quoi: "video", type: "video/webm" });
+await deposerVers(d, Buffer.alloc(20_000, 1), "video/webm");
+r = await pro(B, "annonce-valider", { id: ex.id, fichier: d.fichier });
+const minuit = new Date(r.annonce.epingleeJusqua).getTime() - Date.now();
+vrai(r.annonce.epinglee && minuit > 0 && minuit <= 86_400_000, "⚡ gardée, épinglée jusqu'à minuit (pas 7 jours)");
+await pro(B, "annonce-effacer", { id: ex.id });
 r = await pro(B, "annonce-effacer", { id: sc.id });
 vrai(!r.annonces.some((x) => x.id === sc.id) && r.annonces.length === 3, "🗑️ une annonce effacée");
 
@@ -446,7 +467,7 @@ await ordi("serie-pro-6-ma-troupe");
 // la semaine, à l'écran
 await p.click("[data-creer]");
 await p.waitForSelector("[data-feuille-creer]");
-vrai((await p.locator(".carte-creer").count()) === 4 && (await p.isVisible(".onglet-ciel [data-parole]")), "☁️ Créer : quatre grandes cartes, et un Mini-moi qui parle dans le ciel");
+vrai((await p.locator(".carte-creer").count()) === 5 && (await p.isVisible(".onglet-ciel [data-parole]")), "☁️ Créer : cinq grandes cartes, l’express en tête, et un Mini-moi qui parle dans le ciel");
 await p.screenshot({ path: `${D}/serie-pro-6b-creer.png` });
 await ordi("serie-pro-6b-creer");
 await p.click("[data-creer-semaine]");
@@ -506,6 +527,27 @@ const ics = await (await agenda).path().then((x) => import("node:fs").then((fs) 
 vrai(await p.isVisible("[data-credit]"), "🧮 Compte : le crédit d'IA du mois");
 vrai(ics.includes("RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR,SU") && /DTSTART:\d{8}T180000/.test(ics), "🔔 le rappel part dans l'agenda : lundi, mercredi, vendredi, dimanche à 18 h");
 const deborde = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+// ⚡ l'annonce express, à l'écran : la carte en tête de Créer, une place à 16 h, son Mini-moi le dit
+await p.click("[data-creer]");
+await p.click("[data-creer-express]");
+await p.waitForSelector("[data-express]");
+await p.click("[data-heure-express='16']");
+vrai((await p.inputValue("[data-texte-express]")).includes("à 16 h"), "⚡ la phrase se remplit avec l'heure touchée");
+await p.click("[data-demon-express]");
+await p.waitForSelector("[data-ligne-demon]");
+await p.click("[data-voix-express='bulles']");
+await p.screenshot({ path: `${D}/serie-pro-12-express.png` });
+await ordi("serie-pro-12-express");
+await p.click("[data-dire-express]");
+await p.waitForSelector("[data-monter-annonce]", { timeout: 20_000 });
+await p.click("[data-monter-annonce]");
+await p.waitForSelector("[data-garder-annonce]", { timeout: 40_000 });
+await p.click("[data-garder-annonce]");
+await p.waitForSelector("[data-annonce-video]", { timeout: 30_000 });
+vrai((await p.textContent("[data-epingler]")).includes("minuit") && (await p.isVisible("[data-partager]")), "⚡ l'annonce express montée, épinglée jusqu'à minuit, prête à partager");
+await p.click(".haut .ret");
+await p.waitForSelector("[data-nouvelle-express]");
+await p.click(".haut .ret");
 // 📣 (P5) une annonce, à l'écran
 await p.click("[data-creer]");
 await p.click("[data-creer-annonce]");
