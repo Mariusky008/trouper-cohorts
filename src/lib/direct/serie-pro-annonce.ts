@@ -48,7 +48,24 @@ export type Annonce = {
   epingleeJusqua?: string | null;
   lien?: string | null;
   partage?: { le: string; ou: string[] } | null;
+  /** ⚡ L'annonce express (27 décembre 2026) : une phrase toute prête, dite tout de suite, épinglée jusqu'à minuit. */
+  express?: boolean;
+  /** ⚡ La pastille du carton d'ouverture (« 1 place · 15 h »), à la place de « 📣 Annonce ». */
+  etiquette?: string | null;
 };
+
+/** ⚡ L'annonce express : la pastille, courte. */
+export const ETIQUETTE_MAX = 40;
+
+/** ⚡ Minuit, heure de Paris, à la fin du jour où l'annonce est gardée (jusqu'où elle reste épinglée). */
+export function minuitParis(maintenant = new Date()): string {
+  const jour = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(maintenant);
+  // le décalage de Paris ce jour-là (UTC+1 ou UTC+2)
+  const midi = new Date(`${jour}T12:00:00Z`);
+  const heureParis = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(midi));
+  const decalage = heureParis - 12;
+  return new Date(new Date(`${jour}T00:00:00Z`).getTime() + 86_400_000 - decalage * 3_600_000).toISOString();
+}
 
 /** Ses mots à lui : courts, sans balises. */
 export const texteAnnonce = (v: unknown) => court(v, TEXTE_ANNONCE_MAX);

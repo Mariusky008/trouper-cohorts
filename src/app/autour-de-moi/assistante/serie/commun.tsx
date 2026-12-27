@@ -457,6 +457,7 @@ export const STYLES_SERIE = `
 .sp .carte-creer em{font-style:normal;font-size:12px;font-weight:800;color:var(--or)}
 .sp .carte-creer:hover,.sp .carte-creer.vise{border-color:var(--violet2);background:#221a3e}
 .sp .carte-creer.grande{border-color:#8b5cf6aa;background:linear-gradient(135deg,#2a1757,#1a1430)}
+.sp .carte-creer[data-creer-express]{border:2px solid var(--or);background:linear-gradient(135deg,#3a2a0e,#1a1430)}
 .sp .ronds-troupe{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
 .sp .ronds-troupe .perso{background:none;padding:0;width:68px;flex:none;display:grid;justify-items:center;align-content:start;gap:4px;border-radius:0;border:0;min-height:0;color:var(--txt)}
 .sp .ronds-troupe .perso .rond{width:56px;height:56px;margin:0}
