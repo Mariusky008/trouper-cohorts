@@ -11,6 +11,7 @@ import { tempsDeLire } from "@/lib/direct/mini-pieces";
 import { Trace, garderIci, lireIci } from "./ecrans";
 import { STYLES_FILM } from "./film-a-deux";
 import { STYLES_PLACE } from "./place-libre";
+import { STYLES_SCENE } from "./scene-vivante";
 import { ChoisirAttention, STYLES_ATTENTIONS } from "./attentions/carte";
 import { ENVIES, type CleAttention, type Envie } from "@/lib/direct/mini-attentions";
 
@@ -453,4 +454,4 @@ const STYLES = `
 .pm-choisir .pm-pilule{margin:0 12px}
 @media (prefers-reduced-motion:reduce){.pm-decor.monde i,.pm-decor.monde i:after,.pm-air>*,.pm-objet,.pm-objet .fume,.pm .pm-petit-mot{animation:none!important}.pm .pm-petit-mot{transform:translateX(-50%)}.pm-air .monte{opacity:1}.monde.arrive{animation-duration:.01s!important}}
 `;
-export const StylesDuMonde = () => <style>{STYLES + STYLES_FILM + STYLES_PLACE + STYLES_ATTENTIONS}</style>;
+export const StylesDuMonde = () => <style>{STYLES + STYLES_FILM + STYLES_PLACE + STYLES_SCENE + STYLES_ATTENTIONS}</style>;

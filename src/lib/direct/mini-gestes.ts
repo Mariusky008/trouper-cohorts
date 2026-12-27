@@ -3,6 +3,7 @@
  * conversation, un petit bouton ouvre ses Mini-moi et ce que chacun sait faire. Un geste est filmé (3 s, 360p, fond vert) la première
  * fois qu'il sert, puis gardé pour toujours, avec tous ses amis. Ici : la forme. Le serveur : `mini-gestes-serveur.ts`.
  */
+import type { Sujet } from "./mini-mots";
 import { RIRE_MINI, estRoleRire, type RoleMini, type RoleRire } from "./mini-clikme";
 
 /** 💶 Une vidéo ≈ 0,076 $. Ouverts à tous (le propriétaire, 25 décembre 2026, 16 h 20). `false` : tout se referme, rien ne se filme. */
@@ -105,13 +106,55 @@ export const saitFaire = (role: RoleMini, g: Geste) => gesteMini(g)?.par?.includ
 /** 😆 Ce qui se fait avec tout le monde, même entre un adulte et un mineur, même offert par un avis. */
 export const pourTous = (g: Geste) => g === "rire" || g === "numero";
 /** Ce qu'on filme : un geste, ou ce que l'autre en reçoit. */
-export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | "numero" | Effet | Reaction | "marche";
+export type Rush = "rire" | "bisou" | "tomate" | "pousse" | "fete" | "loupe" | "numero" | Effet | Reaction | "marche" | GesteDuMot;
+/**
+ * 🎬 (§ 35) Ce que la scène joue quand un message en parle. Le premier mot qui l'appelle le filme, une fois par Mini-moi, dans les
+ * plafonds ci-dessus (le propriétaire, 27 décembre 2026, 12 h 05 : « Oui, au premier mot »). `false` : plus rien ne se filme pour un mot.
+ */
+export const GESTES_DU_MOT_FILMES = true as boolean;
+export type GesteDuMot = "dort" | "eternue" | "panique" | "decolle" | "faim" | "danse" | "boude" | "lance" | "paf";
+export const GESTES_DU_MOT: readonly GesteDuMot[] = ["dort", "eternue", "panique", "decolle", "faim", "danse", "boude", "lance", "paf"];
+/** Ce que joue celui qui écrit, et ce que l'autre en reçoit. */
+export const RUSH_DU_SUJET: Partial<Record<Sujet, { lui: Rush; autre?: Rush }>> = {
+  rire: { lui: "rire" },
+  fatigue: { lui: "dort" },
+  nuit: { lui: "dort" },
+  ennui: { lui: "dort" },
+  malade: { lui: "eternue" },
+  retard: { lui: "panique" },
+  peur: { lui: "panique" },
+  pars: { lui: "decolle" },
+  faim: { lui: "faim" },
+  danse: { lui: "danse" },
+  fete: { lui: "danse" },
+  colere: { lui: "boude" },
+  froid: { lui: "lance", autre: "paf" },
+  bravo: { lui: "fete", autre: "adore" },
+  bisou: { lui: "bisou" },
+  ou: { lui: "loupe" },
+  honte: { lui: "honte" },
+  quoi: { lui: "quoi" },
+};
 const marche = () =>
   "The figurine cheerfully hops down from its seat onto its own small feet during the first half second, and is then standing, full body visible down to the shoes. From 0.6 seconds to the very last frame it WALKS ON THE SPOT facing the camera, like on an invisible treadmill: a relaxed, bouncy, steady walk, always the same rhythm and the same size, knees lifting, feet stepping, arms swinging naturally, a happy smile, glancing once to the RIGHT at a friend walking beside it. It never stops walking, never turns around, never leaves the center of the frame.";
 /** 📺 Une réaction qui ne sert que sous une vidéo du jour. */
 export type Reaction = "quoi" | "honte" | "adore";
 export const REACTIONS: readonly Reaction[] = ["quoi", "honte", "adore"];
-export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol, quoi, honte, adore, numero, marche };
+const AILES: Partial<Record<RoleMini, string>> = { ange: ", wings drooping", demon: ", bat wings drooping", heros: ", cape hanging limp" };
+const ELAN: Partial<Record<RoleMini, string>> = { ange: ", flapping its wings powerfully", demon: ", flapping its bat wings powerfully", heros: ", the red cape streaming down" };
+/** (les dix de la maquette, réussis du premier coup le 27 décembre 2026, pour n'importe lequel de ses Mini-moi) */
+const DU_MOT: Record<GesteDuMot, (role: RoleMini) => string> = {
+  dort: (r) => `The figurine is EXHAUSTED: shoulders slumped${AILES[r] ?? ""}, it lets out one huge jaw-breaking yawn, eyes squeezed shut, one hand in front of its mouth. Its eyelids get heavy, its head nods forward once, it jerks awake for an instant, blinking, then its head slowly falls onto its shoulder and it is fast asleep, mouth slightly open, chest rising and falling. It ends asleep. No letters, no Z appears.`,
+  eternue: (r) => `The figurine is SICK with a terrible cold, nose bright red, miserable watery eyes, shivering, hugging itself. At 0.9 seconds its nose twitches, its head tilts far back, mouth opening wider and wider for a gigantic sneeze, then at 1.5 seconds it SNEEZES explosively forward: the whole body folds forward, eyes shut${VOLE[r] ?? ""}, a burst of fine mist. Then it slowly sits up, dazed, sniffling, wiping its red nose with its sleeve, completely miserable.`,
+  panique: () => "The figurine glances down casually at a wristwatch on its left wrist, does a violent double take, eyes bulging, jaw dropping in horror: it is terribly LATE. It grabs its head with both hands, screams, then looks frantically left and right, taps the watch, legs running in place in the air, in total panic, sweating.",
+  decolle: (r) => `The figurine winks, crouches forward on its seat, both fists clenched, then at 0.8 seconds springs up off the seat, one fist raised like a superhero${ELAN[r] ?? ""}, and rockets straight UP: by 1.9 seconds it has completely left through the TOP of the frame, feet last. The last second is completely empty flat green. This time the figurine DOES leave its seat. It never crosses the left or right edges.`,
+  faim: () => "The figurine is STARVING: it rubs its belly in circles with both hands, tongue licking its lips, then a big golden croissant drops into its hands from above. Its eyes light up, it takes one enormous greedy bite, cheeks puffed like a hamster, crumbs flying everywhere, chewing with its eyes closed in pure bliss, shoulders wiggling with delight.",
+  danse: () => "The figurine DANCES sitting down to a very funky beat: head bobbing, shoulders rolling left then right, arms doing a groovy wave from one hand to the other, then both index fingers pointing up alternately, eyes closed, biting its lower lip, big cocky smile, feet tapping. Perfectly rhythmic. No new object appears.",
+  boude: () => "The figurine is FURIOUS and SULKING: face scrunched in rage, it stamps both feet, clenches its fists, a small puff of grey smoke shoots out of each ear, then it crosses its arms hard, turns its head away toward the LEFT edge of the frame, chin up, pouting, refusing to look. Then it sneaks one quick sideways glance toward the RIGHT, and turns away again with a huff.",
+  lance: () => "The figurine scoops up a handful of white snow from beside it, packs a round white snowball in both hands with a mischievous grin, winds its whole arm far back, then at 1.4 seconds hurls the snowball as hard as it can, horizontally, toward the RIGHT edge of the frame: the snowball flies out of the frame on the RIGHT. The arm swings all the way through and the torso twists. In the last second its hands are empty and it laughs out loud, pointing toward the RIGHT.",
+  paf: () => "The figurine smiles calmly. At 0.5 seconds a big white snowball flies in fast from the LEFT edge of the frame and bursts on the side of its head, on the left side of the frame: white powder and chunks of snow exploding everywhere. The head is knocked toward the RIGHT by the impact, eyes shut, mouth open in shock. Snow stays on its hair, its forehead and its nose. It opens its eyes wide, stunned, shakes its head like a wet dog sending snow flying, then bursts into an amused, vengeful grin looking toward the LEFT edge of the frame.",
+};
+export const CONSIGNES: Record<Rush, (role: RoleMini) => string> = { rire, bisou, tomate, pousse, recoit, attrape, tombe, fete, salue, loupe, envol, quoi, honte, adore, numero, marche, ...DU_MOT };
 /** 🦸 Le vol se filme pour chaque ami : cinq au plus. */
 export const AMIS_EMMENES = 5;
 
@@ -126,5 +169,8 @@ export const JEU_DU_GESTE =
 export type DroitCoups = "oui" | "non" | "age" | "payer";
 /** Dans la conversation. `clip` vide : on le filme encore (`attend`), ou il n'a pas pu se faire. `sur` : le mot auquel il réagit. */
 export type GestePublic = { geste: Geste; role: RoleMini; image: string; clip: string; attend: boolean; sur: string; neuf: boolean; /** ce que l'autre reçoit (`clip` vide : raté, le geste se joue seul) */ effet?: { quoi: Effet; image: string; clip: string } };
+/** 🗣️ (§ 35) De quoi jouer le dernier mot : ce qui est déjà filmé, du sien et de celui de l'autre. `attend` : l'un d'eux se filme. */
+export type ClipsDuMot = Partial<Record<Rush, string>>;
+export type JeuDuMot = { mot: string; mien: ClipsDuMot; lui: ClipsDuMot; attend: boolean };
 /** Ses gestes déjà filmés ; `null` : les réactions ne sont pas ouvertes pour lui. */
-export type MesGestes = { role: RoleMini; geste: Geste | Reaction; clip: string }[] | null;
+export type MesGestes = { role: RoleMini; geste: Geste | Reaction | GesteDuMot; clip: string }[] | null;

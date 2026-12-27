@@ -881,6 +881,33 @@ https://claude.ai/artifact/NE2dyo2yV9nn7VPtNTemBK. Rien ne se génère, rien ne 
   règle que lorsqu'on en change dans le ciel, § 28). Avec une vidéo du jour, c'est la réaction qui choisit : rien ne change.
 - Essais : `mini-messages.mjs` (les choix, le glissé, les images, les petits écrans), `mini-lettres.mjs` (l'ami voit ce décor).
 
+## 35. 🎭 La scène joue ce qui s'écrit (27 décembre 2026)
+
+Des testeurs aiment la messagerie, mais attendaient « que la scène avec les deux Mini-moi soit plus interactive ». L'idée du
+propriétaire (8 h 53) : « lorsque je dis bonjour le soleil se lève derrière, et bonne nuit la lune apparaît ». Maquette validée à
+12 h 02 : https://claude.ai/artifact/VFtUMpyP81wPEYUrXDARjP.
+
+- **Ce qu'elle comprend** : environ 900 expressions, fautes et abréviations comprises (`mini-mots.ts`, sans IA, 0 $), rangées en une
+  trentaine de sujets. Ce qui est **grave passe avant tout** (« mon chat est mort », « il m'a quittée ») : la scène ne fait rien.
+- **Ce qu'elle joue** (`scene-jeux.ts`) : le ciel change (`scene-ciel.ts`, WebGL : le soleil et la lune se lèvent derrière l'horizon),
+  la pluie, la neige, l'orage, les feux d'artifice (`scene-effets.ts`), la caméra s'approche, le Mini-moi joue son geste, l'autre
+  réagit. « On part à la mer ? » les emmène ailleurs. Dans une ville photographiée la nuit, « bonjour » fait rougir l'aube : jamais
+  un soleil dans un ciel noir.
+- **Une fois par message** : le sien quand il part, celui de l'autre quand il arrive, ou en ouvrant s'il attendait
+  (`clikme-scene-jouee`, sur ce téléphone). Tout se passe sur ce téléphone : rien ne s'écrit, rien ne part au nom de quelqu'un, le ciel
+  choisi à deux ne change pas pour de vrai. Aucun son.
+- **À toucher** : son Mini-moi ou celui de l'autre (il rit ; à force, il se venge) ; ❄️ la boule de neige posée entre eux se lance du
+  doigt, revient, et « Touche pour te cacher ». L'ami n'en sait rien : c'est un jeu, pas un message.
+- **Neuf gestes neufs, filmés pour tous au premier mot qui les appelle** (décidé à 12 h 05) : dormir, éternuer, paniquer, décoller, avoir
+  faim, danser, bouder, lancer et recevoir une boule de neige. Une fois par Mini-moi, ≈ 0,076 $ chacun, dans le plafond de 20 vidéos de
+  gestes par jour pour toute l'appli. En attendant, son image saute ou tremble tout entière : jamais un faux geste dessiné dessus. Une
+  fois prêt, le geste se joue. Toucher ou lancer la boule ne filme rien.
+- **Sans dessin 3D** (vieux téléphone) : le ciel d'avant, le reste se joue. Mouvement réduit : la lumière change, rien ne bouge.
+- **« Je suis crevé » était refusé** à l'envoi (`mots-interdits.ts` prenait « crevé » pour « crève ! ») : corrigé, l'insulte reste refusée.
+- Pas fait : l'ami qui reçoit la boule de neige sur son téléphone ; la page de celui qui répond sans compte (`mot.tsx`).
+
+Essais : `verifier-mini-mots.mjs` (les phrases, et ce qui s'envoie), `mini-scene-vivante.mjs`.
+
 ## 36. 🌷 Les attentions à vivre (27 décembre 2026)
 
 Le propriétaire, 27 décembre : les attentions étaient « mauvaises et très année 2000 plutôt que 2030 », puis « des moments de la vie

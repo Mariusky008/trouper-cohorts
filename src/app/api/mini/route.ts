@@ -231,8 +231,13 @@ export async function POST(request: Request) {
     } else if (action === "demander") {
       const r = await demanderRole(supabase, c, p?.ami, p?.role);
       if ("erreur" in r) return non(r.erreur, r.statut);
-    } else if (action === "fil" || action === "mot") {
-      const r = action === "mot" ? await ecrireMot(supabase, c, p?.ami, p?.texte) : await filPublic(supabase, c, p?.ami);
+    } else if (action === "mot") {
+      const r = await ecrireMot(supabase, c, p?.ami, p?.texte);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      after(() => r.films().then((l) => Promise.all(l.map((x) => filmerGeste(supabase, x.carnet, x.role, x.rush)))).catch((e) => console.warn("[mini] geste du mot", e instanceof Error ? e.message : String(e))));
+      return NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "fil") {
+      const r = await filPublic(supabase, c, p?.ami);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "reagir" && p?.id) {
       const moi = c;

@@ -8,9 +8,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RoleMini } from "@/lib/direct/mini-clikme";
 import { fondDuMonde, type Monde } from "@/lib/direct/mini-monde";
+import { ETATS } from "@/lib/direct/mini-scene-vivante";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { SceneMoi, type GesteJoue, type Voisin } from "./[jeton]/moi-vivant";
 import { EcranMini, Trace, type NomDeTrace } from "./ecrans";
+import type { SceneVivante } from "./scene-vivante";
 import { leSon } from "./film";
 import { enWav } from "./preparer";
 import { VOCAL_MAX_S } from "@/lib/direct/mini-pieces";
@@ -85,8 +87,13 @@ export function Points({ choix }: { choix: Choix[] }) {
   );
 }
 
+/** La couleur sous les messages : celle du ciel du moment ; sans rien de choisi ni de joué, le décor de son rôle. */
+function solDe(v: SceneVivante | undefined, monde: Monde | null | undefined, role: RoleMini) {
+  const f = fondDuMonde(v?.lieu || monde?.fond);
+  return v?.ciel && (f ? f.sorte === "ciel" : role === "ange") ? ETATS[v.ciel].sol : f?.sol;
+}
 /** Une conversation : `bas` reste en bas de l'écran, les bulles défilent au-dessus. */
-export function EcranFil({ role, image, alt, vie, dit, voisin, geste, grand, nom, sous, tete, retour, choix, bas, cote, nav, attente, erreur, suivre, dessus, voix, monde, film, parleur, droite, children }: { /** 🎭 qui dit la bulle (0 : son Mini-moi) */ parleur?: 0 | 1; /** 🎬 leur film, en haut */ film?: ReactNode; /** 🌤️ leur monde à deux (`monde.tsx`) */ monde?: Monde | null; /** à côté de « ··· » */ droite?: ReactNode; /** ce qui s'ouvre par-dessus (`pieces.tsx`) */ dessus?: ReactNode; /** une voix s'écoute : qui parle (0 : à gauche) */ voix?: 0 | 1 | null; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; voisin?: Voisin; /** 😆 un geste se joue (`gestes.tsx`) */ geste?: GesteJoue; /** rien n'est encore dit : son Mini-moi en grand */ grand?: boolean; nom: string; sous?: string; tete: ReactNode; retour?: () => void; choix: Choix[]; bas?: ReactNode; cote?: ReactNode; nav?: ReactNode; attente?: string; erreur?: string; /** change à chaque nouveau message : on descend le voir */ suivre?: string | number; children?: ReactNode }) {
+export function EcranFil({ role, image, alt, vie, dit, voisin, geste, grand, nom, sous, tete, retour, choix, bas, cote, nav, attente, erreur, suivre, dessus, voix, monde, film, parleur, droite, vivant, children }: { /** 🎭 la scène joue ce qui s’écrit (`scene-vivante.tsx`) */ vivant?: SceneVivante; /** 🎭 qui dit la bulle (0 : son Mini-moi) */ parleur?: 0 | 1; /** 🎬 leur film, en haut */ film?: ReactNode; /** 🌤️ leur monde à deux (`monde.tsx`) */ monde?: Monde | null; /** à côté de « ··· » */ droite?: ReactNode; /** ce qui s'ouvre par-dessus (`pieces.tsx`) */ dessus?: ReactNode; /** une voix s'écoute : qui parle (0 : à gauche) */ voix?: 0 | 1 | null; role: RoleMini; image: string; alt?: string; vie?: ViePublique; dit: string; voisin?: Voisin; /** 😆 un geste se joue (`gestes.tsx`) */ geste?: GesteJoue; /** rien n'est encore dit : son Mini-moi en grand */ grand?: boolean; nom: string; sous?: string; tete: ReactNode; retour?: () => void; choix: Choix[]; bas?: ReactNode; cote?: ReactNode; nav?: ReactNode; attente?: string; erreur?: string; /** change à chaque nouveau message : on descend le voir */ suivre?: string | number; children?: ReactNode }) {
   const defile = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     // (le clavier du téléphone s'ouvre : le dernier mot reste visible)
@@ -99,7 +106,7 @@ export function EcranFil({ role, image, alt, vie, dit, voisin, geste, grand, nom
     <EcranMini
       plein
       decor={role}
-      sol={fondDuMonde(monde?.fond)?.sol}
+      sol={solDe(vivant, monde, role)}
       tchat={`fil${grand ? " grand" : ""}${cote ? "" : " seul"}`}
       cote={cote}
       nav={nav}
@@ -122,7 +129,7 @@ export function EcranFil({ role, image, alt, vie, dit, voisin, geste, grand, nom
         </>
       }
     >
-      <SceneMoi role={role} image={image} alt={alt} vie={vie} dit={dit} hauteur={grand ? 290 : 184} voisin={voisin} geste={geste} monde={monde} film={film} {...(typeof voix === "number" ? { voix: true, parleur: voix } : { parleur })} />
+      <SceneMoi role={role} image={image} alt={alt} vie={vie} dit={dit} hauteur={grand ? 290 : 184} voisin={voisin} geste={geste} monde={monde} film={film} vivant={vivant} {...(typeof voix === "number" ? { voix: true, parleur: voix } : { parleur })} />
       {grand ? null : (
         <div className="pm-defile" ref={defile} data-defile>
           {children}
