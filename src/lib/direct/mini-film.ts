@@ -32,8 +32,45 @@ export const EN_HAUT_MS = 24 * 3_600_000;
 /** Pour qui ne sait pas quoi demander. */
 export const IDEES_FILM = ["On danse sur la Lune", "On fait la course à New York", "Un pique-nique sur la plage", "On devient des stars"] as const;
 
+/**
+ * 🎭 TRANSFORMER EN SCÈNE (`docs/univers/album.md` § 37) : il choisit de 2 à 5 messages qu'ils se sont écrits, et un genre. Les deux Mini-moi les
+ * rejouent dans un vrai petit film sans paroles ; leurs vrais mots sont posés par l'appli, dans des bulles. Même prix qu'un film.
+ */
+export const STYLES_SCENE = [
+  { cle: "western", nom: "Western" },
+  { cle: "policier", nom: "Film policier" },
+  { cle: "telenovela", nom: "Telenovela" },
+  { cle: "tribunal", nom: "Tribunal" },
+  { cle: "espace", nom: "Dans l’espace" },
+] as const;
+export type StyleScene = (typeof STYLES_SCENE)[number]["cle"];
+export const estStyleScene = (v: unknown): v is StyleScene => STYLES_SCENE.some((x) => x.cle === v);
+export const SCENE_MIN = 2;
+export const SCENE_MAX = 5;
+/** Jusqu'à trois messages : le film normal ; au-delà, chacun n'aurait pas le temps d'être joué. */
+export const secondesDeScene = (messages: number): Duree => (messages <= 3 ? 8 : 15);
+/** Où parle chacun, sur l'image du film (de 0 à 1) : le haut de sa tête (`x`, `y`) et sa bouche (`bx`, `by`) ; `a` : à quelle seconde. */
+export type PlaceBulle = { a: number; x: number; y: number; bx: number; by: number };
+export type BulleScene = PlaceBulle & { moi: boolean; texte: string };
+/** Il parle un peu après le début de son moment : on voit d'abord son geste commencer. */
+export const momentsDeScene = (n: number, secondes: number) => Array.from({ length: n }, (_, i) => ({ de: Math.round((i * secondes * 10) / n) / 10, a: Math.round(((i + 1) * secondes * 10) / n) / 10 }));
+export const RETARD_BULLE = 0.3;
+/** Les places du plan demandé (à gauche, à droite), quand le film ne se laisse pas lire. */
+export const placeParDefaut = (gauche: boolean) => (gauche ? { x: 0.3, y: 0.16, bx: 0.32, by: 0.4 } : { x: 0.7, y: 0.16, bx: 0.68, by: 0.4 });
+const entre = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+/** Ce que le modèle a vu (`tete` : haut, gauche, bas, droite ; `bouche` : y, x, ou un cadre ; sur 1000), relu avec méfiance : à chacun son côté. */
+export function lirePlace(v: unknown, gauche: boolean): Omit<PlaceBulle, "a"> {
+  const x = (v ?? {}) as { tete?: unknown; bouche?: unknown };
+  const nombres = (l: unknown) => (Array.isArray(l) && l.every((n) => typeof n === "number" && n >= 0 && n <= 1000) ? (l as number[]) : []);
+  const [t, b] = [nombres(x.tete), nombres(x.bouche)];
+  const [cx, large, haute] = [(t[1] + t[3]) / 2000, (t[3] - t[1]) / 1000, (t[2] - t[0]) / 1000];
+  if (t.length !== 4 || !(large > 0.04 && large < 0.6 && haute > 0.08) || cx < 0.5 !== gauche) return placeParDefaut(gauche);
+  const [by, bx] = b.length === 4 ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : b.length === 2 ? b : [t[0] + haute * 700, cx * 1000];
+  return { x: cx, y: t[0] / 1000, bx: entre(bx / 1000, t[1] / 1000, t[3] / 1000), by: entre(by / 1000, t[0] / 1000, t[2] / 1000) };
+}
+
 /** Où en est leur film. `attend` : l'autre doit d'abord prêter un Mini-moi. */
-export type FilmPublic = { id: string; moi: boolean; etat: "tourne" | "pret"; titre: string; secondes: Duree; adresse: string; affiche: string; /** quand il a été demandé */ le: string; /** il prend encore le haut de la conversation */ enHaut: boolean; neuf: boolean; partage?: PartageFilm };
+export type FilmPublic = { id: string; moi: boolean; etat: "tourne" | "pret"; titre: string; secondes: Duree; adresse: string; affiche: string; /** quand il a été demandé */ le: string; /** il prend encore le haut de la conversation */ enHaut: boolean; neuf: boolean; partage?: PartageFilm; /** 🎭 leurs messages, rejoués : le film est en largeur, et leurs mots se posent dessus */ bulles?: BulleScene[] };
 /**
  * 📤 Le montrer ailleurs que sur ClikMe : il faut que les deux le veuillent, leurs deux visages y sont. `oui` : c'est bon ; `attend` : il l'a
  * demandé ; `repondre` : l'autre le lui demande ; `refuse` : l'autre préfère le garder pour eux.
