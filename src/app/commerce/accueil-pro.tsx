@@ -2,25 +2,15 @@
 
 /**
  * 🎬 CLIKME PRO — LA PAGE D'ARRIVÉE ET « CRÉER MA SÉRIE » (maquette https://claude.ai/artifact/WAAffWxUt1oh3Jt2gGsqju,
- * validée le 21 décembre 2026). Trois questions (le nom du commerce, le métier, la ville), puis directement Ma série, au
+ * validée le 21 décembre 2026). L'accueil montré est `vitrine-pro.tsx` (27 décembre 2026) ; ici : trois questions (le nom du commerce, le métier, la ville), puis directement Ma série, au
  * selfie : ni comptoir, ni fantôme, ni fiche Google. Le lien privé est gardé par le téléphone (« J'ai déjà ma série »).
  */
 import { useEffect, useState } from "react";
 import { FAMILLES, type Famille } from "@/lib/direct/serie-pro-metiers";
+import { VitrinePro, type PrixPro } from "./vitrine-pro";
 
 const A = "/serie-pro/accueil";
 const CLE_LIEN = "serie-pro-lien";
-const ETAPES = [
-  { img: `${A}/kilian-selfie.jpg`, titre: "Un selfie par personne", texte: "Chacun devient son Mini-moi en 3D. Vos employés le font avec un simple lien." },
-  { img: `${A}/j1.jpg`, titre: "Une photo par semaine", texte: "Votre lieu, votre travail, votre équipe : l’histoire de la semaine part de là." },
-  { img: `${A}/j2.jpg`, titre: "4 épisodes prêts", texte: "Lundi, mercredi, vendredi, dimanche. Avec les voix, à partager partout." },
-];
-const SEMAINE = [
-  { img: `${A}/j1.jpg`, jour: "Lundi" },
-  { img: `${A}/j2.jpg`, jour: "Mercredi" },
-  { img: `${A}/j3.jpg`, jour: "Vendredi" },
-  { img: `${A}/j4.jpg`, jour: "Dimanche" },
-];
 const versSerie = (slug: string, token: string, depart = false) =>
   `/autour-de-moi/assistante/serie?site=${encodeURIComponent(slug)}&k=${encodeURIComponent(token)}${depart ? "&depart=selfie" : ""}`;
 
@@ -33,44 +23,54 @@ function lienGarde(): { slug: string; token: string } | null {
   }
 }
 
-export function AccueilPro({ creer }: { creer: boolean }) {
+export function AccueilPro({ creer, prix }: { creer: boolean; prix: PrixPro | null }) {
   const [vue, setVue] = useState<"accueil" | "creer">(creer ? "creer" : "accueil");
   const [deja, setDeja] = useState(false);
   useEffect(() => {
     window.scrollTo(0, 0);
-    setDeja(false);
   }, [vue]);
+  const aller = (v: typeof vue) => {
+    setDeja(false);
+    setVue(v);
+  };
   const ouvrirDeja = () => {
     const l = lienGarde();
     if (l) window.location.href = versSerie(l.slug, l.token);
     else setDeja(true);
   };
+  const aide = deja && (
+    <div className="deja" role="status" data-deja-aide>
+      Ouvrez le lien privé reçu en créant votre série (pro.clikme.fr/…), ou retrouvez-le dans l’onglet Compte de Ma série sur votre téléphone.
+      <LienPerdu />
+    </div>
+  );
+  if (vue === "accueil")
+    return (
+      <VitrinePro
+        prix={prix}
+        onCreer={() => aller("creer")}
+        onDeja={ouvrirDeja}
+        deja={
+          aide && (
+            <div className="ap ap-aide">
+              <style>{STYLES}</style>
+              {aide}
+            </div>
+          )
+        }
+      />
+    );
   return (
     <main className="ap">
       <style>{STYLES}</style>
       <div className="haut">
-        {vue === "creer" ? (
-          <button type="button" className="lien-doux" onClick={() => setVue("accueil")}>
-            ‹ Retour
-          </button>
-        ) : (
-          <Logo />
-        )}
-        {vue === "creer" ? (
-          <Logo />
-        ) : (
-          <button type="button" className="lien-doux" onClick={ouvrirDeja} data-deja>
-            J’ai déjà ma série
-          </button>
-        )}
+        <button type="button" className="lien-doux" onClick={() => aller("accueil")}>
+          ‹ Retour
+        </button>
+        <Logo />
       </div>
-      {deja && (
-        <div className="deja" role="status" data-deja-aide>
-          Ouvrez le lien privé reçu en créant votre série (pro.clikme.fr/…), ou retrouvez-le dans l’onglet Compte de Ma série sur votre téléphone.
-          <LienPerdu />
-        </div>
-      )}
-      {vue === "accueil" ? <Accueil onCreer={() => setVue("creer")} /> : <Creer onDeja={ouvrirDeja} />}
+      {aide}
+      <Creer onDeja={ouvrirDeja} />
     </main>
   );
 }
@@ -79,70 +79,6 @@ function Logo() {
   return (
     <div className="logo">
       Clik<span>Me</span> <em>PRO</em>
-    </div>
-  );
-}
-
-function Accueil({ onCreer }: { onCreer: () => void }) {
-  const [muet, setMuet] = useState(true);
-  return (
-    <div className="corps">
-      <div className="colvideo">
-      <div className="video">
-        <video src={`${A}/j1.mp4`} poster={`${A}/j1.jpg`} autoPlay muted={muet} loop playsInline />
-        <div className="etiquette">Chez Kilian · Épisode 1</div>
-        <button type="button" className="son" aria-label={muet ? "Mettre le son" : "Couper le son"} onClick={() => setMuet(!muet)}>
-          {muet ? "🔇" : "🔊"}
-        </button>
-      </div>
-      <p className="legende">Un vrai épisode, fait avec une seule photo du café.</p>
-      </div>
-      <section className="pad">
-        <h1>Votre activité devient une série.</h1>
-        <p className="pitch">Votre équipe en Mini-moi, un petit Ange et un petit Démon qui commentent. Une photo par semaine, et 4 épisodes prêts à publier.</p>
-        <button type="button" className="cta" onClick={onCreer} data-creer>
-          Créer ma série
-        </button>
-        <p className="petit">En 2 minutes, depuis votre téléphone.</p>
-      </section>
-      <div className="bord">
-        <img className="flotte" src={`${A}/kilian-ange-assis.webp`} alt="L’Ange de Kilian" />
-        <img className="flotte" src={`${A}/kilian-demon-assis.webp`} alt="Le Démon de Kilian" style={{ animationDelay: ".6s" }} />
-        <div className="bulle">« Encore un croissant offert ? Il va finir sur la paille. »</div>
-      </div>
-      <section className="pad">
-        <h2>Comment ça marche</h2>
-        {ETAPES.map((e) => (
-          <div className="etape" key={e.titre}>
-            <img src={e.img} alt="" />
-            <div>
-              <b>{e.titre}</b>
-              <span>{e.texte}</span>
-            </div>
-          </div>
-        ))}
-      </section>
-      <section className="pad">
-        <h2>Une semaine chez Kilian</h2>
-        <div className="semaine">
-          {SEMAINE.map((j) => (
-            <div key={j.jour}>
-              <img src={j.img} alt="" />
-              <span>{j.jour}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="pad">
-        <div className="main">
-          <b>Vous gardez la main</b>
-          <span>Chaque épisode se relit avant de partir. Le ton se règle : Familial, Décalé, Irrévérencieux ou Sans filtre. Chaque employé donne son accord pour son Mini-moi, et peut le retirer.</span>
-        </div>
-        <button type="button" className="cta" onClick={onCreer}>
-          Créer ma série
-        </button>
-        <p className="petit">« Chez Kilian » : commerce de démonstration.</p>
-      </section>
     </div>
   );
 }
@@ -296,11 +232,6 @@ const STYLES = `
 .ap .perdu .petit-cta{margin:0;padding:12px;font-size:15px}
 .ap .perdu-ok{margin:10px 0 0;color:#a7f3d0;font-weight:700}
 .ap .facultatif{font-weight:500;color:#a79fc4;font-size:12px}
-.ap .video{position:relative;margin:0 16px;border-radius:22px;overflow:hidden;aspect-ratio:9/16;background:#1a1430}
-.ap .video video{width:100%;height:100%;object-fit:cover;display:block}
-.ap .etiquette{position:absolute;left:12px;top:12px;background:#0d0a1acc;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
-.ap .son{position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:0;background:#0d0a1acc;color:#fff;font-size:18px;cursor:pointer}
-.ap .legende{font-size:13px;color:#a79fc4;text-align:center;margin:8px 0 0}
 .ap .pad{padding:28px 20px 8px}
 .ap h1{font-family:Poppins,system-ui,sans-serif;font-weight:900;font-size:38px;line-height:1.05;margin:0}
 .ap h1.titre-creer{font-size:32px;margin-top:16px}
@@ -310,47 +241,12 @@ const STYLES = `
 .ap .cta{display:block;width:100%;margin-top:22px;font-family:Poppins,system-ui,sans-serif;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,#ff3d8b,#a640ff);border:0;border-radius:16px;padding:18px;cursor:pointer;box-shadow:0 8px 28px #ff3d8b55}
 .ap .cta:disabled{opacity:.45;cursor:default;box-shadow:none}
 .ap .petit{font-size:14px;color:#a79fc4;text-align:center;margin:12px 0 0}
-.ap .bord{position:relative;margin:34px 16px 40px;height:250px;border-radius:20px;background:linear-gradient(180deg,#22183f,#140f28);overflow:visible}
-.ap .bord::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-radius:0 0 20px 20px;background:#ffc83d}
-.ap .bord img{position:absolute;bottom:-26px;width:108px;height:auto;z-index:1}
-.ap .bord img:first-of-type{left:22px}
-.ap .bord img:nth-of-type(2){right:22px}
-.ap .bulle{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:78%;background:#fff;color:#1a1430;border-radius:16px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.35;text-align:center}
-.ap .flotte{animation:flotte 1.6s ease-in-out infinite alternate}
-@keyframes flotte{from{transform:translateY(6px)}to{transform:translateY(0)}}
-@media (prefers-reduced-motion: reduce){.ap .flotte{animation:none}}
-/* 🖥️ SUR ORDINATEUR (22 décembre 2026, le propriétaire : « la page pro n'est pas bonne en mode ordinateur » : une colonne de
-   téléphone au milieu d'un fond beige). Le fond sombre couvre tout l'écran ; l'épisode reste à droite, collé pendant qu'on
-   descend ; le texte, les étapes et la semaine se lisent à gauche. Le formulaire « Créer ma série » garde sa colonne. */
-html:has(.ap),body:has(.ap){background:#0d0a1a}
+html:has(main.ap),body:has(main.ap){background:#0d0a1a}
 @media (min-width:960px){
-  .ap{max-width:1180px;padding-inline:32px}
-  .ap .haut{padding-inline:0}
-  .ap .corps{display:grid;grid-template-columns:minmax(0,1fr) min(400px,calc((100svh - 130px) * 9 / 16));column-gap:72px;align-items:start;padding-top:12px}
-  .ap .colvideo{grid-column:2;grid-row:1 / span 6;position:sticky;top:20px}
-  .ap .colvideo .video{margin:0}
-  .ap .corps>*:not(.colvideo){grid-column:1}
-  .ap .corps>.pad{padding-inline:0;max-width:620px}
-  .ap .corps>.pad:first-of-type{padding-top:48px}
-  .ap h1{font-size:56px}
-  .ap .pitch{font-size:20px}
-  .ap .cta{display:inline-block;width:auto;padding:18px 40px}
-  .ap .corps .petit{text-align:left}
-  .ap .bord{margin:40px 0 48px;max-width:620px}
-  .ap .etape{padding:14px}
-  .ap .etape img{width:80px;height:80px}
   .ap .creer{max-width:520px;margin:0 auto}
 }
-.ap .etape{display:flex;gap:14px;align-items:center;background:#1a1430;border-radius:16px;padding:12px;margin-top:10px}
-.ap .etape img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none}
-.ap .etape b{display:block;font-size:16px}
-.ap .etape span{display:block;font-size:14px;color:#a79fc4;line-height:1.4;margin-top:2px}
-.ap .semaine{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.ap .semaine img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;display:block}
-.ap .semaine span{display:block;font-size:12px;color:#a79fc4;text-align:center;margin-top:4px;font-weight:600}
-.ap .main{background:#1a1430;border:1px solid #3a3060;border-radius:16px;padding:16px}
-.ap .main b{display:block;font-size:17px;margin-bottom:6px}
-.ap .main span{font-size:15px;line-height:1.5;color:#d9d2f2}
+.ap.ap-aide{min-height:0;max-width:520px;margin:-12px 0 24px auto;padding:0;background:none}
+.ap.ap-aide .deja{margin:0}
 .ap .ronds{display:flex}
 .ap .ronds img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#1a1430;border:2px solid #0d0a1a}
 .ap .ronds img+img{margin-left:-14px}

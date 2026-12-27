@@ -548,7 +548,7 @@ dans la CI (réponses enregistrées).
   place d'un autre) et des regards vers les autres ou l'objet, jamais dans le vide ; un contrôle regarde la vidéo avant
   que le pro la voie (`consigneControleSpectacle`, ≈ 0,001 $ ; `CLIKME_PRO_CONTROLE_SPECTACLE=0` l'éteint) : raté, la
   scène n'est pas montrée et se retourne sans rien lui prendre.
-- **La page d'arrivée des pros et « Créer ma série » (21 décembre 2026, maquette validée par le propriétaire :
+- **La page d'arrivée des pros (refaite le 27 décembre 2026, § 12.17) et « Créer ma série » (21 décembre 2026, maquette validée par le propriétaire :
   https://claude.ai/artifact/WAAffWxUt1oh3Jt2gGsqju)** : la racine de pro.clikme.fr sert maintenant `/commerce` (et non
   plus l'ancienne inscription, son logo et ses questions d'un autre concept) : l'épisode 1 de Kilian, « Votre commerce
   devient une série. », comment ça marche, une semaine chez Kilian, « Vous gardez la main ». « Créer ma série » pose
@@ -763,6 +763,28 @@ les voix de l'épisode 1 (≈ 0,01 $) ≈ **0,62 $**. Pas de scène animée. Att
 Le code : `serie-pro-demo-serveur.ts` (`creerDemo`, `reclamerDemo`, `insererSitePro` partagé avec « Créer ma série »),
 `/api/admin/humain/serie-pro/demo`, `/api/serie-pro/demo`, `admin/humain/serie-pro/demo/demo.tsx`,
 `serie-pro/episode/[jeton]/suite-demo.tsx`. Tout le reste passe par les gestes de « Ma série ». Essai : `serie-pro-demo.mjs`.
+
+### 12.17 Le nouvel accueil de pro.clikme.fr (27 décembre 2026)
+
+Le propriétaire trouvait l'accueil du 21 décembre « pas vraiment top », et la section de l'Ange et du Démon « vraiment pas bonne ».
+Maquette validée (« oui ») : https://claude.ai/artifact/Uc2N4V88vmxNBPtaCrtYe9. Le code : `src/app/commerce/vitrine-pro.tsx`
+(`accueil-pro.tsx` garde « Créer ma série » et « J'ai déjà ma série »), les fichiers dans `public/serie-pro/vitrine/`.
+
+1. **Le ciel** : l'épisode de Kilian et de la boulangère, avec ses voix.
+2. **Vos clients laissent leur avis en entrant dans la série** : placé en deuxième, c'est ce que les commerçants utiliseront le
+   plus (dit par le propriétaire). La vidéo de Fabiano vient de la page des investisseurs (épisode 3).
+3. **La dispute de l'Ange et du Démon** : six métiers, trois répliques chacun, dites une fois à voix haute puis en bulles.
+4. **La semaine** : quatre épisodes qui parlent et s'enchaînent.
+5. **Les tons, l'accord, le prix** : le prix et « une semaine gratuite » ne s'affichent que si `CLIKME_PRO_ABONNEMENT=1`.
+
+- **Le son** : une seule scène parle à la fois, la plus visible. La page essaie avec le son ; refusé par le navigateur (presque
+  toujours), il s'allume au premier toucher, ou avec « Mettre le son ». L'ancienne vidéo (`j1.mp4`) n'avait pas de piste son.
+- **Les voix** : Gemini TTS (la quatrième exception de `CLAUDE.md`), générées une fois avec l'accord du propriétaire (≈ 0,10 $
+  annoncés). Changer une réplique dans `METIERS` ou `SEMAINE`, c'est refaire sa voix : demander.
+- **Les ailes de l'Ange** : les rushes les coupent au bord du cadre sur certaines images ; les WebP animés ne gardent que les
+  images où elles sont entières.
+- **Pas montré** : la relance automatique des clients aux grandes dates du commerce. Elle n'existe pas dans l'appli
+  (aujourd'hui, le pro envoie lui-même sa vidéo-message) ; le propriétaire la veut « plus tard », maquette d'abord.
 
 # Archives : pistes explorées les 18 et 19 décembre 2026
 
