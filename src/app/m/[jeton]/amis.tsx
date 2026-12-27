@@ -22,7 +22,7 @@ import { partageEnMots } from "@/lib/direct/mini-film";
 import { gesteMini, pourTous } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes, useGestesDeLaLettre } from "../gestes";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, useFilm } from "../film-a-deux";
-import { mondeEnMots } from "@/lib/direct/mini-monde";
+import { dansSonDecor, mondeEnMots } from "@/lib/direct/mini-monde";
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useJour, useMonde } from "../monde";
 import { Gardable, type Garder } from "../garde";
 import { GarderSaPlace, PlaceLibre, type PourVenir } from "../place-libre";
@@ -31,6 +31,7 @@ import { usePieces, type Depot } from "../pieces";
 import { LignePrevenir, Previens } from "../previens";
 import { enDonnees, partagerFichier, partagerImage, partagerLien } from "../partage";
 import { SceneMoi } from "./moi-vivant";
+import { ChoisirLaScene, Glisser, useComme } from "./comme";
 import { MuretDesAmis } from "./muret";
 import { decorDe } from "@/lib/direct/mini-decors";
 import { PleineScene } from "../pleine";
@@ -358,14 +359,14 @@ export function MesConversations({ c, boutons, actif, ici, ...vers }: VersMessag
 }
 
 /** Lui, dans son décor. */
-type Lui = { role: RoleMini; image: string; vie?: ViePublique };
+export type Lui = { role: RoleMini; image: string; vie?: ViePublique };
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<{ carnet?: CarnetPublic; fil?: FilPublic; lettre?: string; autre?: string; depot?: Depot; url?: string } | null>;
 /** Ce que tous les écrans de « Messages » reçoivent. `cote` : ses conversations, à gauche sur un ordinateur. */
 type Commun = { jeton: string; /** « Préviens-moi », en grand */ previens: () => void; moi: Lui; appel: Appel; erreur: string; attente: string; nav: ReactNode; cote: ReactNode; /** 🔖 donner un message à son Ange gardien */ garder: Garder };
 
 /** Messages (`docs/univers/album.md` § 32) : sur le muret, ceux qui viennent de lui écrire ; dessous, toutes ses conversations. */
 export function Messages({ c, ecrire, fini, liste, vers, ...x }: Commun & { c: CarnetPublic; /** « Écrire à un ami » est ouvert */ ecrire: boolean; fini: () => void; liste: ReactNode; vers: VersMessages }) {
-  if (ecrire) return <NouveauMessage {...x} droit={c.lettres.droit} email={c.compte.email} fini={fini} />;
+  if (ecrire) return <NouveauMessage {...x} minis={c.roles.map((r) => ({ role: r.cle, image: r.image, vie: c.vies.find((v) => v.role === r.cle) }))} droit={c.lettres.droit} email={c.compte.email} fini={fini} />;
   const lignes = lignesDe(c, vers);
   const assis = lignes.filter((l) => l.neuf);
   return (
@@ -384,7 +385,7 @@ const IDEES = ["Resto samedi soir ?", "Ta pire honte ?", "On se voit quand ?"];
  * ✍️ Il écrit, son Mini-moi le dit dans sa bulle, et l'emmène chez un ami. Un lien part : son ami lui répond dans l'appli, sans compte
  * (§ 12). On demande d'abord son mois de naissance ; avant 15 ans, l'image part seule et l'ami répond dans WhatsApp.
  */
-export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attente, nav, cote, moment, matin, mot = "", fini }: Omit<Commun, "previens" | "garder"> & { /** 🌅 la surprise du matin */ matin?: Matin; /** ce qu'il a déjà écrit */ mot?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
+export function NouveauMessage({ jeton, moi: depart, minis, droit, email, appel, erreur, attente, nav, cote, moment, matin, mot = "", fini }: Omit<Commun, "previens" | "garder"> & { /** 🎭 tous les siens : il choisit lequel y va (§ 34) */ minis: Lui[]; /** 🌅 la surprise du matin */ matin?: Matin; /** ce qu'il a déjà écrit */ mot?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; droit: DroitLettres; email: string; /** retour à ses conversations (s'il en a) */ fini?: () => void }) {
   const [message, setMessage] = useState(mot);
   const [joint, setJoint] = useState(moment);
   const [surprise, setSurprise] = useState(matin);
@@ -397,14 +398,16 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
   const [lien, setLien] = useState<{ de: string; url: string } | null>(null);
   const [pas, setPas] = useState<"message" | "age" | "previens">("message");
   const [naissance, setNaissance] = useState("");
+  const comme = useComme({ jeton, depart, minis });
+  const { moi, fond } = comme;
   const { role, image } = moi;
-  const de = `${role} ${image} ${phrase}`;
+  const de = `${role} ${image} ${fond} ${phrase}`;
   useEffect(() => {
     if (!phrase) return;
     let parti = false;
     const t = window.setTimeout(
       () =>
-        void carteDuMot(role, image, phrase)
+        void carteDuMot(role, image, phrase, fond)
           .then((fichier) => parti || setCarte({ de, fichier }))
           .catch(() => parti || setSuite("rate")),
       250,
@@ -413,25 +416,32 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
       parti = true;
       window.clearTimeout(t);
     };
-  }, [de, role, image, phrase]);
+  }, [de, role, image, phrase, fond]);
   const prete = Boolean(phrase) && carte?.de === de;
   const ecrire = (v: string) => {
     setMessage(v);
     setSuite("");
   };
+  // (🎭 parti : il se montre comme ça partout, la conversation où l'ami répond aussi ; avec une vidéo, c'est sa réaction qui choisit)
+  const resterComme = () => void (!moment && role !== depart.role && appel("role", { role }));
   const envoyer = async () => {
     if (!prete) return;
     if (droit === "demander") return setPas("age");
-    if (droit === "non") return void partagerFichier(carte.fichier, true).then(setSuite);
+    if (droit === "non")
+      return void partagerFichier(carte.fichier, true).then((x) => {
+        setSuite(x);
+        if (x === "partage" || x === "enregistre") resterComme();
+      });
     let url = lien?.de === de ? lien.url : "";
     if (!url) {
-      const j = await appel("lettre", { phrase, role, image: await enDonnees(carte.fichier), moment: joint, matin: surprise }, "Il fait sa valise…");
+      const j = await appel("lettre", { phrase, role, image: await enDonnees(carte.fichier), fond, moment: joint, matin: surprise }, "Il fait sa valise…");
       if (!j?.lettre) return;
       url = `${window.location.origin}/m/mot/${j.lettre}`;
       setLien({ de, url });
     }
     const x = await partagerLien(surprise ? "J’ai une surprise pour toi :" : joint ? `Regarde à ${minutesVideo(joint.la)} :` : "Mon Mini-moi a un message pour toi :", url);
     if (x === "partage") {
+      resterComme();
       // (parti : le prochain ami aura son lien à lui)
       setLien(null);
       setMessage("");
@@ -455,8 +465,8 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
       />
     );
   return (
-    <EcranMini nav={nav} cote={cote} plein decor={role} tchat={`message grand${fini ? " sans-nav" : ""}`} retour={pas === "age" ? () => setPas("message") : fini} erreur={erreur} attente={attente}>
-      <SceneMoi {...moi} dit={pas === "age" ? "Ton ami va pouvoir me répondre ici !" : phrase ? enBref(phrase) : parti ? "C’est parti !" : "Je lui dis quoi ?"} hauteur={190} titre={<h1>{pas === "message" ? "Nouveau message" : ""}</h1>} />
+    <EcranMini nav={nav} cote={cote} plein decor={role} sol={comme.sol} tchat={`message grand${fini ? " sans-nav" : ""}`} retour={pas === "age" ? () => setPas("message") : fini} erreur={erreur} attente={attente}>
+      <SceneMoi {...moi} dit={pas === "age" ? "Ton ami va pouvoir me répondre ici !" : phrase ? enBref(phrase) : parti ? "C’est parti !" : "Je lui dis quoi ?"} hauteur={190} monde={{ fond }} titre={<><h1>{pas === "message" ? "Nouveau message" : ""}</h1>{pas === "message" ? <Glisser vers={comme.voisin} /> : null}</>} />
       {pas === "age" ? (
         <div className="pm-message">
           <DateNaissance change={setNaissance} />
@@ -469,7 +479,8 @@ export function NouveauMessage({ jeton, moi, droit, email, appel, erreur, attent
         <div className="pm-message">
           {joint ? <MomentJoint m={joint} oter={() => setJoint(undefined)} /> : null}
           {surprise ? <MatinJoint image={image} oter={() => setSurprise(undefined)} /> : null}
-          {phrase ? null : (
+          <ChoisirLaScene {...comme} minis={minis} />
+          {phrase || comme.ouvert ? null : (
             <div className="pm-pilules" role="group" aria-label="Des idées">
               {(surprise ? IDEES_DU_MATIN : IDEES).map((p, k) => (
                 <button key={p} type="button" className="pm-pilule b pm-verre" onClick={() => ecrire(p)} data-idee-message={k}>
@@ -551,7 +562,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
       dessus={pieces.dessus}
       voix={pieces.voix}
       voisin={lue ? { place: <PlaceLibre prenom={x.prenom} bouton={x.ami ? `Faire asseoir ${x.prenom}` : x.cadeau === "offert" ? "Mini-moi offert" : invite ? "Invitation envoyée" : `Inviter ${x.prenom}`} faire={x.ami ? () => decider("amis") : () => venir("place")} /> } : undefined}
-      monde={monde.la}
+      monde={dansSonDecor(monde.la, x.fond)}
       droite={x.ciel ? <BoutonCiel ouvert={monde.ouvert} neuf={!x.monde} faire={() => {
         setPlace(null);
         monde.ouvrir();
