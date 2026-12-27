@@ -41,6 +41,7 @@ import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-s
 import { offrirSonMiniMoi, rattraperCadeaux, cielDansLaLettre, gesteDansLaLettre, cielParLAmi, deciderReponse, direAge, effacerReponse, envoyerLettre, abonnerLAmi, continuerLettre, deposerDansLaLettre, deposerParLAmi, ecrireDansLaLettre, lettrePublique, pieceDansLaLettre, proposerAmis, repondreLettre, retirerDeLaLettre, retirerParLAmi, signalerAmi, signalerLettre, suiteLettre } from "@/lib/direct/mini-lettres-serveur";
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
+import { envoyerAttention, vivreAttention } from "@/lib/direct/mini-attentions-serveur";
 import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
 import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
@@ -248,6 +249,15 @@ export async function POST(request: Request) {
       if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "ciel") {
       const r = await changerMonde(supabase, c, p?.ami, p?.monde, p?.role);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "attention") {
+      const r = await envoyerAttention(supabase, c, p?.ami, p?.envoi);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      // (🚶 leur marche se filme une seule fois, pendant que l'invitation est déjà partie)
+      after(() => Promise.all(r.films.map((x) => filmerGeste(supabase, x.carnet, x.role, "marche").catch((e) => console.warn("[mini] marche", e instanceof Error ? e.message : String(e))))));
+      return NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "vivre-attention") {
+      const r = await vivreAttention(supabase, c, p?.ami, p?.message, p?.oui);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "offrir") {
       const r = await offrirSonMiniMoi(supabase, c, p?.id, { renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
