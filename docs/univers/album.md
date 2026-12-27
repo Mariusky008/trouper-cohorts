@@ -722,7 +722,7 @@ vidéo qui nous a marqué ». Maquette validée : https://claude.ai/artifact/QNs
 | Ses passions | trois parmi neuf, en touchant des bulles autour de son Mini-moi, **jamais une grille** ; chaque bulle montre une vidéo du jour |
 | Trois vidéos | une par passion ; « En voir d'autres » passe aux suivantes |
 | « Là ! » | la vidéo s'arrête sur la seconde (± 1 s) ; il choisit sa réaction : MDR !, Quoi ?!, La honte…, J'adore ! (son Démon, s'il l'a) |
-| À qui | « Pour moi » (un lien, à la seconde, chez son Ange gardien), un ami, un ami sans compte déjà lu, ou un nouvel ami par un lien |
+| À qui | « Pour moi » (un lien, à la seconde, chez son Ange gardien), un ami, un ami sans compte déjà lu, un nouvel ami par un lien (« WhatsApp »), ou « Réseaux » (§ 30.10) |
 | Rien ne part tout seul | la vidéo se pose au-dessus du champ ; un mot si l'on veut, puis il envoie |
 | Chez l'ami | prête trois secondes avant ; il la lance ; à la seconde, le Mini-moi réagit **sous** la vidéo ; sans compte, il répond là |
 | ▶️ YouTube | rien devant le lecteur, ses boutons à lui, 200 × 200 px au moins, aucune vidéo copiée |
@@ -774,6 +774,19 @@ Les Mini-moi pour rire (80 ans, bébé, zombie, diva) : `mini-clikme.md` § 3.12
 
 Code : `mini-videos.ts`, `mini-videos-serveur.ts`, `src/app/m/videos.tsx` ; une pièce `moment` (`mini-pieces.ts`), portée aussi par une
 lettre (`mini-lettres.ts`). Rangé dans `mini/<id>/passions.json`. Essai : `mini-videos.mjs`.
+
+### 30.10 À quoi sert « Là ! » (27 décembre 2026)
+
+Le propriétaire : « on ne sait pas ce que veut dire "Touche Là !" ; il faudrait préciser qu'on peut partager le moment précis à un ami,
+sur la messagerie, WhatsApp ou les réseaux sociaux ».
+
+- Avant : son Mini-moi dit « Un moment à montrer ? Touche « Là ! » », et sous le bouton « Partage ce moment précis / Messages, WhatsApp,
+  réseaux ».
+- Après : ses amis défilent ; « WhatsApp » et « Réseaux » ne défilent pas, on les voit toujours.
+- « WhatsApp » : le lien pour **un** ami, qui peut répondre (§ 12).
+- « Réseaux » : **jamais ce lien**, une seule personne peut y répondre, et un inconnu n'a pas à lui écrire. Une image (son Mini-moi, sa
+  réaction, la seconde, le titre) et la vidéo YouTube à cette seconde partent par la feuille de partage du téléphone. Sur un ordinateur :
+  Facebook, X, l'image à enregistrer, le lien à copier. L'image ne reprend rien de la vidéo.
 
 ## 31. 🌅 La surprise du matin
 
