@@ -8,14 +8,14 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { boiteVisible, detourer } from "@/lib/direct/detourage-vert";
 import { deQui, roleMini, type FilPublic, type MessagePublic, type RoleMini } from "@/lib/direct/mini-clikme";
-import { GESTES, gesteMini, joueSeul, pourTous, saitFaire, type DroitCoups, type Effet, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
+import { GESTES, gesteMini, joueSeul, pourTous, saitFaire, seFilme, type DroitCoups, type Effet, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
 import { PHRASE, REPONSE, type MotLettre } from "@/lib/direct/mini-lettres";
 import { Trace } from "./ecrans";
 import { Tete } from "./messagerie";
 
 type UnGeste = Extract<MessagePublic, { quoi: "geste" }>;
 /** Une image de la vidéo, sans son vert ; rend la place du Mini-moi dedans. */
-function dessiner(c: HTMLCanvasElement, v: HTMLVideoElement) {
+export function dessiner(c: HTMLCanvasElement, v: HTMLVideoElement) {
   const g = c.getContext("2d", { willReadFrequently: true });
   if (!g || !v.videoWidth) return null;
   if (c.width !== v.videoWidth) Object.assign(c, { width: v.videoWidth, height: v.videoHeight });
@@ -140,7 +140,7 @@ export function Envol({ src: adresse, hauteur, miroir, pret, fini }: { src: stri
 
 /** 🍅 À deux : l'un agit, l'autre subit. Chacun a sa vidéo ; `relais` les accorde (voir `RushDuGeste`). */
 export type Coup = { effet: Effet; part: "agit" | "subit"; relais: EventTarget };
-const rouge = (d: Uint8ClampedArray, k: number) => d[k + 3] > 100 && d[k] > 120 && d[k + 1] < d[k] * 0.45 && d[k + 2] < d[k] * 0.45;
+export const rouge = (d: Uint8ClampedArray, k: number) => d[k + 3] > 100 && d[k] > 120 && d[k + 1] < d[k] * 0.45 && d[k + 2] < d[k] * 0.45;
 /** Combien de points comptent entre deux colonnes (de 0 à 1) : rouges (la tomate), ou lui. */
 function compter({ data, width, height }: ImageData, de: number, a: number, quoi: "rouge" | "lui"): number {
   let n = 0;
@@ -319,7 +319,8 @@ export function Bibliotheque({ seul, roles, role, gestes, coups, lu, changer, fa
         </div>
       ) : null}
       <div className="quoi">
-        {GESTES.filter((g) => saitFaire(role, g.cle) && (pourTous(g.cle) || coups !== "non") && (g.cle !== "vu" || lu)).map((g) => {
+        {/* (🌟 ses pouvoirs, eux, se jouent sur un message : `super.tsx`) */}
+        {GESTES.filter((g) => seFilme(g.cle) && saitFaire(role, g.cle) && (pourTous(g.cle) || coups !== "non") && (g.cle !== "vu" || lu)).map((g) => {
           const clip = gestes.find((x) => x.role === role && x.geste === g.cle)?.clip ?? "";
           const aDeux = seul && !joueSeul(g.cle);
           return (
@@ -369,6 +370,8 @@ export function useGestes(fil: Pick<FilPublic, "messages"> | null, nom: string) 
     joue,
     tour,
     fini,
+    /** 🌟 les messages que quelqu'un a soulevés (déjà vus) : ils gardent leur liseré d'or */
+    souleves: new Set(gestes.filter((m) => m.geste === "soulever" && vus?.has(m.id)).map((m) => m.sur)),
     vite: gestes.some((m) => m.attend),
     /** ce qu'il dit pendant qu'on le filme */
     dit: attend ? (gesteMini(attend.geste)?.attente ?? "") : "",

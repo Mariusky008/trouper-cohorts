@@ -85,6 +85,10 @@ const STYLES = `
 .pm-cr-six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pm-cr-six.quatre{grid-template-columns:repeat(4,minmax(0,1fr))}
 .pm-cr-six button{position:relative;height:122px;border-radius:20px;overflow:hidden;border:2px solid #ffffff33;background:#2c1b3a center/cover;color:#fff;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding:0 2px 7px;font:800 14px/1.1 var(--pm-texte),sans-serif}
+.pm-cr-six.super{grid-template-columns:1fr;margin-bottom:10px}
+.pm-cr-six.super button{height:148px;border-color:#ffcf56;background-position:50% 40%;font-size:16px}
+.pm-cr-six.super img{height:190px}
+.pm-cr-six.super b{background:linear-gradient(180deg,#33260f,#140e06);color:#ffe9b0;border:1.500px solid #ffcf56;padding:4px 14px}
 .pm-cr-six.quatre button{height:104px;font-size:12px}
 .pm-cr-six img{position:absolute;left:50%;top:9px;height:150px;transform:translateX(-50%);max-width:none}
 .pm-cr-six.quatre img{height:124px;top:6px}
