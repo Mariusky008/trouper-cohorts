@@ -57,7 +57,8 @@ const b = await lancer({ args: ["--autoplay-policy=no-user-gesture-required", "-
 await mini(TOM, "mot", { ami: ID.LINA, texte: "Il neige chez moi !" });
 const l = await telephone(b);
 await ouvrir(l);
-vrai((await joue(l, "froid")) && (await ciel(l)) === "neige", "Tom avait écrit « il neige » : en ouvrant, il neige");
+// (le ciel change un instant après le début de la scène)
+vrai((await joue(l, "froid")) && (await l.waitForSelector("[data-ciel-vivant=neige]", { timeout: 5000 }).then(() => true, () => false)), "Tom avait écrit « il neige » : en ouvrant, il neige");
 await vue(l, "1-neige");
 vrai(await joue(l, "", 20_000), "la scène rend la main");
 await ouvrir(l);
