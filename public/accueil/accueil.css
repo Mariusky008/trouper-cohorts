@@ -14,17 +14,39 @@ h1{font-size:clamp(40px,10vw,84px)}
 .haut p{font-size:clamp(17px,1.7vw,21px);font-weight:700;color:#f3e8ff;text-shadow:0 2px 12px #000}
 @media(min-width:900px){.pe{left:calc(50% - 25vh - 230px);top:30%}.pk{right:calc(50% - 25vh - 230px);top:30%}.scene>video{object-fit:contain;object-position:50% 50%}.scene{background:url(/accueil/img/soir3.jpg) center/cover}.scene::before{content:"";position:absolute;inset:0;backdrop-filter:blur(28px) brightness(.7);-webkit-backdrop-filter:blur(28px) brightness(.7)}}
 
-/* Le décor, sur trois téléphones */
-.s2{position:relative;padding:64px max(16px,4vw) 72px;background:#0d0814}
-.tels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,44px);max-width:1080px;margin:0 auto}
-.tels figure{margin:0;display:grid;gap:14px;align-content:start}
+/* Les conversations jouées (conversations.js) */
+.conv{position:relative;overflow:hidden;border-radius:30px;width:100%;aspect-ratio:300/562;background:#27486f;box-shadow:0 0 0 7px #05030a,0 20px 50px #000b;transition:background-color 1s;text-align:left}
+.conv .st{position:absolute;inset:0 0 auto;aspect-ratio:480/560;container-type:size;overflow:visible}
+.conv .ci{position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(#000 88%,#0000);mask:linear-gradient(#000 88%,#0000)}
+.conv .fond{position:absolute;inset:0;background-size:cover;background-position:50% 100%;animation:fond 1s both}@keyframes fond{from{opacity:0}}
+.conv .lieu .fond{bottom:22cqh}.conv .fond video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.conv .mu{position:absolute;left:0;right:0;bottom:0;height:22.2cqh;background-size:cover;background-position:50% 0;-webkit-mask:linear-gradient(#000 45%,#0000);mask:linear-gradient(#000 45%,#0000)}
+.conv .nu{position:absolute;left:-1cqw;bottom:2cqh;width:102cqw;max-width:none;transition:filter 1s}
+.conv .mi{position:absolute;max-width:none;height:auto;transform-origin:50% 60%}.conv [hidden]{display:none}
+.conv .fx{position:absolute;left:0;top:0;width:100%;z-index:4;pointer-events:none}
+.conv .bd{font-size:clamp(17px,7.4cqw,23px);max-width:74cqw;z-index:6}
+.conv .tt{position:absolute;z-index:7;left:12px;top:12px;display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;color:#fff;text-shadow:0 1px 5px #000a}
+.conv .tt img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+.conv .ms{position:absolute;z-index:3;left:12px;right:12px;bottom:60px;display:flex;flex-direction:column;gap:6px;font-size:15.5px;line-height:1.3}
+.conv .ms p{position:relative;margin:0;max-width:84%;padding:8px 13px;border-radius:18px;font-weight:800;animation:mot .35s both;transition:filter .3s}@keyframes mot{from{opacity:0;transform:translateY(10px)}}
+.conv .ms .moi{align-self:flex-end;background:#ffd36b;color:#1a1024;border-bottom-right-radius:5px}.conv .ms .lui{align-self:flex-start;background:#fff;color:#1a1024;border-bottom-left-radius:5px}
+.conv .ms .sys{align-self:center;padding:0;font-size:13px;color:#ffffffd0}.conv .ms p:nth-last-child(n+5){display:none}
+.conv .ec{position:absolute;left:12px;right:12px;bottom:12px;border-radius:20px;background:#ffffff1f;color:#ffffffb8;padding:9px 14px;font-weight:700;font-size:14.5px}
+.doigt{position:absolute;right:16px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:#ff2e9366;border:3px solid #ff2e93;animation:doigt .9s both}@keyframes doigt{0%{opacity:0;transform:scale(2)}45%{opacity:1;transform:scale(1)}60%{transform:scale(.72)}100%{opacity:0;transform:scale(1.5)}}
+/* 🌟 les règles du Super Mini-moi dans l'appli (src/app/m/super.tsx) */
+.pm-super{position:absolute;left:0;top:0;width:100%;height:100%;z-index:16;pointer-events:none;overflow:hidden}.pm-super.derriere{z-index:2}.pm-super.haut{z-index:17}.pm-super.eclats{z-index:18}.pm-super.videos{width:1px;height:1px;opacity:0}
+.pm-regarde .ms p:not(.vise){filter:brightness(.55)}.conv .ms p.parti{background:#0000;color:#0000;box-shadow:inset 0 0 0 1.5px #ffffff59}.conv .ms p.or,.pm-super .or{box-shadow:0 0 0 2px #ffcf56,0 0 22px #ffb52e8c}
+.pm-super .porte{position:absolute;left:0;top:0;margin:0;padding:8px 13px;border-radius:18px;border-bottom-left-radius:5px;background:#fff;color:#1a1024;font-size:15.5px;line-height:1.3;font-weight:800;transform-origin:50% 100%;filter:drop-shadow(0 8px 14px #0007)}
+
+.s2{position:relative;padding:72px max(16px,4vw) 80px;background:#0d0814}
+.s2 .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:clamp(28px,7vw,96px);align-items:center;max-width:1040px;margin:0 auto}
+.s2 h2{text-align:left;margin-bottom:28px}
+.pas{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.pas li{display:flex;gap:14px;font-weight:800;font-size:clamp(17px,1.9vw,22px);line-height:1.3;color:#a898b8;transition:color .4s}.pas li.on{color:#fff}
+.pas b{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:#ffffff1f;transition:.4s}.pas .on b{background:#ffd36b;color:#1a1024}
+@media(max-width:760px){.s2 .in{grid-template-columns:minmax(0,1fr);gap:26px}.s2 .tx{display:contents}.s2 h2{text-align:center;margin:0}.s2 .conv{width:min(300px,78vw);margin:0 auto}.pas{order:3;gap:12px}}
 .tel{position:relative;aspect-ratio:540/1097;border-radius:30px;overflow:hidden;background:#000;box-shadow:0 0 0 7px #05030a,0 20px 50px #000b}
 .tel video{width:100%;height:100%;object-fit:cover}
-.ou{justify-self:center;display:flex;align-items:center;gap:7px;font-weight:900;font-size:15px;white-space:nowrap;color:#e9dcf5}
-.ou img{width:28px;height:28px;border-radius:50%;object-fit:cover}
-figcaption{display:flex;gap:10px;font-weight:800;font-size:clamp(15px,1.5vw,18px);line-height:1.3}
-figcaption b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--jaune);color:#1c1026;font-weight:900}
-@media(max-width:760px){.tels{grid-template-columns:none;gap:34px}.tels figure{grid-template-columns:58% minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:14px;align-items:center}.tels .ou{grid-column:1;justify-self:center}.tels .tel{grid-column:1;grid-row:2}.tels figcaption{grid-column:2;grid-row:1 / span 2;flex-direction:column;font-size:16px}.tels figure:nth-child(2){grid-template-columns:minmax(0,1fr) 58%}.tels figure:nth-child(2) .ou,.tels figure:nth-child(2) .tel{grid-column:2}.tels figure:nth-child(2) figcaption{grid-column:1}}
 .s3{padding:64px max(16px,4vw) 80px;background:#140b20}
 .film{display:flex;gap:56px;align-items:center;justify-content:center;max-width:980px;margin:0 auto}
 .film .tel{width:min(340px,72vw);aspect-ratio:9/16;flex:none}
@@ -128,11 +150,10 @@ section .chapo{text-align:center;color:#c9b9d6;font-size:clamp(17px,1.8vw,21px);
 @media(max-width:760px){.att .in{grid-template-columns:minmax(0,1fr)}.att h2,.att .chapo{text-align:center;margin-left:auto}}
 
 /* Trois proches, trois décors */
-.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1040px;margin:0 auto}
-.trois figure{margin:0}.trois video{width:100%;aspect-ratio:480/584;object-fit:cover;border-radius:20px;background:#000}
-.trois figcaption{display:block;padding:12px 4px 0;font-size:17px}.trois b{all:unset;display:block;color:#ffd36b;font-size:19px;font-weight:900}
-@media(max-width:760px){.s4{padding-left:0;padding-right:0}.trois{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:0 16px;scroll-padding:16px;scrollbar-width:none}.trois figure{flex:0 0 70vw;scroll-snap-align:start}}
-
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,300px));justify-content:center;gap:clamp(18px,4vw,56px);max-width:1100px;margin:0 auto}
+.trois figure{margin:0}.trois figcaption{padding:22px 4px 0;font-weight:800;font-size:17px;line-height:1.3}.trois figcaption b{display:block;color:#ffd36b;font-size:19px;font-weight:900}
+.s4 small{display:block;text-align:center;margin:30px 16px 0;font-size:15px;font-weight:700;color:#c9b9d6}
+@media(max-width:760px){.s4{padding-left:0;padding-right:0}.trois{display:flex;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;gap:24px;padding:8px 11vw 0;scroll-padding:11vw;scrollbar-width:none}.trois figure{flex:0 0 min(300px,78vw);scroll-snap-align:start}}
 
 /* Invente un Mini-moi (cachée tant que l'onglet Mini-moi est éteint) */
 .cree{padding:76px max(16px,4vw) 84px;background:#c92f6b}
@@ -141,7 +162,7 @@ section .chapo{text-align:center;color:#c9b9d6;font-size:clamp(17px,1.8vw,21px);
 .troupe{display:flex;justify-content:center;align-items:flex-end;gap:clamp(6px,5vw,70px);margin:0 auto 34px;max-width:860px}
 .troupe figure{margin:0;display:grid;justify-items:center;gap:12px}
 .troupe img{height:clamp(150px,30vw,320px);width:auto;max-width:none}
-.troupe figcaption{display:block;text-align:center;font-size:clamp(14px,1.6vw,18px)}
+.troupe figcaption{display:block;font-weight:800;line-height:1.3;text-align:center;font-size:clamp(14px,1.6vw,18px)}
 .gain{display:grid;grid-template-columns:1fr 1fr;max-width:860px;margin:0 auto;border-radius:24px;overflow:hidden;color:#1a1024}
 .gain div{padding:26px clamp(18px,3vw,34px);background:#fff}.gain div+div{background:#ffd36b}
 .gain b{display:block;font:800 clamp(34px,5vw,54px)/1 "Baloo 2",sans-serif;margin-bottom:8px}

@@ -79,15 +79,22 @@ liste du 26 décembre. La page : `index.html`, `accueil.css`, `jeu.js` (et `comm
 2. **« Une dispute ? Faites-en une scène. »** : western, film policier, telenovela. **Trois messages, huit secondes**, comme l'appli le permet
    (`docs/univers/album.md` § 37). Le western et la telenovela sont tirés des essais de quinze secondes, sans rien tourner. Tribunal et espace
    n'ont jamais été tournés : pas montrés.
-3. « Ce que tu ne dis pas, ton décor le montre. » : inchangé.
+3. **« Elle écrit « Ça va. » Son décor dit le contraire. »** : une seule conversation jouée, trois étapes qui s'allument (l'orage et le Démon
+   d'Élodie, puis le coucher de soleil de Kilian). Elle remplace les trois téléphones filmés : le propriétaire, 28 décembre 2026, 17 h 02, « on a du
+   mal à comprendre en quelques secondes et les animations sont anciennes ».
 4. **« Kilian a écrit sur ta vitre. »** : la buée des attentions (§ 36), à essuyer du doigt. De haut en bas, le doigt fait défiler la page.
 5. « Les grands jours, tournez votre film à deux. » : le film sur la Lune, en trois étapes.
-6. « Chaque proche, son décor. » : trois scènes au lieu de six.
+6. **« Chaque proche, son décor. »** : trois vraies conversations de Kilian, l'une après l'autre (il le demande le même jour, 17 h). Élodie, sur le
+   toit : le **Super Mini-moi** soulève son message et le lui porte. Fabiano, au pont : le zombie du matin. Aurélia, au théâtre : l'ovation.
 7. **« Invente un Mini-moi. »** : créer le sien, ce qu'il rapporte, le concours du mois. **Des crédits, jamais « un revenu » ni de l'argent.** Elle
    suit l'interrupteur de l'onglet (`minisPourTous`, `docs/univers/onglet-mini-moi.md`) : `src/proxy.ts` pose un témoin d'une minute
    (`clikme_minis`), que `jeu.js` lit.
 8. « Un selfie. Trois Mini-moi. » : 2,99 €. **Le prix d'un film (« dès 1,50 € ») n'est écrit que là.**
 
 - La phrase de Jade, 21 ans, une testeuse : avec son accord, confirmé par le propriétaire le 28 décembre 2026.
-- Pas montrés tant qu'ils sont éteints : le Super Mini-moi, les abonnements.
+- `conversations.js` joue ces deux parties : une histoire par conversation (`HISTOIRES`), une seule à la fois, seulement quand on la voit. Les
+  Mini-moi sont filmés (`img/v-*.webp`) ; décors et boucles viennent de `/presentation/`. `super.js` est le vrai jeu du Super Mini-moi
+  (`src/app/m/super-jeu.ts`), le même fichier que la présentation privée : fabriqué, ne pas le modifier à la main. Il se charge en approchant.
+- Moins d'animations demandé sur l'appareil : la fin de chaque conversation, sans rien jouer.
+- Pas montrés tant qu'ils sont éteints : les abonnements.
 - Essai : `mini-entree.mjs`.
