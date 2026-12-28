@@ -165,6 +165,14 @@ export function Petit({ jeton }: { jeton: string }) {
     const t = window.setInterval(() => document.visibilityState === "visible" && void appel("suivre-vies"), 8_000);
     return () => window.clearInterval(t);
   }, [seFilme, appel]);
+  /** 🌟 Son Super Mini-moi s'entraîne : chaque passage le fait avancer (pas plus d'un quart d'heure de suite). */
+  const entraine = Boolean(c?.pouvoirs?.entraine);
+  useEffect(() => {
+    if (!entraine) return;
+    let reste = 60;
+    const t = window.setInterval(() => document.visibilityState === "visible" && reste-- > 0 && void appel("etat"), 15_000);
+    return () => window.clearInterval(t);
+  }, [entraine, appel]);
   /** 🔖 Son coin se lit quand « Messages » s'ouvre : la ligne du haut dit déjà ce qu'il y a rangé. */
   const lireGarde = onglet === "messages" && garde === null && Boolean(c?.roles.length);
   useEffect(() => {

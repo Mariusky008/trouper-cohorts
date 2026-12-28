@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { MARQUE } from "@/lib/marque";
 import { depotDans } from "./ma-figurine-serveur";
-import { estRoleMini, estRoleRire, prixDe, rireFermes, lotDe, mouvementMini, mouvementsFermes, nomLot, rolesFermes, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
+import { estAPart, estRoleMini, fermesAvec, prixDe, lotDe, mouvementMini, mouvementsFermes, nomLot, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
 import { garderEssai } from "./mini-rire-serveur";
 import { garderParEmail } from "./mini-compte-serveur";
 import { ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
@@ -46,12 +46,12 @@ async function lireCommande(supabase: Supabase, id: string): Promise<Commande | 
 export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unknown; tous: boolean; renonce: boolean; accord: unknown; origine: string }): Promise<Resultat<{ url: string }>> {
   if (!venteMiniOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
   if (c.billet?.dort) return { erreur: "Ton Mini-moi doit d’abord se réveiller au comptoir.", statut: 409 };
-  const fermes: RoleMini[] = estRoleRire(o.role) ? rireFermes(c) : rolesFermes(c);
+  const fermes: RoleMini[] = fermesAvec(c, o.role);
   const mouvement = mouvementMini(o.role)?.cle;
   if (mouvement ? !mouvementsFermes(c).includes(mouvement) : !estRoleMini(o.role) || !fermes.includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
   // (🐣 ses tout premiers, sans avis chez un pro : le trio, pas un mouvement)
   const premier = !Object.keys(c.roles).length;
-  if (premier && (o.tous || mouvement || estRoleRire(o.role))) return { erreur: "Choisis-en un.", statut: 400 };
+  if (premier && (o.tous || mouvement || estAPart(o.role))) return { erreur: "Choisis-en un.", statut: 400 };
   if (o.tous && (mouvement || !tousAuPrix(fermes))) return { erreur: "Choisis-en un.", statut: 400 };
   if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
   if (!o.renonce) return { erreur: "Coche la case pour l’avoir tout de suite.", statut: 400 };

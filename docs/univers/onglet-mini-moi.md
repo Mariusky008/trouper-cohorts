@@ -47,8 +47,8 @@ le prix d'un film (`PERSONNES_POUR_UN_FILM`). Le gagnant du concours reçoit 40 
 
 ## 5. L'ouvrir
 
-Éteint pour tous : `MINIS_OUVERTS` dans `mini-crees.ts`, ou `CLIKME_MINIS=1` sur Vercel. Les Mini-moi du propriétaire (`?gestes=1`) l'ont
-déjà, avec six créations offertes (≈ 0,15 $ chacune, de vraies vidéos).
+Ouvert à tous depuis le 28 décembre 2026, à la demande du propriétaire : `MINIS_OUVERTS` dans `mini-crees.ts` (`false` le referme). Ses
+Mini-moi à lui (`?gestes=1`) ont six créations offertes (≈ 0,15 $ chacune, de vraies vidéos).
 
 **Le plafond.** Google s'arrête vers 40 à 50 vidéos par jour pour toute l'appli. On en garde 8 pour cet onglet (`CREATIONS_PAR_JOUR`) ; au-delà,
 « le studio est plein aujourd'hui » se dit avant de payer. À monter en même temps que le compte Google.
@@ -57,5 +57,6 @@ déjà, avec six créations offertes (≈ 0,15 $ chacune, de vraies vidéos).
 
 - Brancher le gagnant sur l'abonnement (« le Mini-moi du mois, avec ta tête ») : après la mise en ligne des abonnements.
 - « Avec ma tête » arrive dans les émoticônes, pas encore parmi les Mini-moi qu'on joue assis (il lui faudrait une image assise et ses gestes).
-- Le juriste, avant d'ouvrir : le concours, le visage des gens dans un catalogue payant, les conditions de vente.
+- Le concours et le visage des gens dans un catalogue payant : vus avec le juriste (le propriétaire, 28 décembre 2026).
+- Les conditions de vente (`/legal/terms`) ne parlent encore que de formations.
 - Les conversations par lien (l'ami sans compte).
