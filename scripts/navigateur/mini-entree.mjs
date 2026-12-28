@@ -33,6 +33,20 @@ vrai((await p.innerText("#fil")).includes("Quel dessert ?"), "une dispute, un au
 // (le Chromium libre de la CI ne lit pas le H.264 : la vidéo arrive ; ailleurs, elle se joue et la bulle parle)
 vrai(await p.evaluate(async () => { const x = await fetch(document.querySelector("#film").src, { headers: { range: "bytes=0-11" } }); return x.ok && (await x.text()).includes("ftyp"); }), "la scène arrive");
 if (await p.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.4d401f"') !== "")) await p.waitForFunction(() => document.querySelector("#film").currentTime > 0.5 && document.querySelector(".ecran .bd").textContent.includes("dessert"));
+// les conversations jouées (public/accueil/conversations.js) : l'orage d'Élodie, puis le Super Mini-moi qui lui porte son message
+// (cet essai demande moins d'animations : la fin s'affiche tout de suite ; dans une seconde page, elles se jouent pour de vrai)
+const anime = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: "no-preference" })).newPage();
+anime.on("pageerror", (x) => erreurs.push(String(x)));
+await anime.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+for (const x of [p, anime]) {
+  await x.locator(".s2 .conv").scrollIntoViewIfNeeded();
+  await x.waitForFunction(() => document.querySelector(".s2 .ms").textContent.includes("Ça me ferait vraiment du bien."), null, { timeout: 40_000 });
+  await x.locator(".s4 .conv").first().scrollIntoViewIfNeeded();
+  if (x === anime) await x.waitForSelector(".pm-super", { state: "attached", timeout: 40_000 });
+  await x.waitForSelector(".s4 .ms .or", { timeout: 60_000 });
+}
+await anime.context().close();
+vrai(true, "une émotion sans un mot, puis le café ; le Super Mini-moi porte le message à Élodie");
 await vue("0-accueil-clikme");
 
 // ─── rôle, selfie, prénom, ville ───
