@@ -203,7 +203,7 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, avant, re
         ) : null}
         <label className="pm-case">
           <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce-credits />
-          <span>Je les veux tout de suite : un crédit qui a servi ne peut plus être remboursé.</span>
+          <span>Je les veux tout de suite : dès qu’un crédit sert, je perds mon délai de 14 jours pour changer d’avis, et il n’est plus remboursé.</span>
         </label>
         {formule ? <p>Le même montant est pris chaque mois, jusqu’à ce que tu arrêtes. Un e-mail te prévient trois jours avant.</p> : null}
         <div className="pm-pousse" />

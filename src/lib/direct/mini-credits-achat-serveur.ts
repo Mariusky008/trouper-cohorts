@@ -15,6 +15,7 @@ import { ajouterCredits, compte } from "./mini-credits-serveur";
 import { ageDuMois } from "./mini-lettres";
 import { CREDIT_CENTIMES, achatPossible, enCredits, enEuros, filmsEnMots, formuleDe, type CleFormule } from "./mini-film";
 import { MONDE_OUVERT } from "./mini-monde";
+import { PAGE_RENONCER } from "./mini-retractation";
 import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
 import { TVA_POURCENT } from "./serie-pro";
 
@@ -136,8 +137,8 @@ async function confirmer(o: Commande, to: string): Promise<void> {
     `Merci ! Tu as acheté ${enCredits(o.credits)} sur clikme.fr.`,
     `Prix : ${enEuros(o.credits)}, TVA ${TVA_POURCENT} % comprise, payé une fois, sans abonnement.`,
     "Un film de 8 secondes prend 6 crédits, ou 9 en haute qualité. Ils n’ont pas de date limite. Si un film rate, ses crédits te sont rendus.",
-    "Tu changes d’avis ? Pendant 14 jours, réponds à cet e-mail : on te rembourse les crédits qui n’ont pas servi.",
-    ...(o.renonce ? [`Le ${new Date(o.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })}, avant de payer, tu as demandé à les avoir tout de suite : un crédit qui a servi ne peut plus être remboursé.`] : []),
+    `Tu changes d’avis ? Pendant 14 jours, on te rembourse les crédits qui n’ont pas servi : renonce sur ${PAGE_RENONCER}, ou réponds à cet e-mail.`,
+    ...(o.renonce ? [`Le ${new Date(o.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })}, avant de payer, tu as demandé à les avoir tout de suite, et tu as reconnu perdre ton délai de 14 jours pour chaque crédit qui a servi : il n’est plus remboursé.`] : []),
     o.accord === "parent" ? "Tu as indiqué avoir moins de 18 ans et l’accord d’un parent. Si ce n’est pas le cas, un parent peut répondre à cet e-mail." : "Tu as indiqué avoir 18 ans ou plus.",
     "Garde cet e-mail : c’est la confirmation de ton achat.",
   ];
