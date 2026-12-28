@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FilPublic, MessagePublic } from "@/lib/direct/mini-clikme";
 import { PRIX_EMOTICONE, type CreePublic, type EmoticonePublique } from "@/lib/direct/mini-crees";
-import { enCredits } from "@/lib/direct/mini-film";
+import { enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { AvecGeste } from "./[jeton]/moi-vivant";
 import { appelMini } from "./appel";
 import { Trace } from "./ecrans";
@@ -96,7 +96,7 @@ export function useEmoticones(fil: Pick<FilPublic, "messages"> | null, o: { pren
           </button>
           {e.prenable && !m.moi && o.prendre ? (
             <button type="button" className="pm-pilule b pm-verre" onClick={() => o.prendre?.(e.mini)} data-moi-aussi>
-              L’envoyer moi aussi, {enCredits(PRIX_EMOTICONE)}
+              L’envoyer moi aussi, {enCreditsEtEuros(PRIX_EMOTICONE)}
             </button>
           ) : null}
         </div>

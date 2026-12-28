@@ -1,24 +1,27 @@
 /**
- * 💶 PAYER SON MINI-MOI INVENTÉ (`docs/univers/onglet-mini-moi.md`) : 9,99 €, une fois, par Stripe Checkout, sans webhook, comme les crédits
- * (`mini-credits-achat-serveur.ts`). L'idée est déjà vérifiée ; la commande et le Mini-moi portent le même identifiant : payé, il naît une
- * seule fois. S'il ne sort jamais (trois prises ratées), il est remboursé tout seul. Son lien privé ne part jamais chez Stripe.
+ * 🪙 PAYER SON MINI-MOI INVENTÉ (`docs/univers/onglet-mini-moi.md`) : 40 crédits, sans page de paiement (`docs/univers/album.md` § 22 ter).
+ * S'il ne sort jamais (trois prises ratées), ses crédits lui sont rendus tout seuls (`mini-crees-serveur.ts`).
+ *
+ * Avant le 28 décembre 2026 au soir, il se payait 9,99 € chez Stripe : ces commandes-là se vérifient, et se remboursent, toujours.
  */
+import { createHash } from "node:crypto";
 import { MARQUE } from "@/lib/marque";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, ecrireJson } from "./ma-figurine-serveur";
 import type { Carnet } from "./mini-clikme";
-import { lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { PRIX_CREATION_CENTIMES } from "./mini-crees";
-import { complet, lireCree, lireIdee, lireJsonDe, naitreCree, nomsDe, offertes, type Idee, type Refus } from "./mini-crees-serveur";
+import { lireCarnet } from "./mini-clikme-serveur";
+import { payerUneFois, rendreCredits } from "./mini-credits-serveur";
+import { PRIX_CREATION } from "./mini-crees";
+import { complet, lireCree, lireIdee, lireJsonDe, naitreCree, nomsDe, offertes, oublierIdee, type Idee, type Refus } from "./mini-crees-serveur";
+import { boursesDe, creditsDe } from "./mini-film-serveur";
 import { TVA_POURCENT } from "./serie-pro";
-import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
+import { ID_COMMANDE, leStripe } from "./serie-pro-paiement-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Commande = { carnet: string; idee: Idee; centimes: number; le: string; accord: "majeur" | "parent"; renonce: string; session?: string; paye?: string };
 const COMMANDES = "mini/_commandes-crees";
 const ATTENTE_MAX = 25 * 3_600_000;
 const attente = (carnet: string) => `${COMMANDES}/attente/${carnet}`;
-const PANNE = { erreur: "Le paiement ne répond pas. Réessaie dans un instant.", statut: 502 };
 const euros = (centimes: number) => `${(centimes / 100).toFixed(2).replace(".", ",")} €`;
 
 const ranger = async (supabase: Supabase, id: string, o: Commande) => {
@@ -26,37 +29,28 @@ const ranger = async (supabase: Supabase, id: string, o: Commande) => {
 };
 const lireCommande = async (supabase: Supabase, id: string) => (ID_COMMANDE.test(id) ? lireJsonDe<Commande>(supabase, `${COMMANDES}/${id}.json`) : null);
 
-/** 💳 La page de paiement ; ou, pour le propriétaire qui essaie, son Mini-moi tout de suite (`id`). */
-export async function creerSonMini(supabase: Supabase, c: Carnet, o: { idee: unknown; accord: unknown; renonce: boolean; origine: string }): Promise<{ url: string } | { id: string } | Refus> {
-  const idee = await lireIdee(supabase, c, o.idee);
-  if (!idee) return { erreur: "Ton idée n’est plus là. Écris-la encore une fois.", statut: 404 };
+/** 🪙 Pris dans ses crédits, il naît tout de suite ; ou, pour le propriétaire qui essaie, sans rien payer. */
+export async function creerSonMini(supabase: Supabase, c: Carnet, idee: unknown): Promise<{ id: string } | Refus> {
+  const x = await lireIdee(supabase, c, idee);
+  if (!x) return { erreur: "Ton idée n’est plus là. Écris-la encore une fois.", statut: 404 };
+  // (une idée, un Mini-moi : touché deux fois, ou coupé juste après avoir payé, c'est toujours le même)
+  const id = createHash("sha256").update(`${c.id} ${idee}`).digest("hex").slice(0, 16);
+  if (await lireCree(supabase, id)) return { id };
   if (await complet(supabase)) return { erreur: "Le studio est plein aujourd’hui. Reviens demain !", statut: 429 };
-  if (await offertes(supabase, c)) return { id: (await naitreCree(supabase, c, { ...idee, id: nouvelId(16), par: c.prenom })).id };
-  if (!venteProOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
-  if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
-  if (!o.renonce) return { erreur: "Coche la case pour l’avoir tout de suite.", statut: 400 };
-  const id = nouvelId(16);
-  const le = new Date().toISOString();
-  const commande: Commande = { carnet: c.id, idee, centimes: PRIX_CREATION_CENTIMES, le, accord: o.accord, renonce: le };
-  await ranger(supabase, id, commande);
+  if (await offertes(supabase, c)) return { id: (await naitreCree(supabase, c, { ...x, id, par: c.prenom })).id };
+  // (un achat payé dont il n'est pas revenu compte aussi)
+  await creditsDe(supabase, c);
+  const bourses = boursesDe(c);
+  if (!(await payerUneFois(supabase, bourses, `creation-${id}`, PRIX_CREATION))) return { erreur: "Il te manque des crédits.", statut: 402 };
   try {
-    const session = await (
-      await leStripe()
-    ).checkout.sessions.create({
-      mode: "payment",
-      line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: commande.centimes, product_data: { name: `Mon Mini-moi : ${idee.nom}`, description: `Payé une fois, à toi pour toujours · fabriqué tout de suite, sans délai de rétractation · TVA ${TVA_POURCENT} % comprise` } } }],
-      success_url: `${o.origine}/m/paye?mini=${id}`,
-      cancel_url: `${o.origine}/m/paye?annule=1`,
-      metadata: { quoi: "mini-creation", commande: id },
-    });
-    if (!session.url) return PANNE;
-    await ranger(supabase, id, { ...commande, session: session.id });
-    await ecrireJson(supabase, `${attente(c.id)}/${id}.json`, { le });
-    return { url: session.url };
+    await naitreCree(supabase, c, { ...x, id, par: c.prenom, bourses });
   } catch (e) {
-    console.warn("[mini] paiement d’une création", e instanceof Error ? e.message : String(e));
-    return PANNE;
+    // (cette idée ne sert plus : rendue, elle ne doit pas passer pour payée)
+    await oublierIdee(supabase, c, String(idee));
+    await rendreCredits(supabase, bourses, `creation-${id}`);
+    throw e;
   }
+  return { id };
 }
 
 /** ✉️ La confirmation écrite, AVANT la fabrication : sans elle, la loi lui garde ses 14 jours même s'il a coché la case. */

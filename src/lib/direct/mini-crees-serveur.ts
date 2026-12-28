@@ -45,10 +45,11 @@ export type Cree = Idee & {
   par: string;
   le: string;
   etat: EtatCree;
-  /** « avec ma tête » : l'original, et ce qui a été dépensé */
+  /** « avec ma tête » : l'original */
   source?: string;
+  /** où ses crédits ont été pris (à rendre s'il ne sort jamais) */
   bourses?: string[];
-  /** il a été payé en euros (à rembourser s'il ne sort jamais) */
+  /** (avant les crédits) il a été payé en euros (à rembourser s'il ne sort jamais) */
   commande?: string;
   public?: boolean;
   publieLe?: string;
@@ -148,6 +149,7 @@ export async function verifierIdee(supabase: Supabase, c: Carnet, o: { qui: unkn
   return { idee, double };
 }
 export const lireIdee = (supabase: Supabase, c: Carnet, id: unknown) => (typeof id === "string" && /^\d{4}-\d\d-\d\d-[0-9a-f]{10}$/.test(id) ? lireJsonDe<Idee>(supabase, `${dossier(c.id)}/idees/${id}.json`) : Promise.resolve(null));
+export const oublierIdee = (supabase: Supabase, c: Carnet, id: string) => effacer(supabase, [`${dossier(c.id)}/idees/${id}.json`]);
 
 /** 💶 Plus rien ne se tourne aujourd'hui : on le dit avant de faire payer. */
 export const complet = async (supabase: Supabase) => (await nomsDe(supabase, `${JOURS}/${jourParis()}`, 1000)).length >= CREATIONS_PAR_JOUR;
@@ -250,12 +252,15 @@ const arrive = async (supabase: Supabase, x: Cree) => {
   if (!(await poserUneFois(supabase, `${chez(x.id)}/prevenu.json`, {}))) return;
   await prevenirMini(supabase, x.de, { titre: "Ton Mini-moi est prêt", corps: x.nom, url: `/m#mini-${x.id}`, tag: `mini-${x.id}` }).catch((e) => console.warn("[mini] prévenir", e instanceof Error ? e.message : String(e)));
 };
+/** Ce qu'on lui rend s'il ne sort jamais. */
+const renduDe = (x: Cree): CreePublic["rendu"] => (x.source || x.bourses ? "credits" : x.commande ? "euros" : "");
 /** 💛 Il ne sortira pas : ce qu'il a payé lui est rendu, une seule fois. */
 async function rater(supabase: Supabase, x: Cree): Promise<void> {
-  if (x.source) await rendreCredits(supabase, x.bourses ?? [x.de], `tete-${x.id}`);
+  const rendu = renduDe(x);
+  if (rendu === "credits") await rendreCredits(supabase, x.bourses ?? [x.de], `${x.source ? "tete" : "creation"}-${x.id}`);
   else if (x.commande) await rembourserCreation(supabase, x.commande);
   await changer(supabase, x.id, { etat: "rate" });
-  await prevenirMini(supabase, x.de, { titre: "Ton Mini-moi n’est pas sorti", corps: x.source ? "Tes crédits te sont rendus." : x.commande ? "Tu es remboursé." : "Essaie une autre idée.", url: `/m#mini-${x.id}`, tag: `mini-${x.id}` }).catch(() => undefined);
+  await prevenirMini(supabase, x.de, { titre: "Ton Mini-moi n’est pas sorti", corps: rendu === "credits" ? "Tes crédits te sont rendus." : rendu ? "Tu es remboursé." : "Essaie une autre idée.", url: `/m#mini-${x.id}`, tag: `mini-${x.id}` }).catch(() => undefined);
 }
 
 // ─── à qui il est, et ce qu'on en voit ───────────────────────────────────────────────────────────────────────────────────
@@ -279,7 +284,7 @@ const ses = async (supabase: Supabase, x: Cree) => {
 };
 async function enPublic(supabase: Supabase, x: Cree, o: { quoi: AMoi; vote: string; concours: string }): Promise<CreePublic> {
   const [fichiers, par, preneurs] = await Promise.all([ses(supabase, x), auteur(supabase, x), o.quoi === "cree" ? nomsDe(supabase, `${PRIS}/${x.id}`) : []]);
-  return { id: x.id, nom: x.nom, geste: x.geste, par, ...fichiers, aMoi: o.quoi, etat: x.etat, public: Boolean(x.public), concourt: Boolean(x.public && x.concours === o.concours), vote: o.vote === x.id, double: x.double, personnes: preneurs.length };
+  return { id: x.id, nom: x.nom, geste: x.geste, par, ...fichiers, aMoi: o.quoi, etat: x.etat, public: Boolean(x.public), concourt: Boolean(x.public && x.concours === o.concours), vote: o.vote === x.id, double: x.double, personnes: preneurs.length, rendu: x.etat === "rate" ? renduDe(x) : "" };
 }
 /** Celui d'un autre avec sa tête : le prénom de qui l'a inventé, tant qu'il est là. */
 const auteur = async (supabase: Supabase, x: Cree) => (x.source ? ((await lireCree(supabase, x.source))?.par ?? "") : x.par);
@@ -301,7 +306,7 @@ export async function cataloguePublic(supabase: Supabase, c: Carnet): Promise<Ca
   const [publics, liste, vote, bourse, plein, avant] = await Promise.all([lesPublics(supabase), miensPublics(supabase, c), sonVote(supabase, concours.cle, c.id), creditsDe(supabase, c), complet(supabase), gagnantDAvant(supabase, concours.cle)]);
   const minis = await Promise.all(publics.map(async (x) => liste.find((y) => y.id === x.id) ?? enPublic(supabase, x, { quoi: "", vote, concours: concours.cle })));
   const age = ageDuMois(c.naissance);
-  return { minis, miens: liste, concours, gagnant: avant, credits: bourse.solde, premier: bourse.premier, vente: venteMiniOuverte(), offert: await offertes(supabase, c), complet: plein, publier: age === null ? "age" : age >= AGE_POUR_PUBLIER ? "oui" : "non" };
+  return { minis, miens: liste, concours, gagnant: avant, credits: bourse.solde, abonnement: bourse.abonnement, vente: venteMiniOuverte(), offert: await offertes(supabase, c), complet: plein, publier: age === null ? "age" : age >= AGE_POUR_PUBLIER ? "oui" : "non" };
 }
 /** 🧪 Le propriétaire essaie sans payer. */
 export const offertes = async (supabase: Supabase, c: Carnet) => Boolean(c.essaiGestes) && (await lesMiens(supabase, c)).filter((x) => x.quoi === "cree").length < CREATIONS_OFFERTES;
