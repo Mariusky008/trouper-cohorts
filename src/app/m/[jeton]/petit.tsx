@@ -942,6 +942,9 @@ export function Petit({ jeton }: { jeton: string }) {
       <>
         <RegleNotif jeton={jeton} ouvrir={previens} />
         <RegleAbonnement jeton={jeton} ouvrir={() => ouvrir({ quoi: "abonnement" })} />
+        <Link className="pm-lien" style={{ alignSelf: "center", display: "flex", alignItems: "center" }} href="/m/retractation" data-renoncer>
+          Un achat à annuler ? Renoncer au contrat ici
+        </Link>
         <button type="button" className="pm-regle" role="switch" aria-checked={c.figurant === true} onClick={() => void appel("figurant", { oui: c.figurant !== true })} data-regle-figurant style={{ marginTop: 22 }}>
           <span style={{ flex: 1 }}>
             <b>Les commerçants de {c.ville}</b>
