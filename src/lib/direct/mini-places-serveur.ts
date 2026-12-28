@@ -19,7 +19,7 @@ import { fabriquerRire } from "./mini-rire-serveur";
 import { fabriquerSuper } from "./mini-super-serveur";
 import { devenirAmis } from "./mini-amis-serveur";
 import { rangerFigurant } from "./mini-figurant-serveur";
-import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMini } from "./mini-clikme-serveur";
+import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMiniDans } from "./mini-clikme-serveur";
 import { miniMoiDepuisSelfie, miniMoiTransforme, tenueClient } from "./serie-pro-mini-moi-serveur";
 import { consigneDepuisSelfie } from "./serie-pro";
 import { telValide } from "./serie-pro-avis";
@@ -188,12 +188,12 @@ export async function reserverPlace(
   return { jeton: lien };
 }
 /** L'image du moteur → son Mini-moi détouré, au plus juste, dans son carnet. */
-export async function rangerDetoure(supabase: Supabase, id: string, role: Parameters<typeof rangerMini>[2], im: Buffer): Promise<void> {
+export const rangerDetoure = (supabase: Supabase, id: string, role: RoleMini, im: Buffer) => rangerDetoureDans(depotDans(supabase, `${dossier(id)}/roles/${role}`), im);
+export async function rangerDetoureDans(d: ReturnType<typeof depotDans>, im: Buffer): Promise<void> {
   // (`rangerImage` détoure et range ; on garde ce qu'il écrit au lieu de le déposer)
   let assis: Buffer | null = null;
-  const d = depotDans(supabase, `${dossier(id)}/roles/${role}`);
   await rangerImage({ ...d, ecrire: async (nom, octets) => (nom === "assis.webp" ? ((assis = octets), true) : true) }, im);
-  await rangerMini(supabase, id, role, im, assis ?? im);
+  await rangerMiniDans(d, im, assis ?? im);
 }
 
 export async function billetPublic(supabase: Supabase, c: Carnet): Promise<CarnetPublic["billet"]> {

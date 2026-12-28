@@ -1,0 +1,61 @@
+# L'onglet « Mini-moi » : créer le sien, prendre celui d'un autre, le concours du mois
+
+Décidé par le propriétaire le 28 décembre 2026. Maquette validée : https://claude.ai/artifact/Fcgf12Cu5fMvdfEuhy6ypG
+Il est dans le petit ClikMe (`/m/<jeton>`), quatrième onglet du menu, entre Messages et Moi.
+
+## 1. L'idée, avec ses mots
+
+- « il obtient son mini moi personnalisé et ensuite il décide s'il le met public » : personne n'accepte ni ne refuse un Mini-moi.
+- « comme on utiliserait un smiley » : celui d'un autre se touche dans la conversation, surgit **entre les deux Mini-moi** quelques secondes.
+- « qu'il fasse quelque chose de spécifique que l'autre utilisateur a créé, autrement le Mini-moi n'aura aucun intérêt » : le geste est
+  la moitié de la création. C'est toujours lui qu'on voit, jamais une image fixe.
+
+## 2. Les prix et les gains
+
+| Quoi | Prix | Ce que ça nous coûte |
+| --- | --- | --- |
+| Créer le sien | 9,99 € (Stripe) | une image et une vidéo de 3 s, ≈ 0,15 $ |
+| Prendre celui d'un autre en émoticône | 1 crédit (0,25 €) | rien, il est déjà filmé |
+| L'avoir avec sa tête | 4 crédits (1 €) | ≈ 0,15 $ |
+
+Son créateur gagne 1 crédit toutes les deux personnes (chacune ne compte qu'une fois). L'écran le dit en films : le nombre de personnes suit
+le prix d'un film (`PERSONNES_POUR_UN_FILM`). Le gagnant du concours reçoit 40 crédits (10 €).
+
+## 3. Le parcours
+
+1. **Créer** : « Qui est-ce ? » (40 lettres), « Ce qu'il fait quand on l'envoie » (90 lettres). Avant de payer, le moteur de texte vérifie :
+   pas de vraie personne, pas de personnage connu, rien d'interdit, un geste qu'on peut filmer, et si ce geste existe déjà au catalogue.
+   Ce qui est payé est exactement ce qui a été vérifié (`idees/<id>.json`). Moteur muet : on ne fait pas payer.
+2. **Payer** : âge, accord d'un parent, « tout de suite », e-mail de confirmation, comme les autres achats.
+3. **On le filme** : une image debout sur le vert à partir de son Mini-moi « moi », puis son geste. Trois prises au plus ; sinon il est
+   **remboursé tout seul** (ou ses crédits rendus). Il peut fermer l'appli : une notification le prévient.
+4. **Décider** : « Juste moi » ou « Tout le monde ». Public : 18 ans et plus, un geste que personne ne fait encore. Il peut changer d'avis ;
+   ceux qui l'ont pris le gardent.
+5. **Prendre** : l'émoticône arrive tout de suite, pour toujours. Avec sa tête, elle se filme, et arrive aussi dans ses émoticônes.
+6. **Envoyer** : le petit visage de la conversation ouvre « Émoticônes » et « Mon Mini-moi ». Entre amis seulement, pas encore dans les
+   conversations par lien. Même règle d'âge que les photos ; « Plus de gestes ici » les cache aussi.
+7. **Voter** : un vote par personne, qu'on peut changer, pas pour soi. Jusqu'au 24 ; dès le 25, c'est le concours du mois d'après. Le plus de
+   votes gagne, à égalité le premier arrivé ; sans aucun vote, pas de gagnant.
+
+## 4. Où c'est
+
+- La forme, les prix, les dates : `src/lib/direct/mini-crees.ts`.
+- Le serveur : `mini-crees-serveur.ts` (tout le rangement est décrit en tête), `mini-creation-achat-serveur.ts`, `mini-concours-serveur.ts`.
+- La route : `/api/mini/crees`. Les écrans : `src/app/m/crees.tsx` ; dans la conversation : `src/app/m/emoticones.tsx`.
+- Signalés : `/admin/humain/signales` (« L'effacer pour tout le monde »).
+- L'essai, à 0 $ : `scripts/navigateur/mini-crees.mjs`.
+
+## 5. L'ouvrir
+
+Éteint pour tous : `MINIS_OUVERTS` dans `mini-crees.ts`, ou `CLIKME_MINIS=1` sur Vercel. Les Mini-moi du propriétaire (`?gestes=1`) l'ont
+déjà, avec six créations offertes (≈ 0,15 $ chacune, de vraies vidéos).
+
+**Le plafond.** Google s'arrête vers 40 à 50 vidéos par jour pour toute l'appli. On en garde 8 pour cet onglet (`CREATIONS_PAR_JOUR`) ; au-delà,
+« le studio est plein aujourd'hui » se dit avant de payer. À monter en même temps que le compte Google.
+
+## 6. Ce qui reste
+
+- Brancher le gagnant sur l'abonnement (« le Mini-moi du mois, avec ta tête ») : après la mise en ligne des abonnements.
+- « Avec ma tête » arrive dans les émoticônes, pas encore parmi les Mini-moi qu'on joue assis (il lui faudrait une image assise et ses gestes).
+- Le juriste, avant d'ouvrir : le concours, le visage des gens dans un catalogue payant, les conditions de vente.
+- Les conversations par lien (l'ami sans compte).
