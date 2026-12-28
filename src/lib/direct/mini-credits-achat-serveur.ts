@@ -13,7 +13,7 @@ import { lireCarnet } from "./mini-clikme-serveur";
 import { aboOuvert, commencerAbo, confirmerAbo, couperAbo, enCours, relireAbo } from "./mini-abo-serveur";
 import { ajouterCredits, compte } from "./mini-credits-serveur";
 import { ageDuMois } from "./mini-lettres";
-import { CREDIT_CENTIMES, achatPossible, enCredits, enEuros, enFilms, formuleDe, type CleFormule } from "./mini-film";
+import { CREDIT_CENTIMES, achatPossible, enCredits, enEuros, filmsEnMots, formuleDe, type CleFormule } from "./mini-film";
 import { MONDE_OUVERT } from "./mini-monde";
 import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
 import { TVA_POURCENT } from "./serie-pro";
@@ -58,7 +58,7 @@ export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: un
       await leStripe()
     ).checkout.sessions.create({
       mode: "payment",
-      line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: commande.centimes, product_data: { name: `${credits} crédits ${MARQUE}`, description: `1 crédit = 1 seconde de film · sans date limite · remboursés sous 14 jours s’ils ne servent pas · TVA ${TVA_POURCENT} % comprise` } } }],
+      line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: commande.centimes, product_data: { name: `${credits} crédits ${MARQUE}`, description: `${filmsEnMots(credits)} · sans date limite · remboursés sous 14 jours s’ils ne servent pas · TVA ${TVA_POURCENT} % comprise` } } }],
       success_url: `${o.origine}/m/credits?commande=${id}`,
       cancel_url: `${o.origine}/m/credits?annule=1`,
       metadata: { quoi: "mini-credits", commande: id },
@@ -93,7 +93,7 @@ export async function sAbonner(supabase: Supabase, c: Carnet, o: { ami: unknown;
       await leStripe()
     ).checkout.sessions.create({
       mode: "subscription",
-      line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: f.centimes, recurring: { interval: "month" }, product_data: { name: `Abonnement ${MARQUE}`, description: `${enFilms(f.credits).films} films de 8 secondes et le nouveau Mini-moi, chaque mois · tu arrêtes quand tu veux · TVA ${TVA_POURCENT} % comprise` } } }],
+      line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: f.centimes, recurring: { interval: "month" }, product_data: { name: `Abonnement ${MARQUE}`, description: `${filmsEnMots(f.credits)}, et le nouveau Mini-moi, chaque mois · tu arrêtes quand tu veux · TVA ${TVA_POURCENT} % comprise` } } }],
       subscription_data: { metadata: { quoi: "mini-abonnement", commande: id } },
       success_url: `${o.origine}/m/credits?commande=${id}`,
       cancel_url: `${o.origine}/m/credits?annule=1`,
@@ -135,7 +135,7 @@ async function confirmer(o: Commande, to: string): Promise<void> {
   const lignes = [
     `Merci ! Tu as acheté ${enCredits(o.credits)} sur clikme.fr.`,
     `Prix : ${enEuros(o.credits)}, TVA ${TVA_POURCENT} % comprise, payé une fois, sans abonnement.`,
-    "Un crédit, c’est une seconde de film. Ils n’ont pas de date limite. Si un film rate, ses crédits te sont rendus.",
+    "Un film de 8 secondes prend 6 crédits, ou 9 en haute qualité. Ils n’ont pas de date limite. Si un film rate, ses crédits te sont rendus.",
     "Tu changes d’avis ? Pendant 14 jours, réponds à cet e-mail : on te rembourse les crédits qui n’ont pas servi.",
     ...(o.renonce ? [`Le ${new Date(o.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })}, avant de payer, tu as demandé à les avoir tout de suite : un crédit qui a servi ne peut plus être remboursé.`] : []),
     o.accord === "parent" ? "Tu as indiqué avoir moins de 18 ans et l’accord d’un parent. Si ce n’est pas le cas, un parent peut répondre à cet e-mail." : "Tu as indiqué avoir 18 ans ou plus.",

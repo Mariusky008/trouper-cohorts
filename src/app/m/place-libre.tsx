@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from "react";
 import { PRIX_MINI_CENTIMES, costume, deQui } from "@/lib/direct/mini-clikme";
 import type { EtatCadeau } from "@/lib/direct/mini-lettres";
-import { DUREES, enEuros } from "@/lib/direct/mini-film";
+import { SECONDES, creditsDuFilm, enEuros } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
 
 export type PourVenir = "place" | "film" | "geste";
@@ -143,7 +143,7 @@ export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, in
   return (
     <Feuille titre={pour === "film" ? `Un film avec ${prenom}` : pour === "geste" ? "Ça se joue à deux" : `Faire venir ${prenom}`} fermer={fermer} data-garder-sa-place="inviter" data-pour={pour}>
       <p className="pm-sous">
-        {pour === "film" ? `${DUREES[0]} secondes, vous deux dedans, ${enEuros(DUREES[0])}. ` : ""}
+        {pour === "film" ? `${SECONDES} secondes, vous deux dedans, dès ${enEuros(creditsDuFilm("normale"))}. ` : ""}
         {dejaMini ? `${prenom} a déjà un Mini-moi : il ne manque que « Devenir amis », dans votre conversation, sur son téléphone.` : pour === "place" ? "Pour s’asseoir là, il faut un Mini-moi : un selfie suffit." : "Il faut d’abord son Mini-moi."}
       </p>
       {/* (rien ne part sans lui : WhatsApp s'ouvre avec le message prêt, il le relit et l'envoie) */}

@@ -106,7 +106,7 @@ et voit lesquels ont servi. Un code offre ce que 2,99 € achètent (le trio, un
 On le tape sur l'écran de paiement (« J'ai un code »), ou on y colle tout le message reçu : le code y est retrouvé. Vérifié, 0 €, sans Stripe, ni âge ni délai à accepter. `mini-codes-serveur.ts`.
 
 **Plusieurs types** (26 décembre 2026, Marius : « donner différents types de crédit, pour 2 euros, pour 2,99 euros ») : en créant un code,
-il choisit le trio (2,99 €), un film (2 €), un long film (3,75 €), trois films (6 €) ou un autre nombre de crédits, et voit avant de
+il choisit le trio (2,99 €), un film (1,50 €), un film en haute qualité (2,25 €), trois films (4,50 €) ou un autre nombre de crédits, et voit avant de
 créer ce que ça lui coûtera chez Google. Un code de crédits se tape là où on les achète (`album.md` § 22). Les codes des commerçants sont à
 part, onglet « Pros » (`clikme-pro.md` § 12.14).
 

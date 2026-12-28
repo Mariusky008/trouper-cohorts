@@ -5,7 +5,7 @@
  * au concours du mois. Ici : la forme. Le serveur : `mini-crees-serveur.ts`, `mini-creation-achat-serveur.ts`, `mini-concours-serveur.ts`.
  */
 import { deQui, type Carnet } from "./mini-clikme";
-import { DUREES } from "./mini-film";
+import { creditsDuFilm } from "./mini-film";
 
 /** 🧪 Éteint : seuls les Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) voient l'onglet, et y créent sans payer. `true` : à tout le monde. */
 const MINIS_OUVERTS = false as boolean;
@@ -19,8 +19,8 @@ export const PRIX_AVEC_MA_TETE = 4;
 /** Ce que rapporte un Mini-moi public : 1 crédit toutes les deux personnes ; et 9,99 € en crédits au gagnant du concours. */
 export const PERSONNES_PAR_CREDIT = 2;
 export const CREDITS_DU_GAGNANT = 40;
-/** « 16 personnes le prennent : 1 film offert » (vrai tant qu'un film normal coûte ce prix-là). */
-export const PERSONNES_POUR_UN_FILM = DUREES[0] * PERSONNES_PAR_CREDIT;
+/** « 12 personnes le prennent : 1 film offert » (vrai tant qu'un film normal coûte ce prix-là). */
+export const PERSONNES_POUR_UN_FILM = creditsDuFilm("normale") * PERSONNES_PAR_CREDIT;
 
 export const QUI_MAX = 40;
 export const GESTE_MAX = 90;

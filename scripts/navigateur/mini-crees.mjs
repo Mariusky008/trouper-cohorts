@@ -82,7 +82,7 @@ await ouvrir(ROSE, `#mini-${PIRATE}`);
 await p.waitForSelector(`[data-fiche="${PIRATE}"] .pm-joue.la`, { timeout: 20_000 });
 await vue("4-a-toi");
 await p.click("[data-qui-s-en-sert]");
-vrai(/16 personnes le prennent\s+1 film offert\s+Il gagne le concours\s+10\s€ en crédits/.test(await p.innerText("[data-public=oui]")), "ce que ça rapporte est dit");
+vrai(/12 personnes le prennent\s+1 film offert\s+Il gagne le concours\s+10\s€ en crédits/.test(await p.innerText("[data-public=oui]")), "ce que ça rapporte est dit");
 await p.selectOption("[data-naissance-mois]", "04");
 await p.selectOption("[data-naissance-annee]", "1990");
 await vue("5-decider");

@@ -204,16 +204,18 @@ export function derniereRemiseGoogle(maintenant = Date.now()): number {
 const MODELE_SECOURS = "fal-ai/minimax/hailuo-2.3-fast/standard/image-to-video";
 const COUPE_SECOURS = { debut: 1.5, fin: 4.5 };
 const FORT_SECOURS = "Make the emotion strong and clear, exaggerated like a comedy actor; the facial expression must match the action, not the starting image.";
-const cleFal = () => s(process.env.FAL_KEY);
+export const cleFal = () => s(process.env.FAL_KEY);
 const secoursAllume = () => Boolean(cleFal()) && s(process.env.RUSHES_SECOURS) !== "0";
 /** (au plus quatre chez Hailuo en même temps) */
 const EN_MEME_TEMPS_SECOURS = 4;
-const urlFal = (u: string) => /^https:\/\/(queue\.fal\.run|([\w-]+\.)?fal\.media)\//.test(u);
+/** (`CLIKME_FAL_BASE` : un faux fal.ai, pour les essais seulement) */
+export const queueFal = () => s(process.env.CLIKME_FAL_BASE) || "https://queue.fal.run";
+export const estChezFal = (u: string) => /^https:\/\/(queue\.fal\.run|([\w-]+\.)?fal\.media)\//.test(u) || (Boolean(process.env.CLIKME_FAL_BASE) && u.startsWith(`${queueFal()}/`));
 
-async function appelFal(url: string, corps?: unknown): Promise<Record<string, unknown> | { erreur: string }> {
+export async function appelFal(url: string, corps?: unknown, entetes: Record<string, string> = {}): Promise<Record<string, unknown> | { erreur: string }> {
   const r = await fetch(url, {
     method: corps === undefined ? "GET" : "POST",
-    headers: { authorization: `Key ${cleFal()}`, "content-type": "application/json" },
+    headers: { authorization: `Key ${cleFal()}`, "content-type": "application/json", ...entetes },
     ...(corps === undefined ? {} : { body: JSON.stringify(corps) }),
     signal: AbortSignal.timeout(60_000),
   }).catch(() => null);
@@ -224,10 +226,10 @@ async function appelFal(url: string, corps?: unknown): Promise<Record<string, un
 }
 
 async function commanderChezFal(consigne: string, image: Buffer): Promise<{ id: string; statut: string; reponse: string } | { erreur: string }> {
-  const j = await appelFal(`https://queue.fal.run/${MODELE_SECOURS}`, { prompt: consigne, image_url: `data:image/png;base64,${image.toString("base64")}`, duration: "6", prompt_optimizer: false });
+  const j = await appelFal(`${queueFal()}/${MODELE_SECOURS}`, { prompt: consigne, image_url: `data:image/png;base64,${image.toString("base64")}`, duration: "6", prompt_optimizer: false });
   if ("erreur" in j) return { erreur: s(j.erreur) };
   const [id, statut, reponse] = [s(j.request_id), s(j.status_url), s(j.response_url)];
-  if (!id || !urlFal(statut) || !urlFal(reponse)) return { erreur: "fal.ai n’a pas rendu de commande." };
+  if (!id || !estChezFal(statut) || !estChezFal(reponse)) return { erreur: "fal.ai n’a pas rendu de commande." };
   return { id, statut, reponse };
 }
 
@@ -237,7 +239,7 @@ async function suivreChezFal(d: ReturnType<typeof depotDans>, c: Record<string, 
     await d.effacer("video.json").catch(() => undefined);
     return { erreur: pourquoi };
   };
-  if (!urlFal(statut) || !urlFal(reponse)) return rater("La commande chez fal.ai est illisible.");
+  if (!estChezFal(statut) || !estChezFal(reponse)) return rater("La commande chez fal.ai est illisible.");
   const st = await appelFal(statut);
   if ("erreur" in st) return { erreur: s(st.erreur) };
   if (st.status === "IN_QUEUE" || st.status === "IN_PROGRESS") return { progres: Math.min(95, Math.round(((Date.now() - (Date.parse(s(c.le)) || Date.now())) / 90_000) * 100)) };
@@ -245,7 +247,7 @@ async function suivreChezFal(d: ReturnType<typeof depotDans>, c: Record<string, 
   const r = await appelFal(reponse);
   if ("erreur" in r) return rater(`Hailuo : ${s(r.erreur)}`);
   const url = s((r.video as { url?: string } | undefined)?.url);
-  if (!urlFal(url)) return rater("Hailuo n’a pas rendu de vidéo.");
+  if (!estChezFal(url)) return rater("Hailuo n’a pas rendu de vidéo.");
   const octets = await fetch(url, { signal: AbortSignal.timeout(60_000) })
     .then(async (x) => (x.ok ? Buffer.from(await x.arrayBuffer()) : null))
     .catch(() => null);

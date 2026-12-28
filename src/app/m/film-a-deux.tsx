@@ -5,18 +5,70 @@
  * sa dernière image pour décor de la conversation, pendant 24 heures.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { FilPublic } from "@/lib/direct/mini-clikme";
-import { DUREES, SCENE_MAX, SCENE_MIN, STYLES_SCENE, secondesDeScene, IDEES_FILM, IDEE_MAX, enCredits, enEuros, type Duree, type BulleScene, type FilmPublic, type StudioPublic, type StyleScene } from "@/lib/direct/mini-film";
+import { QUALITES, SCENE_MAX, SCENE_MIN, SECONDES, STYLES_SCENE, creditsDuFilm, IDEES_FILM, IDEE_MAX, enCredits, enEuros, type Qualite, type BulleScene, type FilmPublic, type StudioPublic, type StyleScene } from "@/lib/direct/mini-film";
 import { AcheterDesCredits, type AvantDePayer, type Caisse } from "./acheter";
 import { Trace } from "./ecrans";
 import { partagerFichier } from "./partage";
 
-/** Ce qu'on demande, sous les ciels. */
-export function DemanderUnFilm({ studio, prenom, demander, caisse, reprise, direAge }: { /** il revient de la page de paiement : ce qu'il allait demander */ reprise?: AvantDePayer; /** 🪙 pour acheter des crédits */ caisse: Caisse; studio: NonNullable<StudioPublic>; prenom: string; demander: (o: { idee: string; secondes: Duree }) => Promise<unknown>; direAge: () => void }) {
+/** 🔍 Normale ou haute, avec leur prix (§ 21 ter). */
+function ChoisirQualite({ la, choisir }: { la: Qualite; choisir: (q: Qualite) => void }) {
+  return (
+    <div className="qualites" role="group" aria-label="La qualité du film">
+      {QUALITES.map((q) => (
+        <button key={q.cle} type="button" aria-pressed={la === q.cle} onClick={() => choisir(q.cle)} data-qualite={q.cle}>
+          <b>{q.nom}</b>
+          <strong>{enEuros(q.credits)}</strong>
+          <small>{enCredits(q.credits)}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+/** 🔍 La même scène dans les deux qualités, telles qu'elles sortent du studio : on touche une qualité, elle se joue. */
+function VoirLaQualite({ la }: { la: Qualite }) {
+  const [pres, setPres] = useState(false);
+  // (la haute ne se charge que si on la demande ; ensuite les deux restent, pour comparer sans attendre)
+  const [vues, setVues] = useState<readonly Qualite[]>([la]);
+  if (!vues.includes(la)) setVues([...vues, la]);
+  const films = useRef<Partial<Record<Qualite, HTMLVideoElement | null>>>({});
+  useEffect(() => {
+    const v = films.current[la];
+    const autre = films.current[la === "haute" ? "normale" : "haute"];
+    if (!v) return;
+    if (autre) {
+      autre.pause();
+      v.currentTime = autre.currentTime;
+    }
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) void v.play().catch(() => undefined);
+  }, [la]);
+  return (
+    <div className={`apercu${pres ? " pres" : ""}`} data-apercu={la}>
+      {vues.map((q) => (
+        <video key={q} ref={(v) => void (films.current[q] = v)} src={`/mini/qualite/${q}.mp4`} poster={q === "normale" ? "/mini/qualite/affiche.jpg" : undefined} loop muted playsInline preload="auto" className={q === la ? "la" : undefined} aria-hidden="true" />
+      ))}
+      <span role="status">{la === "haute" ? "Haute qualité" : "Qualité normale"}</span>
+      <button type="button" aria-pressed={pres} onClick={() => setPres(!pres)} data-voir-de-pres>
+        {pres ? "Voir en entier" : "Voir de près"}
+      </button>
+    </div>
+  );
+}
+
+/** 🎬 Ce qu'on demande, en plein écran (maquette https://claude.ai/artifact/WRYxG6dZMab3X3cNMrXo11, validée le 28 décembre 2026). */
+export function DemanderUnFilm({ studio, prenom, demander, caisse, reprise, direAge, fermer }: { /** il revient de la page de paiement : ce qu'il allait demander */ reprise?: AvantDePayer; /** 🪙 pour acheter des crédits */ caisse: Caisse; studio: NonNullable<StudioPublic>; prenom: string; demander: (o: { idee: string; haute: boolean }) => Promise<unknown>; /** (sa date de naissance, une seule fois) */ direAge: () => void; fermer: () => void }) {
   const [idee, setIdee] = useState(reprise && "idee" in reprise ? reprise.idee : "");
-  const [secondes, setSecondes] = useState<Duree>(reprise && "idee" in reprise ? reprise.secondes : 8);
+  const [qualite, setQualite] = useState<Qualite>(reprise && "idee" in reprise ? reprise.qualite : "normale");
   const [part, setPart] = useState(false);
   const [achat, setAchat] = useState(false);
+  const ouvert = studio.droit !== "non" && studio.droit !== "age";
+  useEffect(() => {
+    // (l'écran d'achat, posé dessus, se ferme d'abord)
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && ouvert && !achat && fermer();
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, [ouvert, achat, fermer]);
   if (studio.droit === "non") return <p className="pm-film-dit">Ici, les films ne sont pas possibles.</p>;
   if (studio.droit === "age")
     return (
@@ -27,67 +79,71 @@ export function DemanderUnFilm({ studio, prenom, demander, caisse, reprise, dire
         </button>
       </div>
     );
-  const assez = studio.solde >= secondes;
-  return (
-    <div className="pm-film-demande" data-demander-film>
-      <input className="pm-champ" value={idee} maxLength={IDEE_MAX} onChange={(e) => setIdee(e.target.value)} placeholder="Une idée ? Ou laisse vide." aria-label={`L’idée de votre film avec ${prenom}`} data-idee-film />
-      <div className="rangee idees">
-        {IDEES_FILM.map((x) => (
-          <button key={x} type="button" aria-pressed={idee === x} onClick={() => setIdee(idee === x ? "" : x)}>
-            {x}
-          </button>
-        ))}
-      </div>
-      <div className="durees" role="group" aria-label="La durée">
-        {DUREES.map((d) => (
-          <button key={d} type="button" aria-pressed={secondes === d} onClick={() => setSecondes(d)} data-duree={d}>
-            <b>{d} secondes</b>
-            <small>
-              {enCredits(d)} · {enEuros(d)}
-            </small>
-          </button>
-        ))}
-      </div>
-      <button
-        type="button"
-        className="pm-pilule"
-        disabled={part || (!assez && !studio.vente)}
-        onClick={() => {
-          if (!assez) return setAchat(true);
-          setPart(true);
-          void demander({ idee, secondes }).finally(() => setPart(false));
-        }}
-        data-tourner={assez ? "oui" : "a-payer"}
-      >
-        {idee.trim() ? "Tourner notre film" : "Surprends-nous"}
+  const prix = creditsDuFilm(qualite);
+  const assez = studio.solde >= prix;
+  return createPortal(
+    <div className="pm-dessus pm-studio" role="dialog" aria-modal="true" aria-label={`Un film avec ${prenom}`} data-demander-film>
+      <button type="button" className="pm-fermer gauche" onClick={fermer} aria-label="Retour" data-quitter-studio>
+        <Trace t="retour" />
       </button>
-      <p className="pm-film-dit" data-solde={studio.solde}>
-        {assez ? `Tu as ${enCredits(studio.solde)}. S’il rate, ils te sont rendus.` : `Tu as ${enCredits(studio.solde)}, il en faut ${secondes}.`}{" "}
-        {studio.vente && assez ? (
-          <button type="button" className="lien" onClick={() => setAchat(true)} data-acheter>
-            En acheter
-          </button>
-        ) : null}
-      </p>
-      {achat ? <AcheterDesCredits {...caisse} quoi="film" prenom={prenom} premier={studio.premier} abonnement={studio.abonnement} secondes={secondes} avant={{ idee, secondes }} retour={() => setAchat(false)} /> : null}
-    </div>
+      <h1>Un film avec {prenom}</h1>
+      <VoirLaQualite la={qualite} />
+      <div className="corps">
+        <label htmlFor="pm-idee-film">Ton idée</label>
+        <input id="pm-idee-film" className="pm-champ" value={idee} maxLength={IDEE_MAX} onChange={(e) => setIdee(e.target.value)} placeholder="Ou laisse vide : surprise !" data-idee-film />
+        <div className="rangee-idees">
+          {IDEES_FILM.map((x) => (
+            <button key={x} type="button" aria-pressed={idee === x} onClick={() => setIdee(idee === x ? "" : x)}>
+              {x}
+            </button>
+          ))}
+        </div>
+        <h2>La qualité, pour {SECONDES} secondes</h2>
+        <ChoisirQualite la={qualite} choisir={setQualite} />
+        <div className="pm-pousse" />
+        <button
+          type="button"
+          className="pm-btn"
+          disabled={part || (!assez && !studio.vente)}
+          onClick={() => {
+            if (!assez) return setAchat(true);
+            setPart(true);
+            void demander({ idee, haute: qualite === "haute" }).finally(() => setPart(false));
+          }}
+          data-tourner={assez ? "oui" : "a-payer"}
+        >
+          {idee.trim() ? "Tourner notre film" : "Surprends-nous"}
+        </button>
+        <p className="pm-film-dit" data-solde={studio.solde}>
+          {assez ? `Tu as ${enCredits(studio.solde)}. S’il rate, ils te sont rendus.` : `Tu as ${enCredits(studio.solde)}, il en faut ${prix}.`}{" "}
+          {studio.vente && assez ? (
+            <button type="button" className="lien" onClick={() => setAchat(true)} data-acheter>
+              En acheter
+            </button>
+          ) : null}
+        </p>
+      </div>
+      {achat ? <AcheterDesCredits {...caisse} quoi="film" prenom={prenom} premier={studio.premier} abonnement={studio.abonnement} avant={{ idee, qualite }} retour={() => setAchat(false)} /> : null}
+    </div>,
+    document.querySelector(".pm") ?? document.body,
   );
 }
 
 /** 🎭 Un de leurs messages, à toucher pour le mettre dans la scène. */
-export const MotAChoisir = ({ moi, texte, choisi, plein, toucher }: { moi: boolean; texte: string; choisi: boolean; /** il y en a déjà cinq */ plein: boolean; toucher: () => void }) => (
+export const MotAChoisir = ({ moi, texte, choisi, plein, toucher }: { moi: boolean; texte: string; choisi: boolean; /** il y en a déjà trois */ plein: boolean; toucher: () => void }) => (
   <button type="button" className={`pm-mot pm-a-choisir${moi ? " moi" : ""}`} aria-pressed={choisi} disabled={plein && !choisi} onClick={toucher} data-mot-a-choisir>
     {choisi ? <Trace t="fait" taille={17} /> : null}
     {texte}
   </button>
 );
 /** 🎭 Transformer en scène (§ 37) : combien de messages, quel genre, son prix. */
-export function TransformerEnScene({ studio, combien, prenom, fermer, demander, direAge, caisse, reprise }: { reprise?: AvantDePayer; studio: NonNullable<StudioPublic>; /** de messages choisis */ combien: number; prenom: string; fermer: () => void; demander: (style: StyleScene) => Promise<unknown>; direAge: () => void; caisse: Caisse }) {
+export function TransformerEnScene({ studio, combien, prenom, fermer, demander, direAge, caisse, reprise }: { reprise?: AvantDePayer; studio: NonNullable<StudioPublic>; /** de messages choisis */ combien: number; prenom: string; fermer: () => void; demander: (o: { style: StyleScene; haute: boolean }) => Promise<unknown>; direAge: () => void; caisse: Caisse }) {
   const [style, setStyle] = useState<StyleScene>(reprise && "style" in reprise ? reprise.style : "western");
   const [part, setPart] = useState(false);
   const [achat, setAchat] = useState(false);
-  const secondes = secondesDeScene(combien);
-  const assez = studio.solde >= secondes;
+  const [qualite, setQualite] = useState<Qualite>(reprise && "style" in reprise ? reprise.qualite : "normale");
+  const prix = creditsDuFilm(qualite);
+  const assez = studio.solde >= prix;
   const bon = combien >= SCENE_MIN && combien <= SCENE_MAX;
   const dedans: ReactNode =
     studio.droit === "non" ? (
@@ -108,6 +164,7 @@ export function TransformerEnScene({ studio, combien, prenom, fermer, demander, 
             </button>
           ))}
         </div>
+        <ChoisirQualite la={qualite} choisir={setQualite} />
         <button
           type="button"
           className="pm-pilule"
@@ -115,14 +172,14 @@ export function TransformerEnScene({ studio, combien, prenom, fermer, demander, 
           onClick={() => {
             if (!assez) return setAchat(true);
             setPart(true);
-            void demander(style).finally(() => setPart(false));
+            void demander({ style, haute: qualite === "haute" }).finally(() => setPart(false));
           }}
           data-transformer={assez ? "oui" : "a-payer"}
         >
-          {bon ? `Transformer en scène · ${enEuros(secondes)}` : "Transformer en scène"}
+          {bon ? `Transformer en scène · ${enEuros(prix)}` : "Transformer en scène"}
         </button>
         <p className="pm-film-dit" data-solde={studio.solde}>
-          {!bon ? `Touche de ${SCENE_MIN} à ${SCENE_MAX} messages.` : assez ? `${secondes} secondes, ${enCredits(secondes)}. Tu en as ${studio.solde}. S’il rate, ils te sont rendus.` : `${secondes} secondes : il faut ${enCredits(secondes)}, tu en as ${studio.solde}.`}
+          {!bon ? `Touche ${SCENE_MIN} ou ${SCENE_MAX} messages.` : assez ? `${combien === SCENE_MAX ? `${SCENE_MAX} messages, c’est le maximum. ` : ""}Tu as ${enCredits(studio.solde)}. S’il rate, ils te sont rendus.` : `Il faut ${enCredits(prix)}, tu en as ${studio.solde}.`}
         </p>
       </div>
     );
@@ -139,7 +196,7 @@ export function TransformerEnScene({ studio, combien, prenom, fermer, demander, 
         </div>
         {dedans}
       </div>
-      {achat ? <AcheterDesCredits {...caisse} quoi="scene" prenom={prenom} premier={studio.premier} abonnement={studio.abonnement} secondes={secondes} avant={{ style }} retour={() => setAchat(false)} /> : null}
+      {achat ? <AcheterDesCredits {...caisse} quoi="scene" prenom={prenom} premier={studio.premier} abonnement={studio.abonnement} avant={{ style, qualite }} retour={() => setAchat(false)} /> : null}
     </div>
   );
 }
@@ -505,11 +562,32 @@ export const STYLES_FILM = `
 .pm-choisir .pm-film-demande{display:flex;flex-direction:column;gap:9px}
 .pm-choisir .rangee.idees button{width:auto;min-height:44px;padding:0 15px;border-radius:22px;background:#ffffff1a;font-size:14px;white-space:nowrap;justify-content:center}
 .pm-choisir .rangee.idees [aria-pressed=true]{background:#fff;color:#1c1026}
-.pm-choisir .durees{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
-.pm-choisir .durees button{min-height:58px;border:1px solid #ffffff2e;border-radius:18px;background:none;color:#fff;cursor:pointer;font:800 16px/1.2 var(--pm-texte),sans-serif}
-.pm-choisir .durees small{display:block;margin-top:3px;font-weight:700;font-size:13px;color:#ffffffc7}
-.pm-choisir .durees [aria-pressed=true]{background:#ffffff29;border-color:#fff}
-.pm-choisir .durees button:not(:has(small)){font-size:14px;min-height:48px}
+.pm .qualites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pm-choisir .qualites{padding:0 12px;gap:8px}
+.pm .qualites button{min-height:88px;padding:10px 14px;border:3px solid #ffffff24;border-radius:20px;background:#2c1b3a;color:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-family:var(--pm-texte),sans-serif}
+.pm .qualites [aria-pressed=true]{border-color:#ffe27a;background:#4a2a63}
+.pm .qualites b{font-size:16px;font-weight:800}
+.pm .qualites strong{font-size:24px;line-height:1.1;font-weight:800;color:#ffe27a}
+.pm .qualites small{font-size:14px;font-weight:600;color:#f0e2f5}
+.pm-dessus.pm-studio{background:#160d1f;overflow-y:auto}
+.pm-studio>h1{flex:none;margin:0;padding:calc(12px + env(safe-area-inset-top)) 16px 12px 70px;min-height:calc(70px + env(safe-area-inset-top));display:flex;align-items:center;font:800 22px/1.1 var(--pm-texte),sans-serif;text-align:left}
+.pm-studio .apercu{position:relative;flex:none;width:100%;max-width:560px;margin:0 auto;aspect-ratio:16/9;overflow:hidden;background:#0b0610}
+.pm-studio .apercu video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform-origin:79% 17%}
+.pm-studio .apercu video.la{opacity:1}
+.pm-studio .apercu.pres video{transform:scale(2.6)}
+.pm-studio .apercu span,.pm-studio .apercu button{position:absolute;bottom:10px;border:0;border-radius:999px;background:#160d1fd9;color:#fff;font:800 15px var(--pm-texte),sans-serif}
+.pm-studio .apercu span{left:12px;padding:12px 14px;line-height:20px}
+.pm-studio .apercu button{right:12px;min-height:44px;padding:0 16px;color:#ffe27a;cursor:pointer}
+.pm-studio .corps{flex:1 0 auto;width:100%;max-width:460px;margin:0 auto;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:18px 20px calc(16px + env(safe-area-inset-bottom))}
+.pm-studio .corps label,.pm-studio .corps h2{margin:0;font:800 16px/1.2 var(--pm-texte),sans-serif;text-align:left}
+.pm-studio .corps h2{margin-top:4px}
+.pm-studio .pm-champ{margin:-4px 0 0;height:52px;width:100%}
+.pm-studio .rangee-idees{flex:none;display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none;overscroll-behavior-x:contain}
+.pm-studio .rangee-idees button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:22px;background:#ffffff1a;color:#fff;font:700 14px var(--pm-texte),sans-serif;white-space:nowrap;cursor:pointer}
+.pm-studio .rangee-idees [aria-pressed=true]{background:#fff;color:#1c1026}
+.pm-studio .pm-btn{background:#d11a72}
+@media (max-height:700px){.pm-studio .rangee-idees{display:none}}
+@media (min-width:900px){.pm-studio .corps{flex:none}.pm-studio .corps>.pm-pousse{flex:none;height:8px}.pm-studio>h1{width:100%;max-width:560px;margin:0 auto;box-sizing:border-box;padding-left:0}}
 .pm .pm-film-dit .lien{min-height:44px;padding:0 6px;border:0;background:none;color:#ffe27a;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .pm .pm-film-dit{margin:0;padding:0 14px;text-align:center;font:700 14px/1.3 var(--pm-texte),sans-serif;color:#ffffffd0}
 @media (max-height:700px){.pm-choisir .rangee.idees:not(.genres){display:none}}

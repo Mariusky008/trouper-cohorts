@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Qui répond de vos données (les mentions légales : `/legal/mentions`). */
 const RESPONSABLE = { nom: "Ibrelisle", adresse: "23 rue Paul Lahragou, 40100 Dax", contact: "contact@popey.academy" };
-const MISE_A_JOUR = "28 novembre 2026";
+const MISE_A_JOUR = "28 décembre 2026";
 
 export default function Confidentialite() {
   return (
@@ -61,7 +61,7 @@ export default function Confidentialite() {
           <b>Les autres</b>, dans les salons et sous les vidéos : ton Mini-moi, ton prénom, tes réactions et tes mots. Tu peux empêcher ton Mini-moi de réapparaître dans les salons (Moi, « Mon Mini-moi peut réapparaître dans les salons »).
         </li>
         <li>
-          <b>Les services qui font tourner ClikMe</b>, chacun pour sa tâche seulement : Vercel (l’hébergement, en Irlande), Supabase (la base et les fichiers), OpenAI et Google Gemini (fabriquer ton Mini-moi à partir de ton selfie, comprendre un vocal, vérifier qu’une photo est acceptable), ElevenLabs (la voix du texte que tu fais dire à ton Mini-moi dans « Ma collection »), Resend (l’e-mail du code), YouTube (les vidéos, lues depuis YouTube).
+          <b>Les services qui font tourner ClikMe</b>, chacun pour sa tâche seulement : Vercel (l’hébergement, en Irlande), Supabase (la base et les fichiers), OpenAI et Google Gemini (fabriquer ton Mini-moi à partir de ton selfie, comprendre un vocal, vérifier qu’une photo est acceptable, tourner tes films), fal.ai (agrandir l’image de tes films), ElevenLabs (la voix du texte que tu fais dire à ton Mini-moi dans « Ma collection »), Resend (l’e-mail du code), YouTube (les vidéos, lues depuis YouTube).
         </li>
       </ul>
 

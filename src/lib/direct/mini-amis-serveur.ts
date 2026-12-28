@@ -18,7 +18,7 @@ import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPub
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { GESTES_OUVERTS, effetDe, estUnCoup, gesteMini, pourTous, rushDe, saitFaire, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
 import { clipsDe, clipsDuMot, filmsDuMot, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
-import { EN_HAUT_MS, SCENE_MAX, SCENE_MIN, estStyleScene, partageDuFilm, placeParDefaut, secondesDeScene, partageEnMots, type Duree, type FilmPublic, type MotDuPartage } from "./mini-film";
+import { EN_HAUT_MS, SCENE_MAX, SCENE_MIN, estStyleScene, partageDuFilm, placeParDefaut, partageEnMots, type Duree, type FilmPublic, type MotDuPartage } from "./mini-film";
 import { emoticones, peutEnvoyer } from "./mini-crees-serveur";
 import { comprendre } from "./mini-mots";
 import { adressesDuFilm, avancerFilm, creditsDe, effacerFilm, encoreLa, filmEnCours, finirFilm, libererPlateau, oublierFilms, preparerFilm, tournerFilm, type FicheFilm, type SceneDuFilm } from "./mini-film-serveur";
@@ -371,7 +371,7 @@ async function annoncerFilm(supabase: Supabase, x: FicheFilm): Promise<boolean> 
   return true;
 }
 /** 🎬 Un film de tous les deux. `tourner` : le tournage, à lancer quand la réponse est partie. */
-export async function demanderFilm(supabase: Supabase, c: Carnet, ami: unknown, o: { idee: unknown; secondes: unknown; /** 🎭 les messages à rejouer, et le genre */ scene?: { messages: unknown; style: unknown }; origine: string }): Promise<Resultat<{ fil: FilPublic; tourner: () => Promise<void> }>> {
+export async function demanderFilm(supabase: Supabase, c: Carnet, ami: unknown, o: { idee: unknown; /** 🔍 en haute qualité */ haute: boolean; /** 🎭 les messages à rejouer, et le genre */ scene?: { messages: unknown; style: unknown }; origine: string }): Promise<Resultat<{ fil: FilPublic; tourner: () => Promise<void> }>> {
   const a = c.amis?.find((x) => x.id === ami);
   const x = a && (await lireCarnet(supabase, a.id));
   if (!a || !x) return PLUS_LA;
@@ -388,7 +388,7 @@ export async function demanderFilm(supabase: Supabase, c: Carnet, ami: unknown, 
   const f = await lireFil(supabase, c.id, a.id);
   const scene = o.scene && scenePossible(f, o.scene);
   if (scene && "erreur" in scene) return scene;
-  const r = await preparerFilm(supabase, c, x, cible, scene ? { idee: "", secondes: secondesDeScene(scene.mots.length), scene } : { idee: o.idee, secondes: o.secondes });
+  const r = await preparerFilm(supabase, c, x, cible, scene ? { idee: "", haute: o.haute, scene } : { idee: o.idee, haute: o.haute });
   if ("erreur" in r) return r;
   const deja = f.messages.flatMap((m) => (m.quoi === "film" ? [m.titre] : [])).slice(-6);
   const lieu = f.messages.findLast((m) => m.quoi === "ciel");
