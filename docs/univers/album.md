@@ -592,13 +592,13 @@ https://claude.ai/artifact/WRYxG6dZMab3X3cNMrXo11, validée le même jour, avec 
 
 ## 22 bis. L'abonnement (28 décembre 2026)
 
-Le propriétaire : 5,99 € par mois (3 films, ou 2 en haute qualité, et le nouveau Mini-moi du mois), 9,99 € (5 films, ou 3 en haute qualité, et le Mini-moi). La même maquette que le § 22.
+Le propriétaire : 5,99 € par mois (3 films, ou 2 en haute qualité, et le nouveau Mini-moi du mois), 9,99 € (6 films, ou 4 en haute qualité, et le Mini-moi). La même maquette que le § 22.
 
 - **Éteint.** L'écran promet un nouveau Mini-moi chaque mois, et il n'existe pas encore. Pour l'ouvrir, il faut les deux : `MINI_DU_MOIS` rempli
   dans `mini-film.ts` (et sa remise aux abonnés, à coder), puis `MINI_ABONNEMENT=1` sur Vercel. Dans Stripe : activer une fois le portail
   client (« Changer de carte »). Avant : faire relire les conditions de vente, qui ne parlent pas encore de ClikMe pour les particuliers.
 - 18 ans et plus seulement. À 15 à 17 ans, l'écran propose des crédits, avec l'accord d'un parent.
-- 18 ou 30 crédits par mois payé, posés une seule fois par facture, sans date limite : ils restent après l'arrêt.
+- 20 ou 40 crédits par mois payé (décidé le 28 décembre 2026, 12 h 22 : autant que les packs de 5 et 10 €, le Mini-moi du mois en plus), posés une seule fois par facture, sans date limite : ils restent après l'arrêt.
 - « Mon compte », « Mon abonnement » : le prochain paiement, l'arrêter (à la fin du mois payé), le reprendre. Carte refusée : la page de Stripe.
 - Trois e-mails : la confirmation, trois jours avant chaque paiement, l'arrêt. Le passage du matin (`/api/cron/mini-abonnements`) prévient, et
   donne les crédits du mois à ceux qui n'ouvrent pas l'appli.

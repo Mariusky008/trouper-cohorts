@@ -35,10 +35,10 @@ export const filmsEnMots = (credits: number) => {
   const { films, hautes } = enFilms(credits);
   return `${films} film${films > 1 ? "s" : ""}${hautes ? `, ou ${hautes} en haute qualité` : ""}`;
 };
-/** 📅 Les deux abonnements par mois (le propriétaire, 28 décembre 2026) : de quoi tourner 3 films normaux ou 2 en haute qualité, 5 ou 3, et le Mini-moi du mois. */
+/** 📅 Les deux abonnements par mois (le propriétaire, 28 décembre 2026) : autant de crédits que les packs de 5 et 10 €, et le Mini-moi du mois en plus. */
 export const FORMULES = [
-  { cle: "petite", centimes: 599, credits: 18 },
-  { cle: "grande", centimes: 999, credits: 30 },
+  { cle: "petite", centimes: 599, credits: 20 },
+  { cle: "grande", centimes: 999, credits: 40 },
 ] as const;
 export type Formule = (typeof FORMULES)[number];
 export type CleFormule = Formule["cle"];
