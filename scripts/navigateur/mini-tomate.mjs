@@ -75,6 +75,8 @@ const ouvrir = async (p, jeton, id) => {
 // ─── la bibliothèque : le Démon en sait plus que les autres ───
 await mini(TOM, "mot", { ami: ID.LINA, texte: "J’ai mangé ta part de gâteau." });
 await ouvrir(l, LINA, ID.TOM);
+// (ce qu'elle peut faire à Tom arrive avec leur conversation)
+await l.waitForSelector("[data-message-garde]");
 await l.click("[data-reagir]");
 const sait = () => l.locator("[data-geste]").evaluateAll((x) => x.map((y) => y.dataset.geste).join());
 vrai((await sait()) === "rire,bisou,tomate,pousse", "le Démon : rire, bisou, tomate, pousser");

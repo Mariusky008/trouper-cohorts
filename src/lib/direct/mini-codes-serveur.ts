@@ -12,7 +12,7 @@
 import { createHash, randomInt } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { LETTRES_CODE, codeDansTexte, codeLisible, estRoleMini, estRoleRire, lotDe, mouvementMini, mouvementsFermes, rireFermes, rolesFermes, type Carnet, type RoleMini } from "./mini-clikme";
+import { LETTRES_CODE, codeDansTexte, codeLisible, estAPart, estRoleMini, estRoleSuper, fermesAvec, lotDe, mouvementMini, mouvementsFermes, type Carnet, type RoleMini } from "./mini-clikme";
 import { ecrireCarnet } from "./mini-clikme-serveur";
 import { garderEssai } from "./mini-rire-serveur";
 import { ajouterCredits } from "./mini-credits-serveur";
@@ -107,8 +107,10 @@ export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: 
 export async function utiliserCode(supabase: Supabase, c: Carnet, o: { code: unknown; role: unknown; ip: string }): Promise<Resultat<{ carnet: Carnet }>> {
   if (c.billet?.dort) return { erreur: "Ton Mini-moi doit d’abord se réveiller au comptoir.", statut: 409 };
   const mouvement = mouvementMini(o.role)?.cle;
-  const fermes: RoleMini[] = estRoleRire(o.role) ? rireFermes(c) : rolesFermes(c);
-  if (mouvement ? !mouvementsFermes(c).includes(mouvement) || !Object.keys(c.roles).length : !estRoleMini(o.role) || !fermes.includes(o.role) || (estRoleRire(o.role) && !Object.keys(c.roles).length)) return { erreur: "Il est déjà à toi.", statut: 409 };
+  const fermes: RoleMini[] = fermesAvec(c, o.role);
+  if (mouvement ? !mouvementsFermes(c).includes(mouvement) || !Object.keys(c.roles).length : !estRoleMini(o.role) || !fermes.includes(o.role) || (estAPart(o.role) && !Object.keys(c.roles).length)) return { erreur: "Il est déjà à toi.", statut: 409 };
+  // (🌟 ces codes offrent un Mini-moi à 2,99 €, pas celui-là ; les Mini-moi du propriétaire, `?gestes=1`, l'essaient avec)
+  if (estRoleSuper(o.role) && !c.essaiGestes) return { erreur: "Ce code n’ouvre pas le Super Mini-moi.", statut: 409 };
   const bon = await codeBon(supabase, o.code, o.ip);
   if ("erreur" in bon) return bon;
   // (un code à plusieurs : une fois par personne)
