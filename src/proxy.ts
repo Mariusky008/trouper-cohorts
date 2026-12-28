@@ -5,6 +5,7 @@ import { estNotreHote } from "@/lib/site-url";
 import { COOKIE_ANCIENNE } from "@/lib/cookies-appli";
 import { porteCollection } from "@/lib/porte-collection";
 import { HOTE_PRO, cheminSurHotePro } from "@/lib/hote-pro";
+import { minisPourTous } from "@/lib/direct/mini-crees";
 
 /** Adresse publique → page statique de `public/accueil/legal/`. Les anciennes adresses (`/legal/terms`, `/legal/privacy`,
  *  `/collection/confidentialite`) mènent aux nouvelles pages. */
@@ -174,7 +175,10 @@ export default async function proxy(request: NextRequest) {
   if (pathname === "/") {
     const rewriteUrl = request.nextUrl.clone();
     rewriteUrl.pathname = "/accueil/index.html";
-    return copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
+    const accueil = copyResponseCookies(NextResponse.rewrite(rewriteUrl, { request: { headers: downstreamHeaders } }), response);
+    // (« Invente un Mini-moi » ne se montre que si l'onglet Mini-moi est ouvert à tous : la page, statique, le lit dans ce témoin)
+    if (minisPourTous()) accueil.cookies.set("clikme_minis", "1", { path: "/", maxAge: 60, sameSite: "lax" });
+    return accueil;
   }
 
   // LES PAGES LÉGALES DE CLIKME (26 décembre 2026, docs/accueil.md) : des pages statiques, `public/accueil/legal/`, au nom de
