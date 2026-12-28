@@ -1,6 +1,6 @@
 /**
  * 🤡 LES MINI-MOI POUR RIRE (le propriétaire, 26 décembre 2026, `docs/univers/mini-clikme.md` § 3.12) : lui à 80 ans, bébé, en zombie du
- * lundi, en diva. Un essai gratuit d'un jour, d'un seul des quatre, puis 1,99 € (6,99 € les quatre). Une image et une vidéo
+ * lundi, en diva. Un essai gratuit d'un jour, d'un seul des quatre, puis 8 crédits (28 les quatre). Une image et une vidéo
  * (≈ 0,14 $), faites une seule fois : l'essai fini, ses fichiers restent, et l'acheter ne refabrique rien.
  */
 import type { createAdminClient } from "@/lib/supabase/admin";

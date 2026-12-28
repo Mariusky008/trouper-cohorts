@@ -53,7 +53,7 @@ await p.waitForSelector("[data-paye=non]", { timeout: 40_000 });
 const J = await jetonDuTelephone();
 vrai(/^[\w-]{32}$/.test(J ?? ""), "son petit ClikMe est gardé sur son téléphone");
 vrai((await mini(J, "naitre", { selfie: SELFIE })).statut === 402 && (await mini(J, "ouvrir", { role: "ange" })).statut >= 400 && (await images()) === n, "pas payé : aucune image");
-vrai((await mini(J, "acheter", { role: "heros", tous: true, renonce: true, accord: "majeur" })).statut === 400, "le premier achat : le trio, pas le lot des six");
+vrai((await mini(J, "prendre", { role: "heros", tous: true })).statut === 409, "le premier achat : le trio, pas le lot des six");
 await p.goto(`${BASE}/m`, { waitUntil: "networkidle" });
 await p.waitForSelector("[data-payer]");
 vrai(p.url().endsWith(`/m/${J}`), "il revient : son paiement l'attend");
@@ -86,7 +86,7 @@ vrai(!/chez\s*[,.]|chez $/i.test(await p.innerText("body")), "pas de « chez » 
 await p.click("[data-onglet-mini=jouer]");
 await surScene(p, "heros");
 await p.waitForSelector("[data-a-ouvrir=heros]");
-vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "achat", "un autre : 2,99 €, ni comptoir ni ami sans commerçant");
+vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "achat", "un autre : 12 crédits, ni comptoir ni ami sans commerçant");
 await vue("8-un-autre");
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=messages]");

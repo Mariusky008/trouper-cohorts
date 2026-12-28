@@ -1,6 +1,7 @@
 /**
- * 💳 LE PETIT CLIKME — OUVRIR UN CADENAS EN PAYANT (lot MC4, `docs/univers/mini-clikme.md` § 3.7) : 2,99 € un Mini-moi (ou lui, son Ange et son Démon d'un coup), 9,90 €
- * tous ceux qui restent, une fois, à lui pour toujours. Par Stripe Checkout, sans webhook, comme ClikMe Pro.
+ * 💳 LE PETIT CLIKME — OUVRIR UN CADENAS EN PAYANT (lot MC4, `docs/univers/mini-clikme.md` § 3.7) : 2,99 € le trio (lui, son Ange et son
+ * Démon), une fois, à lui pour toujours. Par Stripe Checkout, sans webhook, comme ClikMe Pro. Tout le reste se prend en crédits depuis le
+ * 28 décembre 2026 (`mini-boutique-serveur.ts`) ; une commande d'avant, d'un autre rôle ou d'un mouvement, se vérifie toujours.
  *
  * La commande attend sous `mini/_commandes/<id>.json`, avec le numéro de la session Stripe : au retour (`/m/paye`), ou à sa
  * visite suivante s'il a fermé la page trop tôt, on demande à Stripe si elle est payée. Son lien privé ne part jamais chez Stripe.
@@ -9,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { MARQUE } from "@/lib/marque";
 import { depotDans } from "./ma-figurine-serveur";
-import { estAPart, estRoleMini, fermesAvec, prixDe, lotDe, mouvementMini, mouvementsFermes, nomLot, roleMini, tousAuPrix, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
+import { PRIX_MINI_CENTIMES, enEurosSeulement, estAPart, estRoleMini, lotDe, mouvementMini, nomLot, rolesFermes, roleMini, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
 import { garderEssai } from "./mini-rire-serveur";
 import { garderParEmail } from "./mini-compte-serveur";
 import { ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
@@ -42,25 +43,22 @@ async function lireCommande(supabase: Supabase, id: string): Promise<Commande | 
   }
 }
 
-/** 💳 La page de paiement (`tous` : tous ses rôles encore fermés, celui qu'il a touché d'abord). */
-export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unknown; tous: boolean; renonce: boolean; accord: unknown; origine: string }): Promise<Resultat<{ url: string }>> {
+/** 💳 La page de paiement du trio : ceux des trois qui lui manquent. */
+export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unknown; renonce: boolean; accord: unknown; origine: string }): Promise<Resultat<{ url: string }>> {
   if (!venteMiniOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
   if (c.billet?.dort) return { erreur: "Ton Mini-moi doit d’abord se réveiller au comptoir.", statut: 409 };
-  const fermes: RoleMini[] = fermesAvec(c, o.role);
-  const mouvement = mouvementMini(o.role)?.cle;
-  if (mouvement ? !mouvementsFermes(c).includes(mouvement) : !estRoleMini(o.role) || !fermes.includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
-  // (🐣 ses tout premiers, sans avis chez un pro : le trio, pas un mouvement)
+  // (🐣 ses tout premiers, sans avis chez un pro : le trio, quel que soit celui qu'il a touché)
   const premier = !Object.keys(c.roles).length;
-  if (premier && (o.tous || mouvement || estAPart(o.role))) return { erreur: "Choisis-en un.", statut: 400 };
-  if (o.tous && (mouvement || !tousAuPrix(fermes))) return { erreur: "Choisis-en un.", statut: 400 };
+  if (!estRoleMini(o.role) || estAPart(o.role) || !(premier || enEurosSeulement(o.role))) return { erreur: "Celui-là se prend avec tes crédits.", statut: 400 };
+  const fermes = rolesFermes(c);
+  if (!fermes.includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
   if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
   if (!o.renonce) return { erreur: "Coche la case pour l’avoir tout de suite.", statut: 400 };
-  const role = o.role as RoleMini;
-  const roles = mouvement ? [] : o.tous ? [role, ...fermes.filter((r) => r !== role)] : lotDe(fermes, role, premier);
-  const centimes = prixDe(mouvement ?? role, o.tous);
+  const roles = lotDe(fermes, o.role, premier);
+  const centimes = PRIX_MINI_CENTIMES;
   const id = randomBytes(8).toString("hex");
   const le = new Date().toISOString();
-  const commande: Commande = { carnet: c.id, roles, ...(mouvement ? { mouvement } : {}), centimes, le, renonce: le, accord: o.accord };
+  const commande: Commande = { carnet: c.id, roles, centimes, le, renonce: le, accord: o.accord };
   await ranger(supabase, id, commande);
   try {
     const session = await (
@@ -73,7 +71,7 @@ export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unkn
           price_data: {
             currency: "eur",
             unit_amount: centimes,
-            product_data: { name: mouvement ? `Mouvement : ${mouvementMini(mouvement)!.nom}` : roles.length > 1 ? `${roles.length} Mini-moi : ${roles.map((r) => roleMini(r).nom).join(", ")}` : `Mini-moi : ${roleMini(role).nom}`, description: `Payé une fois, à toi pour toujours · fabriqué tout de suite, sans délai de rétractation · TVA ${TVA_POURCENT} % comprise` },
+            product_data: { name: roles.length > 1 ? `${roles.length} Mini-moi : ${roles.map((r) => roleMini(r).nom).join(", ")}` : `Mini-moi : ${roleMini(roles[0]).nom}`, description: `Payé une fois, à toi pour toujours · fabriqué tout de suite, sans délai de rétractation · TVA ${TVA_POURCENT} % comprise` },
           },
         },
       ],

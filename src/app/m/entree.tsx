@@ -57,7 +57,7 @@ export function Entree({ vente, code }: { vente: boolean; code: string }) {
             setErreur(r.erreur ?? "Ça n’a pas marché. Réessaie.");
           });
         }}
-        acheter={(_, accord) => {
+        acheter={(accord) => {
           setErreur("");
           setAttente("On ouvre le paiement…");
           void (async () => {

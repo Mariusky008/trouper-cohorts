@@ -23,6 +23,12 @@ export const COUT_CREDIT = 0.07;
 /** « 2 € », « 1,50 € » */
 export const enEuros = (credits: number) => `${((credits * CREDIT_CENTIMES) / 100).toLocaleString("fr-FR", { minimumFractionDigits: (credits * CREDIT_CENTIMES) % 100 ? 2 : 0 })}\u00a0€`;
 export const enCredits = (n: number) => `${n}\u00a0crédit${n > 1 ? "s" : ""}`;
+/** « 12 crédits (3 €) » */
+export const enCreditsEtEuros = (n: number) => `${enCredits(n)} (${enEuros(n)})`;
+/** 🪙 Ce qu'il a, et ce qu'il peut acheter. */
+export type MesCredits = { solde: number; premier: boolean; abonnement: boolean };
+/** Le plus petit achat qui suffit, ou le plus grand. */
+export const packPour = (manque: number): Pack => PACKS.find((x) => x >= manque) ?? PACKS[PACKS.length - 1];
 /** 🪙 Son tout premier achat peut être un seul film, à 2 € ; ensuite, des crédits par 5 ou par 10 € (le propriétaire, 28 décembre 2026). */
 export const PREMIER_FILM = 8;
 export const PACKS = [20, 40] as const;
@@ -35,10 +41,10 @@ export const filmsEnMots = (credits: number) => {
   const { films, hautes } = enFilms(credits);
   return `${films} film${films > 1 ? "s" : ""}${hautes ? `, ou ${hautes} en haute qualité` : ""}`;
 };
-/** 📅 Les deux abonnements par mois (le propriétaire, 28 décembre 2026) : de quoi tourner 3 films normaux ou 2 en haute qualité, 5 ou 3, et le Mini-moi du mois. */
+/** 📅 Les deux abonnements par mois (le propriétaire, 28 décembre 2026) : autant de crédits que les packs de 5 et 10 €, et le Mini-moi du mois en plus. */
 export const FORMULES = [
-  { cle: "petite", centimes: 599, credits: 18 },
-  { cle: "grande", centimes: 999, credits: 30 },
+  { cle: "petite", centimes: 599, credits: 20 },
+  { cle: "grande", centimes: 999, credits: 40 },
 ] as const;
 export type Formule = (typeof FORMULES)[number];
 export type CleFormule = Formule["cle"];
