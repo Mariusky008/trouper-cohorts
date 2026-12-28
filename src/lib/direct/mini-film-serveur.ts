@@ -119,6 +119,7 @@ const ROLE_EN: Record<RoleMini, string> = {
   ange: "an angel (white feathered wings, halo)",
   demon: "a little devil (red horns, bat wings, tail)",
   heros: "a superhero (cape, plain gold star on the chest)",
+  super: "a superhero in a black and gold suit (sun medallion on the chest, long black cape lined with gold)",
   detective: "a detective (trench coat, magnifying glass)",
   showman: "a showman (glittering jacket, microphone)",
   vieux: "an 80-year-old in a retro purple and orange tracksuit, turquoise cap",

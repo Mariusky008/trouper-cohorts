@@ -17,7 +17,7 @@
  * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `suite-lettre` {cle}, `continuer-lettre` {cle, texte}, `proposer-amis` {cle}, `signaler-lettre` (toutes : {lettre}).
  * (📎 § 17, `mini-pieces-serveur.ts`) `piece` {piece}, `ou-deposer` {type} (une vidéo, avant de l'envoyer), `retirer-piece` {message} : à un ami
  * {ami}, à un ami sans compte {id}, ou par lui {lettre, cle} ; `signaler-ami` {ami}.
- * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role} ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
+ * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role, sur?} (🌟 `sur` : le message, pour un pouvoir du Super Mini-moi) ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
  * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
  * toutes rendent `garde`, son coin.
  * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `youtubeurs` (ceux qu’on propose), `trouver-youtubeur` {lien}, `mes-youtubeurs` {ids} (les siens, trois au plus) ; `video-refusee` {video} (YouTube ne la lit pas ici) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
@@ -30,6 +30,7 @@ import { NextResponse, after } from "next/server";
 import { abonnerMini, apres, couperMini, estRevenu } from "@/lib/direct/mini-notif-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estRoleRire, miniAllumee, type Carnet } from "@/lib/direct/mini-clikme";
+import { entrainerSuper } from "@/lib/direct/mini-super-serveur";
 import { essayerRire } from "@/lib/direct/mini-rire-serveur";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
 import { changerMonde, demanderFilm, demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, partagerFilm, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
@@ -250,7 +251,7 @@ export async function POST(request: Request) {
       after(() => filmerGeste(supabase, moi, r.film.role, r.film.rush).catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))));
     } else if (action === "reagir") {
       const moi = c;
-      const r = await reagir(supabase, moi, p?.ami, { geste: p?.geste, role: p?.role });
+      const r = await reagir(supabase, moi, p?.ami, { geste: p?.geste, role: p?.role, sur: p?.sur });
       if ("erreur" in r) return non(r.erreur, r.statut);
       // (la première fois, ce geste se filme pendant que sa réaction est déjà partie)
       after(() => Promise.all(r.films.map((x) => filmerGeste(supabase, x.carnet, x.role, x.rush, x.avec).catch((e) => console.warn("[mini] geste", e instanceof Error ? e.message : String(e))))));
@@ -408,7 +409,11 @@ export async function POST(request: Request) {
       c = await rattraperAchats(supabase, c);
       await rattraperCadeaux(supabase, c);
     } else return non("Action inconnue.");
-    return NextResponse.json({ ok: true, carnet: await carnetPublic(supabase, c) });
+    const carnet = await carnetPublic(supabase, c);
+    // (🌟 il a encore des choses à apprendre : ça avance pendant que sa réponse est déjà partie)
+    const { id, roles } = c;
+    if (carnet.pouvoirs?.entraine && (action === "etat" || action === "ouvrir")) after(() => entrainerSuper(supabase, { id, roles }).catch((e) => console.warn("[mini] super", e instanceof Error ? e.message : String(e))));
+    return NextResponse.json({ ok: true, carnet });
   } catch (e) {
     console.warn("[mini]", e instanceof Error ? e.message : String(e));
     return non("Ça n’a pas marché. Réessaie.", 500);

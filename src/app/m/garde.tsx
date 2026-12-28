@@ -5,13 +5,15 @@
  * « Messages », et son coin à lui. Il écrit ou ajoute une photo, ça se range tout seul ; chercher, appeler, ouvrir, copier, envoyer à un ami,
  * effacer. Et « Garder », en touchant un message dans une conversation.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ilYA, type RoleMini } from "@/lib/direct/mini-clikme";
 import { GARDE_MAX, NOM_GARDE_MAX, adresseDuLien, correspond, nomDuGardien, numeroAComposer, type ChosePublique, type GenreGarde } from "@/lib/direct/mini-garde";
+import type { Pouvoir } from "@/lib/direct/mini-super";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { SceneMoi } from "./[jeton]/moi-vivant";
 import { EcranMini, Trace, type NomDeTrace } from "./ecrans";
+import type { SurUnMessage } from "./super";
 import { Barre, Tete } from "./messagerie";
 import { partagerFichier } from "./partage";
 import type { Depot } from "./pieces";
@@ -44,15 +46,34 @@ export function BoutonDuGardien({ role, image, ici, ouvrir }: Gardien & { ici: b
 }
 
 /** 💬 Un message d'une conversation : le toucher propose de le garder. */
-export function Gardable({ moi, texte, de, garder }: { moi?: boolean; texte: string; /** qui l'a écrit */ de?: string; garder: Garder }) {
+export function Gardable({ moi, texte, de, garder, id, pouvoirs, faire }: { faire?: (p: Pouvoir) => void; /** le message */ id?: string; /** 🌟 ce que son Super Mini-moi sait en faire */ pouvoirs?: SurUnMessage; moi?: boolean; texte: string; /** qui l'a écrit */ de?: string; garder: Garder }) {
   const [etat, setEtat] = useState<"" | "propose" | "part" | "fait">("");
   const cote = moi ? " moi" : "";
   // (il sélectionne des mots pour les copier : on ne propose rien)
-  const toucher = () => window.getSelection()?.isCollapsed !== false && etat !== "part" && setEtat(etat ? "" : "propose");
+  const toucher = (e: SyntheticEvent<HTMLElement>) => {
+    if (pouvoirs?.recoller(e.currentTarget)) return setEtat("");
+    if (window.getSelection()?.isCollapsed !== false && etat !== "part") setEtat(etat ? "" : "propose");
+  };
+  const bouton = etat ? (
+    <button
+      type="button"
+      className={`pm-le-garder pm-verre${cote}`}
+      disabled={etat !== "propose"}
+      onClick={() => {
+        setEtat("part");
+        void garder(texte, moi ? undefined : de).then((ok) => setEtat(ok ? "fait" : ""));
+      }}
+      data-garder={etat}
+    >
+      <Trace t={etat === "fait" ? "fait" : "garde"} taille={19} />
+      {etat === "fait" ? "C’est gardé" : "Garder"}
+    </button>
+  ) : null;
   return (
     <>
       <p
-        className={`pm-mot${cote}`}
+        className={`pm-mot${cote}${pouvoirs?.or ? " or" : ""}`}
+        data-mot={id}
         role="button"
         tabIndex={0}
         aria-expanded={Boolean(etat)}
@@ -60,26 +81,34 @@ export function Gardable({ moi, texte, de, garder }: { moi?: boolean; texte: str
         onKeyDown={(e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
-          toucher();
+          toucher(e);
         }}
       >
         {texte}
       </p>
-      {etat ? (
-        <button
-          type="button"
-          className={`pm-le-garder pm-verre${cote}`}
-          disabled={etat !== "propose"}
-          onClick={() => {
-            setEtat("part");
-            void garder(texte, moi ? undefined : de).then((ok) => setEtat(ok ? "fait" : ""));
-          }}
-          data-garder={etat}
-        >
-          <Trace t={etat === "fait" ? "fait" : "garde"} taille={19} />
-          {etat === "fait" ? "C’est gardé" : "Garder"}
-        </button>
-      ) : null}
+      {etat && (pouvoirs?.actes.length || pouvoirs?.mot) ? (
+        <div className={`pm-pouvoirs${cote}`} role="group" aria-label="Sur ce message" data-pouvoirs>
+          {pouvoirs.actes.map((x) => (
+            <button
+              key={x.cle}
+              type="button"
+              className="pm-le-garder or"
+              onClick={() => {
+                setEtat("");
+                faire?.(x.cle);
+              }}
+              data-pouvoir={x.cle}
+            >
+              <Trace t={x.cle} taille={19} />
+              {x.nom}
+            </button>
+          ))}
+          {bouton}
+          {pouvoirs.mot ? <small role="status">{pouvoirs.mot}</small> : null}
+        </div>
+      ) : (
+        bouton
+      )}
       <StylesDuCoin />
     </>
   );

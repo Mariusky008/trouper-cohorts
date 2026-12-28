@@ -5,7 +5,7 @@
  * comptoir, je paie, je l'essaie ; puis « Il est à toi ».
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { PRIX_RIRE_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, codeDansTexte, codeLisible, estRoleRire, lotDe, mouvementMini, nomCible, nomLot, prixDe, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
+import { PRIX_RIRE_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, codeDansTexte, codeLisible, SUPER_MINI, estRoleRire, estRoleSuper, lotDe, mouvementMini, nomCible, nomLot, prixDe, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
 import { appelMini } from "../appel";
 import { Eclats, PleineScene } from "../pleine";
 import { EnVitrine, enEuros } from "./creer";
@@ -15,6 +15,8 @@ const jourDe = (d: string) => new Date(d).toLocaleDateString("fr-FR", { weekday:
 const fermesDe = (c: Pick<CarnetPublic, "roles" | "droits">) => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles.some((x) => x.cle === r) && !c.droits.includes(r));
 /** 🤡 Ceux pour rire qui ne sont pas à lui (celui de son essai compte). */
 const rireFermesDe = (c: Pick<CarnetPublic, "roles" | "droits"> & { rire?: CarnetPublic["rire"] }) => RIRE_MINI.map((r) => r.cle).filter((r) => (c.rire?.essai?.role === r || !c.roles.some((x) => x.cle === r)) && !c.droits.includes(r));
+/** Ceux qui se vendent avec ce rôle, et qu’il n’a pas. */
+const fermesAvecLui = (c: Parameters<typeof rireFermesDe>[0], role: Cible): RoleMini[] => (estRoleRire(role) ? rireFermesDe(c) : estRoleSuper(role) ? SUPER_MINI.map((r) => r.cle) : fermesDe(c));
 const imagesDe = (c: Pick<CarnetPublic, "roles">) => Object.fromEntries(c.roles.map((r) => [r.cle, r.image])) as Partial<Record<RoleMini, string>>;
 const EN_LETTRES = ["", "un", "deux", "trois", "quatre", "cinq", "six"];
 
@@ -47,7 +49,7 @@ export async function acheterLePremier(jeton: string, role: RoleMini, accord: "m
 
 /** `premier` : ses tout premiers Mini-moi, sans avis chez un pro (le trio). */
 export function Payer({ c, role, premier, code: recu = "", retour, acheter, offrir, attente, erreur, children }: { c: Pick<CarnetPublic, "roles" | "role" | "droits"> & { rire?: CarnetPublic["rire"] }; role: Cible; premier?: boolean; /** 🎁 (le code déjà dans son lien) */ code?: string; offrir: (code: string) => void; children?: ReactNode; retour?: () => void; acheter: (tous: boolean, accord: "majeur" | "parent") => void; attente: string; erreur: string }) {
-  const fermes: RoleMini[] = estRoleRire(role) ? rireFermesDe(c) : fermesDe(c);
+  const fermes = fermesAvecLui(c, role);
   const lot = mouvementMini(role) ? [] : lotDe(fermes, role as RoleMini, premier);
   const [tous, setTous] = useState(false);
   const [renonce, setRenonce] = useState(false);
@@ -194,6 +196,10 @@ export function IlEstAToi({ c, role, ecrire, voir }: { c: CarnetPublic; role: Ro
         ) : trio && reste.length ? (
           <p role="status" data-trio-arrive>
             {nomLot(reste)} {reste.length > 1 ? "enfilent leur" : "enfile son"} costume. N’attends pas : {reste.length > 1 ? "ils te rejoindront tout seuls" : "il te rejoindra tout seul"}, même si tu fermes la page.
+          </p>
+        ) : estRoleSuper(r.cle) && c.pouvoirs?.entraine ? (
+          <p role="status" data-il-s-entraine>
+            Il apprend ses pouvoirs. Compte quelques minutes, parfois jusqu’à demain : tu peux fermer la page.
           </p>
         ) : c.droits.length ? (
           <p style={{ color: "#ffe27a", fontWeight: 800 }}>{c.droits.length > 1 ? `Encore ${c.droits.length} à ouvrir` : `Encore un à ouvrir : ${roleMini(c.droits[0]).nom}`}</p>

@@ -14,8 +14,9 @@ import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
-import { ESSAI_RIRE_MS, TOUS_LES_ROLES, estRoleRire, JETON_MINI, PLACES_A_LA_FOIS, changementDeRole, consigneOuvrirRole, droitsDe, estRoleMini, TRIO, fabriqueEnCours, mouvementsFermes, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique, type RoleMini } from "./mini-clikme";
+import { ESSAI_RIRE_MS, TOUS_LES_ROLES, estAPart, estRoleRire, estRoleSuper, JETON_MINI, PLACES_A_LA_FOIS, changementDeRole, consigneOuvrirRole, droitsDe, estRoleMini, TRIO, fabriqueEnCours, mouvementsFermes, prenomMini, prochainRetour, rolesFermes, villeValide, type Carnet, type CarnetPublic, type EtatPlace, type PlacePublique, type RoleMini } from "./mini-clikme";
 import { fabriquerRire } from "./mini-rire-serveur";
+import { fabriquerSuper } from "./mini-super-serveur";
 import { devenirAmis } from "./mini-amis-serveur";
 import { rangerFigurant } from "./mini-figurant-serveur";
 import { dossier, ecrireCarnet, lireCarnet, nouveauLien, nouvelId, rangerMini } from "./mini-clikme-serveur";
@@ -276,7 +277,7 @@ export async function ouvrirRole(supabase: Supabase, c: Carnet, role: unknown): 
   const droits = droitsDe(c);
   const paye = droits.includes(role);
   const { cles, de } = clesDe(c, await placesDuCarnet(supabase, c));
-  if (c.billet?.dort || (!paye && (cles < 1 || estRoleRire(role)))) return { erreur: "Il est encore fermé.", statut: 402 };
+  if (c.billet?.dort || (!paye && (cles < 1 || estAPart(role)))) return { erreur: "Il est encore fermé.", statut: 402 };
   // (🐣 ses tout premiers partent d'un selfie : `mini-naissance-serveur.ts`)
   if (!Object.keys(c.roles).length) return { erreur: "Il manque ton selfie.", statut: 409 };
   if (fabriqueEnCours(c)) return { erreur: "Il se prépare déjà. Une minute !", statut: 409 };
@@ -296,7 +297,7 @@ export async function fabriquerRoles(supabase: Supabase, c: Carnet, roles: RoleM
         await Promise.all(
           roles.map(async (role) => {
             try {
-              const im = estRoleRire(role) ? await fabriquerRire(base, role) : await miniMoiTransforme(base, changementDeRole(role), consigneOuvrirRole(role));
+              const im = estRoleSuper(role) ? await fabriquerSuper(base) : estRoleRire(role) ? await fabriquerRire(base, role) : await miniMoiTransforme(base, changementDeRole(role), consigneOuvrirRole(role));
               if (!("erreur" in im)) {
                 await rangerDetoure(supabase, c.id, role, im);
                 return [role];

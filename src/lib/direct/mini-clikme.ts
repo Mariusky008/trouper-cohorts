@@ -14,6 +14,7 @@ import { court } from "./serie-pro-semaine";
 import type { AlbumPublic } from "./mini-album";
 import type { DroitCoups, GestePublic, JeuDuMot, MesGestes } from "./mini-gestes";
 import type { LettresPubliques } from "./mini-lettres";
+import type { PouvoirsPublics } from "./mini-super";
 import type { VieMini, ViePublique } from "./mini-vivant";
 
 /** L'interrupteur : allumé le 23 décembre 2026 sur le oui du propriétaire. `false` : `/m/…` répond 404, l'avis redevient celui d'avant. */
@@ -37,18 +38,25 @@ export const RIRE_MINI = [
   { cle: "zombie", nom: "Zombie du lundi", salut: "Pas… avant… le café…" },
   { cle: "diva", nom: "Moi en diva", salut: "Pas de photo. Enfin… si." },
 ] as const;
+/** 🌟 LE SUPER MINI-MOI (`docs/univers/super-mini-moi.md`) : à part lui aussi, vendu seul ; ses pouvoirs jouent dans la conversation (`mini-super.ts`). */
+export const SUPER_MINI = [{ cle: "super", nom: "Mon Super Mini-moi", salut: "Montre-moi un message." }] as const;
 export type RoleRire = (typeof RIRE_MINI)[number]["cle"];
-export type RoleMini = (typeof ROLES_MINI)[number]["cle"] | RoleRire;
-export const TOUS_LES_ROLES = [...ROLES_MINI, ...RIRE_MINI] as const;
+export type RoleSuper = (typeof SUPER_MINI)[number]["cle"];
+/** Ni gagnés par un cadenas, ni choisis chez un pro, ni le tout premier. */
+export type RoleAPart = RoleRire | RoleSuper;
+export type RoleMini = (typeof ROLES_MINI)[number]["cle"] | RoleAPart;
+export const TOUS_LES_ROLES = [...ROLES_MINI, ...SUPER_MINI, ...RIRE_MINI] as const;
 export const estRoleRire = (v: unknown): v is RoleRire => RIRE_MINI.some((r) => r.cle === v);
+export const estRoleSuper = (v: unknown): v is RoleSuper => SUPER_MINI.some((r) => r.cle === v);
+export const estAPart = (v: unknown): v is RoleAPart => estRoleRire(v) || estRoleSuper(v);
 export const estRoleMini = (v: unknown): v is RoleMini => TOUS_LES_ROLES.some((r) => r.cle === v);
 export const roleMini = (cle: RoleMini) => TOUS_LES_ROLES.find((r) => r.cle === cle)!;
-/** Les six, et ceux pour rire qu'il a : ce qu'on lui montre là où il choisit qui joue. */
-export const rolesMontres = (aLui: readonly RoleMini[]) => [...ROLES_MINI, ...RIRE_MINI.filter((r) => aLui.includes(r.cle))];
+/** Les six, et ceux à part qu'il a : ce qu'on lui montre là où il choisit qui joue. */
+export const rolesMontres = (aLui: readonly RoleMini[]) => [...ROLES_MINI, ...[...SUPER_MINI, ...RIRE_MINI].filter((r) => aLui.includes(r.cle))];
 /** Le costume sans visage (avant le selfie, et tant que le rôle est fermé). */
 export const costume = (cle: RoleMini) => `/mini/costumes/${cle}.webp`;
 
-const TENUES: Record<Exclude<RoleMini, "normal" | RoleRire>, string> = {
+const TENUES: Record<Exclude<RoleMini, "normal" | RoleAPart>, string> = {
   ange: "a small ANGEL: a white and gold outfit (a white hoodie with golden trims, light trousers, golden sneakers), large white feathered wings on its back, a golden halo floating just above its head, a kind gentle smile",
   demon: "a small DEVIL: a black and red outfit (a black leather jacket over a hoodie, black trousers, black and red sneakers), its skin keeps its natural colour, curved dark-red horns on its head, small bat wings on its back, a long thin tail ending in an arrow tip, a mischievous half smile",
   heros: "an original SUPERHERO: a blue suit with golden seams, a plain golden star on the chest, blue boots, a long red cape, a confident smile (an invented costume: no logo, no letter, nothing from an existing hero)",
@@ -56,17 +64,17 @@ const TENUES: Record<Exclude<RoleMini, "normal" | RoleRire>, string> = {
   showman: "a TV SHOWMAN: a glittering purple tuxedo jacket, a white shirt, a black bow tie, black trousers, holding a golden microphone, a big stage smile with closed lips",
 };
 /** 📸 Du selfie à son Mini-moi, déjà dans le rôle choisi : une seule image. */
-export const consigneSelfieRole = (role: Exclude<RoleMini, "normal" | RoleRire>) => consigneSelfieEnTenue(`Outfit: this person is dressed as ${TENUES[role]}.`);
+export const consigneSelfieRole = (role: Exclude<RoleMini, "normal" | RoleAPart>) => consigneSelfieEnTenue(`Outfit: this person is dressed as ${TENUES[role]}.`);
 
 /** 🎨 (la recette de ClikMe, `serie-pro-mini-moi-serveur.ts`) la même tenue, pour son selfie. */
-export const tenueDuRole = (role: Exclude<RoleMini, "normal" | RoleRire>) => `Outfit: this person is dressed as ${TENUES[role]}. If the outfit has something to hold, one hand holds it; closed lips.`;
+export const tenueDuRole = (role: Exclude<RoleMini, "normal" | RoleAPart>) => `Outfit: this person is dressed as ${TENUES[role]}. If the outfit has something to hold, one hand holds it; closed lips.`;
 
 /** 🔓 Un rôle qui s'ouvre : fait à partir d'un Mini-moi déjà à lui (jamais d'un selfie : on n'en garde aucun). */
-export const changementDeRole = (role: Exclude<RoleMini, RoleRire>): string =>
+export const changementDeRole = (role: Exclude<RoleMini, RoleAPart>): string =>
   role === "normal"
     ? "it is now dressed in simple everyday clothes (a white t-shirt, dark jeans, white sneakers), with NOTHING left of any costume: no wings, no horns, no tail, no halo, no cape, no accessory; a friendly expression"
     : `it is now ${TENUES[role]}. Nothing is left of its previous outfit or accessories (wings, horns, tail, halo, cape…) unless the new outfit has it`;
-export const consigneOuvrirRole = (role: Exclude<RoleMini, RoleRire>) => consigneAutreTenue(changementDeRole(role));
+export const consigneOuvrirRole = (role: Exclude<RoleMini, RoleAPart>) => consigneAutreTenue(changementDeRole(role));
 
 // ─── ses mouvements (MC7) ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -135,7 +143,9 @@ export const PRIX_TOUS_CENTIMES = 990;
 /** 🤡 Un Mini-moi pour rire, et les quatre (le propriétaire, 26 décembre 2026). */
 export const PRIX_RIRE_CENTIMES = 199;
 export const PRIX_QUATRE_RIRE_CENTIMES = 699;
-export const prixDe = (c: Cible, tous: boolean) => (estRoleRire(c) ? (tous ? PRIX_QUATRE_RIRE_CENTIMES : PRIX_RIRE_CENTIMES) : tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES);
+/** 🌟 Le Super Mini-moi, seul (≈ 0,75 $ à fabriquer, une fois). Le prix : le propriétaire, 28 décembre 2026. */
+export const PRIX_SUPER_CENTIMES = 999;
+export const prixDe = (c: Cible, tous: boolean) => (estRoleSuper(c) ? PRIX_SUPER_CENTIMES : estRoleRire(c) ? (tous ? PRIX_QUATRE_RIRE_CENTIMES : PRIX_RIRE_CENTIMES) : tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES);
 /** L'essai gratuit : un seul des quatre, une fois, un jour ; et combien par jour pour toute l'appli (≈ 0,14 $ chacun). */
 export const ESSAI_RIRE_MS = 24 * 3_600_000;
 export const ESSAIS_RIRE_PAR_JOUR = 30;
@@ -247,6 +257,9 @@ export type FilPublic = { ami: string; prenom: string; /** le sien, comme il a c
 export const rolesFermes = (c: Pick<Carnet, "roles" | "achats">): RoleMini[] => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
 /** 🤡 Ceux pour rire qu'il peut acheter (l'essai en cours compte : il n'est pas encore à lui). */
 export const rireFermes = (c: Pick<Carnet, "roles" | "achats">): RoleRire[] => RIRE_MINI.map((r) => r.cle).filter((r) => (!c.roles[r] || c.roles[r]?.par === "essai") && !droitsDe(c).includes(r));
+export const superFermes = (c: Pick<Carnet, "roles" | "achats">): RoleSuper[] => SUPER_MINI.map((r) => r.cle).filter((r) => !c.roles[r] && !droitsDe(c).includes(r));
+/** Ceux qui se vendent avec ce rôle, et qu'il n'a pas. */
+export const fermesAvec = (c: Pick<Carnet, "roles" | "achats">, role: unknown): RoleMini[] => (estRoleSuper(role) ? superFermes(c) : estRoleRire(role) ? rireFermes(c) : rolesFermes(c));
 export const peutEssayerRire = (c: Pick<Carnet, "essaiRire" | "roles">) => Boolean(Object.keys(c.roles).length) && !c.essaiRire?.fin && (c.essaiRire?.prises ?? 0) < PRISES_ESSAI_RIRE;
 /** 🎁 Les codes gratuits : sans 0, O, 1, I, L, on les recopie d'un message ou d'un papier. */
 export const LETTRES_CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -328,6 +341,8 @@ export type CarnetPublic = {
   gestes: MesGestes;
   /** 🤡 `essai` : celui qu'il a essayé, jusqu'à quand, et son image (elle reste après, pour le garder) ; `tourne` : son numéro se filme */
   rire: { peut: boolean; essai: { role: RoleRire; fin: string; image: string } | null; tourne: boolean };
+  /** 🌟 son Super Mini-moi : ce qu'il sait déjà faire, et s'il s'entraîne encore ; `null` : il ne l'a pas */
+  pouvoirs: PouvoirsPublics | null;
   /** 🔑 (AL2) son compte : lui seul le voit */
   compte: { email: string; tel: string };
   amis: AmiPublic[];
