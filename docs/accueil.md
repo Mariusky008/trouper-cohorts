@@ -79,13 +79,14 @@ liste du 26 décembre. La page : `index.html`, `accueil.css`, `jeu.js` (et `comm
 2. **« Une dispute ? Faites-en une scène. »** : western, film policier, telenovela. **Trois messages, huit secondes**, comme l'appli le permet
    (`docs/univers/album.md` § 37). Le western et la telenovela sont tirés des essais de quinze secondes, sans rien tourner. Tribunal et espace
    n'ont jamais été tournés : pas montrés.
-3. **« Elle écrit « Ça va. » Son décor dit le contraire. »** : une seule conversation jouée, trois étapes qui s'allument (l'orage et le Démon
-   d'Élodie, puis le coucher de soleil de Kilian). Elle remplace les trois téléphones filmés : le propriétaire, 28 décembre 2026, 17 h 02, « on a du
-   mal à comprendre en quelques secondes et les animations sont anciennes ».
+3. **« Montre ce que tu ressens. Sans un mot. »** : une seule conversation jouée, trois étapes qui s'allument. Élodie n'écrit rien : elle met
+   l'orage et son Démon. Kilian l'invite à prendre un café (l'attention de l'appli, `cafe.mp4`, filmée avec son vrai code, qui se joue toute
+   seule). « Ça me ferait vraiment du bien. », et le soleil revient. Histoire du propriétaire, 28 décembre 2026, 17 h 14. Elle remplace les
+   trois téléphones filmés (« on a du mal à comprendre en quelques secondes »). Rejeté : « Elle écrit Ça va, son décor dit le contraire ».
 4. **« Kilian a écrit sur ta vitre. »** : la buée des attentions (§ 36), à essuyer du doigt. De haut en bas, le doigt fait défiler la page.
 5. « Les grands jours, tournez votre film à deux. » : le film sur la Lune, en trois étapes.
 6. **« Chaque proche, son décor. »** : trois vraies conversations de Kilian, l'une après l'autre (il le demande le même jour, 17 h). Élodie, sur le
-   toit : le **Super Mini-moi** soulève son message et le lui porte. Fabiano, au pont : le zombie du matin, réveillé par un café. Aurélia, au théâtre : l'ovation.
+   toit : le **Super Mini-moi** soulève son message et le lui porte. Fabiano, au pont : le zombie du matin, réveillé par la promesse d'un gâteau. Aurélia, au théâtre : l'ovation.
 7. **« Invente un Mini-moi. »** : créer le sien, ce qu'il rapporte, le concours du mois. **Des crédits, jamais « un revenu » ni de l'argent.** Elle
    suit l'interrupteur de l'onglet (`minisPourTous`, `docs/univers/onglet-mini-moi.md`) : `src/proxy.ts` pose un témoin d'une minute
    (`clikme_minis`), que `jeu.js` lit.

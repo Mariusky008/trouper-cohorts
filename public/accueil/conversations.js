@@ -11,7 +11,7 @@
   const DECORS = {
     jour: { i: DEC + 'ange.jpg', v: VIE + 'ange.mp4', nuage: 1, sol: '#27486f' },
     orage: { i: DEC + 'ange.jpg', voile: 'linear-gradient(#0b1022f2,#2a3350d8)', nuage: 'brightness(.5) saturate(.4)', fx: 'orage', lum: 'brightness(.96) saturate(.85)', sol: '#141a30' },
-    soir: { i: DEC + 'soir.jpg', v: VIE + 'soir.mp4', nuage: 'sepia(.45) saturate(1.7) hue-rotate(-18deg)', fx: 'lucioles', lum: 'sepia(.2) saturate(1.2)', sol: '#5a2743' },
+    soleil: { i: DEC + 'ange.jpg', v: VIE + 'ange.mp4', voile: 'radial-gradient(circle at 50% 25%,#fffbe6 0 5%,#ffe39af0 7%,#ffc06ab0 15%,#ff9a5a5c 34%,#ff8a6a00 62%),linear-gradient(#2f7fdc4d,#ffa86a33 50%,#ff7f5a66)', nuage: 'sepia(.25) saturate(1.5) hue-rotate(-14deg) brightness(1.04)', fx: 'lucioles', lum: 'sepia(.1) saturate(1.15) brightness(1.05)', sol: '#8a4630' },
     toit: { i: DEC + 'toit.jpg', m: DEC + 'toit-muret.webp', fx: 'lucioles', sol: '#16263c' },
     pont: { i: DEC + 'normal.jpg', v: VIE + 'normal.mp4', m: DEC + 'normal-muret.webp', sol: '#4a3038' },
     theatre: { film: IMG + 'c-theatre.mp4', i: IMG + 'c-theatre.jpg', sol: '#1d0508' },
@@ -27,9 +27,10 @@
     }
     /** Le décor change en fondu : l'image d'abord, sa boucle filmée par-dessus dès qu'elle joue. */
     decor(nom) {
-      const d = DECORS[nom], ci = un('.ci', this.st), n = document.createElement('div'); this.d = d; n.className = 'fond'; n.style.backgroundImage = `${d.voile ? d.voile + ',' : ''}url(${d.i})`;
+      const d = DECORS[nom], ci = un('.ci', this.st), n = document.createElement('div'); this.d = d; n.className = 'fond'; n.style.backgroundImage = `url(${d.i})`;
       const src = d.film ?? (CALME ? null : d.v);
       if (src) { const v = document.createElement('video'); v.muted = v.playsInline = true; v.loop = !d.film; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); if (d.film) v.poster = d.i; v.src = src; v.className = d.film ? 'film' : ''; n.append(v); if (!d.film) v.play().catch(() => {}); }
+      if (d.voile) { const x = document.createElement('div'); x.className = 'voile'; x.style.background = d.voile; n.append(x); } // (par-dessus la boucle filmée)
       ci.append(n); const vieux = [...ci.children].slice(0, -1); setTimeout(() => vieux.forEach((x) => x.remove()), vieux.length && !CALME ? 1100 : 0);
       const nu = un('.nu', this.st), mu = un('.mu', this.st); nu.hidden = !d.nuage; if (d.nuage) { nu.src = DEC + 'nuage.webp'; nu.style.filter = d.nuage === 1 ? '' : d.nuage; }
       mu.hidden = !d.m; if (d.m) mu.style.backgroundImage = `url(${d.m})`; ci.classList.toggle('lieu', !!d.m);
@@ -53,9 +54,14 @@
       setTimeout(() => t === this.tour && b.textContent === texte && b.classList.remove('la'), CALME ? 1e9 : duree);
     }
     mot(qui, texte) { const p = document.createElement('p'); p.className = qui; p.textContent = texte; if (qui !== 'sys') p.setAttribute('data-message-garde', ''); this.msgs.append(p); return p; }
-    /** ☕ L'attention « Un café » de l'appli : la tasse tombe du ciel et se pose devant celui qui dort encore. */
-    tasse(la) {
-      un('.tasse', this.st)?.remove(); if (!la) return; const i = document.createElement('i'); i.className = 'tasse'; i.innerHTML = `<img src="${DEC}tasse.webp" alt=""><u></u><u></u><u></u>`; this.st.append(i);
+    /** ☕ L'attention « Un café » de l'appli (docs/univers/album.md § 36), qui se joue toute seule : on remue, c'est oui. */
+    cafe(la) {
+      const v = this.cafes ??= (() => { const b = document.createElement('div'); b.className = 'cafe'; b.innerHTML = `<video muted playsinline preload="auto" src="${IMG}cafe.mp4" poster="${IMG}cafe.jpg"></video><p>Élodie remue le café : c’est oui.</p>`; this.el.append(b); return b; })();
+      if (la && !CALME) { const f = un('video', v); f.muted = true; f.currentTime = 0; f.play().catch(() => {}); } v.classList.toggle('la', la && !CALME);
+    }
+    /** 🎂 Un gâteau tombe du ciel et se pose entre eux. */
+    gateau(la) {
+      un('.gateau', this.st)?.remove(); if (!la) return; const i = document.createElement('i'); i.className = 'gateau'; i.innerHTML = `<img src="${DEC}gateau-allume.webp" alt="">`; this.st.append(i);
     }
     /** On touche le message : un doigt qui appuie. */
     async touche(p) { const i = document.createElement('i'); i.className = 'doigt'; p.append(i); await attends(900); i.remove(); }
@@ -98,14 +104,14 @@
   }
 
   const HISTOIRES = {
-    async cava(c, d) {
+    async humeur(c, d) {
       const pas = (n) => tous('.pas li').forEach((x, i) => x.classList.toggle('on', i === n));
-      pas(-1); c.decor('jour'); c.pose('g', 'elodie-ange'); c.pose('d', 'kilian-ange'); await d(700);
-      c.mot('moi', 'Ta journée ?'); c.dit('d', 'Ta journée ?', 1700); await d(2000);
-      pas(0); c.mot('lui', 'Ça va.'); c.dit('g', 'Ça va.', 5200, true); /* sans sourire */ await d(1500);
-      pas(1); c.decor('orage'); c.pose('g', 'elodie-demon', true); c.mot('sys', 'Élodie a mis l’orage'); await d(4200);
-      pas(2); c.decor('soir'); c.mot('sys', 'Tu as mis le coucher de soleil'); await d(1300); c.pose('g', 'elodie-ange', true); await d(900);
-      c.mot('lui', 'Comment tu as su ?'); c.dit('g', 'Comment tu as su ?', 4000);
+      pas(-1); c.cafe(false); c.decor('jour'); c.pose('g', 'elodie-ange'); c.pose('d', 'kilian-ange'); await d(500);
+      c.mot('moi', 'Ta journée ?'); c.dit('d', 'Ta journée ?', 1700); await d(1900);
+      pas(0); c.decor('orage'); c.pose('g', 'elodie-demon', true); await d(600); c.mot('sys', 'Élodie a mis l’orage'); await d(3400);
+      pas(1); c.mot('sys', 'Tu l’invites à prendre un café'); await d(1100); c.cafe(true); await d(4200); c.cafe(false); await d(700);
+      pas(2); c.mot('lui', 'Ça me ferait vraiment du bien.'); c.dit('g', 'Ça me ferait vraiment du bien.', 5200, true); await d(1700);
+      c.decor('soleil'); await d(700); c.pose('g', 'elodie-ange', true); await d(600);
     },
     async elodie(c, d) {
       c.decor('toit'); c.pose('g', 'elodie-ange'); c.pose('d', 'super'); c.mot('moi', 'Alors, ton exam ?'); await d(1100);
@@ -113,11 +119,11 @@
       await c.touche(p); await d(0); await souleve(c, p); await d(100); c.dit('g', 'Je suis trop contente !', 3500);
     },
     async fabiano(c, d) {
-      c.tasse(false); c.decor('pont'); c.pose('g', 'fabiano'); c.pose('d', 'kilian-ange'); await d(400);
+      c.gateau(false); c.decor('pont'); c.pose('g', 'fabiano'); c.pose('d', 'kilian-ange'); await d(400);
       c.mot('lui', '7 h ! On va courir ?'); c.dit('g', '7 h ! On va courir ?', 1900); await d(1700);
       c.pose('d', 'k-zombie', true); await d(350); c.mot('moi', 'Courir… non…'); c.dit('d', 'Courir… non…', 2600); await d(2900);
-      c.mot('sys', 'Fabiano t’offre un café'); c.tasse(true); await d(2100);
-      c.tasse(false); c.pose('d', 'kilian-ange', true); await d(400); c.mot('moi', 'J’arrive !'); c.dit('d', 'J’arrive !', 3200);
+      c.mot('lui', 'Il y a du gâteau après.'); c.dit('g', 'Il y a du gâteau après.', 2300); await d(500); c.gateau(true); await d(1900);
+      c.pose('d', 'kilian-ange', true); await d(400); c.mot('moi', 'J’arrive !'); c.dit('d', 'J’arrive !', 3200);
     },
     async aurelia(c, d) {
       c.decor('theatre'); c.pose('g', ''); c.pose('d', ''); c.mot('moi', 'Alors, ces résultats ?'); await d(1000);
@@ -132,7 +138,7 @@
     const l = tous('.conv', groupe).map((el) => new Conversation(el, HISTOIRES[el.dataset.histoire])); let pret = false;
     const suite = async (c) => { if (!pret || c.joue || c.part < .6 || (CALME && c.fait)) return; if (!c.fait) await attends(l.indexOf(c) * 900); if (c.joue || c.part < .6) return; c.fait = true; await c.lance(); setTimeout(suite, 50, c); };
     new IntersectionObserver((e, o) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); pret = true; // la première image de chacune, avant qu'on arrive
-      for (const c of l) { const [decor, g, d] = { elodie: ['toit', 'elodie-ange', 'super'], fabiano: ['pont', 'fabiano', 'kilian-ange'], aurelia: ['theatre', '', ''], cava: ['jour', 'elodie-ange', 'kilian-ange'] }[c.el.dataset.histoire]; if (d === 'super' && !CALME) leSuper(); c.decor(decor); c.pose('g', g); c.pose('d', d); suite(c); } }, { rootMargin: '700px 0px' }).observe(groupe);
+      for (const c of l) { const [decor, g, d] = { elodie: ['toit', 'elodie-ange', 'super'], fabiano: ['pont', 'fabiano', 'kilian-ange'], aurelia: ['theatre', '', ''], humeur: ['jour', 'elodie-ange', 'kilian-ange'] }[c.el.dataset.histoire]; if (d === 'super' && !CALME) leSuper(); c.decor(decor); c.pose('g', g); c.pose('d', d); suite(c); } }, { rootMargin: '700px 0px' }).observe(groupe);
     const vu = new IntersectionObserver((es) => { for (const e of es) { const c = l.find((x) => x.el === e.target); c.part = e.intersectionRatio; if (c.part > .15) c.vit(); else c.dort(); if (c.part < .3 && c.joue) c.arrete(); suite(c); } }, { threshold: [0, .15, .3, .5, .62, .8, 1] });
     l.forEach((c) => vu.observe(c.el));
   }

@@ -35,11 +35,11 @@ vrai(await p.evaluate(async () => { const x = await fetch(document.querySelector
 if (await p.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.4d401f"') !== "")) await p.waitForFunction(() => document.querySelector("#film").currentTime > 0.5 && document.querySelector(".ecran .bd").textContent.includes("dessert"));
 // les conversations jouées (public/accueil/conversations.js) : l'orage d'Élodie, puis le Super Mini-moi qui lui porte son message
 await p.locator(".s2 .conv").scrollIntoViewIfNeeded();
-await p.waitForFunction(() => document.querySelector(".s2 .ms").textContent.includes("Comment tu as su ?"), null, { timeout: 40_000 });
+await p.waitForFunction(() => document.querySelector(".s2 .ms").textContent.includes("Ça me ferait vraiment du bien."), null, { timeout: 40_000 });
 await p.locator(".s4 .conv").first().scrollIntoViewIfNeeded();
 await p.waitForSelector(".pm-super", { state: "attached", timeout: 40_000 });
 await p.waitForSelector(".s4 .ms .or", { timeout: 60_000 });
-vrai(true, "« Ça va. » se lit dans le décor ; le Super Mini-moi porte le message à Élodie");
+vrai(true, "une émotion sans un mot, puis le café ; le Super Mini-moi porte le message à Élodie");
 await vue("0-accueil-clikme");
 
 // ─── rôle, selfie, prénom, ville ───
