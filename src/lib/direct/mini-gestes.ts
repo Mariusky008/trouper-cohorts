@@ -4,6 +4,7 @@
  * fois qu'il sert, puis gardé pour toujours, avec tous ses amis. Ici : la forme. Le serveur : `mini-gestes-serveur.ts`.
  */
 import type { Sujet } from "./mini-mots";
+import { POUVOIRS, type ClipsSuper, type Pouvoir } from "./mini-super";
 import { RIRE_MINI, estRoleRire, type RoleMini, type RoleRire } from "./mini-clikme";
 
 /** 💶 Une vidéo ≈ 0,076 $. Ouverts à tous (le propriétaire, 25 décembre 2026, 16 h 20). `false` : tout se referme, rien ne se filme. */
@@ -39,6 +40,7 @@ const rire = (role: RoleMini) =>
     demon: `The devil figurine cackles with wicked delight: head thrown back, mouth wide open, eyes shut, shoulders and small wings shaking, slapping its knee, its tail whipping. ${RIT}`,
     heros: `The superhero figurine bursts into a big, hearty, heroic belly laugh: head thrown back, mouth wide open, eyes shut, shoulders and cape shaking, slapping its thigh. It wipes a tear from the corner of its eye with one finger. ${RIT} Keep the plain gold star on its chest exactly as in the image.`,
     detective: `The detective figurine tries to hold back its laughter, cheeks puffed, lowers what it holds onto its lap, then explodes laughing: mouth wide open, eyes shut, shoulders shaking, holding its belly with its free hand. ${RIT}`,
+    super: `The black and gold superhero figurine tries to stay dignified, jaw clenched, then bursts into a huge booming laugh: head thrown back, mouth wide open, eyes shut, shoulders and cape shaking, pounding its thigh with one fist. ${RIT}`,
     showman: `The showman figurine cracks up: doubled over with laughter, mouth wide open, eyes shut, one hand on its belly, the microphone shaking in the other hand. Then it straightens up, still chuckling. ${RIT} No confetti.`,
   })[role as Serieux];
 
@@ -50,7 +52,7 @@ const adore = () =>
   "The figurine is completely delighted: it gasps with a huge open-mouthed smile, eyes sparkling, both fists shaking with excitement under its chin, bouncing on its seat, then throws both arms up in the air in triumph, cheering, and finally claps its hands three times very fast, beaming at the camera. No new object, no heart appears.";
 
 /** 💋 Le bisou de chacun : soufflé vers l'autre, à droite. */
-const LUI: Record<Serieux, [string, string]> = { normal: ["The figurine", ""], ange: ["The angel figurine", " The wings flutter with joy."], demon: ["The devil figurine", " Its tail swishes with joy."], heros: ["The superhero figurine", " The cape flutters."], detective: ["The detective figurine lowers what it holds onto its lap and", ""], showman: ["The showman figurine lowers its microphone and", ""] };
+const LUI: Record<Serieux, [string, string]> = { normal: ["The figurine", ""], ange: ["The angel figurine", " The wings flutter with joy."], demon: ["The devil figurine", " Its tail swishes with joy."], heros: ["The superhero figurine", " The cape flutters."], super: ["The black and gold superhero figurine", " The long cape billows."], detective: ["The detective figurine lowers what it holds onto its lap and", ""], showman: ["The showman figurine lowers its microphone and", ""] };
 const bisou = (r: RoleMini, role = r as Serieux) =>
   `${LUI[role][0]} looks toward the RIGHT edge of the frame with a tender, mischievous smile. It brings the fingertips of one free hand to its puckered lips, gives them a big exaggerated kiss with its eyes shut, then sweeps the arm out toward the RIGHT, open palm, blowing the kiss with puffed cheeks. It ends with a proud wink toward the RIGHT and a big smile, and lowers its hand.${LUI[role][1]} No heart, no object appears.`;
 
@@ -59,7 +61,7 @@ const tomate = () =>
 const pousse = () =>
   "The devil figurine glances toward the RIGHT with a naughty grin, winds both arms back, then at 0.9 seconds lunges its whole torso toward the RIGHT and SHOVES hard with both open palms at shoulder height, arms fully extended toward the RIGHT. It holds the push for a beat, then sits back up straight, dusts its hands off, and cheerfully waves goodbye while looking down toward the bottom RIGHT, giggling. No object appears.";
 /** Ce que chacun porte et qui réagit au choc. */
-const VOLE: Partial<Record<RoleMini, string>> = { normal: "", ange: ", the wings jolt and ruffle, the halo wobbles", demon: ", the small bat wings jolt", heros: ", the cape flaps", detective: ", the coat flaps", showman: ", the bow tie goes crooked" };
+const VOLE: Partial<Record<RoleMini, string>> = { normal: "", ange: ", the wings jolt and ruffle, the halo wobbles", demon: ", the small bat wings jolt", heros: ", the cape flaps", super: ", the long cape flaps", detective: ", the coat flaps", showman: ", the bow tie goes crooked" };
 const recoit = (role: RoleMini) =>
   `The figurine smiles calmly. At 0.4 seconds a ripe red tomato flies in fast from the LEFT edge of the frame and bursts on the side of its forehead, on the left side of the frame: juicy red splatter, pulp and drops flying. The head is knocked toward the RIGHT by the impact, eyes shut, mouth open in shock${VOLE[role] ?? ""}. Red pulp and juice stay on its forehead, cheek and hair and drip down. Then it opens its eyes, wipes one cheek with the back of its hand, and glares toward the LEFT edge of the frame with an outraged, offended face. The face stays recognisable.`;
 const tombe = (role: RoleMini) =>
@@ -76,7 +78,7 @@ const loupe = () =>
   "The detective figurine lowers its magnifying glass, narrows its eyes, then leans its whole torso far toward the RIGHT and thrusts the magnifying glass out toward the RIGHT, inspecting someone there very closely, one eye squinting, moving the glass slowly up and down. Then it sits back up, strokes its chin, raises one suspicious eyebrow and nods slowly with a knowing smirk, still looking RIGHT.";
 
 /**
- * `attente` : ce qu'il dit pendant qu'on le filme, la première fois. `par` : qui sait le faire. `effet` : ce que l'autre reçoit, filmé
+ * `attente` : ce qu'il dit pendant qu'on le filme, la première fois. `par` : qui sait le faire (🌟 les trois derniers : un pouvoir, joué sur un message, `mini-super.ts`). `effet` : ce que l'autre reçoit, filmé
  * aussi (une fois, avec SON Mini-moi) ; `envol` : les deux dans la même vidéo, une par ami. `coup` : à l'autre de répondre avant le
  * suivant. `dit` : ce qu'il dit en le faisant. Tout se tourne avec l'autre assis à DROITE ; vu de l'autre téléphone, la vidéo se retourne.
  */
@@ -92,6 +94,9 @@ export const GESTES = [
   { cle: "bravo", nom: "Bravo !", moi: "Tu fais une ovation", lui: "te fait une ovation", attente: "Lumières ! Où sont mes lumières ?", par: ["showman"], effet: "salue" },
   { cle: "louche", nom: "Louche…", moi: "Tu trouves ça louche", lui: "trouve ça louche", attente: "Où est ma loupe ?", par: ["detective"], dit: "Hmm… C’est louche." },
   { cle: "vu", nom: "Tu as lu !", moi: "Tu attends sa réponse", lui: "attend ta réponse", attente: "Où est ma loupe ?", par: ["detective"], dit: "Tu as lu. Et tu n’as pas répondu !" },
+  { cle: "soulever", nom: "Soulever", moi: "Tu as soulevé un message", lui: "a soulevé un message", attente: "", par: ["super"] },
+  { cle: "casser", nom: "Casser", moi: "Tu as cassé son message", lui: "a cassé ton message", attente: "", par: ["super"], coup: true },
+  { cle: "gnagnagna", nom: "Gnagnagna", moi: "Tu as fait gnagnagna", lui: "t’a fait gnagnagna", attente: "", par: ["super"], coup: true },
 ] as const satisfies readonly UnGeste[];
 export type Geste = (typeof GESTES)[number]["cle"];
 export const gesteMini = (cle: unknown): (UnGeste & { cle: Geste }) | null => GESTES.find((g) => g.cle === cle) ?? null;
@@ -99,9 +104,12 @@ export const gesteMini = (cle: unknown): (UnGeste & { cle: Geste }) | null => GE
 export const effetDe = (g: Geste, cible?: RoleMini): Effet | null => (g === "tomate" && cible === "heros" ? "attrape" : (gesteMini(g)?.effet ?? null));
 export const estUnCoup = (g: Geste) => Boolean(gesteMini(g)?.coup);
 /** 🪑 Il se joue seul, à côté d'une place vide (§ 29) : ni coup, ni envol. */
-export const joueSeul = (g: Geste) => !estUnCoup(g) && g !== "vol";
+export const joueSeul = (g: Geste) => !estUnCoup(g) && g !== "vol" && g !== "soulever";
+/** Tous, sauf les pouvoirs : ceux-là ont plusieurs vidéos. */
+export type GesteFilme = Exclude<Geste, Pouvoir>;
+export const seFilme = (g: Geste): g is GesteFilme => !POUVOIRS.some((p) => p.cle === g);
 /** La vidéo de ce geste. */
-export const rushDe = (g: Geste): Rush => (g === "vol" ? "envol" : g === "bravo" ? "fete" : g === "louche" || g === "vu" ? "loupe" : g);
+export const rushDe = (g: GesteFilme): Rush => (g === "vol" ? "envol" : g === "bravo" ? "fete" : g === "louche" || g === "vu" ? "loupe" : g);
 export const saitFaire = (role: RoleMini, g: Geste) => gesteMini(g)?.par?.includes(role) ?? !estRoleRire(role);
 /** 😆 Ce qui se fait avec tout le monde, même entre un adulte et un mineur, même offert par un avis. */
 export const pourTous = (g: Geste) => g === "rire" || g === "numero";
@@ -140,8 +148,8 @@ const marche = () =>
 /** 📺 Une réaction qui ne sert que sous une vidéo du jour. */
 export type Reaction = "quoi" | "honte" | "adore";
 export const REACTIONS: readonly Reaction[] = ["quoi", "honte", "adore"];
-const AILES: Partial<Record<RoleMini, string>> = { ange: ", wings drooping", demon: ", bat wings drooping", heros: ", cape hanging limp" };
-const ELAN: Partial<Record<RoleMini, string>> = { ange: ", flapping its wings powerfully", demon: ", flapping its bat wings powerfully", heros: ", the red cape streaming down" };
+const AILES: Partial<Record<RoleMini, string>> = { ange: ", wings drooping", demon: ", bat wings drooping", heros: ", cape hanging limp", super: ", cape hanging limp" };
+const ELAN: Partial<Record<RoleMini, string>> = { ange: ", flapping its wings powerfully", demon: ", flapping its bat wings powerfully", heros: ", the red cape streaming down", super: ", the long cape streaming down" };
 /** (les dix de la maquette, réussis du premier coup le 27 décembre 2026, pour n'importe lequel de ses Mini-moi) */
 const DU_MOT: Record<GesteDuMot, (role: RoleMini) => string> = {
   dort: (r) => `The figurine is EXHAUSTED: shoulders slumped${AILES[r] ?? ""}, it lets out one huge jaw-breaking yawn, eyes squeezed shut, one hand in front of its mouth. Its eyelids get heavy, its head nods forward once, it jerks awake for an instant, blinking, then its head slowly falls onto its shoulder and it is fast asleep, mouth slightly open, chest rising and falling. It ends asleep. No letters, no Z appears.`,
@@ -168,7 +176,7 @@ export const JEU_DU_GESTE =
  */
 export type DroitCoups = "oui" | "non" | "age" | "payer";
 /** Dans la conversation. `clip` vide : on le filme encore (`attend`), ou il n'a pas pu se faire. `sur` : le mot auquel il réagit. */
-export type GestePublic = { geste: Geste; role: RoleMini; image: string; clip: string; attend: boolean; sur: string; neuf: boolean; /** ce que l'autre reçoit (`clip` vide : raté, le geste se joue seul) */ effet?: { quoi: Effet; image: string; clip: string } };
+export type GestePublic = { geste: Geste; role: RoleMini; image: string; clip: string; attend: boolean; sur: string; neuf: boolean; /** ce que l'autre reçoit (`clip` vide : raté, le geste se joue seul) */ effet?: { quoi: Effet; image: string; clip: string }; /** 🌟 un pouvoir : toutes ses vidéos (`clip` : la première) */ pouvoir?: ClipsSuper };
 /** 🗣️ (§ 35) De quoi jouer le dernier mot : ce qui est déjà filmé, du sien et de celui de l'autre. `attend` : l'un d'eux se filme. */
 export type ClipsDuMot = Partial<Record<Rush, string>>;
 export type JeuDuMot = { mot: string; mien: ClipsDuMot; lui: ClipsDuMot; attend: boolean };

@@ -103,7 +103,7 @@ await p.waitForSelector("[data-mon-solde='8']");
 await vue("5e-creer");
 await p.click("[data-mon-solde]");
 await p.waitForSelector("[data-boutique]");
-vrai((await p.locator("[data-article]").evaluateAll((x) => x.map((y) => y.dataset.article).join())) === "mini,mouvement,rire,quatre,film-normale,film-haute", "tout ce qui se prend, avec son prix ; « tous » n'y est plus : il n'y gagnerait rien");
+vrai((await p.locator("[data-article]").evaluateAll((x) => x.map((y) => y.dataset.article).join())) === "mini,mouvement,super,rire,quatre,film-normale,film-haute", "tout ce qui se prend, avec son prix ; « tous » n'y est plus : il n'y gagnerait rien");
 vrai(/12\scrédits\s+3\s€/.test(await p.innerText("[data-article=mini]")), "les crédits, et les euros");
 await vue("5f-boutique");
 await p.click("[data-article=quatre]");

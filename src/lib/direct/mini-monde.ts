@@ -94,6 +94,6 @@ export const memeMonde = (a: Monde | null, b: Monde | null) => (["fond", "objet"
 /** Ce qui a changé depuis celui d'avant (rien : seulement le Mini-moi qu'il y met, § 28). */
 export type Change = "ciel" | "attention" | "role";
 export const ceQuiChange = (avant: Monde | null, la: Monde): Change => (memeMonde(avant, la) ? "role" : (avant?.fond ?? "") !== la.fond ? "ciel" : "attention");
-const EN_ROLE: Record<RoleMini, string> = { normal: "au naturel", ange: "en Ange", demon: "en Démon", heros: "en Héros", detective: "en Détective", showman: "en Showman", vieux: "à 80 ans", bebe: "en bébé", zombie: "en zombie", diva: "en diva" };
+const EN_ROLE: Record<RoleMini, string> = { normal: "au naturel", ange: "en Ange", demon: "en Démon", heros: "en Héros", super: "en Super Mini-moi", detective: "en Détective", showman: "en Showman", vieux: "à 80 ans", bebe: "en bébé", zombie: "en zombie", diva: "en diva" };
 /** « Tu as changé votre ciel » ; « (Léo) a changé votre ciel » ; « (Léo) arrive en Démon ». */
 export const mondeEnMots = (moi: boolean, quoi: Change, role: RoleMini = "normal") => (quoi === "role" ? `${moi ? "Tu arrives" : "arrive"} ${EN_ROLE[role]}` : `${moi ? "Tu as" : "a"} ${quoi === "ciel" ? "changé votre ciel" : "ajouté une attention"}`);

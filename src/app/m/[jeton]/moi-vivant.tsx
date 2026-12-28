@@ -204,7 +204,7 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
   );
 }
 
-const DIT: Record<RoleMini, string> = { normal: "Tout simplement moi.", ange: "J’ai rien fait, promis.", demon: "C’était mon idée.", heros: "J’arrive !", detective: "Je sais tout.", showman: "Mon public m’attend.", vieux: "De mon temps, c’était mieux !", bebe: "OUIIIN !", zombie: "Cafééé…", diva: "Je ne m’en remets pas." };
+const DIT: Record<RoleMini, string> = { normal: "Tout simplement moi.", ange: "J’ai rien fait, promis.", demon: "C’était mon idée.", heros: "J’arrive !", super: "Montre-moi un message.", detective: "Je sais tout.", showman: "Mon public m’attend.", vieux: "De mon temps, c’était mieux !", bebe: "OUIIIN !", zombie: "Cafééé…", diva: "Je ne m’en remets pas." };
 
 /** (2, 12 à 14) « Qui joue ton rôle ? » : chacun arrive avec son décor ; un cadenas montre le sien avant de s'ouvrir. */
 export function ChoisirQuiJoue({ c, attente, erreur, retour, choisir, ouvrir }: { c: CarnetPublic; attente: string; erreur: string; retour: () => void; choisir: (r: RoleMini) => void; ouvrir: (r: RoleMini) => void }) {

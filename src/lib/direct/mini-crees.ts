@@ -7,9 +7,9 @@
 import { deQui, type Carnet } from "./mini-clikme";
 import { creditsDuFilm } from "./mini-film";
 
-/** 🧪 Éteint : seuls les Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) voient l'onglet, et y créent sans payer. `true` : à tout le monde. */
-const MINIS_OUVERTS = false as boolean;
-export const minisPourTous = () => MINIS_OUVERTS || process.env.CLIKME_MINIS === "1";
+/** Ouvert à tout le monde (le propriétaire, 28 décembre 2026). `false` : ses seuls Mini-moi (`/m/<jeton>?gestes=1`), qui y créent sans payer. */
+const MINIS_OUVERTS = true as boolean;
+export const minisPourTous = () => MINIS_OUVERTS;
 export const minisOuverts = (c: Pick<Carnet, "essaiGestes">) => minisPourTous() || Boolean(c.essaiGestes);
 
 export const PRIX_CREATION_CENTIMES = 999;

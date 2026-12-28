@@ -146,6 +146,9 @@ son Mini-moi et joue avec ; la place réservée, les cadenas, les surprises, les
 public, le Mini-moi qui répond, la conversation à trois, le compte par e-mail), lisez d'abord `docs/univers/album.md` : cahier
 du 23 décembre 2026, en six lots (AL1 à AL6), il l'emporte sur `mini-clikme.md` pour ces deux onglets. Votre monde à deux (le ciel partagé, les films, les crédits) : ses § 20 à 23. « Créer », l'ancien « Jouer » : son § 33. La scène qui joue ce qui s'écrit : son § 35. Les attentions à vivre (fleurs, café, buée, « quand ») : son § 36. Transformer ses messages en scène (western, policier…) : son § 37.
 
+**Si vous touchez au Super Mini-moi** (noir et or : il quitte sa place pour soulever, casser ou singer un message de la
+conversation), lisez d'abord `docs/univers/super-mini-moi.md` : décidé le 28 décembre 2026.
+
 **Si vous touchez à l'onglet « Mini-moi » du petit ClikMe** (créer le sien pour 9,99 € avec un geste à lui, le rendre public, le catalogue,
 les émoticônes dans les conversations, le concours du mois ; l'interrupteur `MINIS_OUVERTS`), lisez d'abord
 `docs/univers/onglet-mini-moi.md` : décidé le 28 décembre 2026.
@@ -181,4 +184,6 @@ Règles communes :
   `docs/univers/clikme-pro.md`), les personnages (Mini-moi de l'équipe, l'Ange et le Démon) peuvent parler avec des voix
   générées par IA (Gemini TTS), une voix fixe par personnage d'un épisode à l'autre. Les vrais employés pourront y
   enregistrer leur propre voix à la place.
+  Cinquième exception, demandée par lui le 28 décembre 2026 : les trois « gnagnagna » de dessin animé du Super Mini-moi
+  (`docs/univers/super-mini-moi.md`), les mêmes pour tout le monde.
 - Jamais le mot « exemple » à l'écran.

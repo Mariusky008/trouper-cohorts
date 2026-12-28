@@ -5,7 +5,7 @@
  * 28 décembre 2026) : combien il en a, la liste des prix, et l'écran pour en avoir plus.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { CREDITS_MINI, CREDITS_QUATRE_RIRE, CREDITS_RIRE, CREDITS_TOUS, MOUVEMENTS_MINI, RIRE_MINI, ROLES_MINI, costume, enEurosSeulement, tousAuPrix, type CarnetPublic, type Cible, type RoleMini } from "@/lib/direct/mini-clikme";
+import { CREDITS_MINI, CREDITS_QUATRE_RIRE, CREDITS_RIRE, CREDITS_SUPER, CREDITS_TOUS, MOUVEMENTS_MINI, RIRE_MINI, ROLES_MINI, SUPER_MINI, costume, enEurosSeulement, tousAuPrix, type CarnetPublic, type Cible, type RoleMini } from "@/lib/direct/mini-clikme";
 import { QUALITES, SECONDES, enCredits, enEuros, type MesCredits } from "@/lib/direct/mini-film";
 import { AcheterDesCredits, STYLES_ACHAT } from "../acheter";
 import { appelMini } from "../appel";
@@ -82,6 +82,7 @@ export function Boutique({ c, credits, fermer, acheter, prendre, films }: { c: C
   const fermes = ROLES_MINI.map((r) => r.cle).filter(pasALui);
   const dePlus = fermes.filter((r) => !enEurosSeulement(r));
   const rire = RIRE_MINI.map((r) => r.cle).filter(pasALui);
+  const leSuper = SUPER_MINI.map((r) => r.cle).filter(pasALui)[0];
   const pas = MOUVEMENTS_MINI.find((m) => !c.droitsMouvement.includes(m.cle) && !c.mouvements.some((x) => x.cle === m.cle));
   const rang = (cle: string, nom: string, dit: string, n: number, faire: () => void, image = ""): ReactNode => (
     <button key={cle} type="button" className="pm-prix" onClick={faire} data-article={cle}>
@@ -104,13 +105,14 @@ export function Boutique({ c, credits, fermer, acheter, prendre, films }: { c: C
         <h2>La boutique</h2>
         <Solde credits={credits} faire={acheter} />
       </div>
-      {dePlus.length || rire.length || pas ? (
+      {dePlus.length || rire.length || pas || leSuper ? (
         <>
           <h3>Tes Mini-moi</h3>
           <div className="pm-rangs">
             {dePlus.length ? rang("mini", "Un Mini-moi de plus", "Avec ta tête", CREDITS_MINI, () => prendre(dePlus[0], false), costume(dePlus[0])) : null}
             {pas ? rang("mouvement", "Un mouvement", "Il marche dans ta rue", CREDITS_MINI, () => prendre(pas.cle, false)) : null}
             {dePlus.length && tousAuPrix(fermes) ? rang("tous", "Tous ceux qui te manquent", `Tes ${fermes.length} Mini-moi encore fermés`, CREDITS_TOUS, () => prendre(dePlus[0], true), costume("ange")) : null}
+            {leSuper ? rang("super", "Le Super Mini-moi", "Il soulève les messages, les casse, ou les imite", CREDITS_SUPER, () => prendre(leSuper, false), costume(leSuper)) : null}
             {rire.length ? rang("rire", "Un Mini-moi pour rire", "80 ans, bébé, lundi matin ou diva", CREDITS_RIRE, () => prendre(rire[0], false), costume(rire[0])) : null}
             {tousAuPrix(rire) ? rang("quatre", "Les quatre pour rire", "80 ans, bébé, lundi matin et diva", CREDITS_QUATRE_RIRE, () => prendre(rire[0], true), costume(rire[2])) : null}
           </div>

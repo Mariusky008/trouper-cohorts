@@ -7,7 +7,7 @@
  *   · ce qui s'achète se montre : il marche dans une vraie rue, le Héros est assis au-dessus de sa ville.
  */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { MOUVEMENTS_MINI, PHOTOS_MINI, CREDITS_MINI, PRIX_MINI_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, costume, enEurosSeulement, ideeMini, lotDe, mouvementMini, nomLot, roleMini, type CarnetPublic, type Cible, type IdeeMini, type MouvementMini, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
+import { MOUVEMENTS_MINI, PHOTOS_MINI, PRIX_MINI_CENTIMES, RIRE_MINI, ROLES_MINI, SUPER_MINI, TRIO, costume, creditsPour, enEurosSeulement, estRoleSuper, ideeMini, lotDe, mouvementMini, nomLot, roleMini, type CarnetPublic, type Cible, type IdeeMini, type MouvementMini, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
 import { enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import { fondDuMonde } from "@/lib/direct/mini-monde";
@@ -15,6 +15,7 @@ import { ASSISE, type Pose } from "@/lib/direct/mini-scene";
 import { AU_REBORD, GRANDE } from "@/lib/direct/mini-scene-grande";
 import { Cadenas, Trace } from "../ecrans";
 import { chargerDemo, chargerMarche, type Marche } from "../marche";
+import { DelaiSuper, useDelaiSuper } from "./delai-super";
 import { FeuilleEnBas, PleineScene, Tete } from "../pleine";
 import { ToileGrande } from "../toile";
 import { RangeeAmis } from "./amis";
@@ -295,6 +296,7 @@ export function QuiSurLaScene({ c, fermer, choisir, ouvrir, ouvrirMouvement, ouv
   return (
     <FeuilleEnBas nom="Qui est sur la scène ?" fermer={fermer} data-qui-sur-la-scene>
       <h2>Qui est sur la scène ?</h2>
+      {c.vente || SUPER_MINI.some((r) => c.roles.some((x) => x.cle === r.cle) || c.droits.includes(r.cle)) ? <div className="pm-cr-six super">{SUPER_MINI.map(carte)}</div> : null}
       <div className="pm-cr-six">{ROLES_MINI.map(carte)}</div>
       <h3>Pour rire</h3>
       <div className="pm-cr-six quatre">{RIRE_MINI.map(carte)}</div>
@@ -335,6 +337,7 @@ const A_VENDRE: Record<Exclude<RoleMini, RoleRire> | MouvementMini, { titre: str
   normal: { titre: "Toi, en Mini-moi", sous: "Avec ta tête.", dit: "Sors-moi de là !" },
   ange: { titre: "Ton Ange", sous: "La petite voix raisonnable.", dit: "Tu te lèves à 7 h." },
   demon: { titre: "Ton Démon", sous: "La petite voix qui t’entraîne.", dit: "Encore cinq minutes !" },
+  super: { titre: "Ton Super Mini-moi", sous: "Il soulève les messages de tes amis, les casse, ou les imite.", dit: "Montre-moi un message." },
   heros: { titre: "Ton Héros", sous: "Il s’assoit au-dessus de la ville.", dit: "Sors-moi de là !" },
   detective: { titre: "Ton Détective", sous: "Il enquête sur tes amis.", dit: "C’est louche…" },
   showman: { titre: "Ton Showman", sous: "Il fait le show à ta place.", dit: "Lumière sur moi !" },
@@ -369,7 +372,9 @@ export function Vendre({ c, cible, retour, attente, erreur, fabriquer, cadenas, 
   const paye = m ? c.droitsMouvement.includes(m.cle) : c.droits.includes(x as RoleMini);
   const arrive = c.seFabriquent.includes(x as RoleMini);
   // (les autres du même genre, encore fermés)
-  const autres: Cible[] = m ? MOUVEMENTS_MINI.map((y) => y.cle).filter((y) => !c.mouvements.some((z) => z.cle === y)) : fermes.filter((r) => !TRIO.includes(r) || r === x);
+  const seul = estRoleSuper(x);
+  const delai = useDelaiSuper(seul);
+  const autres: Cible[] = seul ? [] : m ? MOUVEMENTS_MINI.map((y) => y.cle).filter((y) => !c.mouvements.some((z) => z.cle === y)) : fermes.filter((r) => !TRIO.includes(r) || r === x);
   const chez = c.commerce.replace(/^chez\s+/i, "");
   const { titre, sous } = enVente(x);
   return (
@@ -379,6 +384,7 @@ export function Vendre({ c, cible, retour, attente, erreur, fabriquer, cadenas, 
           {trio ? nomLot(lot) : titre}
         </h1>
         <p>{trio ? "Ils ont toujours quelque chose à dire." : sous}</p>
+        {seul && !paye && !arrive ? <DelaiSuper jours={delai} /> : null}
       </div>
       {autres.length > 1 && !trio ? (
         <div className="pm-cr-bande noms centre" role="group" aria-label="Les autres">
@@ -397,7 +403,7 @@ export function Vendre({ c, cible, retour, attente, erreur, fabriquer, cadenas, 
         <button type="button" className="pm-cr-btn or" onClick={() => fabriquer(x)} data-ouvrir-paye>
           L’ouvrir
         </button>
-      ) : c.cles > 0 ? (
+      ) : c.cles > 0 && !seul ? (
         <button type="button" className="pm-cr-btn or" onClick={() => cadenas(x)} data-j-ouvre>
           L’ouvrir avec mon cadenas
         </button>
@@ -405,10 +411,10 @@ export function Vendre({ c, cible, retour, attente, erreur, fabriquer, cadenas, 
         <>
           {c.vente ? (
             <button type="button" className="pm-cr-btn or" onClick={() => payer(x)} data-facon="achat">
-              {trio ? "Les" : "L’"}avoir pour {enEurosSeulement(x) ? enEuros(PRIX_MINI_CENTIMES) : enCreditsEtEuros(CREDITS_MINI)}
+              {trio ? "Les" : "L’"}avoir pour {enEurosSeulement(x) ? enEuros(PRIX_MINI_CENTIMES) : enCreditsEtEuros(creditsPour(x, false))}
             </button>
           ) : null}
-          {c.commerce || c.revenir ? (
+          {!seul && (c.commerce || c.revenir) ? (
             <div className="pm-cr-deux">
               {c.commerce ? (
                 <button type="button" className="pm-cr-btn verre" onClick={inviter} aria-label={`Gratuit : un ami vient chez ${chez}`} data-facon="ami">

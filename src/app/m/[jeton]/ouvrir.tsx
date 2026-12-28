@@ -5,17 +5,21 @@
  * comptoir, je paie, je l'essaie ; puis « Il est à toi ».
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CREDITS_RIRE, PRIX_MINI_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, codeDansTexte, codeLisible, creditsPour, enEurosSeulement, estRoleRire, lotDe, mouvementMini, nomCible, nomLot, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
+import { CREDITS_RIRE, PRIX_MINI_CENTIMES, RIRE_MINI, ROLES_MINI, SUPER_MINI, TRIO, codeDansTexte, codeLisible, creditsPour, enEurosSeulement, estRoleRire, estRoleSuper, lotDe, mouvementMini, nomCible, nomLot, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
 import { enCredits, enCreditsEtEuros, enEuros as creditsEnEuros } from "@/lib/direct/mini-film";
 import { appelMini } from "../appel";
 import { Eclats, PleineScene } from "../pleine";
+import { quandPret } from "@/lib/direct/mini-super";
 import { EnVitrine, enEuros } from "./creer";
+import { DelaiSuper, useDelaiSuper } from "./delai-super";
 
 const jourDe = (d: string) => new Date(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 /** Ceux qu'il n'a pas, ni payés. */
 const fermesDe = (c: Pick<CarnetPublic, "roles" | "droits">) => ROLES_MINI.map((r) => r.cle).filter((r) => !c.roles.some((x) => x.cle === r) && !c.droits.includes(r));
 /** 🤡 Ceux pour rire qui ne sont pas à lui (celui de son essai compte). */
 const rireFermesDe = (c: Pick<CarnetPublic, "roles" | "droits"> & { rire?: CarnetPublic["rire"] }) => RIRE_MINI.map((r) => r.cle).filter((r) => (c.rire?.essai?.role === r || !c.roles.some((x) => x.cle === r)) && !c.droits.includes(r));
+/** Ceux qui se vendent avec ce rôle, et qu’il n’a pas. */
+const fermesAvecLui = (c: Parameters<typeof rireFermesDe>[0], role: Cible): RoleMini[] => (estRoleRire(role) ? rireFermesDe(c) : estRoleSuper(role) ? SUPER_MINI.map((r) => r.cle) : fermesDe(c));
 const imagesDe = (c: Pick<CarnetPublic, "roles">) => Object.fromEntries(c.roles.map((r) => [r.cle, r.image])) as Partial<Record<RoleMini, string>>;
 const EN_LETTRES = ["", "un", "deux", "trois", "quatre", "cinq", "six"];
 
@@ -48,8 +52,10 @@ export async function acheterLePremier(jeton: string, role: RoleMini, accord: "m
 
 /** `premier` : ses tout premiers Mini-moi, sans avis chez un pro (le trio). Le trio se paie en euros ; le reste, avec ses crédits (`caisse`). */
 export function Payer({ c, role, premier, code: recu = "", tous: dabordTous = false, caisse, retour, acheter, offrir, attente, erreur, children }: { c: Pick<CarnetPublic, "roles" | "role" | "droits"> & { rire?: CarnetPublic["rire"] }; role: Cible; premier?: boolean; /** 🎁 (le code déjà dans son lien) */ code?: string; offrir: (code: string) => void; children?: ReactNode; retour?: () => void; /** les euros : la page de paiement */ acheter: (accord: "majeur" | "parent") => void; /** 🪙 les crédits ; `solde` `null` : pas encore lu */ caisse?: { solde: number | null; prendre: (tous: boolean) => void; enAvoir: (ilFaut: number, tous: boolean) => void }; /** « tous » déjà choisi */ tous?: boolean; attente: string; erreur: string }) {
-  const fermes: RoleMini[] = estRoleRire(role) ? rireFermesDe(c) : fermesDe(c);
+  const fermes = fermesAvecLui(c, role);
   const lot = mouvementMini(role) ? [] : lotDe(fermes, role as RoleMini, premier);
+  const unSuper = estRoleSuper(role);
+  const delai = useDelaiSuper(unSuper);
   const euros = premier || enEurosSeulement(role) || !caisse;
   const [tous, setTous] = useState(dabordTous && !euros);
   const [renonce, setRenonce] = useState(false);
@@ -95,6 +101,7 @@ export function Payer({ c, role, premier, code: recu = "", tous: dabordTous = fa
             </span>
           </button>
         ))}
+        {unSuper ? <DelaiSuper jours={delai} /> : null}
         <small>{nomme}</small>
         {offert ? null : !euros ? (
           <p className="pm-cr-dit" role="status" data-mes-credits={solde ?? ""}>
@@ -116,7 +123,7 @@ export function Payer({ c, role, premier, code: recu = "", tous: dabordTous = fa
             </label>
           </>
         )}
-        <button type="button" className="pm-cr-btn or" disabled={!offert && (Boolean(code.trim()) || (euros ? !renonce || !accord : solde === null))} onClick={() => (offert ? offrir(entier) : !euros ? (assez ? caisse?.prendre(tous) : caisse?.enAvoir(ilFaut, tous)) : accord && acheter(accord))} data-payer={offert || euros ? "" : assez ? "credits" : "en-avoir"}>
+        <button type="button" className="pm-cr-btn or" disabled={!offert && (Boolean(code.trim()) || (euros ? !renonce || !accord : solde === null) || (unSuper && typeof delai !== "number"))} onClick={() => (offert ? offrir(entier) : !euros ? (assez ? caisse?.prendre(tous) : caisse?.enAvoir(ilFaut, tous)) : accord && acheter(accord))} data-payer={offert || euros ? "" : assez ? "credits" : "en-avoir"}>
           {offert ? "L’avoir gratuitement" : euros ? `Payer ${enEuros(PRIX_MINI_CENTIMES)}` : solde === null || assez ? `Prendre pour ${enCredits(ilFaut)}` : "Avoir des crédits"}
         </button>
         <input
@@ -205,6 +212,10 @@ export function IlEstAToi({ c, role, ecrire, voir }: { c: CarnetPublic; role: Ro
         ) : trio && reste.length ? (
           <p role="status" data-trio-arrive>
             {nomLot(reste)} {reste.length > 1 ? "enfilent leur" : "enfile son"} costume. N’attends pas : {reste.length > 1 ? "ils te rejoindront tout seuls" : "il te rejoindra tout seul"}, même si tu fermes la page.
+          </p>
+        ) : estRoleSuper(r.cle) && c.pouvoirs?.entraine ? (
+          <p role="status" data-il-s-entraine>
+            Il apprend ses pouvoirs. {quandPret(c.pouvoirs.jours)} Tu peux fermer la page.
           </p>
         ) : c.droits.length ? (
           <p style={{ color: "#ffe27a", fontWeight: 800 }}>{c.droits.length > 1 ? `Encore ${c.droits.length} à ouvrir` : `Encore un à ouvrir : ${roleMini(c.droits[0]).nom}`}</p>

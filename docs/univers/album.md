@@ -616,7 +616,8 @@ crédits ». Maquette validée : https://claude.ai/artifact/BmCvbqVqnBitTZ9XSRej
 | Un film (§ 21), ou une scène (§ 37) | 6, ou 9 en haute qualité | 1,50 €, 2,25 € |
 | Un Mini-moi de plus, un mouvement, ou l'offrir à un ami (§ 25) | 12 | 3 € |
 | Un pour rire ; les quatre | 8 ; 28 | 2 € ; 7 € |
-| Tous ceux qui manquent | 40 | 10 € |
+| Tous ceux qui manquent (sans le Super) | 40 | 10 € |
+| Le Super Mini-moi, seul (`super-mini-moi.md`) | 40 | 10 € |
 
 - **Restent en euros** : le trio du départ (2,99 €) et le tout premier film (2 €).
 - **Deux façons d'en avoir** : une fois (20 crédits 5 €, 40 crédits 10 €) ou chaque mois (§ 22 bis). L'écran « Avoir des crédits » dit ce qui
@@ -627,7 +628,7 @@ crédits ». Maquette validée : https://claude.ai/artifact/BmCvbqVqnBitTZ9XSRej
 - **Dans son carnet** (`achats`) : `centimes: 0` et `credits: 12`. L'argent est compté une seule fois, à l'achat des crédits.
 - **La boutique** : dans « Créer », en haut, son solde ; touché, la liste des prix, sans ce qu'il a déjà (`src/app/m/[jeton]/credits.tsx`).
 - Les commandes d'avant, payées en euros, se vérifient toujours. Une page ouverte avant le changement ne prend aucun crédit.
-- **Pas encore là** : le Super Mini-moi (40), créer le sien (40), le Mini-moi d'un autre (4) et son émoticône (1). À brancher quand ils arrivent.
+- **Pas encore là** : créer le sien (40), le Mini-moi d'un autre (4) et son émoticône (1). À brancher quand ils arrivent.
 - Essais : `mini-achat.mjs`, `mini-balade.mjs`, `mini-rire.mjs`, `mini-place.mjs`, `mini-film.mjs`, `mini-abonnement.mjs`.
 
 ## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)

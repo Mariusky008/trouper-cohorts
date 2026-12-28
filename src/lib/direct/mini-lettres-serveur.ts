@@ -22,7 +22,7 @@ import { attentionDe, dessinEnMots, pourTousLesAges, quandsDe, reponseEnMots, re
 import { QUI_ATTENDENT, attentionRecue, type Preparee } from "./mini-attentions-serveur";
 import { JETON_MINI, estRoleMini, prenomMini, type Carnet, type RoleMini } from "./mini-clikme";
 import { carnetDuLien, dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { GESTES_OUVERTS, estUnCoup, gesteMini, joueSeul, pourTous, rushDe, saitFaire, type Geste, type Rush } from "./mini-gestes";
+import { GESTES_OUVERTS, estUnCoup, gesteMini, joueSeul, pourTous, rushDe, saitFaire, seFilme, type Geste, type Rush } from "./mini-gestes";
 import { clipsDe, matinPublic, momentPublic } from "./mini-gestes-serveur";
 import { AGE_LETTRES, DECISIONS, LETTRES_OUVERTES, LETTRE_JOURS, PHRASE, PHRASE_MAX, REPONSE, REPONSE_JOURS, REPONSE_MAX, SILENCE_JOURS, ageDuMois, type Decision, type DroitLettres, type EtatCadeau, type LettrePublique, type LettresPubliques, type MotLettre, type SuitePublique } from "./mini-lettres";
 import { matinRecu, type Matin } from "./mini-matin";
@@ -126,7 +126,7 @@ const enPublic = (supabase: Supabase, suite: Suite, de: string, fichiers: DroitF
   const clips = suite.some((m) => m.geste) ? clipsDe(supabase, de) : null;
   return Promise.all(suite.map(async ({ piece, ciel, geste, attention, vecue, ...m }) => {
     if (attention) return { ...m, attention: await attentionPublique(supabase, attention, { moi: m.moi, fichiers, vecue }) };
-    if (geste && clips) {
+    if (geste && clips && seFilme(geste.geste)) {
       const [x, image] = await Promise.all([clips(geste.role, rushDe(geste.geste), m.le), signer(supabase, `${dossier(de)}/roles/${geste.role}/mini.webp`, 86_400).catch(() => "")]);
       return { ...m, geste: { ...geste, ...x, image, neuf: !m.moi && m.le > vu } };
     }
@@ -416,7 +416,7 @@ export async function gesteDansLaLettre(supabase: Supabase, c: Carnet, id: unkno
   if (!GESTES_OUVERTS) return PAS_ENCORE;
   const geste = gesteMini(o.geste)?.cle;
   if (!geste || !estRoleMini(o.role) || !c.roles[o.role] || !saitFaire(o.role, geste)) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
-  if (!joueSeul(geste)) return { erreur: "Ça se joue à deux : il faut son Mini-moi.", statut: 409 };
+  if (!joueSeul(geste) || !seFilme(geste)) return { erreur: "Ça se joue à deux : il faut son Mini-moi.", statut: 409 };
   const droitIci = coupsEntre(c, la.fichiers);
   if (!pourTous(geste) && droitIci !== "oui") return { erreur: droitIci === "payer" ? "Ça vient avec les 2,99 €." : "Ici, seulement les rires.", statut: 403 };
   const dits = (await laSuite(supabase, la.e, "elle")).filter((m) => !m.geste && !m.attention?.quand);

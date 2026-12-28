@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { MARQUE } from "@/lib/marque";
 import { depotDans } from "./ma-figurine-serveur";
-import { PRIX_MINI_CENTIMES, enEurosSeulement, estRoleMini, estRoleRire, lotDe, mouvementMini, nomLot, rolesFermes, roleMini, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
+import { PRIX_MINI_CENTIMES, enEurosSeulement, estAPart, estRoleMini, lotDe, mouvementMini, nomLot, rolesFermes, roleMini, type Carnet, type MouvementMini, type RoleMini } from "./mini-clikme";
 import { garderEssai } from "./mini-rire-serveur";
 import { garderParEmail } from "./mini-compte-serveur";
 import { ecrireCarnet, lireCarnet } from "./mini-clikme-serveur";
@@ -49,7 +49,7 @@ export async function acheterMini(supabase: Supabase, c: Carnet, o: { role: unkn
   if (c.billet?.dort) return { erreur: "Ton Mini-moi doit d’abord se réveiller au comptoir.", statut: 409 };
   // (🐣 ses tout premiers, sans avis chez un pro : le trio, quel que soit celui qu'il a touché)
   const premier = !Object.keys(c.roles).length;
-  if (!estRoleMini(o.role) || estRoleRire(o.role) || !(premier || enEurosSeulement(o.role))) return { erreur: "Celui-là se prend avec tes crédits.", statut: 400 };
+  if (!estRoleMini(o.role) || estAPart(o.role) || !(premier || enEurosSeulement(o.role))) return { erreur: "Celui-là se prend avec tes crédits.", statut: 400 };
   const fermes = rolesFermes(c);
   if (!fermes.includes(o.role)) return { erreur: "Il est déjà à toi.", statut: 409 };
   if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
