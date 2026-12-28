@@ -618,17 +618,18 @@ crédits ». Maquette validée : https://claude.ai/artifact/BmCvbqVqnBitTZ9XSRej
 | Un pour rire ; les quatre | 8 ; 28 | 2 € ; 7 € |
 | Tous ceux qui manquent (sans le Super) | 40 | 10 € |
 | Le Super Mini-moi, seul (`super-mini-moi.md`) | 40 | 10 € |
+| Créer le sien (`onglet-mini-moi.md`) | 40 | 10 € |
+| Celui d'un autre : avec sa tête ; en émoticône | 4 ; 1 | 1 € ; 0,25 € |
 
 - **Restent en euros** : le trio du départ (2,99 €) et le tout premier film (2 €).
 - **Deux façons d'en avoir** : une fois (20 crédits 5 €, 40 crédits 10 €) ou chaque mois (§ 22 bis). L'écran « Avoir des crédits » dit ce qui
   manque, choisit le plus petit achat qui suffit, et dit combien on en aura. Après la page de paiement, on revient à ce qu'on voulait prendre
-  (`#prendre-heros`, `#prendre-heros-tous`, `#reponse-…`, `#boutique`).
+  (`#prendre-heros`, `#prendre-heros-tous`, `#reponse-…`, `#boutique`, `#mini-…`, `#creer-mini`).
 - **Prendre** (`mini-boutique-serveur.ts`, action `prendre`) : pas de page de paiement, le solde est déjà là. Le nom de la dépense dit ce qu'il
   prend : deux touchers au même instant, ou une coupure, ne paient qu'une fois (`payerUneFois`). Le Mini-moi se fabrique quand il l'ouvre.
 - **Dans son carnet** (`achats`) : `centimes: 0` et `credits: 12`. L'argent est compté une seule fois, à l'achat des crédits.
 - **La boutique** : dans « Créer », en haut, son solde ; touché, la liste des prix, sans ce qu'il a déjà (`src/app/m/[jeton]/credits.tsx`).
 - Les commandes d'avant, payées en euros, se vérifient toujours. Une page ouverte avant le changement ne prend aucun crédit.
-- **Pas encore là** : créer le sien (40), le Mini-moi d'un autre (4) et son émoticône (1). À brancher quand ils arrivent.
 - Essais : `mini-achat.mjs`, `mini-balade.mjs`, `mini-rire.mjs`, `mini-place.mjs`, `mini-film.mjs`, `mini-abonnement.mjs`.
 
 ## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)

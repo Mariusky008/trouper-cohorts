@@ -21,7 +21,7 @@ import { TVA_POURCENT } from "./serie-pro";
 type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
 type Commande = { carnet: string; credits: number; centimes: number; /** 📅 un abonnement, pas un achat */ formule?: CleFormule; le: string; accord: "majeur" | "parent"; /** « tout de suite : un crédit servi n'est plus remboursable » : quand il l'a coché (absent des commandes d'avant le 26 déc. 2026) */ renonce?: string; /** la conversation où il était : il y revient */ ami?: string; /** 🔓 ce qu'il allait prendre dans la boutique (`#prendre-heros`), ou la conversation où il offrait (`#reponse-…`) */ pour?: string; session?: string; paye?: string };
-const oui = (pour: unknown) => (typeof pour === "string" && /^(prendre-[a-z]{2,12}(-tous)?|reponse-[a-f0-9]{8,64}|boutique)$/.test(pour) ? { pour } : {});
+const oui = (pour: unknown) => (typeof pour === "string" && /^(prendre-[a-z]{2,12}(-tous)?|reponse-[a-f0-9]{8,64}|boutique|mini-[a-f0-9]{16}|creer-mini)$/.test(pour) ? { pour } : {});
 const COMMANDES = "mini/_commandes-credits";
 /** Une page de paiement Stripe s'éteint toute seule au bout d'un jour. */
 const ATTENTE_MAX = 25 * 3_600_000;

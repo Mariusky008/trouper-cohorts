@@ -1,7 +1,7 @@
 // 🎨 LE PETIT CLIKME : L'ONGLET « MINI-MOI » (`docs/univers/onglet-mini-moi.md`), contre le faux Supabase, ses faux moteurs et son faux
 // Stripe (0 $).
 //
-// Rose invente un pirate : vérifié, payé 9,99 €, filmé, à elle. Elle le rend public. Tom n'a pas de crédit : il en achète, le prend en
+// Rose invente un pirate : vérifié, payé 40 crédits, filmé, à elle. Elle le rend public. Tom n'a pas de crédit : il en achète, le prend en
 // émoticône et l'envoie à Rose : il surgit entre eux deux. Le propriétaire le prend avec sa tête. Puis le concours, et les gardes.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
@@ -43,6 +43,17 @@ const ouvrir = async (j, suite = "") => {
   await p.goto(`${BASE}/m/${j}${suite || "#messages"}`, { waitUntil: "networkidle" });
 };
 
+/** L'écran « Avoir des crédits », jusqu'au retour chez lui. */
+const payerDesCredits = async (n) => {
+  await p.click(`[data-pack='${n}']`);
+  await p.click("[data-continuer]");
+  await p.click("[data-accord=majeur]");
+  await p.check("[data-renonce-credits]");
+  await p.click("[data-payer-credits]");
+  await p.waitForSelector("[data-credits=ok]");
+  await p.click("a.pm-btn");
+};
+
 // ─── Rose invente le sien ───
 await ouvrir(ROSE);
 await p.click("[data-onglet-mini=minis]");
@@ -59,14 +70,20 @@ await p.fill("#mm-qui", "un vieux pirate");
 await p.fill("#mm-geste", "Il perd son chapeau et le rattrape du pied");
 await p.click("[data-creer=verifier]");
 await p.waitForSelector("[data-idee=libre]");
-vrai(await p.locator("[data-creer=payer]").isDisabled(), "son âge et la case d'abord");
-await p.click("[data-accord=majeur]");
-await p.click("[data-renonce]");
+vrai(/40\scrédits \(10\s€\)/.test(await p.innerText("form")) && (await p.innerText("[data-mes-credits]")) === "0", "le prix, et ce qu'elle a : rien");
+await vue("2-pas-assez");
+await p.evaluate((x) => localStorage.setItem("clikme-mini", x), ROSE);
+await p.click("[data-creer=en-avoir]");
+await p.waitForSelector("[data-acheter-credits=choix]");
+vrai((await p.getAttribute("[data-pack='40']", "aria-pressed")) === "true", "40 crédits, déjà choisis");
+await payerDesCredits("40");
+vrai((await compter("STRIPE 1000 mini-credits")) === 1, "10 € de crédits chez Stripe");
+await p.waitForSelector("[data-creer=payer]");
+vrai((await p.inputValue("#mm-qui")) === "un vieux pirate" && (await p.locator("[data-idee=libre]").count()) === 1, "de retour : son idée, déjà vérifiée, l'attend");
 await vue("2-payer");
-vrai(/9,99/.test(await p.innerText("[data-creer=payer]")), "« Payer 9,99 € et le créer »");
 await p.click("[data-creer=payer]");
 await p.waitForSelector("[data-mini-tourne]", { timeout: 30_000 });
-vrai((await compter("STRIPE 999 mini-creation")) === 1, "9,99 € chez Stripe, et il revient chez lui");
+vrai((await catalogue(ROSE)).credits === 0 && !(await compter("STRIPE 999")), "40 crédits de moins, sans page de paiement");
 await vue("3-on-le-filme");
 const PIRATE = await p.getAttribute("[data-mini-tourne]", "data-mini-tourne");
 vrai(await jusqua(async () => (await catalogue(ROSE)).miens[0]?.etat === "pret"), "il est prêt");
@@ -82,7 +99,7 @@ await ouvrir(ROSE, `#mini-${PIRATE}`);
 await p.waitForSelector(`[data-fiche="${PIRATE}"] .pm-joue.la`, { timeout: 20_000 });
 await vue("4-a-toi");
 await p.click("[data-qui-s-en-sert]");
-vrai(/12 personnes le prennent\s+1 film offert\s+Il gagne le concours\s+10\s€ en crédits/.test(await p.innerText("[data-public=oui]")), "ce que ça rapporte est dit");
+vrai(/12 personnes le prennent\s+1 film offert\s+Il gagne le concours\s+40\scrédits \(10\s€\)/.test(await p.innerText("[data-public=oui]")), "ce que ça rapporte est dit");
 await p.selectOption("[data-naissance-mois]", "04");
 await p.selectOption("[data-naissance-annee]", "1990");
 await vue("5-decider");
@@ -108,22 +125,20 @@ await p.click("[data-voter]");
 await p.waitForSelector("[data-voter][aria-pressed=true]");
 await p.click("[data-en-emoticone]");
 await p.waitForSelector("[data-prendre=manque]");
-await p.click("[data-accord=majeur]");
-await p.click("[data-renonce]");
 await vue("8-il-manque-un-credit");
-await p.click("[data-acheter]");
-await p.waitForSelector("[data-credits=ok]");
-await p.click("a.pm-btn");
+await p.click("[data-en-avoir]");
+await p.waitForSelector("[data-acheter-credits=choix]");
+await payerDesCredits("20");
 await p.waitForSelector("[data-en-emoticone]");
-vrai((await compter("STRIPE 200 mini-credits")) === 1, "2 € de crédits, et il revient au même Mini-moi");
+vrai((await compter("STRIPE 500 mini-credits")) === 1, "5 € de crédits, et il revient au même Mini-moi");
 await p.click("[data-en-emoticone]");
 await p.waitForSelector("[data-prendre=assez]");
 await vue("9-le-prendre");
 await p.click("[data-le-prendre]");
 await p.waitForSelector("[data-envoyer-mini]");
-vrai((await catalogue(TOM)).credits === 7, "1 crédit, pas deux");
+vrai((await catalogue(TOM)).credits === 19, "1 crédit, pas deux");
 await crees(TOM, "prendre", { id: PIRATE });
-vrai((await catalogue(TOM)).credits === 7, "le reprendre ne coûte rien");
+vrai((await catalogue(TOM)).credits === 19, "le reprendre ne coûte rien");
 await vue("10-dans-tes-emoticones");
 await p.click("[data-envoyer-mini]");
 await p.waitForSelector("[data-surgit] .pm-joue.la", { timeout: 20_000 });
@@ -162,19 +177,22 @@ vrai((await crees(PROPRIO, "publier", { id: TETE, oui: true })).statut === 404, 
 r = await crees(PROPRIO, "verifier", { qui: "un robot", geste: "Il perd son chapeau et le rattrape du pied" });
 vrai(r.double === "Un vieux pirate", "le même geste existe déjà : c'est dit");
 r = await crees(PROPRIO, "creer", { idee: r.idee });
-vrai(r.statut === 200 && Boolean(r.id) && !r.url && (await compter("STRIPE 999")) === 1, "le propriétaire essaie sans payer");
+vrai(r.statut === 200 && Boolean(r.id) && (await catalogue(PROPRIO)).miens.filter((x) => x.aMoi === "cree").length === 1, "le propriétaire essaie sans payer");
 const ROBOT = r.id;
 vrai(await jusqua(async () => (await catalogue(PROPRIO)).miens.find((x) => x.id === ROBOT)?.etat === "pret"), "il se filme aussi");
 vrai((await crees(PROPRIO, "publier", { id: ROBOT, oui: true })).statut === 409, "un double reste pour lui");
 r = await crees(LEA, "verifier", { qui: "une fée", geste: "Elle éternue des paillettes" });
-vrai((await crees(LEA, "creer", { idee: r.idee, accord: "majeur" })).statut === 400 && (await crees(TOM, "creer", { idee: r.idee, accord: "majeur", renonce: true })).statut === 404, "ni sans la case, ni avec l'idée d'une autre");
+vrai((await crees(LEA, "creer", { idee: r.idee })).statut === 402 && (await crees(TOM, "creer", { idee: r.idee })).statut === 404, "ni sans crédits, ni avec l'idée d'une autre");
 
-// ─── payé, page fermée, trois prises ratées : remboursé ───
+// ─── touché deux fois, trois prises ratées : rendu ───
 r = await crees(LEA, "verifier", { qui: "REFUS-ESSAI", geste: "Elle éternue des paillettes" });
-r = await crees(LEA, "creer", { idee: r.idee, accord: "parent", renonce: true });
-vrai(r.url.includes("/m/paye?mini="), "la page de paiement");
-await catalogue(LEA);
-vrai(await jusqua(async () => (await catalogue(LEA)).miens[0]?.etat === "rate") && (await compter("STRIPE REMBOURSE")) === 1, "retrouvé sans le retour, raté trois fois, remboursé une fois");
+await crediter(ID.LEA, 45);
+const deux = await Promise.all([1, 2].map(() => crees(LEA, "creer", { idee: r.idee })));
+vrai(deux[0].id && deux[0].id === deux[1].id && (await catalogue(LEA)).miens.length === 1, "touché deux fois : un seul Mini-moi");
+vrai(await jusqua(async () => (await catalogue(LEA)).miens[0]?.etat === "rate"), "raté trois fois");
+vrai((await catalogue(LEA)).miens[0].rendu === "credits" && (await catalogue(LEA)).credits === 45, "ses 40 crédits lui sont rendus, une fois");
+await crees(LEA, "creer", { idee: r.idee });
+vrai((await catalogue(LEA)).credits === 45 && (await catalogue(LEA)).miens.length === 1, "et l'idée ratée ne repart pas gratuitement");
 vrai((await catalogue(LEA)).publier === "non", "à 16 ans, rien de public");
 
 // ─── le concours ───
@@ -195,10 +213,9 @@ await p.setViewportSize({ width: 360, height: 640 });
 await vue("14-petit");
 
 // ─── elle efface tout ───
-await crediter(ID.LEA, 1);
 vrai((await crees(LEA, "prendre", { id: PIRATE })).statut === 200, "Léa le prend aussi");
 vrai((await mini(ROSE, "effacer")).statut === 200, "Rose efface tout");
-vrai(!(await catalogue(TOM)).minis.length && (await catalogue(LEA)).credits === 1 && !(await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/_crees/${PIRATE}/video.mp4`)).ok, "son visage s'en va de partout, et chacun retrouve son crédit");
+vrai(!(await catalogue(TOM)).minis.length && (await catalogue(LEA)).credits === 45 && !(await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/_crees/${PIRATE}/video.mp4`)).ok, "son visage s'en va de partout, et chacun retrouve son crédit");
 const resteTete = (await catalogue(PROPRIO)).miens.find((x) => x.id === TETE);
 vrai(resteTete?.etat === "pret" && resteTete.par === "", "celui qui a la tête d'un autre reste à lui, sans le prénom de Rose");
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.join(" | ").slice(0, 300)})`);

@@ -261,8 +261,9 @@ export function Petit({ jeton }: { jeton: string }) {
   /** 🔔 Une notification touchée : la bonne conversation (`mini-notif-serveur.ts` écrit ces adresses). */
   const suivreNotif = useCallback(
     (ou: string, avec: CarnetPublic) => {
-      if (ou.startsWith("#mini-") && avec.minis) {
-        setMini((x) => ({ id: ou.slice(6), tour: x.tour + 1 }));
+      // (🪙 `#creer-mini` : il revient d'acheter ses crédits, son idée l'attend)
+      if ((ou.startsWith("#mini-") || ou === "#creer-mini") && avec.minis) {
+        setMini((x) => ({ id: ou === "#creer-mini" ? "creer" : ou.slice(6), tour: x.tour + 1 }));
         setOuvert(null);
         return setOnglet("minis");
       }
@@ -313,7 +314,7 @@ export function Petit({ jeton }: { jeton: string }) {
         return;
       }
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
-      if (/^#(messages|fil-|reponse-|pro-|mini-)/.test(suite)) suivreNotif(suite, j.carnet);
+      if (/^#(messages|fil-|reponse-|pro-|mini-|creer-mini)/.test(suite)) suivreNotif(suite, j.carnet);
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
       const previens = !suite && estInstallee() && aProposer(jeton, true);
       // (🌅 sa première visite du jour : la surprise d'abord, le reste après)

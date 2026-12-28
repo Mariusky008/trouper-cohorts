@@ -14,9 +14,13 @@ Il est dans le petit ClikMe (`/m/<jeton>`), quatrième onglet du menu, entre Mes
 
 | Quoi | Prix | Ce que ça nous coûte |
 | --- | --- | --- |
-| Créer le sien | 9,99 € (Stripe) | une image et une vidéo de 3 s, ≈ 0,15 $ |
+| Créer le sien | 40 crédits (10 €) | une image et une vidéo de 3 s, ≈ 0,15 $ |
 | Prendre celui d'un autre en émoticône | 1 crédit (0,25 €) | rien, il est déjà filmé |
 | L'avoir avec sa tête | 4 crédits (1 €) | ≈ 0,15 $ |
+
+Tout se paie en crédits (`album.md` § 22 ter) ; créer le sien coûtait 9,99 € chez Stripe jusqu'au 28 décembre 2026 au soir, et ces commandes-là
+se vérifient et se remboursent toujours. S'il manque des crédits, l'écran « Avoir des crédits » s'ouvre, et l'on revient à ce qu'on voulait
+prendre (`#mini-…`), ou à son idée déjà vérifiée (`#creer-mini`).
 
 Son créateur gagne 1 crédit toutes les deux personnes (chacune ne compte qu'une fois). L'écran le dit en films : le nombre de personnes suit
 le prix d'un film (`PERSONNES_POUR_UN_FILM`). Le gagnant du concours reçoit 40 crédits (10 €).
@@ -26,9 +30,9 @@ le prix d'un film (`PERSONNES_POUR_UN_FILM`). Le gagnant du concours reçoit 40 
 1. **Créer** : « Qui est-ce ? » (40 lettres), « Ce qu'il fait quand on l'envoie » (90 lettres). Avant de payer, le moteur de texte vérifie :
    pas de vraie personne, pas de personnage connu, rien d'interdit, un geste qu'on peut filmer, et si ce geste existe déjà au catalogue.
    Ce qui est payé est exactement ce qui a été vérifié (`idees/<id>.json`). Moteur muet : on ne fait pas payer.
-2. **Payer** : âge, accord d'un parent, « tout de suite », e-mail de confirmation, comme les autres achats.
+2. **Le prendre** : 40 crédits, sans page de paiement. Une idée ne donne qu'un Mini-moi : touché deux fois, il n'est payé qu'une fois.
 3. **On le filme** : une image debout sur le vert à partir de son Mini-moi « moi », puis son geste. Trois prises au plus ; sinon il est
-   **remboursé tout seul** (ou ses crédits rendus). Il peut fermer l'appli : une notification le prévient.
+   **ses crédits lui sont rendus tout seuls**. Il peut fermer l'appli : une notification le prévient.
 4. **Décider** : « Juste moi » ou « Tout le monde ». Public : 18 ans et plus, un geste que personne ne fait encore. Il peut changer d'avis ;
    ceux qui l'ont pris le gardent.
 5. **Prendre** : l'émoticône arrive tout de suite, pour toujours. Avec sa tête, elle se filme, et arrive aussi dans ses émoticônes.
