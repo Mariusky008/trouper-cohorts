@@ -105,8 +105,8 @@ await vue(a, "5-admin-servis");
 
 // ─── (26 décembre 2026) d'autres types : des crédits de film, avec leur prix et leur coût ───
 await a.fill("[data-combien]", "2");
-await a.click("[data-offre='8']");
-vrai(/2\s€/.test(await a.textContent("[data-offre='8']")) && (await a.textContent("[data-cout]")).includes("Ces 2 codes te coûtent environ 1,26 $"), "un film : 2 €, et ce que deux codes lui coûtent");
+await a.click("[data-offre='6']");
+vrai(/1,50\s€/.test(await a.textContent("[data-offre='6']")) && (await a.textContent("[data-cout]")).includes("Ces 2 codes te coûtent environ 0,84 $"), "un film : 1,50 €, et ce que deux codes lui coûtent au plus");
 await a.fill("[data-combien]", "1");
 await a.click("[data-offre='autre']");
 vrai(await a.isDisabled("[data-creer-codes]"), "un autre nombre, vide : rien à créer");

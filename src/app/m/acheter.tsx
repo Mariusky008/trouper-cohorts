@@ -7,12 +7,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { codeDansTexte, codeLisible } from "@/lib/direct/mini-clikme";
-import { FORMULES, MINI_DU_MOIS, PACKS, PREMIER_FILM, enCredits, enEuros, enFilms, formuleDe, prixFormule, type CleFormule, type Duree, type Pack, type StyleScene } from "@/lib/direct/mini-film";
+import { FORMULES, MINI_DU_MOIS, PACKS, PREMIER_FILM, creditsDuFilm, enCredits, enEuros, enFilms, filmsEnMots, formuleDe, prixFormule, type CleFormule, type Qualite, type StyleScene } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
 
 export type Accord = "majeur" | "parent";
 /** Ce qu'il allait demander : il le retrouve en revenant de la page de paiement. */
-export type AvantDePayer = { idee: string; secondes: Duree } | { style: StyleScene };
+export type AvantDePayer = { qualite: Qualite } & ({ idee: string } | { style: StyleScene });
 export type Caisse = {
   /** vers la page de paiement */ payer: (quoi: number | CleFormule, accord: Accord, avant: AvantDePayer) => Promise<unknown>;
   /** 🎁 un code du propriétaire ; `true` : ses crédits sont là */ offrir: (code: string) => Promise<boolean>;
@@ -43,14 +43,13 @@ export function reprendreAvantDePayer(ami: string): Reprise | null {
 }
 
 const films = (credits: number) => `${enFilms(credits).films} films`;
-const DETAILS: Record<Pack, string> = {
-  20: "20 crédits : 2 films de 8 secondes, et 4 crédits d’avance. Sans date limite.",
-  40: "40 crédits : 5 films de 8 secondes. Sans date limite.",
-};
+const enHaute = (credits: number) => `ou ${enFilms(credits).hautes} en haute qualité`;
+const detail = (credits: number) => `${enCredits(credits)} : ${filmsEnMots(credits)}. Sans date limite.`;
 
-export function AcheterDesCredits({ quoi, prenom, premier, abonnement, secondes, avant, retour, payer, offrir, vitrine }: Caisse & { quoi: "film" | "scene"; prenom: string; /** il n'a encore rien acheté */ premier: boolean; /** 📅 il peut s’abonner */ abonnement: boolean; /** la durée qu'il a choisie */ secondes: Duree; avant: AvantDePayer; retour: () => void }) {
-  // (un film de 15 secondes ne tient pas dans le premier film à 2 €)
-  const aDeux = premier && secondes <= PREMIER_FILM;
+export function AcheterDesCredits({ quoi, prenom, premier, abonnement, avant, retour, payer, offrir, vitrine }: Caisse & { quoi: "film" | "scene"; prenom: string; /** il n'a encore rien acheté */ premier: boolean; /** 📅 il peut s’abonner */ abonnement: boolean; avant: AvantDePayer; retour: () => void }) {
+  // (la haute qualité ne tient pas dans le premier film à 2 €)
+  const aDeux = premier && creditsDuFilm(avant.qualite) <= PREMIER_FILM;
+  const restera = enCredits(PREMIER_FILM - creditsDuFilm("normale"));
   const [ecran, setEcran] = useState<"premier" | "choix" | "code" | "payer">(aDeux ? "premier" : "choix");
   const dAbord = abonnement ? FORMULES[0].cle : PACKS[0];
   const [achat, setAchat] = useState<number | CleFormule>(aDeux ? PREMIER_FILM : dAbord);
@@ -88,7 +87,7 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, secondes,
         <div className="vitrine">{vitrine}</div>
         <div className="corps">
           <h1>{scene ? `Ta première scène avec ${prenom}, 2\u00a0€` : `Ton premier film avec ${prenom}, 2\u00a0€`}</h1>
-          <p>{scene ? "8 secondes, avec vos vrais mots. Vos deux Mini-moi les rejouent." : "8 secondes, avec le son. Tu écris l’idée, vos deux Mini-moi la jouent."}</p>
+          <p>{scene ? "8 secondes en qualité normale, avec vos vrais mots." : "8 secondes en qualité normale, avec le son."} Il te restera {restera} pour la suite.</p>
           <div className="pm-pousse" />
           <button type="button" className="pm-btn" onClick={() => (setAchat(PREMIER_FILM), versPayer())} data-premier-film>
             {scene ? "Tourner cette scène pour 2\u00a0€" : "Tourner ce film pour 2\u00a0€"}
@@ -117,7 +116,7 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, secondes,
                 <button key={x.cle} type="button" aria-pressed={achat === x.cle} onClick={() => setAchat(x.cle)} data-formule={x.cle}>
                   <b>{prixFormule(x)}</b>
                   <strong>{films(x.credits)}</strong>
-                  <small>et le Mini-moi, par mois</small>
+                  <small>{enHaute(x.credits)}, et le Mini-moi, par mois</small>
                 </button>
               ))}
             </div>
@@ -129,7 +128,10 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, secondes,
             <button key={x} type="button" aria-pressed={achat === x} onClick={() => setAchat(x)} data-pack={x}>
               <b>{enEuros(x)}</b>
               <strong>{films(x)}</strong>
-              <small>{enFilms(x).reste ? `et ${enCredits(enFilms(x).reste)} d’avance` : `${enCredits(x)}, sans date limite`}</small>
+              <small>
+                {enHaute(x)}
+                {enFilms(x).reste ? `, et ${enCredits(enFilms(x).reste)} d’avance` : ""}
+              </small>
             </button>
           ))}
         </div>
@@ -137,7 +139,7 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, secondes,
         <button type="button" className="pm-btn" onClick={versPayer} data-continuer>
           {formule ? `M’abonner pour ${prix}` : `Continuer avec ${prix}`}
         </button>
-        <small>1 crédit, c’est 1 seconde de film. Un film dure 8 ou 15 secondes.</small>
+        <small>Un film dure 8 secondes. Tes crédits n’ont pas de date limite.</small>
       </div>
     ) : ecran === "code" ? (
       <form
@@ -176,7 +178,7 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, secondes,
     ) : (
       <div className="corps">
         <h1>{un ? (scene ? "Ta première scène, 2\u00a0€" : "Ton premier film, 2\u00a0€") : formule ? prix : `${prix} de crédits`}</h1>
-        <p>{un ? `8 secondes, avec ${prenom}.` : formule ? `${films(formule.credits)} de 8 secondes et le nouveau Mini-moi, chaque mois.` : DETAILS[credits as Pack]}</p>
+        <p>{un ? `8 secondes en qualité normale, avec ${prenom}.` : formule ? `${filmsEnMots(formule.credits)}, et le nouveau Mini-moi, chaque mois.` : detail(credits)}</p>
         <div className="age" role="group" aria-label="Ton âge">
           <b>Ton âge</b>
           <button type="button" aria-pressed={age === "majeur"} onClick={() => setAge("majeur")} data-accord="majeur">

@@ -1,5 +1,5 @@
 /**
- * 🪙 LES CRÉDITS (`docs/univers/album.md` § 21) : un crédit = une seconde de film. Pas de compteur qu'on réécrit : chaque mouvement est un
+ * 🪙 LES CRÉDITS (`docs/univers/album.md` § 21) : un film en prend 6, ou 9 en haute qualité. Pas de compteur qu'on réécrit : chaque mouvement est un
  * fichier, posé une seule fois, et le solde est leur somme. Deux touchers au même instant ne paient donc qu'une fois, et rien ne se perd :
  *   · `mini/_credits/<bourse>/<quoi>_<nombre>.json` : « offre-essai_24 », « film-<id>_-8 », « achat-<commande>_24 », « abo-<facture>_16 », « rendu-film-<id>_8 ».
  * La bourse, c'est l'identifiant de son petit ClikMe ; celle de l'essai est commune aux deux Mini-moi du propriétaire.

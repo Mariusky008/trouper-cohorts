@@ -102,7 +102,7 @@ await vue(l, "1-plus");
 await l.click("[data-chose=film]");
 await l.waitForSelector("[data-garder-sa-place][data-pour=film]");
 const dit = (await l.innerText("[data-garder-sa-place]")).replace(/\s+/g, " ");
-vrai(dit.includes("8 secondes") && dit.includes("2 €") && dit.includes("son Mini-moi") && (await l.locator("[data-offrir]").count()) === 1, "le film : son prix, ce qu'il faut, et comment faire venir Léo");
+vrai(dit.includes("8 secondes") && /dès 1,50\s€/.test(dit) && dit.includes("son Mini-moi") && (await l.locator("[data-offrir]").count()) === 1, "le film : son prix, ce qu'il faut, et comment faire venir Léo");
 await vue(l, "2-film");
 await l.click("[data-fermer-place]");
 // (l'autre chemin : le ciel, puis « Film » ; le bouton ne porte plus le nom du panneau qu'il ouvre)

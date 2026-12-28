@@ -4,7 +4,7 @@
 // sa bulle au moment où son message s'allume. Les gardes : trop ou trop peu de messages, ceux d'ailleurs, des mots graves, les crédits.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
+import { FAUX, ia, mini, poser, poserCarnet, vrai } from "./mini-commun.mjs";
 
 const le = new Date(Date.now() - 60_000).toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
@@ -94,17 +94,17 @@ await l.waitForSelector("[data-chose=film]");
 vrai(!(await l.locator("[data-chose=en-scene]").count()), "un seul message : « Transformer en scène » n'est pas encore là");
 
 // ─── la dispute ───
-const DISPUTE = [[LINA, "Tu avais dit 20 h."], [TOM, "J’étais en réunion."], [LINA, "Comme hier."], [TOM, "Tu exagères."], [LINA, "Le dîner est froid."]];
-for (const [j, texte] of DISPUTE) await mini(j, "mot", { ami: j === LINA ? ID.TOM : ID.LINA, texte });
+const DISPUTE = [[LINA, "Tu avais dit 20 h."], [TOM, "J’étais en réunion."], [LINA, "Comme hier."]];
+for (const [j, texte] of [...DISPUTE, [TOM, "Tu exagères."], [LINA, "Le dîner est froid."]]) await mini(j, "mot", { ami: j === LINA ? ID.TOM : ID.LINA, texte });
 await l.ouvrir();
 await commencer(l);
-vrai((await choisis(l)) === 5 && (await l.locator("[data-mot-a-choisir]").count()) === 6 && (await l.locator("[data-mot-a-choisir]").first().isDisabled()), "les cinq derniers sont déjà choisis ; un sixième ne rentre pas");
-vrai(/5 messages/.test(await l.innerText("[data-transformer-en-scene]")) && /15 secondes, 15.crédits/.test(await l.innerText("[data-solde]")) && /3,75.€/.test(await l.innerText("[data-transformer]")), "cinq messages : 15 secondes, 15 crédits, 3,75 €");
+vrai((await choisis(l)) === 3 && (await l.locator("[data-mot-a-choisir]").count()) === 6 && (await l.locator("[data-mot-a-choisir]").first().isDisabled()), "les trois derniers sont déjà choisis ; un quatrième ne rentre pas");
+vrai(/3 messages, c’est le maximum/.test(await l.innerText("[data-solde]")) && /1,50.€/.test(await l.innerText("[data-transformer]")), "trois messages, pas plus ; 1,50 €");
+await l.click("[data-qualite=haute]");
+vrai(/2,25.€/.test(await l.innerText("[data-transformer]")), "en haute qualité : 2,25 €");
 vrai(await l.evaluate(() => [...document.querySelectorAll("[data-mot-a-choisir]")].at(-1).getBoundingClientRect().bottom <= document.querySelector("[data-transformer-en-scene]").getBoundingClientRect().top), "le dernier message n'est pas caché par le panneau");
 await vue(l, "1-elle-choisit");
 for (const k of [4, 5]) await l.locator("[data-mot-a-choisir]").nth(k).click();
-vrai((await choisis(l)) === 3 && /8 secondes, 8.crédits/.test(await l.innerText("[data-solde]")), "trois messages : 8 secondes, 8 crédits");
-for (const k of [1, 2]) await l.locator("[data-mot-a-choisir]").nth(k).click();
 vrai(await l.locator("[data-transformer]").isDisabled(), "un seul choisi : non");
 await l.click("[data-fermer-scene]");
 vrai(!(await l.locator("[data-mot-a-choisir]").count()) && (await l.locator("[data-mot]").count()) === 1, "la croix : on retrouve sa conversation");
@@ -129,14 +129,15 @@ await commencer(l);
 for (const k of [6, 7, 8, 1, 2, 3]) await l.locator("[data-mot-a-choisir]").nth(k).click();
 await l.click("[data-genre=policier]");
 await l.click("[data-genre=western]");
+await l.click("[data-qualite=haute]");
 await l.click("[data-transformer]");
 await l.waitForFunction(() => /on tourne/i.test(document.body.innerText));
-vrai(!(await l.locator("[data-mot-a-choisir]").count()) && (await fil(LINA)).studio.solde === 9 && (await fil(TOM)).film === null, "15 crédits partis ; Tom ne sait encore rien");
+vrai(!(await l.locator("[data-mot-a-choisir]").count()) && (await fil(LINA)).studio.solde === 15 && (await fil(TOM)).film === null, "9 crédits partis ; Tom ne sait encore rien");
 await vue(l, "2-on-tourne");
 let f = await attendre();
 const [ecrit, image, video] = [(await appels("GTEXTE")).findLast((x) => x.includes("cinematic comedies")), (await appels("GIMAGE")).at(-1), (await tournees()).at(-1)];
-vrai(DISPUTE.every(([j, t], i) => ecrit.includes(`[${i * 3}-${i * 3 + 3}s] ${j === LINA ? "A" : "B"} says: « ${t} »`)) && ecrit.includes("spaghetti western"), "leurs vrais mots, dans l'ordre, un moment chacun, dans le genre choisi");
-vrai(/ 16:9 15s? 720p/.test(video) && video.includes("1280x720") && video.includes("[12-15s]") && image.includes("Character A"), "un seul plan large, quinze secondes");
+vrai(DISPUTE.every(([j, t], i) => ecrit.includes(`[${["0-2.7", "2.7-5.3", "5.3-8"][i]}s] ${j === LINA ? "A" : "B"} says: « ${t} »`)) && ecrit.includes("spaghetti western"), "leurs vrais mots, dans l'ordre, un moment chacun, dans le genre choisi");
+vrai(/ 16:9 8s? 720p/.test(video) && video.includes("1280x720") && video.includes("[5.3-8s]") && image.includes("Character A"), "un seul plan large, huit secondes, directement en 720p");
 const scene = f.messages.find((m) => m.quoi === "film").film;
 vrai(f.film.etat === "pret" && scene.titre === "Le dîner du siècle" && scene.bulles.map((x) => `${x.moi} ${x.texte}`).join() === DISPUTE.map(([j, t]) => `${j === LINA} ${t}`).join() && scene.bulles[0].a === 0.3 && scene.bulles[1].x > scene.bulles[0].x, "la scène est prête : chaque message a sa bulle, sa seconde et sa place");
 
@@ -158,7 +159,7 @@ await l.waitForTimeout(700);
 vrai((await joue()).bulle === DISPUTE[1][1], "puis la réponse de Tom, dans la bulle de Tom");
 await vue(l, "4-tom-repond");
 await l.waitForSelector("[data-scene-jouee=finie]", { timeout: 25_000 });
-vrai((await l.locator("[data-mot-joue]").count()) === 5 && !(await l.locator("[data-mot-joue=dit]").count()), "à la fin, tous leurs messages sont là");
+vrai((await l.locator("[data-mot-joue]").count()) === 3 && !(await l.locator("[data-mot-joue=dit]").count()), "à la fin, tous leurs messages sont là");
 await vue(l, "5-fini");
 await l.click("[data-revoir-film]");
 await l.waitForSelector("[data-scene-jouee=joue]");
@@ -190,8 +191,11 @@ await o.waitForSelector("[data-mot-joue=dit]");
 await o.waitForTimeout(900);
 await vue(o, "9-ordinateur-joue");
 await o.keyboard.press("Escape");
+await poser("_credits/essai/deja-servis_-12.json", {});
+await o.reload();
+await o.ouvrir();
 await commencer(o);
-vrai(/il faut 15.crédits, tu en as 9/.test(await o.innerText("[data-solde]")) && (await o.getAttribute("[data-transformer]", "data-transformer")) === "a-payer", "plus assez de crédits : on le dit, on peut en acheter");
+vrai(/Il faut 6.crédits, tu en as 3/.test(await o.innerText("[data-solde]")) && (await o.getAttribute("[data-transformer]", "data-transformer")) === "a-payer", "plus assez de crédits : on le dit, on peut en acheter");
 await vue(o, "10-ordinateur-choisir");
 await o.click("[data-transformer]");
 await o.waitForSelector("[data-acheter-credits]");
@@ -199,14 +203,19 @@ await o.waitForTimeout(500);
 await vue(o, "11-ordinateur-acheter");
 await o.keyboard.press("Escape");
 
+await poser("_credits/essai/revenus_12.json", {});
+
 // ─── la retirer ───
 await t.click("[data-carte-film]");
 await t.click("[data-retirer-film]");
 await t.waitForFunction(() => !document.querySelector("[data-carte-film]"));
 vrai(!(await fil(LINA)).messages.some((m) => m.quoi === "film"), "Tom la retire : elle disparaît pour les deux ; leurs messages restent");
-vrai((await essayer([tous[1], excuse], "telenovela")).ok && (await fil(LINA)).studio.solde === 1, "« C’était un accident », l'excuse de toutes les disputes : oui, deux messages, 8 crédits");
+await fetch(`${FAUX}/__fal?panne=1`);
+vrai((await essayer([tous[1], excuse], "telenovela")).ok && (await fil(LINA)).studio.solde === 9, "« C’était un accident », l'excuse de toutes les disputes : oui, deux messages, 6 crédits");
 f = await attendre();
 vrai(f.messages.find((m) => m.quoi === "film").film.bulles.length === 2, "et la scène arrive");
+vrai(/upscale/.test((await appels("FAL")).at(-1)) && !(await fetch(f.film.adresse).then((x) => x.text())).includes("le film en grand"), "fal.ai est en panne : la scène arrive quand même, telle que tournée");
+await fetch(`${FAUX}/__fal`);
 vrai(erreurs.length === 0, `aucune erreur dans la page ${erreurs.join(" | ").slice(0, 300)}`);
 await b.close();
 console.log("✅ transformer en scène : tout va bien");

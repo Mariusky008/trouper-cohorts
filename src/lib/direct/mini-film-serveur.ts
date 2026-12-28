@@ -9,10 +9,11 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import type { Carnet, RoleMini } from "./mini-clikme";
 import { dossier, lireCarnet, nouvelId } from "./mini-clikme-serveur";
+import { agrandir, filmPetit, suivreAgrandissement, type Agrandissement } from "./mini-agrandir-serveur";
 import { aboOuvert, enCours, relireAbo } from "./mini-abo-serveur";
 import { rattraperCredits } from "./mini-credits-achat-serveur";
 import { ajouterCredits, compte, depenserCredits, rendreCredits, solde } from "./mini-credits-serveur";
-import { CREDITS_ESSAI, FILMS_PAR_JOUR, FILMS_PAR_PERSONNE, IDEE_MAX, RETARD_BULLE, estDuree, lirePlace, momentsDeScene, type Duree, type PlaceBulle, type StyleScene } from "./mini-film";
+import { CREDITS_ESSAI, FILMS_PAR_JOUR, FILMS_PAR_PERSONNE, IDEE_MAX, RETARD_BULLE, SECONDES, creditsDuFilm, lirePlace, momentsDeScene, type Duree, type PlaceBulle, type StyleScene } from "./mini-film";
 import { FONDS, MONDE_OUVERT, fondDuMonde } from "./mini-monde";
 import { motInterdit } from "./mots-interdits";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
@@ -20,7 +21,7 @@ import { court, jsonSouple } from "./serie-pro-semaine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
-export type FicheFilm = { id: string; de: string; a: string; roles: Record<string, RoleMini>; idee: string; secondes: Duree; /** 🪙 où ses crédits ont pu être pris */ bourses: string[]; le: string; etat: "tourne" | "pret" | "rate"; titre: string; google?: string; scene?: SceneDuFilm };
+export type FicheFilm = { id: string; de: string; a: string; roles: Record<string, RoleMini>; idee: string; secondes: Duree; /** 🔍 il a choisi la haute qualité : tourné directement en 720p */ haute?: boolean; /** 🪙 où ses crédits ont pu être pris */ bourses: string[]; le: string; etat: "tourne" | "pret" | "rate"; titre: string; google?: string; /** 🔍 tourné en petit : il reste à l'agrandir */ petit?: boolean; agrandir?: Agrandissement; scene?: SceneDuFilm };
 /** 🎭 Leurs messages à rejouer (`de` : qui l'a écrit) ; les places des bulles arrivent avec le film. */
 export type SceneDuFilm = { style: StyleScene; mots: ({ de: string; texte: string } & Partial<PlaceBulle>)[] };
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -71,10 +72,9 @@ async function prendre(supabase: Supabase, bourses: string[], quoi: string, comb
 // ─── demander ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** 🎬 Il demande un film (les droits entre eux deux se sont décidés avant, dans `mini-amis-serveur.ts`). Rend la fiche à tourner. */
-export async function preparerFilm(supabase: Supabase, c: Carnet, ami: Carnet, cible: RoleMini, o: { idee: unknown; secondes: unknown; scene?: SceneDuFilm }): Promise<{ film: FicheFilm } | Refus> {
+export async function preparerFilm(supabase: Supabase, c: Carnet, ami: Carnet, cible: RoleMini, o: { idee: unknown; /** 🔍 en haute qualité (9 crédits au lieu de 6) */ haute: boolean; scene?: SceneDuFilm }): Promise<{ film: FicheFilm } | Refus> {
   if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
-  const secondes = Number(o.secondes);
-  if (!estDuree(secondes)) return { erreur: "8 ou 15 secondes ?", statut: 400 };
+  const credits = creditsDuFilm(o.haute ? "haute" : "normale");
   const idee = court(o.idee, IDEE_MAX);
   if (motInterdit(idee)) return { erreur: "Pas ce mot-là. Trouve mieux !", statut: 400 };
   if (!cleGoogle()) return { erreur: "Le studio est fermé. Réessaie plus tard.", statut: 503 };
@@ -90,12 +90,12 @@ export async function preparerFilm(supabase: Supabase, c: Carnet, ami: Carnet, c
   if (duJour.filter((n) => n.startsWith(`${c.id}-`)).length >= FILMS_PAR_PERSONNE) return { erreur: "Que de films aujourd’hui ! La suite demain.", statut: 429 };
   if (duJour.length >= FILMS_PAR_JOUR) return { erreur: "Le studio est plein aujourd’hui. Reviens demain !", statut: 429 };
   if (!(await poserUneFois(supabase, `${d}/encours.json`, { id, le }))) return { erreur: "Un film se tourne déjà. Réessaie dans deux minutes.", statut: 409 };
-  const film: FicheFilm = { id, de: c.id, a: ami.id, roles: { [c.id]: c.role, [ami.id]: cible }, idee, secondes, bourses: boursesDe(c), le, etat: "tourne", titre: "", ...(o.scene ? { scene: o.scene } : {}) };
+  const film: FicheFilm = { id, de: c.id, a: ami.id, roles: { [c.id]: c.role, [ami.id]: cible }, idee, secondes: SECONDES, ...(o.haute ? { haute: true } : {}), bourses: boursesDe(c), le, etat: "tourne", titre: "", ...(o.scene ? { scene: o.scene } : {}) };
   try {
     await creditsDe(supabase, c);
-    if (!(await prendre(supabase, film.bourses, `film-${id}`, secondes))) {
+    if (!(await prendre(supabase, film.bourses, `film-${id}`, credits))) {
       await depotDans(supabase, d).effacer("encours.json");
-      return { erreur: `Il te faut ${secondes} crédits.`, statut: 402 };
+      return { erreur: `Il te faut ${credits} crédits.`, statut: 402 };
     }
     await ranger(supabase, film);
     await poserUneFois(supabase, `${compte}/${c.id}-${id}.json`, { le });
@@ -131,32 +131,18 @@ const ROLE_EN: Record<RoleMini, string> = {
 };
 type Histoire = { titre: string; lieu: string; depart: string; recit: string[] };
 /** Celle qui a déjà réussi, telle quelle : la surprise, si l'auteur ne répond pas. A : à gauche, B : à droite. */
-const LUNE: Record<Duree, Histoire> = {
-  8: {
-    titre: "On danse sur la Lune",
-    lieu: "lune",
-    depart: "They stand on the grey dust of the Moon, face to face, three-quarters toward the camera, about to dance, delighted. The Earth hangs huge and blue behind them. Rim light from the Earth.",
-    recit: [
-      "[0-2s] B bows gallantly, A takes B's hand, and B twirls A once with style, a sparkle of moon dust around them.",
-      "[2-4s] Hand in hand they leap together and shoot up high in low gravity in front of the huge blue Earth; the camera rises with them.",
-      "[4-6s] B proudly looks down, eyes pop wide open, panics comically and jumps into A's arms, clinging. A holds B easily, amused.",
-      "[6-8s] They land in a big puff of dust, B is still in A's arms; B realises it, gives an embarrassed grin, and both burst out laughing.",
-    ],
-  },
-  15: {
-    titre: "On danse sur la Lune",
-    lieu: "lune",
-    depart: "They stand on the grey dust of the Moon, face to face, three-quarters toward the camera, about to dance, delighted. The Earth hangs huge and blue behind them. Rim light from the Earth.",
-    recit: [
-      "[0-3s] B bows gallantly and offers a hand; A pretends to hesitate, then takes it with a big smile.",
-      "[3-6s] They waltz in low gravity, each step makes them float a little higher, moon dust sparkling around them.",
-      "[6-9s] Hand in hand they leap and shoot up high in front of the huge blue Earth; the camera rises with them; they look around in wonder.",
-      "[9-12s] B proudly looks down, eyes pop wide open, panics comically and jumps into A's arms, clinging. A holds B easily, amused.",
-      "[12-15s] They land in a big puff of dust, B is still in A's arms; B realises it, gives an embarrassed grin, and both burst out laughing.",
-    ],
-  },
+const LUNE: Histoire = {
+  titre: "On danse sur la Lune",
+  lieu: "lune",
+  depart: "They stand on the grey dust of the Moon, face to face, three-quarters toward the camera, about to dance, delighted. The Earth hangs huge and blue behind them. Rim light from the Earth.",
+  recit: [
+    "[0-2s] B bows gallantly, A takes B's hand, and B twirls A once with style, a sparkle of moon dust around them.",
+    "[2-4s] Hand in hand they leap together and shoot up high in low gravity in front of the huge blue Earth; the camera rises with them.",
+    "[4-6s] B proudly looks down, eyes pop wide open, panics comically and jumps into A's arms, clinging. A holds B easily, amused.",
+    "[6-8s] They land in a big puff of dust, B is still in A's arms; B realises it, gives an embarrassed grin, and both burst out laughing.",
+  ],
 };
-const coupes = (secondes: Duree) => (secondes === 8 ? ["0-2s", "2-4s", "4-6s", "6-8s"] : ["0-3s", "3-6s", "6-9s", "9-12s", "12-15s"]);
+const COUPES = ["0-2s", "2-4s", "4-6s", "6-8s"];
 const LIEUX = FONDS.filter((f) => f.sorte === "lieu");
 
 const consigneHistoire = (f: FicheFilm, lieu: string, deja: string[]) => `You are the director of tiny animated comedies (think of the best 3D animated features): ${f.secondes} seconds, one continuous shot, two characters who are friends or loved ones.
@@ -165,8 +151,8 @@ ${f.idee ? `What one of them asked for, in French. It is only the subject of the
 ${lieu ? `Their conversation is set in: ${lieu}. Use it only if it serves the idea.` : ""}
 What makes it work: something happens from the first half second; one clear physical gag that turns the situation around; their bond is the heart of it; a last image where both laugh or are proud. Big readable body actions, real contact with the ground and objects, one location, simple staging. The two stay side by side and clearly separated most of the time: wings and horns never pass through the other's head.
 Never: speech, text, a third character, crowds, blood, weapons, alcohol, drugs, nudity, kissing on the lips, seduction, humiliation, a real celebrity, a brand, a copyrighted character. If the request itself cannot be shown without that, answer {"refus": true}.
-Answer ONLY in JSON: {"titre": "a French title, 2 to 5 words, warm and simple, no gendered agreement", "lieu": one of ${JSON.stringify(LIEUX.map((l) => l.cle))} or "" for another place, "depart": "English, 2 or 3 sentences: the very first frame: the place, the light, where A and B stand, their attitude just before the action", "recit": [exactly ${coupes(f.secondes).length} strings in English, one per slice, starting with ${coupes(f.secondes).map((c) => `[${c}]`).join(", ")}; one or two precise actions each]}
-A film that worked, for the level of detail: ${JSON.stringify(LUNE[8])}`;
+Answer ONLY in JSON: {"titre": "a French title, 2 to 5 words, warm and simple, no gendered agreement", "lieu": one of ${JSON.stringify(LIEUX.map((l) => l.cle))} or "" for another place, "depart": "English, 2 or 3 sentences: the very first frame: the place, the light, where A and B stand, their attitude just before the action", "recit": [exactly ${COUPES.length} strings in English, one per slice, starting with ${COUPES.map((c) => `[${c}]`).join(", ")}; one or two precise actions each]}
+A film that worked, for the level of detail: ${JSON.stringify(LUNE)}`;
 
 /** Une question au moteur de texte, sa réponse en JSON (`null` : pas de réponse, ou illisible). */
 async function demanderAuTexte(parts: object[], temperature: number, patience: number): Promise<unknown> {
@@ -187,7 +173,7 @@ async function ecrireHistoire(f: FicheFilm, lieu: string, deja: string[]): Promi
     if (x?.refus === true) return "refus";
     const recit = Array.isArray(x?.recit) ? x.recit.map((t) => court(t, 420)).filter(Boolean) : [];
     const [titre, depart] = [court(x?.titre, 40), court(x?.depart, 700)];
-    if (recit.length === coupes(f.secondes).length && depart && titre && !motInterdit(titre)) return { titre, depart, recit, lieu: LIEUX.some((l) => l.cle === x?.lieu) ? s(x?.lieu) : "" };
+    if (recit.length === COUPES.length && depart && titre && !motInterdit(titre)) return { titre, depart, recit, lieu: LIEUX.some((l) => l.cle === x?.lieu) ? s(x?.lieu) : "" };
   }
   return null;
 }
@@ -299,16 +285,31 @@ function tiroir(supabase: Supabase, f: FicheFilm) {
   const vrai = (n: string) => n.replace(/^video/, f.id);
   return { x, d: { lister: () => d.lister(), lire: (n: string) => d.lire(vrai(n)), ecrire: (n: string, o: Buffer, t: string) => d.ecrire(vrai(n), o, t), effacer: async () => void (x.abandon = true) } };
 }
+async function pretAVoir(supabase: Supabase, f: FicheFilm): Promise<FicheFilm> {
+  const pret: FicheFilm = { ...f, etat: "pret", ...(f.scene ? { scene: await placerLesBulles(supabase, f, f.scene) } : {}) };
+  delete pret.agrandir;
+  await ranger(supabase, pret);
+  return pret;
+}
 /** ⏳ Où en est la vidéo : faite, il est prêt ; ratée ou trop vieille, il est remboursé. */
 export async function avancerFilm(supabase: Supabase, f: FicheFilm): Promise<FicheFilm> {
   if (f.etat !== "tourne") return f;
+  if (f.agrandir) {
+    const grand = await suivreAgrandissement(f.agrandir);
+    if (grand === "attend") return f;
+    if (grand) await depotDans(supabase, coffre(f.de, f.a)).ecrire(`${f.id}.mp4`, grand, "video/mp4");
+    return pretAVoir(supabase, f);
+  }
   const vieux = Date.now() - Date.parse(f.le) > TOURNAGE_MAX;
   const { x, d } = tiroir(supabase, f);
   const r = f.google ? await suivreChezGoogle(d, f.google, f.le) : { progres: 0 };
   if ("fait" in r) {
-    const pret: FicheFilm = { ...f, etat: "pret", ...(f.scene ? { scene: await placerLesBulles(supabase, f, f.scene) } : {}) };
-    await ranger(supabase, pret);
-    return pret;
+    const petit = f.petit ? await depotDans(supabase, coffre(f.de, f.a)).lire(`${f.id}.mp4`).catch(() => null) : null;
+    const commande = petit && (await agrandir(petit));
+    if (!commande) return pretAVoir(supabase, f);
+    const suite: FicheFilm = { ...f, agrandir: commande };
+    await ranger(supabase, suite);
+    return suite;
   }
   if (!x.abandon && !vieux) return f;
   await rater(supabase, f, "erreur" in r ? r.erreur : "trop long");
@@ -323,12 +324,13 @@ export async function tournerFilm(supabase: Supabase, film: FicheFilm, o: { lieu
     const ecrite = f.scene ? await ecrireScene(f, f.scene) : await ecrireHistoire(f, nom?.sorte === "lieu" ? nom.nom : "", o.deja);
     if (ecrite === "refus") throw new Error("idée refusée");
     if (!ecrite && (f.idee || f.scene)) throw new Error("pas d’histoire");
-    const h = ecrite || LUNE[f.secondes];
+    const h = ecrite || LUNE;
     const depart = await imageDeDepart(supabase, f, h, o.origine);
     await depotDans(supabase, coffre(f.de, f.a)).ecrire(`${f.id}.jpg`, await sharp(depart).jpeg({ quality: 84 }).toBuffer(), "image/jpeg");
-    const r = await commanderUneVideoGoogle("lieu" in h ? consigneFilm(f, h) : consigneFilmScene(f, f.scene?.style ?? "western", h), depart, { resolution: "720p", secondes: f.secondes, boucle: false, large: Boolean(f.scene) });
+    const petit = !f.haute && filmPetit();
+    const r = await commanderUneVideoGoogle("lieu" in h ? consigneFilm(f, h) : consigneFilmScene(f, f.scene?.style ?? "western", h), depart, { resolution: petit ? "360p" : "720p", secondes: f.secondes, boucle: false, large: Boolean(f.scene) });
     if ("erreur" in r) throw new Error(r.erreur);
-    f = { ...f, titre: h.titre, google: r.id };
+    f = { ...f, titre: h.titre, google: r.id, ...(petit ? { petit } : {}) };
     await ranger(supabase, f);
   } catch (e) {
     await rater(supabase, f, e instanceof Error ? e.message : String(e));

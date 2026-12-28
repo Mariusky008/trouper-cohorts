@@ -21,9 +21,9 @@ function Creer({ pret }: { pret: boolean }) {
 const champ = { display: "block", width: "100%", minHeight: 46, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid #bbb", fontSize: 16, background: "#fff", color: "#1d1d1f", boxSizing: "border-box" } as const;
 const OFFRES = [
   { cle: "trio", nom: "Le trio", quoi: "La personne, son Ange et son Démon", prix: "2,99 €", credits: 0 },
-  { cle: "8", nom: "Un film", quoi: "8 secondes, 8 crédits", prix: enEuros(8), credits: 8 },
-  { cle: "15", nom: "Un long film", quoi: "15 secondes, 15 crédits", prix: enEuros(15), credits: 15 },
-  { cle: "24", nom: "Trois films", quoi: "8 secondes chacun, 24 crédits", prix: enEuros(24), credits: 24 },
+  { cle: "6", nom: "Un film", quoi: "Qualité normale, 6 crédits", prix: enEuros(6), credits: 6 },
+  { cle: "9", nom: "Un film en haute qualité", quoi: "9 crédits", prix: enEuros(9), credits: 9 },
+  { cle: "18", nom: "Trois films", quoi: "Ou 2 en haute qualité, 18 crédits", prix: enEuros(18), credits: 18 },
 ] as const;
 
 const POUR_UN_PRO = (Object.keys(OFFRES_PRO) as OffrePro[]).map((cle) => ({ cle, nom: OFFRES_PRO[cle].nom, quoi: OFFRES_PRO[cle].quoi, prix: OFFRES_PRO[cle].prix, credits: 0 }));

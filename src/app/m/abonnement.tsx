@@ -5,7 +5,7 @@
  * paiement, et l'arrêter d'un toucher. Il s'ouvre depuis « Mon compte », si un abonnement est en cours.
  */
 import { useEffect, useState } from "react";
-import { enFilms, formuleDe, prixFormule, type AboPublic } from "@/lib/direct/mini-film";
+import { filmsEnMots, formuleDe, prixFormule, type AboPublic } from "@/lib/direct/mini-film";
 import { appelMini } from "./appel";
 import { EcranMini } from "./ecrans";
 
@@ -64,7 +64,7 @@ export function MonAbonnement({ jeton, retour }: { jeton: string; retour: () => 
           <dl className="pm-abo" data-abonnement={abo.impaye ? "impaye" : abo.arrete ? "arrete" : "actif"}>
             <div>
               <dt>Chaque mois</dt>
-              <dd>{enFilms(f.credits).films} films et le nouveau Mini-moi</dd>
+              <dd>{filmsEnMots(f.credits)}, et le nouveau Mini-moi</dd>
             </div>
             {abo.impaye ? null : (
               <div>

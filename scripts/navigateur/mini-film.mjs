@@ -101,8 +101,8 @@ await l.click("[data-dire-mon-age]");
 await l.waitForSelector("[data-demander-film]");
 vrai(true, "elle dit son âge : elle peut demander un film");
 vrai((await fil(EVE)).studio.solde === 0 && (await fil(TOM)).studio.solde === 0, "les 24 crédits offerts : seulement aux Mini-moi du propriétaire");
-vrai((await fil(LINA, ID.EVE)).studio.droit === "non" && (await mini(LINA, "film", { ami: ID.EVE, secondes: 8 })).statut === 403, "un adulte et une mineure : jamais de film");
-let r = await mini(LINA, "film", { ami: ID.TOM, secondes: 8 });
+vrai((await fil(LINA, ID.EVE)).studio.droit === "non" && (await mini(LINA, "film", { ami: ID.EVE })).statut === 403, "un adulte et une mineure : jamais de film");
+let r = await mini(LINA, "film", { ami: ID.TOM });
 vrai(r.statut === 409 && /reçu ta demande/.test(r.error) && (await fil(LINA)).studio.solde === 24, "Tom n'a pas prêté son Mini-moi : la demande part, aucun crédit n'est pris");
 await mini(TOM, "preter", { role: "demon", oui: true });
 
@@ -110,19 +110,30 @@ await mini(TOM, "preter", { role: "demon", oui: true });
 await l.ouvrir();
 await demander(l);
 await l.waitForSelector("[data-demander-film]");
-vrai(/8\scrédits · 2\s*€/.test(await l.innerText("[data-duree='8']")) && /15\scrédits · 3,75\s*€/.test(await l.innerText("[data-duree='15']")) && (await l.getAttribute("[data-solde]", "data-solde")) === "24", "8 ou 15 secondes, en crédits et en euros ; elle en a 24");
+vrai(/Normale\s+1,50\s€\s+6\scrédits/.test(await l.innerText("[data-qualite=normale]")) && /Haute qualité\s+2,25\s€\s+9\scrédits/.test(await l.innerText("[data-qualite=haute]")) && !/15 secondes/.test(await l.innerText("[data-demander-film]")) && (await l.getAttribute("[data-solde]", "data-solde")) === "24", "normale ou haute qualité, en crédits et en euros ; elle en a 24");
+vrai((await l.locator("[data-apercu=normale] video").count()) === 1, "la scène en qualité normale ; la haute ne se charge que si on la demande");
+await l.click("[data-voir-de-pres]");
+await l.click("[data-qualite=haute]");
+vrai((await l.locator("[data-apercu=haute] video.la[src*=haute]").count()) === 1 && (await l.locator(".apercu.pres").count()) === 1, "la même scène en haute qualité, toujours de près");
+await l.waitForTimeout(700);
+await vue(l, "1b-haute-de-pres");
+await l.click("[data-voir-de-pres]");
+await l.click("[data-qualite=normale]");
 await l.fill("[data-idee-film]", "On prépare des crêpes");
 await vue(l, "1-elle-demande");
 await l.click("[data-tourner]");
 await l.waitForFunction(() => /on tourne/i.test(document.body.innerText));
 await vue(l, "2-on-tourne");
 let f = await fil(LINA);
-vrai(f.film.etat === "tourne" && f.studio.solde === 16 && (await fil(TOM)).film === null, "8 crédits partis ; Tom ne sait encore rien");
-vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8 })).statut === 409 && (await fil(LINA)).studio.solde === 16, "un seul tournage à la fois, et rien de plus n'est pris");
+vrai(f.film.etat === "tourne" && f.studio.solde === 18 && (await fil(TOM)).film === null, "6 crédits partis ; Tom ne sait encore rien");
+vrai((await mini(LINA, "film", { ami: ID.TOM })).statut === 409 && (await fil(LINA)).studio.solde === 18, "un seul tournage à la fois, et rien de plus n'est pris");
 f = await attendre();
-vrai(f.film.etat === "pret" && f.film.enHaut && films(f).length === 1 && f.studio.solde === 16, "il est prêt : dans leur conversation, et en haut");
+vrai(f.film.etat === "pret" && f.film.enHaut && films(f).length === 1 && f.studio.solde === 18, "il est prêt : dans leur conversation, et en haut");
 const [texte, image, video] = [await appels("GTEXTE"), await appels("GIMAGE"), await appels("OMNI")].map((x) => x.at(-1));
-vrai(texte.includes("On prépare des crêpes") && image.includes("Character B, a little devil") && /9:16 8s? 720p/.test(video) && video.includes("720x1280") && video.includes("[6-8s]"), "son idée, leurs deux Mini-moi, huit secondes découpées");
+vrai(texte.includes("On prépare des crêpes") && image.includes("Character B, a little devil") && /9:16 8s? 360p/.test(video) && video.includes("720x1280") && video.includes("[6-8s]"), "son idée, leurs deux Mini-moi, huit secondes découpées");
+
+const octets = async (x) => Buffer.from(await (await fetch(x.film.adresse)).arrayBuffer()).toString("latin1");
+vrai((await appels("FAL")).at(-1) === "FAL fal-ai/topaz/upscale/video 2 Proteus" && (await octets(f)).includes("le film en grand"), "tourné en petit, puis agrandi : c'est le grand qu'ils voient");
 
 // ─── il s'ouvre chez elle, puis reste en haut ───
 await l.waitForSelector("[data-cinema]", { timeout: 15_000 });
@@ -200,20 +211,23 @@ f = await fil(LINA);
 vrai(!f.film.enHaut && films(f).length === 1, "un nouveau ciel prend sa place ; le film reste dans la conversation");
 
 // ─── raté : rendu ───
-r = await mini(LINA, "film", { ami: ID.TOM, secondes: 8, idee: "REFUS-ESSAI" });
+r = await mini(LINA, "film", { ami: ID.TOM, idee: "REFUS-ESSAI" });
 vrai(r.ok, "un film qui va rater");
 f = await attendre();
-vrai(f.studio.solde === 16 && films(f).length === 1, "raté : ses 8 crédits sont revenus, rien dans la conversation");
-vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8, idee: "connard" })).statut === 400 && (await mini(LINA, "film", { ami: ID.TOM, secondes: 60 })).statut === 400 && (await mini(LINA, "film", { ami: "aaaaaaaaaaaa", secondes: 8 })).statut === 404, "un gros mot, une minute, quelqu'un qui n'est pas son ami : refusés");
+vrai(f.studio.solde === 18 && films(f).length === 1, "raté : ses 6 crédits sont revenus, rien dans la conversation");
+vrai((await mini(LINA, "film", { ami: ID.TOM, idee: "connard" })).statut === 400 && (await mini(LINA, "film", { ami: ID.TOM, secondes: 60 })).statut === 400 && (await mini(LINA, "film", { ami: "aaaaaaaaaaaa" })).statut === 404, "un gros mot, une page d'avant le choix de la qualité, quelqu'un qui n'est pas son ami : refusés");
 const n = (await appels("OMNI")).length;
 await l.ouvrir();
 await demander(l);
-await l.click("[data-duree='15']");
+const agrandis = (await appels("FAL")).length;
+await l.click("[data-qualite=haute]");
 await l.click("[data-tourner]");
 await l.waitForFunction(() => /on tourne/i.test(document.body.innerText));
 f = await attendre();
-vrai(f.studio.solde === 1 && f.film.secondes === 15 && (await appels("OMNI")).length === n + 1 && (await appels("OMNI")).at(-1).includes("[12-15s]"), "« Surprends-nous », 15 secondes : 15 crédits");
-vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8 })).statut === 402 && (await fil(LINA)).studio.solde === 1 && (await appels("OMNI")).length === n + 1, "plus assez de crédits : rien ne part");
+vrai(/ 9:16 8s? 720p/.test((await appels("OMNI")).at(-1)) && (await appels("FAL")).length === agrandis && !(await octets(f)).includes("le film en grand"), "haute qualité : tourné directement en 720p, rien à agrandir");
+vrai(f.film.etat === "pret" && f.studio.solde === 9 && f.film.secondes === 8 && (await appels("OMNI")).length === n + 1 && (await appels("OMNI")).at(-1).includes("[6-8s]"), "« Surprends-nous » en haute qualité : 9 crédits");
+await poser("_credits/essai/deja-servis_-6.json", { le });
+vrai((await mini(LINA, "film", { ami: ID.TOM })).statut === 402 && (await fil(LINA)).studio.solde === 3 && (await appels("OMNI")).length === n + 1, "plus assez de crédits : rien ne part");
 await l.waitForSelector("[data-cinema]", { timeout: 15_000 });
 await l.click("[data-fermer-film]");
 await demander(l);
@@ -229,7 +243,7 @@ vrai(await l.evaluate(() => [innerWidth, innerHeight].join() === (({ width, heig
 await l.waitForTimeout(500);
 await vue(l, "6b-premier");
 await l.click("[data-autres-prix]");
-vrai(/5\s€\s+2 films\s+et 4\scrédits d’avance/.test(await l.innerText("[data-pack='20']")) && /10\s€\s+5 films/.test(await l.innerText("[data-pack='40']")), "les autres prix : 5 € ou 10 €");
+vrai(/5\s€\s+3 films\s+ou 2 en haute qualité, et 2\scrédits d’avance/.test(await l.innerText("[data-pack='20']")) && /10\s€\s+6 films\s+ou 4 en haute qualité, et 4\scrédits d’avance/.test(await l.innerText("[data-pack='40']")), "les autres prix : 5 € ou 10 €");
 await vue(l, "6b-choix");
 await l.click("[data-retour-film]");
 await l.click("[data-premier-film]");
@@ -255,7 +269,7 @@ await l.click("text=Tourner notre film");
 await l.waitForSelector(`[data-conversation="${ID.TOM}"]`);
 await l.waitForSelector("[data-tourner=oui]");
 vrai((await l.inputValue("[data-idee-film]")) === "On danse sous la pluie", "de retour : son idée l'attend, il n'a plus qu'à tourner");
-vrai((await fil(LINA)).studio.solde === 9 && (await appels("STRIPE")).at(-1) === "STRIPE 200 mini-credits", "payé : 8 crédits de plus, une seule fois");
+vrai((await fil(LINA)).studio.solde === 11 && (await appels("STRIPE")).at(-1) === "STRIPE 200 mini-credits", "payé : 8 crédits de plus, une seule fois");
 vrai((await fil(LINA)).studio.premier === false && (await mini(LINA, "acheter-credits", { credits: 8, accord: "majeur", renonce: true })).statut === 400, "le film à 2 € : une seule fois");
 await l.click("[data-acheter]");
 await l.waitForSelector("[data-acheter-credits=choix]");
@@ -264,15 +278,15 @@ await l.keyboard.press("Escape");
 vrai(!(await l.locator("[data-acheter-credits]").count()) && (await l.locator("[data-tourner]").count()) === 1, "Échap : son film est toujours là");
 await fetch(`${FAUX}/__stripe?paye=0`);
 const { url } = await mini(LINA, "acheter-credits", { ami: ID.TOM, credits: 20, accord: "parent", renonce: true });
-vrai((await fil(LINA)).studio.solde === 9 && /pas passé/.test(await (await fetch(url)).text()), "pas payé : aucun crédit");
+vrai((await fil(LINA)).studio.solde === 11 && /pas passé/.test(await (await fetch(url)).text()), "pas payé : aucun crédit");
 await fetch(`${FAUX}/__stripe?paye=1`);
-vrai((await fil(LINA)).studio.solde === 29, "payé, puis la page fermée trop tôt : on retrouve ses crédits");
+vrai((await fil(LINA)).studio.solde === 31, "payé, puis la page fermée trop tôt : on retrouve ses crédits");
 const refuse = async (o) => (await mini(LINA, "acheter-credits", { credits: 20, accord: "majeur", renonce: true, ...o })).statut === 400;
 vrai((await refuse({ credits: 11 })) && (await refuse({ credits: 24 })) && (await refuse({ credits: 9.5 })) && (await refuse({ accord: undefined })) && (await refuse({ renonce: undefined })), "un autre nombre de crédits, sans dire son âge, sans la case : refusés");
-r = await mini(LINA, "film", { ami: ID.TOM, secondes: 8, idee: "REFUS-ESSAI" });
-vrai(r.fil?.studio.solde === 21, "un film pris un peu dans les crédits offerts, un peu dans les achetés");
+r = await mini(LINA, "film", { ami: ID.TOM, idee: "REFUS-ESSAI" });
+vrai(r.fil?.studio.solde === 25, "un film pris un peu dans les crédits offerts, un peu dans les achetés");
 f = await attendre();
-vrai(f.studio.solde === 29, "raté : tout est revenu");
+vrai(f.studio.solde === 31, "raté : tout est revenu");
 
 // ─── un code offert par le propriétaire ───
 await poser("_codes/ABCD2345.json", { le, pour: "Lina", credits: 8 });
@@ -287,8 +301,8 @@ vrai((await l.inputValue("[data-code-credits]")) === "ABCD-2345", "tout le messa
 await l.fill("[data-code-credits]", "abcd-2345");
 await vue(l, "6d-un-code");
 await l.click("[data-utiliser-code]");
-await l.waitForSelector("[data-solde='37']");
-vrai((await mini(LINA, "code-credits", { ami: ID.TOM, code: "ABCD2345" })).statut === 404 && (await fil(LINA)).studio.solde === 37, "son code : 8 crédits de plus, une seule fois");
+await l.waitForSelector("[data-solde='39']");
+vrai((await mini(LINA, "code-credits", { ami: ID.TOM, code: "ABCD2345" })).statut === 404 && (await fil(LINA)).studio.solde === 39, "son code : 8 crédits de plus, une seule fois");
 
 // ─── un petit écran, un ordinateur ───
 for (const [nom, width, height] of [["7-petit", 360, 640], ["8-ordinateur", 1280, 800]]) {
@@ -304,7 +318,7 @@ for (const [nom, width, height] of [["7-petit", 360, 640], ["8-ordinateur", 1280
 
 // ─── cinq films par personne et par jour, ratés compris ───
 for (let k = 0; k < 5; k++) await poser(`_films-comptes/${new Date().toISOString().slice(0, 10)}/${ID.LINA}-${k}.json`, { le });
-vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8 })).statut === 429 && (await fil(LINA)).studio.solde === 37, "cinq films aujourd'hui : la suite demain, aucun crédit n'est pris");
+vrai((await mini(LINA, "film", { ami: ID.TOM })).statut === 429 && (await fil(LINA)).studio.solde === 39, "cinq films aujourd'hui : la suite demain, aucun crédit n'est pris");
 
 // ─── retirer, ne plus être amis ───
 const dernier = f.film.id;
