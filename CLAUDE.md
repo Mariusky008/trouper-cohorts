@@ -155,6 +155,9 @@ pro.clikme.fr ; l'ancien accueil gardé à `/commercants`), lisez d'abord `docs/
 **Si vous touchez à la page des investisseurs** (`clikme.fr/investisseur` : les quatre épisodes, une question après chacun, un
 lien par personne, l'alerte quand quelqu'un l'ouvre), lisez d'abord `docs/page-investisseur.md`.
 
+**Si vous touchez à la présentation jouable** (`clikme.fr/presentation/fr`, `/en`, `/es` : quatorze étapes avec Kilian et Élodie,
+pour des investisseurs), lisez d'abord `docs/presentation.md` : l'anglais et l'espagnol sont fabriqués à partir du français.
+
 Règles communes :
 
 - À l’écran, on dit « Mini-moi », jamais « figurine » (sauf les figurines à collectionner chez les commerçants) :
