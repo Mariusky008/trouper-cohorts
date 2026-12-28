@@ -441,7 +441,7 @@ class Jeu {
   }
   /** Les messages encaissent, du plus proche au plus loin. */
   tousBougent(x: number, y: number, force = 1) {
-    for (const b of this.ecran.querySelectorAll("[data-mot],.pm-carte")) {
+    for (const b of this.ecran.querySelectorAll("[data-message-garde],.pm-carte")) {
       const r = this.ou(b);
       const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
       const d = Math.hypot(cx - x, (cy - y) * 1.2);
@@ -793,7 +793,7 @@ class Jeu {
         if (q > 0.3)
           une("vent", () => {
             bruit(0.45, 500, 3400, 0.5);
-            [...this.ecran.querySelectorAll("[data-mot]")].slice(-8).forEach((b, i) => b.animate([{ transform: "none" }, { transform: `translateX(${g * 13}px) rotate(${g * 2.2}deg)` }, { transform: `translateX(${-g * 4}px)` }, { transform: "none" }], { duration: 520, delay: i * 40, easing: "ease-out" }));
+            [...this.ecran.querySelectorAll("[data-message-garde]")].slice(-8).forEach((b, i) => b.animate([{ transform: "none" }, { transform: `translateX(${g * 13}px) rotate(${g * 2.2}deg)` }, { transform: `translateX(${-g * 4}px)` }, { transform: "none" }], { duration: 520, delay: i * 40, easing: "ease-out" }));
           });
       },
     });
@@ -934,7 +934,7 @@ async function soulever(j: Jeu, o: Acteurs, m: Mesures) {
   const r = j.ou(b);
   const copie = b.cloneNode(true) as HTMLElement;
   copie.className = `${b.className.replace(/\b(vise|or)\b/g, "")} porte`;
-  copie.removeAttribute("data-mot");
+  copie.removeAttribute("data-message-garde");
   copie.style.width = `${r.w}px`;
   j.haut.append(copie);
   b.classList.add("parti");

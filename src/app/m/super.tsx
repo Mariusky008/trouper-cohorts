@@ -45,7 +45,7 @@ export function usePouvoir({ joue, tour, fini }: Pick<ReturnType<typeof useGeste
       const { jouerPouvoir } = await import("./super-jeu");
       const { joue } = suite.current;
       const ecran = document.querySelector<HTMLElement>("[data-conversation]")?.closest<HTMLElement>(".pm-c");
-      const message = ecran?.querySelector<HTMLElement>(`[data-mot="${CSS.escape(joue?.sur ?? "")}"]`);
+      const message = ecran?.querySelector<HTMLElement>(`[data-message-garde="${CSS.escape(joue?.sur ?? "")}"]`);
       const [lui, voisin] = [ecran?.querySelector<HTMLElement>(".pm-duo .lui [data-corps]"), ecran?.querySelector<HTMLElement>('.pm-voisin[data-voisin="la"]')];
       const corps = joue?.moi ? lui : voisin;
       const image = corps?.querySelector("img");
@@ -75,9 +75,9 @@ const STYLES = `
 .pm-super.eclats{z-index:18}
 .pm-super.videos{width:1px;height:1px;opacity:0}
 .pm-super.videos video{position:absolute;width:1px;height:1px}
-[data-mot]{position:relative;scroll-margin:36px 0}
+[data-message-garde]{position:relative;scroll-margin:36px 0}
 .pm-regarde .pm-defile>*{transition:filter .3s}
-.pm-regarde .pm-defile :is([data-mot]:not(.vise),.pm-jour,.pm-carte,.pm-sous,.pm-reaction,.pm-piece){filter:brightness(.55)}
+.pm-regarde .pm-defile :is([data-message-garde]:not(.vise),.pm-jour,.pm-carte,.pm-sous,.pm-reaction,.pm-piece){filter:brightness(.55)}
 .pm-regarde .pm-bas{opacity:.35;transition:opacity .3s}
 .pm-mot.brise,.pm-mot.parti{background:#0000;color:#0000;box-shadow:inset 0 0 0 1.500px #ffffff59}
 .pm-mot.brise:after{content:"Recoller";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:15px;text-shadow:0 1px 5px #1d1229}

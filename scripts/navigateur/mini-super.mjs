@@ -87,10 +87,10 @@ const ouvrir = async (t, jeton, id) => {
   await t.goto(`${BASE}/m/${jeton}`, { waitUntil: "networkidle" });
   await t.click("[data-onglet-mini=messages]");
   await t.click(`[data-fil="${id}"]`);
-  await t.waitForSelector("[data-mot]");
+  await t.waitForSelector("[data-message-garde]");
 };
 const toucher = async (t, m) => {
-  await t.click(`[data-mot="${m.id}"]`);
+  await t.click(`[data-message-garde="${m.id}"]`);
   await t.waitForSelector("[data-garder]");
   return t.locator("[data-pouvoir]").evaluateAll((x) => x.map((y) => y.dataset.pouvoir).join());
 };
@@ -102,9 +102,9 @@ await ouvrir(p, ROSE, ID.TOM);
 await p.waitForFunction(() => document.querySelector("[data-bulle]")?.textContent.startsWith("Touche un message"));
 vrai(true, "il dit comment s'en servir");
 vrai((await toucher(p, mots[1])) === "soulever", "un message à elle : il le porte seulement");
-await p.click(`[data-mot="${mots[1].id}"]`);
+await p.click(`[data-message-garde="${mots[1].id}"]`);
 vrai((await toucher(p, mots[2])) === "", "un message grave : il n'y touche pas");
-await p.click(`[data-mot="${mots[2].id}"]`);
+await p.click(`[data-message-garde="${mots[2].id}"]`);
 vrai((await toucher(p, mots[0])) === "soulever,casser,gnagnagna", "un message de Tom : les trois");
 await vue(p, "5-menu");
 
@@ -152,10 +152,10 @@ const jamaisVide = (v, place) => {
 let v = await regarder(p, "casser", () => p.click("[data-pouvoir=casser]"));
 vrai(v.some((x) => x.caches[0]) && !v.some((x) => x.caches[1]), "il quitte sa place, Tom reste à la sienne");
 vrai(jamaisVide(v, 0) < 900, `il ne disparaît pas en route (${jamaisVide(v, 0)} ms hors de l'écran)`);
-vrai((await p.locator(`[data-mot="${mots[0].id}"].brise`).count()) === 1 && (await enPlace(p)), "le message est cassé ; tout est remis en place");
+vrai((await p.locator(`[data-message-garde="${mots[0].id}"].brise`).count()) === 1 && (await enPlace(p)), "le message est cassé ; tout est remis en place");
 await vue(p, "6-casse");
-await p.click(`[data-mot="${mots[0].id}"]`);
-await p.waitForSelector(`[data-mot="${mots[0].id}"]:not(.brise)`);
+await p.click(`[data-message-garde="${mots[0].id}"]`);
+await p.waitForSelector(`[data-message-garde="${mots[0].id}"]:not(.brise)`);
 vrai(!(await p.locator("[data-pouvoirs]").count()), "le toucher le recolle");
 await p.waitForFunction(() => !document.querySelector(".pm-super"));
 
@@ -166,12 +166,12 @@ await p.waitForSelector(".pm-erreur");
 vrai((await p.innerText(".pm-erreur")).includes("À Tom de répondre"), "un coup à la fois");
 await toucher(p, mots[4]).catch(() => undefined);
 v = await regarder(p, "soulever", () => p.click("[data-pouvoir=soulever]"));
-vrai((await p.locator(`[data-mot="${mots[4].id}"].or`).count()) === 1 && (await enPlace(p)), "le message soulevé garde son liseré d'or");
+vrai((await p.locator(`[data-message-garde="${mots[4].id}"].or`).count()) === 1 && (await enPlace(p)), "le message soulevé garde son liseré d'or");
 await vue(p, "7-souleve");
 await mini(TOM, "mot", { ami: ID.ROSE, texte: "Très drôle" });
 await ouvrir(p, ROSE, ID.TOM);
 await p.waitForSelector("[data-reaction]");
-vrai((await p.locator(`[data-mot="${mots[4].id}"].or`).count()) === 1, "et demain aussi");
+vrai((await p.locator(`[data-message-garde="${mots[4].id}"].or`).count()) === 1, "et demain aussi");
 await toucher(p, mots[4]);
 v = await regarder(p, "gnagnagna", () => p.click("[data-pouvoir=gnagnagna]"));
 vrai(/gnagnagna.*tu dis toujours/i.test(v.find((x) => x.bulle)?.bulle ?? "") && !v.some((x) => x.bulle.includes("Tu dis toujours")), "il imite Tom, avec ses mots à lui");

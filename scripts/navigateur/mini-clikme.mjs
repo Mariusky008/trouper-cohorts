@@ -99,7 +99,7 @@ vrai((await p.textContent("h1")) === "Salut Fabiano, on crée quoi ?", "(15) son
 await sansDeborder("(15) Créer");
 await surScene(p);
 const rires = await p.locator(".pm-cr-six.quatre [data-coffre]").count();
-vrai(rires === 4 && (await p.locator("[data-coffre]").count()) === 6 + rires && (await p.locator("[data-coffre][data-ouvert]").count()) === 1 && (await p.locator(".pm-cr-six:not(.quatre) .pm-cadenas").count()) === 5, "(15) six rôles : le Démon est à lui, cinq cadenas ; et les quatre pour rire, à part");
+vrai(rires === 4 && (await p.locator("[data-coffre]").count()) === 6 + rires + 1 && (await p.locator("[data-coffre=super]").count()) === 1 && (await p.locator("[data-coffre][data-ouvert]").count()) === 1 && (await p.locator(".pm-cr-six:not(.quatre,.super) .pm-cadenas").count()) === 5, "(15) six rôles : le Démon est à lui, cinq cadenas ; et les quatre pour rire et le Super Mini-moi, à part");
 await p.click("[data-coffre=heros]");
 await p.waitForSelector("[data-a-ouvrir=heros]");
 vrai(true, "(15) un rôle fermé : on le voit, puis comment l'avoir");

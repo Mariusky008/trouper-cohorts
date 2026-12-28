@@ -73,7 +73,7 @@ export function Gardable({ moi, texte, de, garder, id, pouvoirs, faire }: { fair
     <>
       <p
         className={`pm-mot${cote}${pouvoirs?.or ? " or" : ""}`}
-        data-mot={id}
+        data-message-garde={id}
         role="button"
         tabIndex={0}
         aria-expanded={Boolean(etat)}
