@@ -1,6 +1,6 @@
 /**
  * 🎨 LES MINI-MOI QU'ON CRÉE (`docs/univers/onglet-mini-moi.md`, maquette https://claude.ai/artifact/Fcgf12Cu5fMvdfEuhy6ypG, validée par le
- * propriétaire le 28 décembre 2026) : pour 9,99 €, chacun invente un Mini-moi et le geste que lui seul sait faire. Il l'a tout de suite.
+ * propriétaire le 28 décembre 2026) : pour 40 crédits (10 €), chacun invente un Mini-moi et le geste que lui seul sait faire. Il l'a tout de suite.
  * Ensuite il décide : pour lui, ou pour tout le monde. Les autres le prennent alors en émoticône, ou avec leur tête, et votent pour lui
  * au concours du mois. Ici : la forme. Le serveur : `mini-crees-serveur.ts`, `mini-creation-achat-serveur.ts`, `mini-concours-serveur.ts`.
  */
@@ -12,11 +12,11 @@ const MINIS_OUVERTS = true as boolean;
 export const minisPourTous = () => MINIS_OUVERTS;
 export const minisOuverts = (c: Pick<Carnet, "essaiGestes">) => minisPourTous() || Boolean(c.essaiGestes);
 
-export const PRIX_CREATION_CENTIMES = 999;
-/** En crédits (0,25 € l'un). L'émoticône est déjà filmée ; avec sa tête, il faut une image et une vidéo (≈ 0,15 $). */
+/** En crédits (0,25 € l'un ; `docs/univers/album.md` § 22 ter). Inventer le sien : une image et une vidéo aussi. L'émoticône est déjà filmée ; avec sa tête, il faut une image et une vidéo (≈ 0,15 $). */
+export const PRIX_CREATION = 40;
 export const PRIX_EMOTICONE = 1;
 export const PRIX_AVEC_MA_TETE = 4;
-/** Ce que rapporte un Mini-moi public : 1 crédit toutes les deux personnes ; et 9,99 € en crédits au gagnant du concours. */
+/** Ce que rapporte un Mini-moi public : 1 crédit toutes les deux personnes ; et 40 crédits au gagnant du concours. */
 export const PERSONNES_PAR_CREDIT = 2;
 export const CREDITS_DU_GAGNANT = 40;
 /** « 12 personnes le prennent : 1 film offert » (vrai tant qu'un film normal coûte ce prix-là). */
@@ -38,7 +38,7 @@ export const CREATIONS_PAR_JOUR = 8;
 export const VERIFICATIONS_PAR_JOUR = 20;
 /** 🧪 Le propriétaire en crée quelques-uns sans payer (≈ 0,15 $ chacun). */
 export const CREATIONS_OFFERTES = 6;
-/** Raté trois fois : on ne recommence plus, il est remboursé. */
+/** Raté trois fois : on ne recommence plus, ses crédits lui sont rendus. */
 export const PRISES_CREATION = 3;
 /** Son visage part chez des gens qu'il ne connaît pas. */
 export const AGE_POUR_PUBLIER = 18;
@@ -64,6 +64,8 @@ export type CreePublic = {
   double: string;
   /** (à son créateur) combien de personnes l'ont pris */
   personnes: number;
+  /** il n'est jamais sorti : ce qui lui a été rendu (vide : il n'avait rien payé) */
+  rendu: "credits" | "euros" | "";
 };
 /** 💬 Dans une conversation. `prenable` : celui qui le reçoit peut le prendre aussi. */
 export type EmoticonePublique = { mini: string; nom: string; par: string; image: string; clip: string; prenable: boolean };
@@ -74,8 +76,8 @@ export type CataloguePublic = {
   concours: ConcoursPublic;
   gagnant: { mois: string; nom: string; par: string; id: string } | null;
   credits: number;
-  /** il n'a encore rien acheté : son premier achat peut être à 2 € */
-  premier: boolean;
+  /** 📅 il peut s'abonner */
+  abonnement: boolean;
   vente: boolean;
   offert: boolean;
   /** plus rien ne se tourne aujourd'hui */

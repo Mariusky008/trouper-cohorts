@@ -1,7 +1,7 @@
 /**
  * 🎨 LES MINI-MOI QU'ON CRÉE (`docs/univers/onglet-mini-moi.md`, `mini-crees-serveur.ts`). Le jeton de son lien suffit.
  * POST {jeton, action} : `catalogue` ; `miens` (le tiroir d'une conversation) ;
- * `verifier` {qui, geste} rend `idee`, à payer ensuite, et `double` ; `creer` {idee, accord, renonce} rend la page de paiement (`url`), ou `id` ;
+ * `verifier` {qui, geste} rend `idee`, à payer ensuite, et `double` ; `creer` {idee} (avec ses crédits) rend `id` ;
  * `publier` {id, oui} ; `prendre` {id} (en émoticône) ; `avec-ma-tete` {id} ; `voter` {id} ; `signaler` {id} ; `envoyer` {ami, id} rend `fil` ; `dire-age` {naissance}.
  */
 import { NextResponse, after } from "next/server";
@@ -48,9 +48,8 @@ export async function POST(request: Request) {
     }
     let id = "";
     if (action === "creer") {
-      const r = await creerSonMini(supabase, c, { idee: p?.idee, accord: p?.accord, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      const r = await creerSonMini(supabase, c, p?.idee);
       if ("erreur" in r) return non(r.erreur, r.statut);
-      if ("url" in r) return NextResponse.json({ ok: true, url: r.url });
       id = r.id;
     } else if (action === "avec-ma-tete") {
       const r = await avecMaTete(supabase, c, p?.id);
