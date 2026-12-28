@@ -260,6 +260,8 @@ jobs:
       MINI_ABONNEMENT: "essai"
       # 🚪 l'ancienne appli s'ouvre librement pour ses essais (en ligne : src/lib/porte-collection.ts, essayé par mini-entree)
       CLIKME_COLLECTION_OUVERTE: "1"
+      # 🎨 l'onglet « Mini-moi » du petit ClikMe (docs/univers/onglet-mini-moi.md) : ouvert ici, pas encore en ligne
+      CLIKME_MINIS: "1"
       CLIKME_MOI_VIVANT: "1"
       CLIKME_MOI_VIVANT_ESSAI: "cdcdcdcdcdcd"
       # 💳 (ClikMe Pro, lot P6) le faux Stripe Checkout du faux Supabase (un personnage de plus, payé tout de suite)

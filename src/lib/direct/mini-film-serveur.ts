@@ -57,7 +57,7 @@ export async function creditsDe(supabase: Supabase, c: Carnet): Promise<MesCredi
   return { solde: comptes.reduce((n, x) => n + x.solde, 0), premier: !comptes.some((x) => x.achete), abonnement };
 }
 /** ➖ Pris dans ses bourses, dans l'ordre ; `false` : il n'en a pas assez, et rien n'est pris. */
-async function prendre(supabase: Supabase, bourses: string[], quoi: string, combien: number): Promise<boolean> {
+export async function prendre(supabase: Supabase, bourses: string[], quoi: string, combien: number): Promise<boolean> {
   let reste = combien;
   for (const bourse of bourses) {
     const n = Math.min(reste, Math.max(0, await solde(supabase, bourse)));
@@ -155,7 +155,7 @@ Answer ONLY in JSON: {"titre": "a French title, 2 to 5 words, warm and simple, n
 A film that worked, for the level of detail: ${JSON.stringify(LUNE)}`;
 
 /** Une question au moteur de texte, sa réponse en JSON (`null` : pas de réponse, ou illisible). */
-async function demanderAuTexte(parts: object[], temperature: number, patience: number): Promise<unknown> {
+export async function demanderAuTexte(parts: object[], temperature: number, patience: number): Promise<unknown> {
   const modele = s(process.env.CLIKME_FILM_TEXTE_MODEL) || "gemini-3.8-flash";
   const r = await fetch(`${baseGoogle()}/v1beta/models/${modele}:generateContent`, {
     method: "POST",

@@ -50,7 +50,7 @@ type MotVu = Mot & { vecue?: { oui?: boolean } };
 type Cote = "elle" | "lui";
 type Envoyee = { e: string; le: string; phrase: string; fond?: CleFond; moment?: Moment; matin?: Matin; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string; /** 🎁 (`mini-cadeau-serveur.ts`) */ cadeau?: Cadeau };
 type MesLettres = { envoyees: Envoyee[]; /** appareils et petits ClikMe qu'il ne veut plus lire */ bloques: string[] };
-type Signalement = { id: string; le: string; quoi: "reponse" | "lettre" | "ami"; texte: string; prenom: string; /** qui l'a écrit, qui l'a signalé */ auteur: string; par: string; /** ses photos, vidéos et voix, recopiées ici */ fichiers?: string[] };
+type Signalement = { id: string; le: string; quoi: "reponse" | "lettre" | "ami" | "mini"; /** 🎨 le Mini-moi signalé, au catalogue */ mini?: string; texte: string; prenom: string; /** qui l'a écrit, qui l'a signalé */ auteur: string; par: string; /** ses photos, vidéos et voix, recopiées ici */ fichiers?: string[] };
 
 const LETTRES = "mini/_lettres";
 const SIGNALEMENTS = "mini/_signalements";
@@ -684,7 +684,7 @@ export async function signalerLettre(supabase: Supabase, jeton: unknown, ip: str
 // ─── ce que le propriétaire relit ────────────────────────────────────────────────────────────────────────────────────────
 
 /** `fichiers` : recopiés, car la conversation s'efface aussitôt (les vingt derniers). */
-async function garderSignalement(supabase: Supabase, x: Omit<Signalement, "id" | "le" | "fichiers">, fichiers: string[] = []): Promise<void> {
+export async function garderSignalement(supabase: Supabase, x: Omit<Signalement, "id" | "le" | "fichiers">, fichiers: string[] = []): Promise<void> {
   const le = new Date().toISOString();
   const id = `${le.slice(0, 10)}-${nouvelId(10)}`;
   const gardes: string[] = [];
