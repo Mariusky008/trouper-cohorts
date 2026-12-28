@@ -15,13 +15,18 @@ export function RetourCredits({ titre, mot, ami, paye }: { titre: string; mot: s
   }, [ami]);
   return (
     <EcranMini>
-      <div className="pm-pousse" />
+      {paye ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/mini/mondes/toit.jpg" alt="" style={{ width: "calc(100% + 32px)", maxWidth: "none", margin: "0 -16px 24px", height: "48dvh", objectFit: "cover", flex: "none" }} />
+      ) : (
+        <div className="pm-pousse" />
+      )}
       <h1 data-credits={paye ? "ok" : "non"}>{titre}</h1>
       <p className="pm-sous">{mot}</p>
       <div className="pm-pousse" />
       {chezLui ? (
         <a className="pm-btn" href={chezLui}>
-          Retour à mes messages
+          {paye && ami ? "Tourner notre film" : "Retour à mes messages"}
         </a>
       ) : chezLui === "" ? (
         <p className="pm-sous">Rouvre ton lien : tes crédits t’y attendent.</p>

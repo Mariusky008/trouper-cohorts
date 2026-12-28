@@ -4,7 +4,7 @@
  * 👯 AVEC SES AMIS (lot MC5, maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 30 à 43) : ses amis et ce qu'ils
  * prêtent, prêter les siens, la surprise (celui qu'on surprend la voit d'abord), les messages.
  */
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { MOT_MAX, costume, deQui, ilYA, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type MessagePublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { PHRASE, PHRASE_MAX, REPONSE, REPONSE_MAX, type Decision, type DroitLettres, type MotLettre, type ReponsePublique } from "@/lib/direct/mini-lettres";
 import { nomDeLaPiece } from "@/lib/direct/mini-pieces";
@@ -21,6 +21,7 @@ import { MomentJoint } from "../videos";
 import { SCENE_MAX, SCENE_MIN, partageEnMots } from "@/lib/direct/mini-film";
 import { gesteMini, pourTous, type ClipsDuMot } from "@/lib/direct/mini-gestes";
 import { Bibliotheque, useGestes, useGestesDeLaLettre } from "../gestes";
+import { garderAvantDePayer, reprendreAvantDePayer, type Caisse, type Reprise } from "../acheter";
 import { CarteFilm, DemanderUnFilm, FilmEnHaut, MotAChoisir, TransformerEnScene, useFilm } from "../film-a-deux";
 import { attentionDe, reponseEnMots } from "@/lib/direct/mini-attentions";
 import { dansSonDecor, fondDuMonde, fondDuRole, mondeEnMots } from "@/lib/direct/mini-monde";
@@ -788,11 +789,36 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
   // (🎭 § 37 : les messages qu'il met dans la scène ; `null` : il n'en fait pas)
   const [aJouer, setAJouer] = useState<string[] | null>(null);
   const derniersMots = fil?.messages.filter((m) => m.quoi === "mot").slice(-SCENE_MAX).map((m) => m.id) ?? [];
-  const payerCredits = async (credits: number, accord: "majeur" | "parent") => {
-    const j = await appel("acheter-credits", { ami: a.id, credits, accord, renonce: true });
-    if (j?.url) window.location.assign(j.url);
+  const caisse: Caisse = {
+    payer: async (credits, accord, avant) => {
+      const j = await appel("acheter-credits", { ami: a.id, credits, accord, renonce: true });
+      if (!j?.url) return;
+      garderAvantDePayer({ ami: a.id, avant, ...(aJouer ? { messages: aJouer } : {}) });
+      window.location.assign(j.url);
+    },
+    offrir: async (code) => recu(await appel("code-credits", { ami: a.id, code })),
+    vitrine: (
+      <div className="pm-au-bord" style={{ "--sous": "64px" } as CSSProperties}>
+        <SceneMoi role={monMini?.cle ?? moi.role} image={(monMini ?? moi).image} dit="" hauteur={196} voisin={lui ? { image: lui.image } : undefined} monde={{ fond: "lune" }} />
+      </div>
+    ),
   };
-  const codeCredits = async (code: string) => recu(await appel("code-credits", { ami: a.id, code }));
+  // (🪙 il revient de la page de paiement : le film, ou la scène, qu'il allait demander)
+  const [reprise, setReprise] = useState<Reprise | null>(null);
+  const rouvrir = useRef(monde.vers);
+  useEffect(() => void (rouvrir.current = monde.vers));
+  const studioLa = Boolean(fil?.studio);
+  useEffect(() => {
+    if (!studioLa) return;
+    const t = window.setTimeout(() => {
+      const r = reprendreAvantDePayer(a.id);
+      if (!r) return;
+      setReprise(r);
+      if (r.messages) setAJouer(r.messages);
+      else rouvrir.current("film");
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [studioLa, a.id]);
   const pieces = usePieces({
     moi,
     lui: pret ? { role: pret.cle, image: pret.image } : null,
@@ -948,14 +974,14 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
       suivre={`${fil?.messages.length} ${aJouer !== null}`}
       bas={monde.ouvert ? (
           <ChoisirCiel key={monde.depart} attentions={{ permis: fil?.fichiers ?? "non", preparer: attentions.preparer }} depart={monde.depart} la={monde.duJour ? (fil?.monde?.la ?? null) : monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} minis={{ tous: c.roles, la: monde.mini ?? moi.role, choisi: monde.mini, vu: fil?.mien ?? null, prendre: monde.prendre }} film={fil?.studio ? (
-              <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} offrir={codeCredits} payer={payerCredits} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
+              <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} caisse={caisse} reprise={reprise?.avant} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
             ) : null} envoyer={async () => {
               if (!recu(await appel("ciel", { ami: a.id, monde: monde.duJour ? (fil?.monde?.la ?? { fond: "" }) : monde.la, role: monde.mini }))) return;
               if (monde.mini && monde.mini !== moi.role) await appel("role", { role: monde.mini });
               monde.fermer();
             }} />
         ) : aJouer && fil?.studio ? (
-          <TransformerEnScene studio={fil.studio} combien={aJouer.length} prenom={a.prenom} fermer={() => setAJouer(null)} direAge={pieces.barre.demanderAge} offrir={codeCredits} payer={payerCredits} demander={async (style) => recu(await appel("film", { ami: a.id, scene: { messages: aJouer, style } })) && setAJouer(null)} />
+          <TransformerEnScene studio={fil.studio} combien={aJouer.length} prenom={a.prenom} fermer={() => setAJouer(null)} direAge={pieces.barre.demanderAge} caisse={caisse} reprise={reprise?.avant} demander={async (style) => recu(await appel("film", { ami: a.id, scene: { messages: aJouer, style } })) && setAJouer(null)} />
         ) : (
         <div className="pm-bas">
           {fil?.messages.some((m) => m.moi && m.quoi !== "ami") ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${a.prenom} répond\u00a0?`} email={Boolean(c.compte.email)} ouvrir={previens} /> : null}

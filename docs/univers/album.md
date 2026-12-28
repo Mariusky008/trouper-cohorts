@@ -555,14 +555,20 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
 
 ## 22. Acheter des crédits (lot 3 du monde à deux, 25 décembre 2026)
 
-- Onglet « Film », « En acheter » : 8, 24 ou 40 crédits, ou n'importe quel nombre de 8 à 400. Le prix en euros est toujours à côté.
-- Il dit son âge (18 ans ou plus, ou l'accord d'un parent), puis Stripe Checkout ; au retour, il est de nouveau dans sa conversation.
+- **Les prix** (le propriétaire, 28 décembre 2026) : son tout premier achat peut être un seul film, 8 crédits, 2 € ; ensuite 20 crédits
+  (5 €) ou 40 crédits (10 €). Le nombre libre et le pack de 24 n'existent plus. Un code offert n'est pas un achat. `mini-film.ts`.
+- **L'écran** (`src/app/m/acheter.tsx`, maquette https://claude.ai/artifact/KCmuqgVv4QWt88dAaM6YEE, validée le même jour) : en plein
+  écran. « Tourner notre film » l'ouvre quand il manque des crédits ; « En acheter » sinon. Le premier film se montre avec leurs deux
+  Mini-moi sur la Lune. S'il choisit 15 secondes, un film à 2 € ne suffit pas : on commence à 5 €.
+- Il dit son âge (18 ans ou plus, ou 15 à 17 ans avec l'accord d'un parent), puis Stripe Checkout ; au retour, il est de nouveau dans sa
+  conversation, et le film ou la scène qu'il allait demander l'attend.
   Page fermée trop tôt : ses crédits arrivent à la lecture suivante. Une commande ne compte qu'une fois.
 - Sans date limite. Les crédits qui n'ont pas servi sont remboursés pendant 14 jours : il répond à l'e-mail de confirmation, et le
   propriétaire rembourse depuis Stripe (à la main pour l'instant : `mini/_commandes-credits/<id>.json`, `mini/_credits/<id>/`).
 - Serveur : `mini-credits-achat-serveur.ts`. L'avis du juriste (crédits aux 15-17 ans) : avant la première publicité.
 - **Offerts.** Un code gratuit (`/admin/humain/codes`) peut offrir 8, 15, 24 crédits ou un autre nombre (100 au plus)
-  à la place du trio ; il se tape dans « En acheter », ou on y colle tout le message reçu.
+  à la place du trio ; il se tape dans « J'ai un code », sur l'écran d'achat, ou on y colle tout le message reçu.
+- **À venir** : les abonnements à 5,99 € et 9,99 € par mois (la même maquette).
 
 ## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)
 
