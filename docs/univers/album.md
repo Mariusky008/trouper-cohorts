@@ -631,6 +631,19 @@ crédits ». Maquette validée : https://claude.ai/artifact/BmCvbqVqnBitTZ9XSRej
 - **Pas encore là** : créer le sien (40), le Mini-moi d'un autre (4) et son émoticône (1). À brancher quand ils arrivent.
 - Essais : `mini-achat.mjs`, `mini-balade.mjs`, `mini-rire.mjs`, `mini-place.mjs`, `mini-film.mjs`, `mini-abonnement.mjs`.
 
+## 22 quater. Renoncer à un achat (28 décembre 2026)
+
+La fonction de rétractation en ligne est obligatoire depuis le 19 juin 2026. Décidé avec le propriétaire : **ce qui est fabriqué ou utilisé n'est
+pas remboursé** ; seulement les crédits achetés pas encore utilisés, l'abonnement (ce qui n'a pas servi) et un cadeau pas ouvert, 14 jours.
+
+- **La page** `/m/retractation`, ouverte à tous, sans compte : en bas des pages, dans « Mon compte », « Mon abonnement » et les e-mails d'achat.
+  « Renoncer au contrat ici » et « Confirmer la rétractation » sont les mots de la loi : on ne les change pas.
+- Il reçoit sa preuve (date, heure, numéro) ; le propriétaire est prévenu (`SITE_NOTIFY_EMAIL`), vérifie et rembourse **à la main** dans Stripe,
+  et arrête l'abonnement s'il le faut. Rien d'automatique : n'importe qui pourrait écrire l'e-mail d'un autre.
+- **Avant de payer**, chaque case dit qu'il perd ses 14 jours pour ce qui a servi, et l'e-mail d'achat le confirme : les deux sont nécessaires.
+  Un nouvel achat doit faire pareil.
+- Code : `mini-retractation.ts`, `mini-retractation-serveur.ts` (`mini/_retractations/`), `src/app/m/retractation/`. Essai : `mini-retractation.mjs`.
+
 ## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)
 
 Quand personne n'a changé leur ciel depuis un jour et qu'aucun film n'est en haut, les deux Mini-moi se jouent une petite scène : un fond du

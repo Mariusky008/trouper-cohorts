@@ -4,6 +4,7 @@
  * 📅 MON ABONNEMENT (`docs/univers/album.md` § 22 bis, maquette https://claude.ai/artifact/KCmuqgVv4QWt88dAaM6YEE) : ce qu'il a, le prochain
  * paiement, et l'arrêter d'un toucher. Il s'ouvre depuis « Mon compte », si un abonnement est en cours.
  */
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { filmsEnMots, formuleDe, prixFormule, type AboPublic } from "@/lib/direct/mini-film";
 import { appelMini } from "./appel";
@@ -75,6 +76,9 @@ export function MonAbonnement({ jeton, retour }: { jeton: string; retour: () => 
           </dl>
           {abo.impaye ? <p className="pm-sous">Ta carte a été refusée. Mets-en une autre pour recevoir tes films du mois.</p> : null}
           {abo.arrete ? <p className="pm-sous">C’est arrêté, plus rien ne sera pris. Tes crédits et tes Mini-moi restent à toi.</p> : null}
+          <Link className="pm-lien" style={{ alignSelf: "center", display: "flex", alignItems: "center" }} href="/m/retractation" data-renoncer>
+            Abonné depuis moins de 14 jours ? Renoncer au contrat ici
+          </Link>
           <div className="pm-pousse" />
           {abo.impaye ? (
             <button type="button" className="pm-btn" disabled={part} onClick={() => faire("changer-carte")} data-changer-carte>
