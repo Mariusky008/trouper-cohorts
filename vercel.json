@@ -85,6 +85,10 @@
       "schedule": "20 3 * * *"
     },
     {
+      "path": "/api/cron/mini-abonnements",
+      "schedule": "40 7 * * *"
+    },
+    {
       "path": "/api/cron/decouvrir-selection",
       "schedule": "7 2 * * *"
     },
