@@ -4,6 +4,7 @@
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
  * (🎬 § 21) `film` {ami, idee, secondes} ; (🪙 § 22) `acheter-credits` {ami, credits, accord, renonce} rend la page de paiement ; `code-credits` {ami, code}.
+ * (📅 § 22 bis) `s-abonner` {ami, formule, accord, renonce} et `changer-carte` rendent une page de Stripe ; `mon-abonnement`, `arreter-abonnement` {arrete}.
  * (🎁 § 25) `offrir` {id, renonce, accord} : son Mini-moi, à un ami sans compte ; rend la page de paiement.
  * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `envoyer-scene` {ami, image} ; `surprise` {place, textes, role, amis, image} ;
@@ -35,7 +36,8 @@ import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, g
 import { changerMonde, demanderFilm, demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, partagerFilm, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
 import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
-import { acheterCredits } from "@/lib/direct/mini-credits-achat-serveur";
+import { aboPublic, arreterAbo, changerDeCarte } from "@/lib/direct/mini-abo-serveur";
+import { acheterCredits, sAbonner } from "@/lib/direct/mini-credits-achat-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
@@ -286,6 +288,17 @@ export async function POST(request: Request) {
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "acheter-credits") {
       const r = await acheterCredits(supabase, c, { ami: p?.ami, credits: p?.credits, accord: p?.accord, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
+    } else if (action === "s-abonner") {
+      const r = await sAbonner(supabase, c, { ami: p?.ami, formule: p?.formule, accord: p?.accord, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
+    } else if (action === "mon-abonnement") {
+      return NextResponse.json({ ok: true, abo: await aboPublic(supabase, c) });
+    } else if (action === "arreter-abonnement") {
+      const r = await arreterAbo(supabase, c, p?.arrete !== false);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, abo: r.abo });
+    } else if (action === "changer-carte") {
+      const r = await changerDeCarte(supabase, c, `${new URL(request.url).origin}/m/${jeton}#abonnement`);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "code-credits") {
       // (tant que les films ne sont pas ouverts pour lui, son code ne se perd pas)

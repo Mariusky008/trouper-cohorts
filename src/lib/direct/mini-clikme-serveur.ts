@@ -21,6 +21,8 @@ import { TOUS_LES_ROLES, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, I
 import { rirePublic, sansEssaiFini } from "./mini-rire-serveur";
 import { oublierNotif } from "./mini-notif-serveur";
 import { oublierPros } from "./mes-pros-serveur";
+import { oublierAbo } from "./mini-abo-serveur";
+import { fermerCommandes } from "./mini-credits-achat-serveur";
 import { oublierCredits } from "./mini-credits-serveur";
 import { motInterdit } from "./mots-interdits";
 import { court } from "./serie-pro-semaine";
@@ -226,8 +228,14 @@ export async function retirerSouvenir(supabase: Supabase, c: Carnet, id: unknown
   return carnet;
 }
 
+/** 📅 Avant d'effacer quoi que ce soit : son abonnement s'arrête chez Stripe. Sinon, rien ne s'efface. */
+async function arreterDePayer(supabase: Supabase, id: string): Promise<void> {
+  await fermerCommandes(supabase, id, true);
+  await oublierAbo(supabase, id);
+}
 /** 🗑️ « Tout effacer » : son petit ClikMe, son lien, et les avis d'où il vient. */
 export async function effacerCarnet(supabase: Supabase, c: Carnet, /** le lien qui l’ouvre (vide : effacé depuis l’admin, `comptes-serveur.ts`) */ jeton = ""): Promise<void> {
+  await arreterDePayer(supabase, c.id);
   await oublierPros(supabase, c);
   for (const x of c.commerces) {
     const a = await avisDuClientParId(supabase, x.site, x.avis).catch(() => null);
@@ -249,6 +257,7 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
   if (!c) return;
   const commerces = c.commerces.filter((x) => x.avis !== avis);
   if (commerces.length) return ecrireCarnet(supabase, { ...c, commerces });
+  await arreterDePayer(supabase, id);
   await oublierFigurant(supabase, c);
   await oublierAmis(supabase, c);
   await oublierLettres(supabase, c);

@@ -21,6 +21,19 @@ export type Pack = (typeof PACKS)[number];
 export const achatPossible = (n: number, premier: boolean) => (n === PREMIER_FILM ? premier : PACKS.some((x) => x === n));
 /** Combien de films de 8 secondes, et ce qui reste. */
 export const enFilms = (credits: number) => ({ films: Math.floor(credits / DUREES[0]), reste: credits % DUREES[0] });
+/** 📅 Les deux abonnements par mois (le propriétaire, 28 décembre 2026) : des films de 8 secondes et le Mini-moi du mois. */
+export const FORMULES = [
+  { cle: "petite", centimes: 599, credits: 16 },
+  { cle: "grande", centimes: 999, credits: 32 },
+] as const;
+export type Formule = (typeof FORMULES)[number];
+export type CleFormule = Formule["cle"];
+export const formuleDe = (v: unknown): Formule | null => FORMULES.find((f) => f.cle === v) ?? null;
+/** « 5,99 € » */
+export const prixFormule = (f: Formule) => `${(f.centimes / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })}\u00a0€`;
+/** 🎭 Celui que les abonnés reçoivent ce mois-ci. `null` : il n'y en a pas encore, et l'abonnement ne peut pas s'ouvrir. */
+export const MINI_DU_MOIS: { nom: string; image: string } | null = null;
+export type AboPublic = { formule: CleFormule; /** la fin du mois payé */ jusqua: string; /** il s'arrête à cette date */ arrete: boolean; /** sa carte a été refusée */ impaye: boolean };
 /** 🧪 Les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) partagent 24 secondes offertes (≈ 1,90 $). Personne d'autre n'en reçoit. */
 export const ESSAYEURS = 2;
 export const CREDITS_ESSAI = 24;
@@ -89,4 +102,4 @@ export const partageEnMots = (moi: boolean, mot: MotDuPartage) =>
   ({ demande: moi ? "Tu veux montrer votre film ailleurs" : "voudrait montrer votre film ailleurs", oui: moi ? "Tu es d’accord pour montrer votre film" : "est d’accord pour montrer votre film", non: moi ? "Tu gardes votre film pour vous deux" : "préfère garder votre film pour vous deux" })[mot];
 export type DroitFilm = "oui" | "non" | "age";
 /** Ce qu'il peut faire : `null`, les films ne sont pas ouverts pour lui. */
-export type StudioPublic = { droit: DroitFilm; solde: number; /** il n'a encore rien acheté : son premier film est à 2 € */ premier: boolean; /** on peut en acheter */ vente: boolean } | null;
+export type StudioPublic = { droit: DroitFilm; solde: number; /** il n'a encore rien acheté : son premier film est à 2 € */ premier: boolean; /** on peut en acheter */ vente: boolean; /** 📅 il peut s’abonner */ abonnement: boolean } | null;

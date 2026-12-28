@@ -10,15 +10,17 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans } from "./ma-figurine-serveur";
 import type { Carnet } from "./mini-clikme";
 import { lireCarnet } from "./mini-clikme-serveur";
+import { aboOuvert, commencerAbo, confirmerAbo, couperAbo, enCours, relireAbo } from "./mini-abo-serveur";
 import { ajouterCredits, compte } from "./mini-credits-serveur";
-import { CREDIT_CENTIMES, achatPossible, enCredits, enEuros } from "./mini-film";
+import { ageDuMois } from "./mini-lettres";
+import { CREDIT_CENTIMES, achatPossible, enCredits, enEuros, enFilms, formuleDe, type CleFormule } from "./mini-film";
 import { MONDE_OUVERT } from "./mini-monde";
 import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
 import { TVA_POURCENT } from "./serie-pro";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
-type Commande = { carnet: string; credits: number; centimes: number; le: string; accord: "majeur" | "parent"; /** « tout de suite : un crédit servi n'est plus remboursable » : quand il l'a coché (absent des commandes d'avant le 26 déc. 2026) */ renonce?: string; /** la conversation où il était : il y revient */ ami?: string; session?: string; paye?: string };
+type Commande = { carnet: string; credits: number; centimes: number; /** 📅 un abonnement, pas un achat */ formule?: CleFormule; le: string; accord: "majeur" | "parent"; /** « tout de suite : un crédit servi n'est plus remboursable » : quand il l'a coché (absent des commandes d'avant le 26 déc. 2026) */ renonce?: string; /** la conversation où il était : il y revient */ ami?: string; session?: string; paye?: string };
 const COMMANDES = "mini/_commandes-credits";
 /** Une page de paiement Stripe s'éteint toute seule au bout d'un jour. */
 const ATTENTE_MAX = 25 * 3_600_000;
@@ -71,6 +73,61 @@ export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: un
   }
 }
 
+/** 📅 La page de paiement d'un abonnement (`mini-abo-serveur.ts`) : la même commande, reconduite chaque mois. */
+export async function sAbonner(supabase: Supabase, c: Carnet, o: { ami: unknown; formule: unknown; accord: unknown; renonce: boolean; origine: string }): Promise<{ url: string } | Refus> {
+  if (!MONDE_OUVERT || !aboOuvert()) return { erreur: "Pas encore ouvert.", statut: 409 };
+  const f = formuleDe(o.formule);
+  if (!f) return { erreur: "Quel abonnement ?", statut: 400 };
+  if (o.accord !== "majeur" || (ageDuMois(c.naissance) ?? 18) < 18) return { erreur: "L’abonnement s’ouvre à 18 ans.", statut: 403 };
+  if (!o.renonce) return { erreur: "Coche la case pour les avoir tout de suite.", statut: 400 };
+  await rattraperCredits(supabase, c).catch(() => undefined);
+  if (enCours(await relireAbo(supabase, c.id))) return { erreur: "Tu es déjà abonné.", statut: 409 };
+  const id = randomBytes(8).toString("hex");
+  const le = new Date().toISOString();
+  const commande: Commande = { carnet: c.id, formule: f.cle, credits: f.credits, centimes: f.centimes, le, renonce: le, accord: "majeur", ami: c.amis?.find((x) => x.id === o.ami)?.id };
+  try {
+    // (une page de paiement restée ouverte ailleurs ne doit pas l'abonner deux fois)
+    await fermerCommandes(supabase, c.id);
+    await ranger(supabase, id, commande);
+    const session = await (
+      await leStripe()
+    ).checkout.sessions.create({
+      mode: "subscription",
+      line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: f.centimes, recurring: { interval: "month" }, product_data: { name: `Abonnement ${MARQUE}`, description: `${enFilms(f.credits).films} films de 8 secondes et le nouveau Mini-moi, chaque mois · tu arrêtes quand tu veux · TVA ${TVA_POURCENT} % comprise` } } }],
+      subscription_data: { metadata: { quoi: "mini-abonnement", commande: id } },
+      success_url: `${o.origine}/m/credits?commande=${id}`,
+      cancel_url: `${o.origine}/m/credits?annule=1`,
+      metadata: { quoi: "mini-abonnement", commande: id },
+    });
+    if (!session.url) return { erreur: "Le paiement ne répond pas. Réessaie dans un instant.", statut: 502 };
+    await ranger(supabase, id, { ...commande, session: session.id });
+    await depotDans(supabase, attente(c.id)).ecrire(`${id}.json`, Buffer.from(JSON.stringify({ le })), "application/json");
+    return { url: session.url };
+  } catch (e) {
+    console.warn("[mini] paiement de l’abonnement", e instanceof Error ? e.message : String(e));
+    return { erreur: "Le paiement ne répond pas. Réessaie dans un instant.", statut: 502 };
+  }
+}
+/**
+ * 🚪 Ses pages d'abonnement encore ouvertes se ferment ; celle qu'il vient de payer (`effacer` : son petit ClikMe s'en va) s'arrête aussi.
+ * Une panne de Stripe se voit : sans lui, on ne sait pas s'il va payer.
+ */
+export async function fermerCommandes(supabase: Supabase, carnet: string, effacer = false): Promise<void> {
+  const { data, error } = await supabase.storage.from(SEAU_FIGURINES).list(attente(carnet), { limit: 100 });
+  if (error) throw new Error("les commandes ne se lisent pas");
+  for (const { name } of data ?? []) {
+    const o = await lireCommande(supabase, name.replace(/\.json$/, ""));
+    if (o?.formule && o.session) {
+      const stripe = await leStripe();
+      const se = await stripe.checkout.sessions.retrieve(o.session);
+      const sub = typeof se.subscription === "string" ? se.subscription : se.subscription?.id;
+      if (sub && effacer) await couperAbo(sub);
+      else if (se.status === "open") await stripe.checkout.sessions.expire(o.session);
+    }
+    if (effacer) await depotDans(supabase, attente(carnet)).effacer(name).catch(() => undefined);
+  }
+}
+
 /** ✉️ La confirmation écrite de son achat, à l'adresse donnée à Stripe (son lien privé n'y est pas). */
 async function confirmer(o: Commande, to: string): Promise<void> {
   const key = String(process.env.RESEND_API_KEY || "").trim();
@@ -94,25 +151,41 @@ async function confirmer(o: Commande, to: string): Promise<void> {
 }
 
 /** ✓ Stripe dit que c'est payé : ses crédits arrivent, une seule fois. */
-export async function verifierAchatCredits(supabase: Supabase, id: string): Promise<{ credits: number; ami?: string } | { erreur: string }> {
+export async function verifierAchatCredits(supabase: Supabase, id: string): Promise<{ credits: number; formule?: CleFormule; ami?: string } | { erreur: string }> {
   const o = await lireCommande(supabase, id);
   if (!o?.session) return { erreur: "Paiement introuvable." };
-  if (o.paye) return { credits: o.credits, ami: o.ami };
+  const recu = { credits: o.credits, ...(o.formule ? { formule: o.formule } : {}), ami: o.ami };
+  if (o.paye) return recu;
   let email = "";
+  let sub: string | undefined;
   try {
     const se = await (await leStripe()).checkout.sessions.retrieve(o.session);
-    if (se.metadata?.commande !== id || se.metadata?.quoi !== "mini-credits") return { erreur: "Paiement introuvable." };
+    if (se.metadata?.commande !== id || se.metadata?.quoi !== (o.formule ? "mini-abonnement" : "mini-credits")) return { erreur: "Paiement introuvable." };
     if (se.payment_status !== "paid") return { erreur: "Le paiement n’est pas passé. Rien n’a été débité." };
     email = se.customer_details?.email ?? "";
+    sub = typeof se.subscription === "string" ? se.subscription : se.subscription?.id;
   } catch {
     return { erreur: "On n’a pas pu vérifier ton paiement. Reviens dans un instant : rien n’est perdu." };
   }
   if (!(await lireCarnet(supabase, o.carnet))) return { erreur: "Ton petit ClikMe a été effacé." };
+  if (o.formule) {
+    if (!sub) return { erreur: "Paiement introuvable." };
+    try {
+      const a = await commencerAbo(supabase, o.carnet, sub, o.formule, email);
+      await ranger(supabase, id, { ...o, paye: new Date().toISOString() });
+      await depotDans(supabase, attente(o.carnet)).effacer(`${id}.json`).catch(() => undefined);
+      await confirmerAbo(a, o.renonce ?? o.le);
+    } catch (e) {
+      console.warn("[mini] abonnement pas noté", e instanceof Error ? e.message : String(e));
+      return { erreur: "On n’a pas pu vérifier ton paiement. Reviens dans un instant : rien n’est perdu." };
+    }
+    return recu;
+  }
   const premier = await ajouterCredits(supabase, o.carnet, `achat-${id}`, o.credits, { centimes: o.centimes, accord: o.accord });
   await ranger(supabase, id, { ...o, paye: new Date().toISOString() });
   await depotDans(supabase, attente(o.carnet)).effacer(`${id}.json`).catch(() => undefined);
   if (premier) await confirmer(o, email);
-  return { credits: o.credits, ami: o.ami };
+  return recu;
 }
 
 /** 🔄 Il a payé puis fermé la page avant le retour : on le retrouve dès qu'il regarde ses crédits. */

@@ -21,6 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const r = await verifierAchatCredits(createAdminClient(), String(sp.commande ?? ""));
   if ("erreur" in r) return <RetourCredits titre="Paiement pas trouvé" mot={r.erreur} paye={false} />;
   if (r.credits === PREMIER_FILM) return <RetourCredits titre="Ton film est payé" mot="Vos deux Mini-moi sont prêts. S’il rate, tes crédits te sont rendus." ami={r.ami} paye />;
+  if (r.formule) return <RetourCredits titre="Ton abonnement a commencé" mot={`Tes ${enFilms(r.credits).films} films du mois sont là.`} ami={r.ami} abonne paye />;
   const { films, reste } = enFilms(r.credits);
   return <RetourCredits titre={`${enCredits(r.credits)} de plus, merci\u00a0!`} mot={`De quoi tourner ${films > 1 ? `${films} films` : "un film"}${reste ? `, et ${enCredits(reste)} d’avance pour le suivant` : ""}.`} ami={r.ami} paye />;
 }

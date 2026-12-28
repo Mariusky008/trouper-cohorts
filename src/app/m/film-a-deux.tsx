@@ -69,7 +69,7 @@ export function DemanderUnFilm({ studio, prenom, demander, caisse, reprise, dire
           </button>
         ) : null}
       </p>
-      {achat ? <AcheterDesCredits {...caisse} quoi="film" prenom={prenom} premier={studio.premier} secondes={secondes} avant={{ idee, secondes }} retour={() => setAchat(false)} /> : null}
+      {achat ? <AcheterDesCredits {...caisse} quoi="film" prenom={prenom} premier={studio.premier} abonnement={studio.abonnement} secondes={secondes} avant={{ idee, secondes }} retour={() => setAchat(false)} /> : null}
     </div>
   );
 }
@@ -139,7 +139,7 @@ export function TransformerEnScene({ studio, combien, prenom, fermer, demander, 
         </div>
         {dedans}
       </div>
-      {achat ? <AcheterDesCredits {...caisse} quoi="scene" prenom={prenom} premier={studio.premier} secondes={secondes} avant={{ style }} retour={() => setAchat(false)} /> : null}
+      {achat ? <AcheterDesCredits {...caisse} quoi="scene" prenom={prenom} premier={studio.premier} abonnement={studio.abonnement} secondes={secondes} avant={{ style }} retour={() => setAchat(false)} /> : null}
     </div>
   );
 }
