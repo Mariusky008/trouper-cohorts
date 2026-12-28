@@ -28,6 +28,7 @@ import { AVEC_MES_AMIS, enDonnees, partagerLien } from "../partage";
 import { DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderIci, garderSurLeTelephone, lireIci } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
 import { ChoisirQuiJoue } from "./moi-vivant";
+import { MonAbonnement, RegleAbonnement } from "../abonnement";
 import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
 import { Conversation, LaSurprise, MesConversations, Messages, NouveauMessage, aLire, UneReponse, Preter, SurprisePartie, UnAmi } from "./amis";
@@ -42,7 +43,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Onglet = "jouer" | "messages" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -292,6 +293,12 @@ export function Petit({ jeton }: { jeton: string }) {
       if (suite) window.history.replaceState(null, "", window.location.pathname);
       // (🐣 son tout premier : `naissance.tsx` s'en occupe)
       if (!j.carnet.roles.length) return;
+      // (📅 il vient de s'abonner, ou de changer de carte)
+      if (suite === "#abonnement") {
+        setOnglet("moi");
+        setOuvert({ quoi: "abonnement" });
+        return;
+      }
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
       if (/^#(messages|fil-|reponse-|pro-)/.test(suite)) suivreNotif(suite, j.carnet);
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
@@ -887,6 +894,7 @@ export function Petit({ jeton }: { jeton: string }) {
     );
 
   if (onglet === "messages") return <Messages {...deMessages} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} />;
+  if (ouvert?.quoi === "abonnement") return <MonAbonnement jeton={jeton} retour={() => ouvrir({ quoi: "compte" })} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
     const vides = Math.max(0, 6 - n);
@@ -917,6 +925,7 @@ export function Petit({ jeton }: { jeton: string }) {
     const reglages = (
       <>
         <RegleNotif jeton={jeton} ouvrir={previens} />
+        <RegleAbonnement jeton={jeton} ouvrir={() => ouvrir({ quoi: "abonnement" })} />
         <button type="button" className="pm-regle" role="switch" aria-checked={c.figurant === true} onClick={() => void appel("figurant", { oui: c.figurant !== true })} data-regle-figurant style={{ marginTop: 22 }}>
           <span style={{ flex: 1 }}>
             <b>Les commerçants de {c.ville}</b>
