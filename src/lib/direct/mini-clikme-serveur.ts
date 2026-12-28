@@ -21,6 +21,8 @@ import { TOUS_LES_ROLES, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, I
 import { rirePublic, sansEssaiFini } from "./mini-rire-serveur";
 import { oublierNotif } from "./mini-notif-serveur";
 import { oublierPros } from "./mes-pros-serveur";
+import { minisOuverts } from "./mini-crees";
+import { oublierCrees } from "./mini-crees-serveur";
 import { oublierAbo } from "./mini-abo-serveur";
 import { fermerCommandes } from "./mini-credits-achat-serveur";
 import { oublierCredits } from "./mini-credits-serveur";
@@ -78,8 +80,9 @@ export async function nouveauLien(supabase: Supabase, id: string): Promise<strin
 }
 
 /** 🖼️ Son Mini-moi au plus juste (les bords vides retirés) : il se pose alors exactement où l'on veut, à la bonne taille. */
-export async function rangerMini(supabase: Supabase, id: string, role: RoleMini, base: Buffer, assis: Buffer): Promise<void> {
-  const d = depotDans(supabase, `${dossier(id)}/roles/${role}`);
+export const rangerMini = (supabase: Supabase, id: string, role: RoleMini, base: Buffer, assis: Buffer) => rangerMiniDans(depotDans(supabase, `${dossier(id)}/roles/${role}`), base, assis);
+/** Dans n'importe quel dossier (`mini-crees-serveur.ts` a le sien). */
+export async function rangerMiniDans(d: ReturnType<typeof depotDans>, base: Buffer, assis: Buffer): Promise<void> {
   const { data, info } = await sharp(assis).ensureAlpha().trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 12 }).webp({ quality: 88 }).toBuffer({ resolveWithObject: true });
   await d.ecrire("base.png", base, "image/png");
   await d.ecrire("mini.webp", data, "image/webp");
@@ -162,7 +165,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, gestes, rire: await rirePublic(supabase, c), roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), seFabriquent: fabriqueEnCours(c) ? (c.enCours?.roles ?? []).filter((r) => !c.roles[r]) : [], mouvements, droitsMouvement: droitsMouvement(c), album, lettres, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, gestes, minis: minisOuverts(c), rire: await rirePublic(supabase, c), roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), seFabriquent: fabriqueEnCours(c) ? (c.enCours?.roles ?? []).filter((r) => !c.roles[r]) : [], mouvements, droitsMouvement: droitsMouvement(c), album, lettres, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */
@@ -247,6 +250,7 @@ export async function effacerCarnet(supabase: Supabase, c: Carnet, /** le lien q
   await oublierPlaces(supabase, c);
   await oublierCompte(supabase, c);
   await oublierNotif(supabase, c.id);
+  await oublierCrees(supabase, c);
   await oublierCredits(supabase, c.id);
   await effacerDossier(supabase, c.id);
   if (jeton) await depotDans(supabase, LIENS).effacer(`${empreinte(jeton)}.json`).catch(() => undefined);
@@ -264,6 +268,7 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
   await oublierPlaces(supabase, c);
   await oublierCompte(supabase, c);
   await oublierNotif(supabase, c.id);
+  await oublierCrees(supabase, c);
   await oublierCredits(supabase, c.id);
   await effacerDossier(supabase, id);
 }

@@ -1062,6 +1062,13 @@ http
             const temps = [...texte.matchAll(/^(\[[\d.]+-[\d.]+s\]) ([AB]) says/gm)];
             return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ titre: "Le dîner du siècle", objet: "a plate", depart: "A and B face each other.", recit: temps.map((x) => `${x[1]} ${x[2]} lifts the plate.`), son: "A lonely whistle." }) }] } }] });
           }
+          // 🎨 UN MINI-MOI INVENTÉ, VÉRIFIÉ AVANT DE PAYER (`mini-crees-serveur.ts`) : Batman est refusé, le même geste est un double
+          if (texte.startsWith("You check one idea for a small animated character")) {
+            const [qui, geste] = [...texte.matchAll(/^(?:WHO|WHAT IT DOES[^:]*): « (.*) »$/gm)].map((x) => x[1]);
+            const double = [...texte.matchAll(/^([0-9a-f]{16}): .*: (.*)$/gm)].find((x) => x[2].toLowerCase() === geste.toLowerCase())?.[1] ?? "";
+            const dit = /batman/i.test(qui) ? { refus: "marque" } : { refus: "", personnage: `An original ${qui}.`, action: `It does this: ${geste}.`, double };
+            return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify(dit) }] } }] });
+          }
           if (texte.startsWith("You locate heads in a short animated film")) {
             const tetes = [...texte.matchAll(/^\d+: ([AB]) at/gm)].map((x) => (x[1] === "A" ? { tete: [150, 250, 550, 450], bouche: [450, 380] } : { tete: [100, 600, 500, 800], bouche: [430, 640] }));
             return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify(tetes) }] } }] });
@@ -1138,7 +1145,7 @@ http
           const m = /^metadata\[(.+)\]$/.exec(k);
           if (m) metadata[m[1]] = v;
         }
-        const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), status: stripePaye ? "complete" : "open", payment_status: stripePaye ? "paid" : "unpaid", metadata, customer_details: { email: "payeur@essai.invalid" }, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
+        const se = { id, object: "checkout.session", url: String(f.get("success_url")).replace("{CHECKOUT_SESSION_ID}", id), status: stripePaye ? "complete" : "open", payment_status: stripePaye ? "paid" : "unpaid", metadata, payment_intent: `pi_${id}`, customer_details: { email: "payeur@essai.invalid" }, amount_total: Number(f.get("line_items[0][price_data][unit_amount]")) || 0 };
         // 📅 un abonnement (mode « subscription ») : actif, payé pour un mois
         if (f.get("mode") === "subscription") {
           const sub = { id: `sub_faux_${id.slice(8)}`, object: "subscription", customer: `cus_faux_${id.slice(8)}`, status: "active", metadata: { site: f.get("subscription_data[metadata][site]") }, cancel_at_period_end: false, cancel_at: null, items: { data: [{ current_period_start: Math.floor(Date.now() / 1000), current_period_end: Math.floor(Date.now() / 1000) + 31 * 86400 }] } };
@@ -1155,6 +1162,12 @@ http
       if (sessionStripe && req.method === "GET") {
         const se = sessionsStripe.get(sessionStripe[1]);
         return se ? repondre(res, 200, se) : repondre(res, 404, { error: { type: "invalid_request_error", message: "No such checkout.session" } });
+      }
+      // 💛 un remboursement : « STRIPE REMBOURSE <paiement> » dans `/__ia`
+      if (url.pathname === "/v1/refunds" && req.method === "POST") {
+        const f = new URLSearchParams((await corps(req)).toString());
+        consignesIA.push(`STRIPE REMBOURSE ${f.get("payment_intent")}`);
+        return repondre(res, 200, { id: "re_faux", object: "refund", status: "succeeded" });
       }
       // 🗑️ (`comptes-serveur.ts`) chercher les abonnements d'un commerce ; en arrêter un
       if (url.pathname === "/v1/subscriptions/search") {
