@@ -7,7 +7,8 @@
  *   · ce qui s'achète se montre : il marche dans une vraie rue, le Héros est assis au-dessus de sa ville.
  */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { MOUVEMENTS_MINI, PHOTOS_MINI, PRIX_MINI_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, costume, ideeMini, lotDe, mouvementMini, nomLot, roleMini, type CarnetPublic, type Cible, type IdeeMini, type MouvementMini, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
+import { MOUVEMENTS_MINI, PHOTOS_MINI, CREDITS_MINI, PRIX_MINI_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, costume, enEurosSeulement, ideeMini, lotDe, mouvementMini, nomLot, roleMini, type CarnetPublic, type Cible, type IdeeMini, type MouvementMini, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
+import { enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import { fondDuMonde } from "@/lib/direct/mini-monde";
 import { ASSISE, type Pose } from "@/lib/direct/mini-scene";
@@ -130,7 +131,7 @@ const IDEES: { cle: IdeeMini; nom: string; bouton: string; signe?: "image"; /** 
 const DUO: readonly RoleMini[] = ["demon", "ange"];
 export type Rappel = { mot: ReactNode; ouvrir: () => void; attributs: Record<string, string> };
 export type Numero = { id: string; clip: string; image: string; fini: () => void };
-export function AccueilCreer({ c, depart, nav, attente, erreur, rappel, numero, creer, ouvrirRole, ouvrirMouvement, feuille, changer }: { c: CarnetPublic; /** l'idée où il était */ depart: IdeeMini; nav: ReactNode; attente: string; erreur: string; rappel: Rappel | null; numero?: Numero; creer: (i: IdeeMini) => void; ouvrirRole: (r: RoleMini) => void; ouvrirMouvement: (m: MouvementMini) => void; feuille?: ReactNode; changer: () => void }) {
+export function AccueilCreer({ c, depart, nav, attente, erreur, rappel, numero, solde, creer, ouvrirRole, ouvrirMouvement, feuille, changer }: { c: CarnetPublic; /** l'idée où il était */ depart: IdeeMini; nav: ReactNode; attente: string; erreur: string; rappel: Rappel | null; numero?: Numero; /** 🪙 ses crédits, et la boutique */ solde?: ReactNode; creer: (i: IdeeMini) => void; ouvrirRole: (r: RoleMini) => void; ouvrirMouvement: (m: MouvementMini) => void; feuille?: ReactNode; changer: () => void }) {
   const bande = useRef<HTMLDivElement | null>(null);
   const defile = useRef<HTMLDivElement | null>(null);
   const outils = useRef<HTMLButtonElement | null>(null);
@@ -230,9 +231,12 @@ export function AccueilCreer({ c, depart, nav, attente, erreur, rappel, numero, 
       }
       titre={<h1>Salut {c.prenom}, on crée quoi ?</h1>}
       droite={
+        <>
+        {solde}
         <button type="button" className="pm-cr-rond" onClick={changer} aria-label="Changer de Mini-moi" data-qui-joue={c.role}>
           <Tete src={image} role={c.role} />
         </button>
+        </>
       }
       rappel={
         rappel ? (
@@ -401,7 +405,7 @@ export function Vendre({ c, cible, retour, attente, erreur, fabriquer, cadenas, 
         <>
           {c.vente ? (
             <button type="button" className="pm-cr-btn or" onClick={() => payer(x)} data-facon="achat">
-              {trio ? "Les" : "L’"}avoir pour {enEuros(PRIX_MINI_CENTIMES)}
+              {trio ? "Les" : "L’"}avoir pour {enEurosSeulement(x) ? enEuros(PRIX_MINI_CENTIMES) : enCreditsEtEuros(CREDITS_MINI)}
             </button>
           ) : null}
           {c.commerce || c.revenir ? (

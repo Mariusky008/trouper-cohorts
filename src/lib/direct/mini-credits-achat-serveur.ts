@@ -20,7 +20,8 @@ import { TVA_POURCENT } from "./serie-pro";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
-type Commande = { carnet: string; credits: number; centimes: number; /** 📅 un abonnement, pas un achat */ formule?: CleFormule; le: string; accord: "majeur" | "parent"; /** « tout de suite : un crédit servi n'est plus remboursable » : quand il l'a coché (absent des commandes d'avant le 26 déc. 2026) */ renonce?: string; /** la conversation où il était : il y revient */ ami?: string; session?: string; paye?: string };
+type Commande = { carnet: string; credits: number; centimes: number; /** 📅 un abonnement, pas un achat */ formule?: CleFormule; le: string; accord: "majeur" | "parent"; /** « tout de suite : un crédit servi n'est plus remboursable » : quand il l'a coché (absent des commandes d'avant le 26 déc. 2026) */ renonce?: string; /** la conversation où il était : il y revient */ ami?: string; /** 🔓 ce qu'il allait prendre dans la boutique (`#prendre-heros`), ou la conversation où il offrait (`#reponse-…`) */ pour?: string; session?: string; paye?: string };
+const oui = (pour: unknown) => (typeof pour === "string" && /^(prendre-[a-z]{2,12}(-tous)?|reponse-[a-f0-9]{8,64}|boutique)$/.test(pour) ? { pour } : {});
 const COMMANDES = "mini/_commandes-credits";
 /** Une page de paiement Stripe s'éteint toute seule au bout d'un jour. */
 const ATTENTE_MAX = 25 * 3_600_000;
@@ -40,7 +41,7 @@ async function lireCommande(supabase: Supabase, id: string): Promise<Commande | 
 }
 
 /** 💳 La page de paiement. */
-export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: unknown; credits: unknown; accord: unknown; renonce: boolean; origine: string }): Promise<{ url: string } | Refus> {
+export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: unknown; pour?: unknown; credits: unknown; accord: unknown; renonce: boolean; origine: string }): Promise<{ url: string } | Refus> {
   if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
   if (!venteProOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
   const credits = Number(o.credits);
@@ -51,7 +52,7 @@ export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: un
   if (!achatPossible(credits, !(await compte(supabase, c.id)).achete)) return { erreur: "Choisis 5 € ou 10 € de crédits.", statut: 400 };
   const id = randomBytes(8).toString("hex");
   const le = new Date().toISOString();
-  const commande: Commande = { carnet: c.id, credits, centimes: credits * CREDIT_CENTIMES, le, renonce: le, accord: o.accord, ami: c.amis?.find((x) => x.id === o.ami)?.id };
+  const commande: Commande = { carnet: c.id, credits, centimes: credits * CREDIT_CENTIMES, le, renonce: le, accord: o.accord, ami: c.amis?.find((x) => x.id === o.ami)?.id, ...oui(o.pour) };
   await ranger(supabase, id, commande);
   try {
     const session = await (
@@ -74,7 +75,7 @@ export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: un
 }
 
 /** 📅 La page de paiement d'un abonnement (`mini-abo-serveur.ts`) : la même commande, reconduite chaque mois. */
-export async function sAbonner(supabase: Supabase, c: Carnet, o: { ami: unknown; formule: unknown; accord: unknown; renonce: boolean; origine: string }): Promise<{ url: string } | Refus> {
+export async function sAbonner(supabase: Supabase, c: Carnet, o: { ami: unknown; pour?: unknown; formule: unknown; accord: unknown; renonce: boolean; origine: string }): Promise<{ url: string } | Refus> {
   if (!MONDE_OUVERT || !aboOuvert()) return { erreur: "Pas encore ouvert.", statut: 409 };
   const f = formuleDe(o.formule);
   if (!f) return { erreur: "Quel abonnement ?", statut: 400 };
@@ -84,7 +85,7 @@ export async function sAbonner(supabase: Supabase, c: Carnet, o: { ami: unknown;
   if (enCours(await relireAbo(supabase, c.id))) return { erreur: "Tu es déjà abonné.", statut: 409 };
   const id = randomBytes(8).toString("hex");
   const le = new Date().toISOString();
-  const commande: Commande = { carnet: c.id, formule: f.cle, credits: f.credits, centimes: f.centimes, le, renonce: le, accord: "majeur", ami: c.amis?.find((x) => x.id === o.ami)?.id };
+  const commande: Commande = { carnet: c.id, formule: f.cle, credits: f.credits, centimes: f.centimes, le, renonce: le, accord: "majeur", ami: c.amis?.find((x) => x.id === o.ami)?.id, ...oui(o.pour) };
   try {
     // (une page de paiement restée ouverte ailleurs ne doit pas l'abonner deux fois)
     await fermerCommandes(supabase, c.id);
@@ -135,7 +136,7 @@ async function confirmer(o: Commande, to: string): Promise<void> {
   const lignes = [
     `Merci ! Tu as acheté ${enCredits(o.credits)} sur clikme.fr.`,
     `Prix : ${enEuros(o.credits)}, TVA ${TVA_POURCENT} % comprise, payé une fois, sans abonnement.`,
-    "Un film de 8 secondes prend 6 crédits, ou 9 en haute qualité. Ils n’ont pas de date limite. Si un film rate, ses crédits te sont rendus.",
+    "Un film de 8 secondes prend 6 crédits, ou 9 en haute qualité ; un Mini-moi de plus, 12. Ils n’ont pas de date limite. Si un film rate, ses crédits te sont rendus.",
     "Tu changes d’avis ? Pendant 14 jours, réponds à cet e-mail : on te rembourse les crédits qui n’ont pas servi.",
     ...(o.renonce ? [`Le ${new Date(o.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })}, avant de payer, tu as demandé à les avoir tout de suite : un crédit qui a servi ne peut plus être remboursé.`] : []),
     o.accord === "parent" ? "Tu as indiqué avoir moins de 18 ans et l’accord d’un parent. Si ce n’est pas le cas, un parent peut répondre à cet e-mail." : "Tu as indiqué avoir 18 ans ou plus.",
@@ -151,10 +152,10 @@ async function confirmer(o: Commande, to: string): Promise<void> {
 }
 
 /** ✓ Stripe dit que c'est payé : ses crédits arrivent, une seule fois. */
-export async function verifierAchatCredits(supabase: Supabase, id: string): Promise<{ credits: number; formule?: CleFormule; ami?: string } | { erreur: string }> {
+export async function verifierAchatCredits(supabase: Supabase, id: string): Promise<{ credits: number; formule?: CleFormule; ami?: string; pour?: string } | { erreur: string }> {
   const o = await lireCommande(supabase, id);
   if (!o?.session) return { erreur: "Paiement introuvable." };
-  const recu = { credits: o.credits, ...(o.formule ? { formule: o.formule } : {}), ami: o.ami };
+  const recu = { credits: o.credits, ...(o.formule ? { formule: o.formule } : {}), ami: o.ami, pour: o.pour };
   if (o.paye) return recu;
   let email = "";
   let sub: string | undefined;

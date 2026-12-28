@@ -44,6 +44,27 @@ export async function depenserCredits(supabase: Supabase, bourse: string, quoi: 
   await supabase.storage.from(SEAU_FIGURINES).remove([`${dossier(bourse)}/${quoi}_${-n}.json`]);
   return false;
 }
+/**
+ * 🪙 Un achat qui ne se fait qu'une fois dans sa vie (un Mini-moi, un cadeau) : toujours le même `quoi`, donc touché deux fois au même
+ * instant, ou repris après une coupure, il n'est payé qu'une fois. Pris dans une seule bourse si elle suffit.
+ */
+export async function payerUneFois(supabase: Supabase, bourses: string[], quoi: string, n: number): Promise<boolean> {
+  const listes = await Promise.all(bourses.map((b) => mouvements(supabase, b)));
+  if (listes.flat().reduce((t, x) => (x.startsWith(`${quoi}_-`) ? t - nombre(x) : t), 0) >= n) return true;
+  const soldes = listes.map((l) => l.reduce((t, x) => t + nombre(x), 0));
+  if (soldes.reduce((a, b) => a + Math.max(0, b), 0) < n) return false;
+  const seule = bourses.find((_, i) => soldes[i] >= n);
+  if (seule) return depenserCredits(supabase, seule, quoi, n);
+  // (🧪 le propriétaire : un peu dans la bourse offerte, le reste dans la sienne)
+  let reste = n;
+  for (const [i, bourse] of bourses.entries()) {
+    const pris = Math.min(reste, Math.max(0, soldes[i]));
+    if (pris && (await depenserCredits(supabase, bourse, quoi, pris))) reste -= pris;
+  }
+  if (!reste) return true;
+  await rendreCredits(supabase, bourses, quoi);
+  return false;
+}
 /** ↩️ Tout ce qu'une dépense a pris dans ces bourses y revient, une seule fois (on relit les mouvements : rien d'autre n'est cru). */
 export async function rendreCredits(supabase: Supabase, bourses: string[], quoi: string): Promise<void> {
   for (const bourse of bourses)

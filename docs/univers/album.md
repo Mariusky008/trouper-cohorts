@@ -269,7 +269,7 @@ pour ce qui est montré en haut de l'écran.
 
 - **Moi** (1 à 3) : mon Mini-moi est assis dans son décor et il vit : il respire, cligne des yeux, parle dans sa bulle. Le bouton
   « Changer » ouvre **Qui joue ton rôle ?** : Moi, Ange, Démon, et ceux à débloquer avec leur cadenas. Toucher un cadenas montre
-  son décor (12 à 14), avec les façons de l'ouvrir déjà décidées dans `mini-clikme.md` (un ami au comptoir, ou 2,99 €).
+  son décor (12 à 14), avec les façons de l'ouvrir déjà décidées dans `mini-clikme.md` (un ami au comptoir, ou 12 crédits).
 - **La visite** (6, 7) : une pancarte « Place libre » et un seul grand bouton, « M'asseoir à côté de … ». Le Mini-moi du visiteur
   arrive, s'assoit, et la conversation commence. Le visiteur s'assoit **dans le décor de celui qu'il visite**.
 - **Sans Mini-moi** (8) : une ombre s'assoit à sa place, avec « Mettre ma tête, avec un selfie ». On peut parler sans le faire.
@@ -605,6 +605,31 @@ Le propriétaire : 5,99 € par mois (3 films, ou 2 en haute qualité, et le nou
 - « Tout effacer », et l'admin : Stripe arrête l'abonnement d'abord ; s'il ne répond pas, rien n'est effacé.
 - Code : `mini-abo-serveur.ts`, `mini-credits-achat-serveur.ts` (`sAbonner`), `src/app/m/abonnement.tsx`. Essai : `mini-abonnement.mjs`.
 
+## 22 ter. Tous les prix en crédits (28 décembre 2026)
+
+Le propriétaire : « juste annoncer le nombre de crédits pour quelque produit que ce soit et ensuite juste avoir l'abonnement ou l'achat de
+crédits ». Maquette validée : https://claude.ai/artifact/BmCvbqVqnBitTZ9XSRejxv. **1 crédit vaut 0,25 €**, et l'équivalent en euros est écrit
+à côté de chaque prix.
+
+| Quoi | Crédits | En euros |
+| --- | --- | --- |
+| Un film (§ 21), ou une scène (§ 37) | 6, ou 9 en haute qualité | 1,50 €, 2,25 € |
+| Un Mini-moi de plus, un mouvement, ou l'offrir à un ami (§ 25) | 12 | 3 € |
+| Un pour rire ; les quatre | 8 ; 28 | 2 € ; 7 € |
+| Tous ceux qui manquent | 40 | 10 € |
+
+- **Restent en euros** : le trio du départ (2,99 €) et le tout premier film (2 €).
+- **Deux façons d'en avoir** : une fois (20 crédits 5 €, 40 crédits 10 €) ou chaque mois (§ 22 bis). L'écran « Avoir des crédits » dit ce qui
+  manque, choisit le plus petit achat qui suffit, et dit combien on en aura. Après la page de paiement, on revient à ce qu'on voulait prendre
+  (`#prendre-heros`, `#prendre-heros-tous`, `#reponse-…`, `#boutique`).
+- **Prendre** (`mini-boutique-serveur.ts`, action `prendre`) : pas de page de paiement, le solde est déjà là. Le nom de la dépense dit ce qu'il
+  prend : deux touchers au même instant, ou une coupure, ne paient qu'une fois (`payerUneFois`). Le Mini-moi se fabrique quand il l'ouvre.
+- **Dans son carnet** (`achats`) : `centimes: 0` et `credits: 12`. L'argent est compté une seule fois, à l'achat des crédits.
+- **La boutique** : dans « Créer », en haut, son solde ; touché, la liste des prix, sans ce qu'il a déjà (`src/app/m/[jeton]/credits.tsx`).
+- Les commandes d'avant, payées en euros, se vérifient toujours. Une page ouverte avant le changement ne prend aucun crédit.
+- **Pas encore là** : le Super Mini-moi (40), créer le sien (40), le Mini-moi d'un autre (4) et son émoticône (1). À brancher quand ils arrivent.
+- Essais : `mini-achat.mjs`, `mini-balade.mjs`, `mini-rire.mjs`, `mini-place.mjs`, `mini-film.mjs`, `mini-abonnement.mjs`.
+
 ## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)
 
 Quand personne n'a changé leur ciel depuis un jour et qu'aucun film n'est en haut, les deux Mini-moi se jouent une petite scène : un fond du
@@ -616,7 +641,7 @@ n'est envoyé, rien ne se génère : 0 $.
 
 Le propriétaire, après son essai : son ami a « juste répondu à la question que je lui posais sur la messagerie », sans créer de compte,
 « ce qui risque de se produire assez régulièrement ». Sa conversation (§ 12, § 16) n'avait ni petit nuage ni monde à deux. Il valide
-quatre points : le ciel et les attentions marchent sans l'ami ; sa place vide se voit ; on peut lui offrir son Mini-moi (2,99 €) ; le
+quatre points : le ciel et les attentions marchent sans l'ami ; sa place vide se voit ; on peut lui offrir son Mini-moi (12 crédits) ; le
 film et le bisou l'attendent, et l'appli le dit.
 
 **Fait** : le petit nuage dans la conversation avec un ami sans compte. Celui qui a écrit change le ciel, le lieu, pose une attention ;
@@ -651,7 +676,7 @@ assis**, des rayons qui tombent dessus, son prénom dans le coton, et un petit b
 | Celui qui lui écrit | Inviter Léo, puis Place gardée | l'inviter (un message comme un autre), ou lui offrir son Mini-moi |
 | Celui qui lui écrit, une fois l'ami né | Faire asseoir Léo | ils deviennent amis (§ 12) |
 
-**Le cadeau** : 2,99 €, par Stripe Checkout. Payé, un code gratuit est créé et rangé avec la lettre ; l'ami n'a rien à taper.
+**Le cadeau** : 12 crédits (§ 22 ter ; 2,99 € par Stripe jusqu'au 28 décembre 2026). Payé, un code gratuit est créé et rangé avec la lettre ; l'ami n'a rien à taper.
 
 - Jamais entre un adulte et un mineur, ni à qui a déjà un Mini-moi, ni deux fois.
 - Remboursé sous 14 jours s'il n'a pas servi, **à la main** : annuler le code dans `/admin/humain/codes`, puis rembourser dans Stripe.
@@ -899,7 +924,7 @@ remplace le § 13 et les écrans (15) à (29) et (52) à (55) de `mini-clikme.md
   crée, clips compris ; ensuite la conversation s'ouvre. Rien ne part sans un deuxième toucher.
 - **Avant de payer, on voit** : une balade montre le Mini-moi qui marche dans une vraie rue. Tant que le client n'a pas la sienne, c'est la
   marche du Mini-moi de démonstration (`public/mini/creer/dos|recule|court.webp`), et le texte dit « Avec ta tête ». Même page pour le
-  Héros, le Détective, le Showman : 2,99 €, ou gratuit avec un ami, ou en retournant chez le pro.
+  Héros, le Détective, le Showman : 12 crédits (§ 22 ter), ou gratuit avec un ami, ou en retournant chez le pro.
 - **Le même habillage** pour le clip prêt, un souvenir, payer, « Il est à toi », les cadenas, inviter, le Mini-moi d'un ami.
 
 Code : `src/app/m/pleine.tsx` (l'écran plein et sa feuille), `[jeton]/creer.tsx` (l'accueil, la vitrine), `[jeton]/scene.tsx` (l'atelier),

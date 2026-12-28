@@ -1,7 +1,7 @@
 // 🚶 LE PETIT CLIKME, LOT MC7 : ses mouvements et la balade (`docs/univers/mini-clikme.md`), contre le faux Supabase, ses faux
 // moteurs et son faux Stripe (rien ne coûte).
 //
-// Un cadenas gagné apprend « Il court vers toi » à son Démon (une image, une vidéo) ; « À reculons », payé 2,99 €, est la même
+// Un cadenas gagné apprend « Il court vers toi » à son Démon (une image, une vidéo) ; « À reculons », payé 12 crédits, est la même
 // vidéo à l'envers : rien de plus ne se tourne. Puis la balade : il marche dans sa vidéo, et le clip. Et la garde : sans
 // cadenas, pas de mouvement ; raté, le cadenas revient.
 import fs from "node:fs";
@@ -78,14 +78,14 @@ vrai((await etat()).cles === 0 && (await mini(JETON, "ouvrir-mouvement", { mouve
 vrai((await mini(JETON, "ouvrir-mouvement", { mouvement: "voler" })).statut === 400, "un mouvement inconnu : refusé");
 
 // ─── « à reculons », payé ───
+await poser(`_credits/${ID}/offre-essai_12.json`, {});
 await p.click("[data-mouvement=recule]");
 await p.waitForSelector("[data-a-ouvrir=recule]");
 await vue("3c-il-recule-avant-de-payer");
 await p.click("[data-facon=achat]");
-vrai((await p.locator("[data-prix]").count()) === 1, "un mouvement : 2,99 €, pas de lot");
+vrai((await p.locator("[data-prix]").count()) === 1, "un mouvement : 12 crédits, pas de lot");
+await p.waitForSelector("[data-payer=credits]");
 await vue("4-payer");
-await p.check("[data-renonce]");
-await p.click("[data-accord=majeur]");
 await p.click("[data-payer]");
 await p.waitForSelector("[data-il-sait-marcher=recule]", { timeout: 60_000 });
 f = await faits();

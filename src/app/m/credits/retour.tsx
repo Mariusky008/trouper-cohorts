@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import { EcranMini, miniDuTelephone } from "../ecrans";
 
-export function RetourCredits({ titre, mot, ami, abonne, paye }: { /** 📅 il vient de s’abonner */ abonne?: boolean; titre: string; mot: string; /** la conversation où il était */ ami?: string; paye: boolean }) {
+export function RetourCredits({ titre, mot, ami, pour, abonne, paye }: { /** 🔓 ce qu’il allait prendre, dans la boutique ou à offrir */ pour?: string; /** 📅 il vient de s’abonner */ abonne?: boolean; titre: string; mot: string; /** la conversation où il était */ ami?: string; paye: boolean }) {
   // (`null` : pas encore regardé ; vide : payé dans un autre navigateur, ses crédits l'attendent chez lui)
   const [chezLui, setChezLui] = useState<string | null>(null);
   useEffect(() => {
     const t = window.setTimeout(() => {
       const jeton = miniDuTelephone();
-      setChezLui(jeton ? `/m/${jeton}#${ami ? `fil-${ami}` : "messages"}` : "");
+      setChezLui(jeton ? `/m/${jeton}#${pour ?? (ami ? `fil-${ami}` : "messages")}` : "");
     }, 0);
     return () => window.clearTimeout(t);
-  }, [ami]);
+  }, [ami, pour]);
   return (
     <EcranMini>
       {paye ? (
@@ -26,7 +26,7 @@ export function RetourCredits({ titre, mot, ami, abonne, paye }: { /** 📅 il v
       <div className="pm-pousse" />
       {chezLui ? (
         <a className="pm-btn" href={chezLui}>
-          {paye && ami ? "Tourner notre film" : "Retour à mes messages"}
+          {paye && pour ? "Continuer" : paye && ami ? "Tourner notre film" : "Retour à mes messages"}
         </a>
       ) : chezLui === "" ? (
         <p className="pm-sous">Rouvre ton lien : tes crédits t’y attendent.</p>

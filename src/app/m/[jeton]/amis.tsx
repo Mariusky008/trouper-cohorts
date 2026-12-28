@@ -5,7 +5,7 @@
  * prêtent, prêter les siens, la surprise (celui qu'on surprend la voit d'abord), les messages.
  */
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { MOT_MAX, costume, deQui, ilYA, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type MessagePublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
+import { CREDITS_MINI, MOT_MAX, costume, deQui, ilYA, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type MessagePublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { PHRASE, PHRASE_MAX, REPONSE, REPONSE_MAX, type Decision, type DroitLettres, type MotLettre, type ReponsePublique } from "@/lib/direct/mini-lettres";
 import { nomDeLaPiece } from "@/lib/direct/mini-pieces";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
@@ -39,6 +39,7 @@ import { ChoisirLaScene, Glisser, useComme } from "./comme";
 import { MuretDesAmis, type Assis } from "./muret";
 import { decorDe } from "@/lib/direct/mini-decors";
 import { PleineScene } from "../pleine";
+import { AvoirDesCredits, useMesCredits } from "./credits";
 import { EnVitrine } from "./creer";
 
 /** « ton Démon » (« Mon Démon »), « ton Mini-moi » (« Moi »). */
@@ -545,6 +546,9 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
   // (l'inviter se passe dans WhatsApp : ce téléphone s'en souvient, rien n'est écrit à sa place dans la conversation)
   const [invite, setInvite] = useState(() => lireIci(`clikme-invite-${id.slice(0, 16)}`) === "1");
   const [place, setPlace] = useState<PourVenir | null>(null);
+  // (🪙 lui offrir son Mini-moi se paie avec ses crédits)
+  const bourse = useMesCredits(jeton, place !== null && x.cadeau === "possible");
+  const [avoir, setAvoir] = useState(false);
   const venir = (pour: PourVenir) => {
     monde.fermer();
     setPlace(pour);
@@ -625,6 +629,8 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
             if (monde.mini && monde.mini !== moi.role) await appel("role", { role: monde.mini });
             monde.fermer();
           }} />
+        ) : avoir && bourse.credits ? (
+          <AvoirDesCredits jeton={jeton} credits={bourse.credits} ilFaut={CREDITS_MINI} pour={`reponse-${id}`} retour={() => setAvoir(false)} recu={bourse.setCredits} />
         ) : place && !x.ami ? (
           <GarderSaPlace
             pour={place}
@@ -637,10 +643,12 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
               garderIci(`clikme-invite-${id.slice(0, 16)}`, "1");
               setInvite(true);
             }}
-            offrir={async (accord) => {
-              const r = await appelMini<{ url: string }>({ jeton, action: "offrir", id, renonce: true, accord });
-              if (r.erreur !== undefined || !r.url) return r.erreur ?? "Le paiement ne répond pas. Réessaie dans un instant.";
-              window.location.assign(r.url);
+            caisse={{ solde: bourse.credits?.solde ?? null, enAvoir: () => setAvoir(true) }}
+            offrir={async () => {
+              const r = await appelMini({ jeton, action: "offrir", id });
+              void bourse.relire();
+              if (r.erreur !== undefined) return r.erreur;
+              await appel("etat");
               return "";
             }}
             fermer={() => setPlace(null)}

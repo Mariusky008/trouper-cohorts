@@ -6,9 +6,9 @@
  * faire pour s'y asseoir (chez l'ami), l'inviter ou lui offrir son Mini-moi (chez celui qui lui écrit).
  */
 import { useState, type ReactNode } from "react";
-import { PRIX_MINI_CENTIMES, costume, deQui } from "@/lib/direct/mini-clikme";
+import { CREDITS_MINI, PRIX_MINI_CENTIMES, costume, deQui } from "@/lib/direct/mini-clikme";
 import type { EtatCadeau } from "@/lib/direct/mini-lettres";
-import { SECONDES, creditsDuFilm, enEuros } from "@/lib/direct/mini-film";
+import { SECONDES, creditsDuFilm, enCredits, enCreditsEtEuros, enEuros } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
 
 export type PourVenir = "place" | "film" | "geste";
@@ -86,11 +86,9 @@ export function PrendreMaPlace({ de, image, code, fermer, partir }: { /** celui 
   );
 }
 
-/** Chez celui qui lui écrit : l'inviter, ou lui offrir son Mini-moi. `offrir` rend les mots à montrer, ou rien : la page de paiement s'ouvre. */
-export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, inviter, offrir, fermer }: { /** ce qui l'a ouverte : sa place, un film, un geste à deux */ pour: PourVenir; prenom: string; cadeau: EtatCadeau; /** il en a un, sans être encore son ami */ dejaMini: boolean; /** WhatsApp s'est déjà ouvert pour l'inviter */ invite: boolean; /** son lien, pour le lui renvoyer */ lien: string; inviter: () => void; offrir: (accord: "majeur" | "parent") => Promise<string>; fermer: () => void }) {
+/** Chez celui qui lui écrit : l'inviter, ou lui offrir son Mini-moi. `offrir` rend les mots à montrer, ou rien : c'est offert. */
+export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, inviter, caisse, offrir, fermer }: { /** ce qui l'a ouverte : sa place, un film, un geste à deux */ pour: PourVenir; prenom: string; cadeau: EtatCadeau; /** il en a un, sans être encore son ami */ dejaMini: boolean; /** WhatsApp s'est déjà ouvert pour l'inviter */ invite: boolean; /** son lien, pour le lui renvoyer */ lien: string; inviter: () => void; /** 🪙 ses crédits ; `null` : pas encore lus */ caisse: { solde: number | null; enAvoir: () => void }; offrir: () => Promise<string>; fermer: () => void }) {
   const [paye, setPaye] = useState(false);
-  const [renonce, setRenonce] = useState(false);
-  const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
   const [part, setPart] = useState(false);
   const [erreur, setErreur] = useState("");
   if (cadeau === "offert")
@@ -100,21 +98,14 @@ export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, in
         {lien ? <LuiDire texte={`Je t’offre ton Mini-moi, ta place t’attend : ${lien}`} mot={`Le dire à ${prenom}`} /> : null}
       </Feuille>
     );
-  if (paye)
+  if (paye) {
+    const solde = caisse.solde;
+    const assez = solde !== null && solde >= CREDITS_MINI;
     return (
       <Feuille titre={`Offrir son Mini-moi à ${prenom}`} fermer={fermer} data-garder-sa-place="payer">
-        <div className="pm-deux" role="group" aria-label="Ton âge" style={{ margin: 0 }}>
-          <button type="button" aria-pressed={accord === "majeur"} onClick={() => setAccord("majeur")} data-accord="majeur">
-            J’ai 18 ans ou plus
-          </button>
-          <button type="button" aria-pressed={accord === "parent"} onClick={() => setAccord("parent")} data-accord="parent">
-            Un parent est d’accord
-          </button>
-        </div>
-        <label className="pm-case" style={{ margin: 0 }}>
-          <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce />
-          <span>Dès que {prenom} s’en sert, je perds mon délai de 14 jours pour changer d’avis.</span>
-        </label>
+        <p className="pm-sous">
+          {enCreditsEtEuros(CREDITS_MINI)}. {solde === null ? "" : assez ? `Tu en as ${solde}, il t’en restera ${solde - CREDITS_MINI}.` : `Tu en as ${solde}, il t’en manque ${CREDITS_MINI - solde}.`}
+        </p>
         {erreur ? (
           <p className="pm-erreur" role="alert" style={{ margin: 0 }}>
             {erreur}
@@ -123,23 +114,23 @@ export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, in
         <button
           type="button"
           className="pm-btn"
-          disabled={!accord || !renonce || part}
+          disabled={solde === null || part}
           onClick={() => {
-            if (!accord) return;
+            if (!assez) return caisse.enAvoir();
             setErreur("");
             setPart(true);
-            void offrir(accord).then((refus) => {
-              if (!refus) return;
+            void offrir().then((refus) => {
               setPart(false);
               setErreur(refus);
             });
           }}
-          data-payer-cadeau
+          data-payer-cadeau={assez ? "credits" : "en-avoir"}
         >
-          {part ? "On ouvre le paiement…" : `Payer ${PRIX}`}
+          {part ? "Un instant…" : solde === null || assez ? `Offrir pour ${enCredits(CREDITS_MINI)}` : "Avoir des crédits"}
         </button>
       </Feuille>
     );
+  }
   return (
     <Feuille titre={pour === "film" ? `Un film avec ${prenom}` : pour === "geste" ? "Ça se joue à deux" : `Faire venir ${prenom}`} fermer={fermer} data-garder-sa-place="inviter" data-pour={pour}>
       <p className="pm-sous">
@@ -150,7 +141,7 @@ export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, in
       <LuiDire texte={lien ? `Viens t’asseoir à côté de moi sur ClikMe, ta place t’attend : ${lien}` : "Viens t’asseoir à côté de moi sur ClikMe ! Rouvre le lien que je t’avais envoyé, ta place t’attend."} mot={invite ? "Relancer par WhatsApp" : `${dejaMini ? "Le dire" : "L’inviter"} par WhatsApp`} faire={inviter} />
       {cadeau === "possible" ? (
         <button type="button" className="pm-btn b" onClick={() => setPaye(true)} data-offrir>
-          Lui offrir son Mini-moi, {PRIX}
+          Lui offrir son Mini-moi, {enCreditsEtEuros(CREDITS_MINI)}
         </button>
       ) : null}
     </Feuille>
