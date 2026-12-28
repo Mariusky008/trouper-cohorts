@@ -69,10 +69,10 @@ export async function oublierNotif(supabase: Supabase, id: string): Promise<void
 }
 
 /** 🔔 On lui a écrit. `prenom` : qui, pour l'e-mail de secours (sans lui, pas d'e-mail). */
-export async function prevenirMini(supabase: Supabase, id: string, { prenom, ...n }: Pick<Notif, "titre" | "corps" | "url" | "tag"> & { prenom?: string }): Promise<void> {
+export async function prevenirMini(supabase: Supabase, id: string, { prenom, ...n }: Pick<Notif, "titre" | "corps" | "url" | "tag" | "ttl"> & { prenom?: string }): Promise<void> {
   const f = await lire(supabase, id);
   const telephones = sesTelephones(f);
-  const envois = await Promise.all(telephones.map((ab) => envoyer(ab, { ...n, ttl: TROIS_JOURS, urgente: true })));
+  const envois = await Promise.all(telephones.map((ab) => envoyer(ab, { ttl: TROIS_JOURS, ...n, urgente: true })));
   const morts = telephones.filter((_, i) => envois[i] === "mort").map((x) => x.endpoint);
   if (morts.length) await retirer(supabase, id, morts);
   if (envois.includes("ok") || !prenom) return;

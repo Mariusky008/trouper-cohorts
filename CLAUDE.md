@@ -156,8 +156,8 @@ les émoticônes dans les conversations, le concours du mois ; l'interrupteur `M
 **Si vous touchez à « Mes pros »** (le pro envoie son menu du jour, ou ses heures libres, à ses clients, qui les reçoivent dans Messages, à côté de « Mes
 amis » : la cloche, le réveil, l'heure, qui peut m'écrire), lisez d'abord `docs/univers/mes-pros.md` : décidé le 27 décembre 2026.
 
-**Si vous touchez au live entre deux Mini-moi** (l'essai `/essai-live` : se parler en direct, la bouche du Mini-moi qui suit la vraie
-voix), lisez d'abord `docs/univers/live.md` : essai du 28 décembre 2026, pas encore une fonction de l'appli.
+**Si vous touchez au live entre deux Mini-moi** (le bouton de la conversation, et l'essai `/essai-live` : se parler en direct, la bouche du Mini-moi qui suit la vraie
+voix), lisez d'abord `docs/univers/live.md` : essai puis messagerie, 28 décembre 2026.
 
 **Si vous touchez à la page d'accueil de clikme.fr** (les deux portes « Créer mon Mini-moi » et « Je suis commerçant » vers
 pro.clikme.fr ; l'ancien accueil gardé à `/commercants`), lisez d'abord `docs/accueil.md` : décidée le 20 décembre 2026.
