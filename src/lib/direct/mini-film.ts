@@ -9,8 +9,8 @@ export const DUREES = [8, 15] as const;
 export type Duree = (typeof DUREES)[number];
 export const estDuree = (v: unknown): v is Duree => DUREES.some((d) => d === v);
 export const CREDIT_CENTIMES = 25;
-/** ≈ ce qu'une seconde de film nous coûte chez Google, en dollars (0,63 $ les 8 secondes, 1,12 $ les 15). */
-export const COUT_CREDIT = 0.079;
+/** ≈ ce qu'une seconde de film nous coûte, en dollars : tourné en petit puis agrandi, 0,35 $ les 8 secondes (0,63 $ sans `FAL_KEY`). */
+export const COUT_CREDIT = 0.044;
 /** « 2 € », « 3,75 € » */
 export const enEuros = (credits: number) => `${((credits * CREDIT_CENTIMES) / 100).toLocaleString("fr-FR", { minimumFractionDigits: (credits * CREDIT_CENTIMES) % 100 ? 2 : 0 })}\u00a0€`;
 export const enCredits = (n: number) => `${n}\u00a0crédit${n > 1 ? "s" : ""}`;

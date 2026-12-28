@@ -560,7 +560,7 @@ en 360p et agrandi par Topaz « Proteus » (0,35 $) : la différence se voit à 
 
 - `FAL_KEY` sur Vercel l'allume ; sans elle, ou avec `MINI_FILM_PETIT=0`, on tourne en 720p comme avant.
 - Vingt secondes de plus. Si l'agrandissement rate ou dépasse quatre minutes, le film part en 360p : jamais un film perdu.
-- Le film passe par fal.ai, à qui l'on demande de l'effacer au bout d'une heure. `mini-agrandir-serveur.ts`.
+- Le film passe par fal.ai, à qui l'on demande de l'effacer au bout d'une heure. La page de confidentialité le cite. `mini-agrandir-serveur.ts`.
 
 ## 22. Acheter des crédits (lot 3 du monde à deux, 25 décembre 2026)
 
