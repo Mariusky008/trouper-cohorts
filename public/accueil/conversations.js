@@ -7,7 +7,7 @@
   window.SON ??= { ctx: null }; // (super.js reste muet ici)
 
   // largeur, hauteur, milieu du corps et genoux de chaque Mini-moi filmé, pour une scène de 360 de large
-  const CORPS = { 'elodie-ange': [360, 318, 180, 214], 'elodie-demon': [238, 300, 116, 206], 'kilian-ange': [360, 320, 180, 222], 'k-zombie': [160, 318, 75, 222], fabiano: [216, 361, 108, 268], super: [260, 342, 123, 222] };
+  const CORPS = { 'elodie-ange': [360, 318, 180, 214], 'elodie-demon': [238, 300, 116, 206], 'kilian-ange': [360, 320, 180, 222], 'k-zombie': [160, 318, 75, 222], fabiano: [132, 317, 62, 226], super: [260, 342, 123, 222] };
   const DECORS = {
     jour: { i: DEC + 'ange.jpg', v: VIE + 'ange.mp4', nuage: 1, sol: '#27486f' },
     orage: { i: DEC + 'ange.jpg', voile: 'linear-gradient(#0b1022f2,#2a3350d8)', nuage: 'brightness(.5) saturate(.4)', fx: 'orage', lum: 'brightness(.96) saturate(.85)', sol: '#141a30' },
@@ -47,12 +47,16 @@
     async dit(c, texte, duree = 2600, sage = false) {
       const t = this.tour, qui = this[c], im = un('.mi.' + c, this.st), b = un(c === 'g' ? '.bg' : '.bh', this.st), haut = qui ? (CORPS[qui][3] * .5 / 360 * 1.12 - (/ange|super/.test(qui) ? .01 : 0)) * 100 : 0;
       tous('.bd', this.st).forEach((x) => x.classList.remove('la')); b.textContent = texte;
-      const W = this.st.clientWidth, cx = W * (qui ? c === 'g' ? .265 : .735 : c === 'g' ? .3 : .7), l = b.offsetWidth, x = Math.max(l / 2 + 8, Math.min(W - l / 2 - 8, cx));
-      b.style.left = x + 'px'; b.style.setProperty('--dx', cx - x + 'px'); b.style.bottom = qui ? `calc(23.5cqh + ${haut}cqw)` : '53cqh'; requestAnimationFrame(() => t === this.tour && b.classList.add('la'));
-      if (qui && qui !== 'super' && !sage && !CALME) { const f = await fichier(`v-${qui}-parle`); if (f && t === this.tour && this[c] === qui) { const u = URL.createObjectURL(f); im.src = u; setTimeout(() => { if (im.src === u) im.src = `${IMG}v-${qui}-calme.webp`; URL.revokeObjectURL(u); }, qui === 'k-zombie' ? 3700 : 2700); } }
+      const W = this.st.clientWidth, cx = W * (qui ? c === 'g' ? .265 : .735 : c === 'g' ? .23 : .77), l = b.offsetWidth, x = Math.max(l / 2 + 8, Math.min(W - l / 2 - 8, cx));
+      b.style.left = x + 'px'; b.style.setProperty('--dx', cx - x + 'px'); b.style.bottom = qui ? `calc(23.5cqh + ${haut}cqw)` : '62cqh'; requestAnimationFrame(() => t === this.tour && b.classList.add('la'));
+      if (qui && qui !== 'super' && !sage && !CALME) { const f = await fichier(`v-${qui}-parle`); if (f && t === this.tour && this[c] === qui) { const u = URL.createObjectURL(f); im.src = u; setTimeout(() => { if (im.src === u) im.src = `${IMG}v-${qui}-calme.webp`; URL.revokeObjectURL(u); }, qui === 'k-zombie' ? 3700 : qui === 'fabiano' ? 2900 : 2700); } }
       setTimeout(() => t === this.tour && b.textContent === texte && b.classList.remove('la'), CALME ? 1e9 : duree);
     }
     mot(qui, texte) { const p = document.createElement('p'); p.className = qui; p.textContent = texte; if (qui !== 'sys') p.setAttribute('data-message-garde', ''); this.msgs.append(p); return p; }
+    /** ☕ L'attention « Un café » de l'appli : la tasse tombe du ciel et se pose devant celui qui dort encore. */
+    tasse(la) {
+      un('.tasse', this.st)?.remove(); if (!la) return; const i = document.createElement('i'); i.className = 'tasse'; i.innerHTML = `<img src="${DEC}tasse.webp" alt=""><u></u><u></u><u></u>`; this.st.append(i);
+    }
     /** On touche le message : un doigt qui appuie. */
     async touche(p) { const i = document.createElement('i'); i.className = 'doigt'; p.append(i); await attends(900); i.remove(); }
     confettis() { if (!CALME) for (let k = 0; k < 90; k++) this.grains.push({ x: R(.45, .95), y: R(.3, .5), vx: R(-.55, .2), vy: R(-.75, -.2), c: ['#ffd35a', '#ff5f93', '#8d6bff', '#5fd0ff', '#fff'][k % 5], r: R(0, 6), a: R(3, 9) }); this.temps = 'confettis'; }
@@ -109,31 +113,27 @@
       await c.touche(p); await d(0); await souleve(c, p); await d(100); c.dit('g', 'Je suis trop contente !', 3500);
     },
     async fabiano(c, d) {
-      c.decor('pont'); c.pose('g', 'fabiano'); c.pose('d', 'kilian-ange'); await d(600);
-      c.mot('lui', 'Footing demain, 7 h ?'); c.dit('g', 'Footing demain, 7 h ?', 2000); await d(2200);
-      c.mot('moi', 'Facile.'); c.dit('d', 'Facile.', 1800); await d(2300);
-      c.mot('sys', 'Le lendemain, 7 h'); await d(900); c.mot('lui', 'Je suis en bas !'); c.dit('g', 'Je suis en bas !', 1800); await d(1900);
-      c.pose('d', 'k-zombie', true); await d(500); c.mot('moi', 'Café…'); c.dit('d', 'Café…', 4200);
+      c.tasse(false); c.decor('pont'); c.pose('g', 'fabiano'); c.pose('d', 'kilian-ange'); await d(400);
+      c.mot('lui', '7 h ! On va courir ?'); c.dit('g', '7 h ! On va courir ?', 1900); await d(1700);
+      c.pose('d', 'k-zombie', true); await d(350); c.mot('moi', 'Courir… non…'); c.dit('d', 'Courir… non…', 2600); await d(2900);
+      c.mot('sys', 'Fabiano t’offre un café'); c.tasse(true); await d(2100);
+      c.tasse(false); c.pose('d', 'kilian-ange', true); await d(400); c.mot('moi', 'J’arrive !'); c.dit('d', 'J’arrive !', 3200);
     },
     async aurelia(c, d) {
-      c.decor('theatre'); c.pose('g', ''); c.pose('d', ''); c.mot('moi', 'Alors, ces résultats ?'); await d(1300);
-      c.mot('lui', 'J’ai mon diplôme !'); c.dit('g', 'J’ai mon diplôme !', 2200); await d(1900);
-      const v = un('.film', c.st); if (v) { v.currentTime = 0; if (!CALME) v.play().catch(() => {}); } await d(1300);
-      c.mot('moi', 'Mesdames et messieurs… Aurélia !'); c.dit('d', 'Aurélia !', 3200); c.confettis();
+      c.decor('theatre'); c.pose('g', ''); c.pose('d', ''); c.mot('moi', 'Alors, ces résultats ?'); await d(1000);
+      c.mot('lui', 'J’ai mon diplôme !'); c.dit('g', 'J’ai mon diplôme !', 2000); await d(1500);
+      const v = un('.film', c.st); if (v) { v.currentTime = 0; if (!CALME) v.play().catch(() => {}); } await d(1200);
+      c.mot('moi', 'Bravo ! Je suis trop fier de toi.'); c.dit('d', 'Bravo !', 3200); c.confettis();
     },
   };
 
-  /** Une seule joue à la fois : la suivante parmi celles qu'on voit (sur ordinateur, les trois à tour de rôle). */
+  /** Chaque conversation qu'on voit se joue et recommence ; sur ordinateur, les trois partent l'une après l'autre. */
   for (const groupe of tous('[data-conversations]')) {
-    const l = tous('.conv', groupe).map((el) => new Conversation(el, HISTOIRES[el.dataset.histoire])); let i = -1, pret = false;
+    const l = tous('.conv', groupe).map((el) => new Conversation(el, HISTOIRES[el.dataset.histoire])); let pret = false;
+    const suite = async (c) => { if (!pret || c.joue || c.part < .6 || (CALME && c.fait)) return; if (!c.fait) await attends(l.indexOf(c) * 900); if (c.joue || c.part < .6) return; c.fait = true; await c.lance(); setTimeout(suite, 50, c); };
     new IntersectionObserver((e, o) => { if (!e.some((x) => x.isIntersecting)) return; o.disconnect(); pret = true; // la première image de chacune, avant qu'on arrive
-      for (const c of l) { const h = c.el.dataset.histoire; if (h === 'elodie') { if (!CALME) leSuper(); c.decor('toit'); c.pose('g', 'elodie-ange'); c.pose('d', 'super'); c.mot('moi', 'Alors, ton exam ?'); } if (h === 'fabiano') { c.decor('pont'); c.pose('g', 'fabiano'); c.pose('d', 'kilian-ange'); } if (h === 'aurelia') { c.decor('theatre'); c.pose('g', ''); c.pose('d', ''); c.mot('moi', 'Alors, ces résultats ?'); } if (h === 'cava') { c.decor('jour'); c.pose('g', 'elodie-ange'); c.pose('d', 'kilian-ange'); } }
-      suite(); }, { rootMargin: '700px 0px' }).observe(groupe);
-    const vu = new IntersectionObserver((es) => { for (const e of es) { const c = l.find((x) => x.el === e.target); c.part = e.intersectionRatio; if (e.intersectionRatio > .15) c.vit(); else c.dort(); if (e.intersectionRatio < .3 && c.joue) c.arrete(); } suite(); }, { threshold: [0, .15, .3, .5, .62, .8, 1] });
+      for (const c of l) { const [decor, g, d] = { elodie: ['toit', 'elodie-ange', 'super'], fabiano: ['pont', 'fabiano', 'kilian-ange'], aurelia: ['theatre', '', ''], cava: ['jour', 'elodie-ange', 'kilian-ange'] }[c.el.dataset.histoire]; if (d === 'super' && !CALME) leSuper(); c.decor(decor); c.pose('g', g); c.pose('d', d); suite(c); } }, { rootMargin: '700px 0px' }).observe(groupe);
+    const vu = new IntersectionObserver((es) => { for (const e of es) { const c = l.find((x) => x.el === e.target); c.part = e.intersectionRatio; if (c.part > .15) c.vit(); else c.dort(); if (c.part < .3 && c.joue) c.arrete(); suite(c); } }, { threshold: [0, .15, .3, .5, .62, .8, 1] });
     l.forEach((c) => vu.observe(c.el));
-    async function suite() {
-      if (!pret || l.some((c) => c.joue)) return; const n = [1, 2, 3].map((k) => l[(i + k + l.length) % l.length]).find((c) => c.part > .6 && !(CALME && c.fait)); if (!n) return;
-      i = l.indexOf(n); n.fait = true; l.forEach((c) => c.el.classList.toggle('joue', c === n)); await n.lance(); setTimeout(suite, 50);
-    }
   }
 }
