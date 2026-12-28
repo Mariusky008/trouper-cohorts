@@ -11,7 +11,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans } from "./ma-figurine-serveur";
 import type { Carnet } from "./mini-clikme";
 import { ajouterCredits } from "./mini-credits-serveur";
-import { MINI_DU_MOIS, enFilms, formuleDe, prixFormule, type AboPublic, type CleFormule } from "./mini-film";
+import { MINI_DU_MOIS, filmsEnMots, formuleDe, prixFormule, type AboPublic, type CleFormule } from "./mini-film";
 import { leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -152,7 +152,7 @@ export async function confirmerAbo(a: Abo, renonce: string): Promise<void> {
   const quand = new Date(renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" });
   const f = formuleDe(a.formule)!;
   await ecrireA(a.email, `Ton abonnement ${MARQUE}`, [
-    `Merci ! Ton abonnement sur clikme.fr a commencé : ${enFilms(f.credits).films} films de 8 secondes (${f.credits} crédits) et le nouveau Mini-moi, chaque mois.`,
+    `Merci ! Ton abonnement sur clikme.fr a commencé : ${filmsEnMots(f.credits)} (${f.credits} crédits), et le nouveau Mini-moi, chaque mois.`,
     `Prix : ${prixFormule(f)} par mois, TVA comprise. Prochain paiement le ${jour(a.jusqua)}, puis chaque mois jusqu’à ce que tu arrêtes. Un e-mail te prévient trois jours avant.`,
     COMMENT_ARRETER,
     "Tu changes d’avis ? Pendant 14 jours, réponds à cet e-mail : on arrête tout et on te rembourse ce qui n’a pas servi.",

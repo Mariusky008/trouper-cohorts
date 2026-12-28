@@ -986,14 +986,14 @@ export function Conversation({ c, a, brouillon, moment, matin, jeton, previens, 
       suivre={`${fil?.messages.length} ${aJouer !== null}`}
       bas={monde.ouvert ? (
           <ChoisirCiel key={monde.depart} attentions={{ permis: fil?.fichiers ?? "non", preparer: attentions.preparer }} depart={monde.depart} la={monde.duJour ? (fil?.monde?.la ?? null) : monde.la} pose={fil?.monde?.la ?? null} prenom={a.prenom} voir={monde.essayer} fermer={monde.fermer} minis={{ tous: c.roles, la: monde.mini ?? moi.role, choisi: monde.mini, vu: fil?.mien ?? null, prendre: monde.prendre }} film={fil?.studio ? (
-              <DemanderUnFilm studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} caisse={caisse} reprise={reprise?.avant} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
+              <DemanderUnFilm fermer={monde.fermer} studio={fil.studio} prenom={a.prenom} direAge={pieces.barre.demanderAge} caisse={caisse} reprise={reprise?.avant} demander={async (o) => recu(await appel("film", { ami: a.id, ...o })) && monde.fermer()} />
             ) : null} envoyer={async () => {
               if (!recu(await appel("ciel", { ami: a.id, monde: monde.duJour ? (fil?.monde?.la ?? { fond: "" }) : monde.la, role: monde.mini }))) return;
               if (monde.mini && monde.mini !== moi.role) await appel("role", { role: monde.mini });
               monde.fermer();
             }} />
         ) : aJouer && fil?.studio ? (
-          <TransformerEnScene studio={fil.studio} combien={aJouer.length} prenom={a.prenom} fermer={() => setAJouer(null)} direAge={pieces.barre.demanderAge} caisse={caisse} reprise={reprise?.avant} demander={async (style) => recu(await appel("film", { ami: a.id, scene: { messages: aJouer, style } })) && setAJouer(null)} />
+          <TransformerEnScene studio={fil.studio} combien={aJouer.length} prenom={a.prenom} fermer={() => setAJouer(null)} direAge={pieces.barre.demanderAge} caisse={caisse} reprise={reprise?.avant} demander={async ({ style, haute }) => recu(await appel("film", { ami: a.id, haute, scene: { messages: aJouer, style } })) && setAJouer(null)} />
         ) : (
         <div className="pm-bas">
           {fil?.messages.some((m) => m.moi && m.quoi !== "ami") ? <LignePrevenir qui={{ jeton }} mot={`Te prévenir quand ${a.prenom} répond\u00a0?`} email={Boolean(c.compte.email)} ouvrir={previens} /> : null}
