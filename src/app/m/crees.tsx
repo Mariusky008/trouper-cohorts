@@ -434,7 +434,7 @@ function Creer({ tout, appel, fait }: { tout: CataloguePublic; appel: Appel; fai
             <strong>{idee.double ? "Ce geste existe déjà" : "Personne ne fait encore ça"}</strong>
             {idee.double ? `${idee.double} le fait déjà. Tu peux le garder pour toi, mais pas le rendre public.` : "Les autres auront envie de l’avoir."}
           </p>
-          {tout.offert ? null : <AvantDePayer phrase="Je le veux tout de suite : une fois fabriqué, il ne peut plus être remboursé." change={setAccord} />}
+          {tout.offert ? null : <AvantDePayer phrase="Je le veux tout de suite : je perds donc mon délai de 14 jours pour changer d’avis. Une fois lancé, il n’est plus remboursé." change={setAccord} />}
         </>
       ) : (
         <>
@@ -548,7 +548,7 @@ function Prendre({ x, tete, tout, prendre, acheter, retour }: { x: CreePublic; t
               </button>
             ))}
           </div>
-          <AvantDePayer phrase="Je les veux tout de suite : un crédit qui a servi ne peut plus être remboursé." change={setAccord} />
+          <AvantDePayer phrase="Je les veux tout de suite : dès qu’un crédit sert, je perds mon délai de 14 jours pour changer d’avis, et il n’est plus remboursé." change={setAccord} />
           <div className="pm-pousse" />
           <button type="button" className="pm-btn" disabled={!accord} onClick={() => accord && unefois(() => acheter(credits, accord))} data-acheter>
             Payer {enEuros(credits)}

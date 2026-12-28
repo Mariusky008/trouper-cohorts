@@ -64,7 +64,7 @@ export function AcheterDesCredits({ quoi, prenom = "", premier = false, solde, i
   const aura = solde + (formule?.credits ?? credits);
   const [age, setAge] = useState<Accord | null>(null);
   const [parent, setParent] = useState(false);
-  // (⚖️ CGV § 6 : sans cette case, il garderait 14 jours pour se rétracter même après un film tourné)
+  // (⚖️ CGV § 7 : sans cette case, il garderait 14 jours pour se rétracter même après un film tourné)
   const [renonce, setRenonce] = useState(false);
   const [part, setPart] = useState(false);
   const [code, setCode] = useState("");
@@ -204,7 +204,7 @@ export function AcheterDesCredits({ quoi, prenom = "", premier = false, solde, i
         ) : null}
         <label className="pm-case">
           <input type="checkbox" checked={renonce} onChange={(e) => setRenonce(e.target.checked)} data-renonce-credits />
-          <span>Je les veux tout de suite : un crédit qui a servi ne peut plus être remboursé.</span>
+          <span>Je les veux tout de suite : dès qu’un crédit sert, je perds mon délai de 14 jours pour changer d’avis, et il n’est plus remboursé.</span>
         </label>
         {formule ? <p>Le même montant est pris chaque mois, jusqu’à ce que tu arrêtes. Un e-mail te prévient trois jours avant.</p> : null}
         <div className="pm-pousse" />
