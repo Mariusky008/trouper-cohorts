@@ -5,12 +5,15 @@
 // rien. La boule de neige ne filme rien et n'écrit rien. Puis : l'ami sans Mini-moi, le téléphone sans dessin 3D, le mouvement réduit.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
+import { jourDeParis, sceneDuJour } from "../../src/lib/direct/mini-jour.ts";
 import { ia, mini, poser, poserCarnet, tournerRush, vrai } from "./mini-commun.mjs";
 
 const le = new Date(Date.now() - 60_000).toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
 const [LINA, TOM, ZOE] = ["lina", "tomm", "zoee"].map((x) => `essai-vivant-${x}-0123456789abcd`);
-const ID = { LINA: "1c1c1c1c1c1c", TOM: "2d2d2d2d2d2d", ZOE: "3e3e3e3e3e3e" };
+const ID = { LINA: "1c1c1c1c1c1c", TOM: "", ZOE: "3e3e3e3e3e3e" };
+// (la scène du jour change chaque jour, et certaines se jouent dans un lieu photographié, sans ciel peint : un Tom qui a le soleil aujourd'hui)
+ID.TOM = Array.from({ length: 256 }, (_, i) => `2d2d2d2d2d${i.toString(16).padStart(2, "0")}`).find((x) => sceneDuJour(ID.LINA, x, jourDeParis()).fond === "soleil");
 const ami = (id, prenom) => ({ id, prenom, le });
 const roles = (r) => ({ [r]: { le, par: "achat" } });
 await poserCarnet(LINA, { id: ID.LINA, prenom: "Lina", ville: "Dax", role: "ange", roles: roles("ange"), pretes: ["ange"], amis: [ami(ID.TOM, "Tom"), ami(ID.ZOE, "Zoé")] }, { ange: costume("ange") });

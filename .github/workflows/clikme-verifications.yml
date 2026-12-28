@@ -33,6 +33,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Types
         run: npx tsc --noEmit -p .
+
+      # 🌍 la présentation en anglais et en espagnol suit le français (docs/presentation.md)
+      - name: 🌍 Présentation traduite
+        run: node outils/presentation/traduire.mjs && git diff --exit-code --stat public/presentation
       - name: L'épisode, sans téléphone (la réserve, la note, le plan, ses vidéos déjà tournées)
         run: node scripts/verifier-episode.mjs
       - name: Les fiches « Univers », sans téléphone (le personnage, l'univers, la scène)

@@ -39,7 +39,7 @@ const config: NextConfig = {
     // films), servis tels quels au navigateur, jamais lus par une route. `tours/` : les tours du
     // fantôme (115 Mo), recopiés à la compilation par `scripts/poser-tours.mjs`, pareil.
     "*": [
-      "./public/**/*.{mp4,mov,webm}", "./public/mediapipe/**", "./public/flyers/**", "./public/**/*.{html,pdf}", "./public/commercants/**", "./public/accueil/**", "./public/investisseur/**", "./public/tours/**",
+      "./public/**/*.{mp4,mov,webm}", "./public/mediapipe/**", "./public/flyers/**", "./public/**/*.{html,pdf}", "./public/commercants/**", "./public/accueil/**", "./public/investisseur/**", "./public/presentation/**", "./public/tours/**",
       // `lieux/` : les lieux d'OpenStreetMap de « 📍 Où es-tu ? » (les bons plans), lus par le téléphone seulement.
       "./public/lieux/**",
       // SHARP EN UN SEUL EXEMPLAIRE. Il s'installe pour deux familles de Linux (glibc et musl) et le traçage
@@ -226,6 +226,7 @@ const config: NextConfig = {
       },
       // LA PAGE DES INVESTISSEURS NE S'OUVRE QUE PAR SON LIEN : ni la page, ni ses vidéos, ni les fiches dans Google.
       { source: "/investisseur/:chemin*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/presentation/:chemin*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
   async redirects() {
@@ -347,6 +348,12 @@ const config: NextConfig = {
       { source: "/accueil", destination: "/accueil/index.html" },
       // LA PAGE JOUÉE DES INVESTISSEURS (« 45 secondes pour vous convaincre ») : docs/page-investisseur.md.
       { source: "/investisseur", destination: "/investisseur/index.html" },
+      // LA PRÉSENTATION JOUABLE DU PETIT CLIKME, EN TROIS LANGUES : docs/presentation.md. (« /an » : l'anglais, comme le dit le propriétaire)
+      { source: "/presentation", destination: "/presentation/index.html" },
+      { source: "/presentation/fr", destination: "/presentation/index.html" },
+      { source: "/presentation/en", destination: "/presentation/en.html" },
+      { source: "/presentation/an", destination: "/presentation/en.html" },
+      { source: "/presentation/es", destination: "/presentation/es.html" },
     ];
   },
 };

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<base href="/presentation/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClikMe, vu de l’intérieur</title>
+<meta name="description" content="Trois minutes avec Kilian et Élodie. Mettez le son.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ClikMe">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://www.clikme.fr/presentation/fr">
+<meta property="og:title" content="Et si vos messages prenaient vie ?">
+<meta property="og:description" content="Trois minutes avec Kilian et Élodie. Mettez le son.">
+<meta property="og:image" content="https://www.clikme.fr/presentation/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800;900&family=Bangers&family=Caveat:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="fond" aria-hidden="true"></div>
+<header>
+  <img src="img/logo.png" alt="ClikMe">
+  <nav id="pas" aria-label="Les étapes"></nav>
+  <button id="son" class="rond" aria-pressed="true" aria-label="Le son"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+</header>
+<main>
+  <section id="mots" aria-live="polite">
+    <p id="etiq" hidden></p>
+    <h1 id="titre">Trois minutes dans la vie de Kilian.</h1>
+    <p id="texte"></p>
+    <div id="outils"></div>
+    <div id="suite"><button id="avant" class="rond" aria-label="Revenir à l’étape d’avant"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="aller" class="btn">Commencer</button></div>
+  </section>
+  <section id="tel" aria-label="Le téléphone">
+    <div id="scene">
+     <div id="cam">
+      <div id="ciel"><div id="voile"></div></div>
+      <img id="nuage" src="img/nuage.webp" alt="">
+      <div id="muret"></div>
+      <div id="libre" hidden><button id="placeb"><img src="img/place.webp" alt=""><span>Place libre</span></button></div>
+      <img class="mini" id="g" alt=""><img class="mini" id="d" alt="">
+      <div id="objet"></div>
+      <p class="bulle" id="bg"></p><p class="bulle" id="bd"></p>
+     </div>
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <div id="eclair"></div>
+    </div>
+    <div id="msgs"></div>
+    <div id="tete"><img alt=""><b></b><span></span></div>
+    <div id="couche"></div>
+    <div id="v-tel" hidden>
+      <img id="v-ciel" alt=""><div id="v-voile"></div><canvas id="v-gl"></canvas>
+      <img id="v-siege" alt=""><img class="vm" id="v-g" alt=""><img class="vm" id="v-d" alt="">
+      <div id="v-chaud" aria-hidden="true"><img class="c" alt=""><div class="v"></div><img class="s" alt=""><img class="mg" alt=""><img class="md" alt=""></div>
+      <canvas id="v-fx"></canvas><div id="v-touche" role="application" aria-label="La scène, à toucher"></div>
+      <p class="bulle" id="v-bg"></p><p class="bulle" id="v-bd"></p><p id="v-recu"></p>
+    </div>
+    <p id="v-aide" aria-live="polite"></p>
+    <form id="barre" hidden>
+      <div id="tiroir" hidden></div>
+      <div class="saisie"><button type="button" class="ajout" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><input id="champ" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="Écrire à Élodie" aria-label="Écrire à Élodie" readonly><button type="button" class="tetes" aria-label="Choisir son Mini-moi"><img src="img/minimoi.webp" alt=""></button><button class="envoi" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button></div>
+    </form>
+    <div id="pointeur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74z" opacity=".55"/><path d="M18.84 15.87l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></div>
+    <div id="v-doigt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74z" opacity=".55"/><path d="M18.84 15.87l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></div>
+  </section>
+</main>
+<script src="fenetres.js"></script>
+<script src="dessins.js"></script>
+<script src="vivre.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
