@@ -30,6 +30,7 @@ import { Album, Raconter, type ARaconter } from "./album";
 import { ChoisirQuiJoue } from "./moi-vivant";
 import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
+import { OngletMinis } from "../crees";
 import { Conversation, LaSurprise, MesConversations, Messages, NouveauMessage, aLire, UneReponse, Preter, SurprisePartie, UnAmi } from "./amis";
 import { IlEstAToi, JeReviens, Payer, PourRire, jusqua } from "./ouvrir";
 import { Naissance } from "./naissance";
@@ -40,9 +41,9 @@ import type { MesPros } from "@/lib/direct/mes-pros";
 import { ListeDesPros, OngletsMessages, TableDuPro, prosALire, prosAssis } from "./mes-pros";
 import { createClient } from "@/lib/supabase/client";
 
-type Onglet = "jouer" | "messages" | "moi";
+type Onglet = "jouer" | "messages" | "minis" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -63,6 +64,8 @@ export function Petit({ jeton }: { jeton: string }) {
   /** 🍽️ les pros à qui il a dit oui, et leurs menus ; « Mes pros » est ouvert */
   const [mesPros, setMesPros] = useState<MesPros | null>(null);
   const [chezLesPros, setChezLesPros] = useState(false);
+  /** 🎨 le Mini-moi que montre l'onglet « Mini-moi » en s'ouvrant (`tour` : le même, une autre fois) */
+  const [mini, setMini] = useState({ id: "", tour: 0 });
   /** 📒 l'histoire qu'il vient de coller */
   const [neuf, setNeuf] = useState("");
 
@@ -244,6 +247,11 @@ export function Petit({ jeton }: { jeton: string }) {
   /** 🔔 Une notification touchée : la bonne conversation (`mini-notif-serveur.ts` écrit ces adresses). */
   const suivreNotif = useCallback(
     (ou: string, avec: CarnetPublic) => {
+      if (ou.startsWith("#mini-") && avec.minis) {
+        setMini((x) => ({ id: ou.slice(6), tour: x.tour + 1 }));
+        setOuvert(null);
+        return setOnglet("minis");
+      }
       setOnglet("messages");
       setEcrire(false);
       setChezLesPros(ou.startsWith("#pro-"));
@@ -285,7 +293,7 @@ export function Petit({ jeton }: { jeton: string }) {
       // (🐣 son tout premier : `naissance.tsx` s'en occupe)
       if (!j.carnet.roles.length) return;
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
-      if (/^#(messages|fil-|reponse-|pro-)/.test(suite)) suivreNotif(suite, j.carnet);
+      if (/^#(messages|fil-|reponse-|pro-|mini-)/.test(suite)) suivreNotif(suite, j.carnet);
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
       const previens = !suite && estInstallee() && aProposer(jeton, true);
       // (🌅 sa première visite du jour : la surprise d'abord, le reste après)
@@ -530,11 +538,12 @@ export function Petit({ jeton }: { jeton: string }) {
   };
   const nouveaux = aLire(c) + prosALire(mesPros);
   const nav = (
-    <nav className="pm-nav" aria-label="Menu">
+    <nav className={c.minis ? "pm-nav quatre" : "pm-nav"} aria-label="Menu">
       {(
         [
           ["jouer", "Créer"],
           ["messages", "Messages"],
+          ...(c.minis ? ([["minis", "Mini-moi"]] as const) : []),
           ["moi", "Moi"],
         ] as const
       ).map(([cle, nom]) => (
@@ -547,6 +556,7 @@ export function Petit({ jeton }: { jeton: string }) {
             setOnglet(cle);
             setNeuf("");
             setEcrire(false);
+            if (cle === "minis") setMini((x) => ({ id: "", tour: x.tour + 1 }));
             // (💌 une réponse a pu arriver)
             if (cle === "messages") {
               setChezLesPros(false);
@@ -562,7 +572,7 @@ export function Petit({ jeton }: { jeton: string }) {
               <img src={moi.image} alt="" />
             </span>
           ) : (
-            <Trace t={cle} taille={26} />
+            <Trace t={cle === "minis" ? "visage" : cle} taille={26} />
           )}
           {cle === "messages" && nouveaux ? (
             <i className="pm-pastille" aria-label={`${nouveaux} à voir`} style={{ fontStyle: "normal" }} data-pastille>
@@ -834,7 +844,7 @@ export function Petit({ jeton }: { jeton: string }) {
     );
   if (ami && ouvert?.quoi === "fil")
     return (
-      <Conversation key={ami.id} {...deMessages} c={c} a={ami} brouillon={ouvert.brouillon} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
+      <Conversation key={ami.id} {...deMessages} c={c} a={ami} brouillon={ouvert.brouillon} emoticone={ouvert.emoticone} versMinis={(id) => suivreNotif(`#mini-${id}`, c)} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
     );
   /** « Qui est sur la scène ? » : à l'accueil, et dans l'atelier. */
   const quiEstLa = quiSurScene ? (
@@ -878,6 +888,20 @@ export function Petit({ jeton }: { jeton: string }) {
       />
     );
 
+  if (onglet === "minis" && c.minis)
+    return (
+      <OngletMinis
+        key={mini.tour}
+        jeton={jeton}
+        nav={nav}
+        amis={c.amis}
+        depart={mini.id}
+        envoyer={(ami, id) => {
+          setOnglet("messages");
+          ouvrir({ quoi: "fil", id: ami, emoticone: id });
+        }}
+      />
+    );
   if (onglet === "messages") return <Messages {...deMessages} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;

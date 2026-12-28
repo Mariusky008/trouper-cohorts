@@ -80,6 +80,12 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-nav button{position:relative;height:52px;border:2px solid #0000;border-radius:999px;background:none;cursor:pointer;color:#fff;font:800 15px var(--pm-texte),sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;white-space:nowrap}
 .pm-nav button[aria-current=page]{background:#ffe27a;color:#1c1026;border-color:#111;box-shadow:0 3px 0 #111;padding:0 16px}
 .pm-nav .pm-rond{width:30px;height:30px;background:#8b6fb0}
+.pm-nav.quatre{width:min(406px,calc(100% - 20px))}
+.pm-nav.quatre button,.pm-nav.quatre button[aria-current=page]{flex:1 1 0;min-width:0;height:56px;padding:0 2px;flex-direction:column;gap:1px;font-size:13px;line-height:1.1}
+.pm-nav.quatre button{border-radius:22px}
+.pm-nav.quatre .pm-pastille{left:calc(50% + 6px)}
+.pm-nav.quatre .pm-point{left:calc(50% + 10px)}
+.pm-nav.quatre .pm-rond{width:26px;height:26px}
 .pm-souvenirs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .pm-souvenir{border:0;padding:0;cursor:pointer;position:relative;height:132px;border-radius:16px;overflow:hidden;background:#2c1b3a}
 .pm-souvenir.vide{border:3px dashed #6b4d83;background:none;display:flex;align-items:center;justify-content:center;color:#a98cc0;font:800 30px var(--pm-titre),sans-serif}
