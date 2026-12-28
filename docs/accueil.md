@@ -69,3 +69,25 @@ films tournés à deux. Maquette validée le 26 décembre (« tu peux mettre en 
   à la rétractation avant le paiement (CGV, article L221-28 13° du Code de la consommation).
 - Pour changer une page légale : modifier `legal/build.py` dans les fichiers du projet, puis recopier ici en gardant les adresses
   absolues (`/accueil/img/…`, `/legal/…`).
+
+## 28 décembre 2026 : « Tes messages prennent vie. »
+
+Demandé par le propriétaire, maquette validée le même jour : https://claude.ai/artifact/Pbf5PdGdbPSncBGouAr77k. Ce qui l'emporte sur la
+liste du 26 décembre. La page : `index.html`, `accueil.css`, `jeu.js` (et `commun.css`, `footer.css`, partagés avec les pages légales).
+
+1. **« Tes messages prennent vie. »** : les deux Mini-moi sur leur nuage, et leurs messages qui sortent en bulles (`DIT`, calé sur la vidéo).
+2. **« Une dispute ? Faites-en une scène. »** : western, film policier, telenovela. **Trois messages, huit secondes**, comme l'appli le permet
+   (`docs/univers/album.md` § 37). Le western et la telenovela sont tirés des essais de quinze secondes, sans rien tourner. Tribunal et espace
+   n'ont jamais été tournés : pas montrés.
+3. « Ce que tu ne dis pas, ton décor le montre. » : inchangé.
+4. **« Kilian a écrit sur ta vitre. »** : la buée des attentions (§ 36), à essuyer du doigt. De haut en bas, le doigt fait défiler la page.
+5. « Les grands jours, tournez votre film à deux. » : le film sur la Lune, en trois étapes.
+6. « Chaque proche, son décor. » : trois scènes au lieu de six.
+7. **« Invente un Mini-moi. »** : créer le sien, ce qu'il rapporte, le concours du mois. **Des crédits, jamais « un revenu » ni de l'argent.** Elle
+   suit l'interrupteur de l'onglet (`minisPourTous`, `docs/univers/onglet-mini-moi.md`) : `src/proxy.ts` pose un témoin d'une minute
+   (`clikme_minis`), que `jeu.js` lit.
+8. « Un selfie. Trois Mini-moi. » : 2,99 €. **Le prix d'un film (« dès 1,50 € ») n'est écrit que là.**
+
+- La phrase de Jade (maquette) attend son accord : elle n'est pas dans la page.
+- Pas montrés tant qu'ils sont éteints : le Super Mini-moi, les abonnements.
+- Essai : `mini-entree.mjs`.

@@ -50,6 +50,8 @@ le prix d'un film (`PERSONNES_POUR_UN_FILM`). Le gagnant du concours reçoit 40 
 Éteint pour tous : `MINIS_OUVERTS` dans `mini-crees.ts`, ou `CLIKME_MINIS=1` sur Vercel. Les Mini-moi du propriétaire (`?gestes=1`) l'ont
 déjà, avec six créations offertes (≈ 0,15 $ chacune, de vraies vidéos).
 
+La page d'accueil de clikme.fr suit le même interrupteur (« Invente un Mini-moi », `docs/accueil.md`) : ses prix et ses gains y sont écrits à la main.
+
 **Le plafond.** Google s'arrête vers 40 à 50 vidéos par jour pour toute l'appli. On en garde 8 pour cet onglet (`CREATIONS_PAR_JOUR`) ; au-delà,
 « le studio est plein aujourd'hui » se dit avant de payer. À monter en même temps que le compte Google.
 
