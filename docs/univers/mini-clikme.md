@@ -80,7 +80,7 @@ Sans réponse, c'est non. Majeurs seulement. Pas de cachet.
 |---|---|---|
 | Un ami vient au comptoir | gratuit | toujours en premier, un cadenas par ami venu |
 | Je reviens au comptoir | gratuit | un cadenas par semaine au plus |
-| Tout de suite | **2,99 €** | ce qui manque du trio (lui, son Ange, son Démon), **ou** un autre Mini-moi, **ou** un mouvement ; **9,90 €** tous ceux qui restent, quand il y gagne ; à vie |
+| Tout de suite | **2,99 €** le trio ; **12 crédits** le reste | (tout en crédits depuis le 28 décembre 2026, `album.md` § 22 ter) ce qui manque du trio (lui, son Ange, son Démon) en euros ; un autre Mini-moi, **ou** un mouvement, 12 crédits ; **40** tous ceux qui restent, quand il y gagne ; à vie |
 
 Prix TTC. Avant de payer : « J'ai 18 ans ou plus » ou « Un parent est d'accord », et une case obligatoire
 (il le veut tout de suite et perd son délai de 14 jours). Payé, un e-mail le confirme avant que rien se fabrique.
@@ -102,7 +102,7 @@ Sans commerçant : pas de place à garder pour un ami (il faut un comptoir). Un 
 ### 3.9 Les codes gratuits (24 décembre 2026)
 
 Le propriétaire crée ses codes dans `/admin/humain/codes`, les envoie (WhatsApp ou copier : le lien `/m?code=…` a le code dedans)
-et voit lesquels ont servi. Un code offre ce que 2,99 € achètent (le trio, un autre Mini-moi ou un mouvement), **une seule fois** ; pas le lot à 9,90 €.
+et voit lesquels ont servi. Un code offre ce que 2,99 € achètent (le trio, un autre Mini-moi ou un mouvement), **une seule fois** ; pas le lot des six.
 On le tape sur l'écran de paiement (« J'ai un code »), ou on y colle tout le message reçu : le code y est retrouvé. Vérifié, 0 €, sans Stripe, ni âge ni délai à accepter. `mini-codes-serveur.ts`.
 
 **Plusieurs types** (26 décembre 2026, Marius : « donner différents types de crédit, pour 2 euros, pour 2,99 euros ») : en créant un code,
@@ -137,7 +137,7 @@ son Démon**, avec un seul selfie : trois images, ≈ 0,15 $.
 - **Par clikme.fr** : plus de rôle à choisir. Le premier naît du selfie ; les deux autres se font à partir de lui pendant qu'il le
   découvre, même s'il ferme la page. Raté, le droit lui reste : il l'ouvre plus tard.
 - **Après un avis chez un pro** : un seul offert, au choix ; les deux autres ensemble pour 2,99 €.
-- **Héros, Détective, Showman, mouvements** : 2,99 € chacun.
+- **Héros, Détective, Showman, mouvements** : 12 crédits chacun (2,99 € jusqu'au 28 décembre 2026).
 - **Ceux d'avant** : `/admin/humain/codes` dit combien n'ont pas leur trio et ce que coûteraient les images. Le propriétaire
   appuie sur « Leur offrir » ; rien ne se fabrique avant que chacun les ouvre (`mini-trio-serveur.ts`).
 - Le code : `TRIO`, `lotDe`, `nomLot` (`mini-clikme.ts`), `fabriquerRoles` (`mini-places-serveur.ts`).
@@ -145,7 +145,7 @@ son Démon**, avec un seul selfie : trois images, ≈ 0,15 $.
 ### 3.12 Les Mini-moi pour rire (26 décembre 2026)
 
 Quatre de plus, à part des six, dans la galerie : « Moi à 80 ans » (en survêtement : lunettes, nœud papillon et canne sont refusés par
-Google, trop près d'un film connu), « Moi bébé », « Zombie du lundi », « Moi en diva ». Prix du propriétaire : **1,99 € un seul, 6,99 €
+Google, trop près d'un film connu), « Moi bébé », « Zombie du lundi », « Moi en diva ». Prix du propriétaire (8 et 28 crédits depuis le 28 décembre 2026) : **1,99 € un seul, 6,99 €
 les quatre**.
 
 - **L'essai** : gratuit, un jour, UN seul des quatre par personne, une fois (≈ 0,14 $ : une image et une vidéo) ; trente par jour pour toute
@@ -153,7 +153,7 @@ les quatre**.
   refabrique rien. `c.essaiRire` se souvient qu'il l'a eu.
 - **Son numéro** : la seule chose qu'il sait faire (`numero`, 3 s, filmé une fois). Il le joue en arrivant, quand on le touche, dans une
   conversation, et à la place des réactions des vidéos du jour.
-- **Où ils ne sont pas** : ni dans les 9,90 € des six, ni derrière un cadenas gagné, ni au choix chez le pro, ni pour le tout premier. Celui
+- **Où ils ne sont pas** : ni dans les 40 crédits des six, ni derrière un cadenas gagné, ni au choix chez le pro, ni pour le tout premier. Celui
   d'un essai ne se prête pas. Dans « Moi », il ne se filme pas en plus : c'est son image.
 
 Code : `RIRE_MINI` (`mini-clikme.ts`), `mini-rire-serveur.ts`, `PourRire` (`ouvrir.tsx`). Essai : `mini-rire.mjs`.
@@ -173,7 +173,7 @@ Code : `RIRE_MINI` (`mini-clikme.ts`), `mini-rire-serveur.ts`, `PourRire` (`ouvr
 - **Le clip** (`src/app/m/film.ts`) : avec sa voix (10 s au plus) ou sa vidéo (15 s au plus), le téléphone filme lui-même le
   canvas : 0 $, rien n'est envoyé. Sa voix et sa vidéo restent sur son téléphone ; le souvenir ne garde que l'image. Un
   téléphone qui ne sait pas filmer ne voit pas « Le dire avec ma voix ». Pas de voix dans une surprise à un ami (une image).
-- **Les mouvements** (`mini-mouvement-serveur.ts`, `src/app/m/marche.ts`) : un cadenas gagné ou 2,99 € en ouvre un, avec le
+- **Les mouvements** (`mini-mouvement-serveur.ts`, `src/app/m/marche.ts`) : un cadenas gagné ou 12 crédits en ouvre un, avec le
   Mini-moi qui joue à ce moment-là. Une image debout et une vidéo de 3 s sur fond vert (≈ 0,14 $) ; « À reculons » est « Il
   court vers toi » à l'envers, la même vidéo. Raté, le cadenas revient ; huit fabrications au plus par personne.
 - **La vidéo du jour** : retirée de « Créer » le 26 décembre 2026, elle est dans Messages (`album.md` § 30).

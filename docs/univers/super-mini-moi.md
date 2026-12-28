@@ -28,9 +28,8 @@ L'ami voit la même chose en ouvrant la conversation, depuis l'autre place. Touc
 
 ## 3. Le prix
 
-Écrit à un seul endroit du code : `PRIX_SUPER_CENTIMES` (`mini-clikme.ts`). Il passera en crédits plus tard (40 crédits, 10 €) : pas codé ici.
-
-**9,99 € une fois** (le propriétaire, 28 décembre 2026, 11 h 11). Vendu seul : ni dans les 9,90 €, ni gagné par un cadenas, ni offert par un
+**40 crédits (10 €), une fois** (`CREDITS_SUPER`, `mini-clikme.ts` ; `album.md` § 22 ter) ; c'était 9,99 € (le propriétaire, 28 décembre 2026,
+11 h 11), avant que tous les prix passent en crédits. Vendu seul : ni dans « Tous ceux qui manquent », ni gagné par un cadenas, ni offert par un
 avis, ni le tout premier. Les codes gratuits ne l'ouvrent pas, sauf pour les Mini-moi du propriétaire (`?gestes=1`).
 
 ## 4. Ce qu'on fabrique
@@ -39,7 +38,7 @@ Son image assise se fait quand il l'ouvre. Puis il **s'entraîne** tout seul (`e
 vidéos de 3 s en 360p. **≈ 0,75 $ en tout, une seule fois**, pour tous ses amis. Quatorze vidéos par jour pour toute l'appli (deux Super
 Mini-moi) : au-delà, la suite se tourne le lendemain.
 
-**Le vrai délai se dit avant de payer** (`super-delai`, `delai-super.tsx`), sur la carte et au-dessus du bouton « Payer », qui attend de le connaître :
+**Le vrai délai se dit avant de payer** (`super-delai`, `delai-super.tsx`), sur la carte et au-dessus du bouton « Prendre », qui attend de le connaître :
 les vidéos déjà tournées aujourd'hui, plus celles des gens qui attendent, plus les siennes, à quatorze par jour. Chacun passe à son tour
 (`mini/_super/attente/<id>.json`) ; qui ne revient pas pendant deux jours ne retient plus la place. Pour augmenter : `PRISES_SUPER_PAR_JOUR`.
 

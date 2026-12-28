@@ -2,7 +2,7 @@
 // faux Stripe (0 $).
 //
 // Rose essaie le bébé (gratuit, un jour, un seul des quatre) : une image, puis son numéro filmé une fois, qui se joue tout seul. Le jour
-// passe : il s'en va, et le garder ne refabrique rien. Les quatre d'un coup : 6,99 €. Puis les gardes.
+// passe : il s'en va, et le garder ne refabrique rien. Les quatre d'un coup : 28 crédits. Puis les gardes.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
 import { FAUX, ia, mini, poser, poserCarnet, surScene, tournerRush, vrai } from "./mini-commun.mjs";
@@ -53,7 +53,7 @@ vrai((await p.locator(".pm-cr-six.quatre [data-coffre]").evaluateAll((x) => x.ma
 await vue("1-galerie");
 await p.click("[data-coffre=bebe]");
 await p.waitForSelector("[data-pour-rire=bebe]");
-vrai((await p.innerText("[data-le-garder]")).includes("1,99 €") && (await p.locator("[data-essayer]").count()) === 1, "l'essayer, ou le garder pour 1,99 €");
+vrai((await p.innerText("[data-le-garder]")).match(/8\scrédits \(2\s€\)/) && (await p.locator("[data-essayer]").count()) === 1, "l'essayer, ou le garder pour 8 crédits");
 await vue("2-l-essayer");
 await p.click("[data-essayer]");
 await p.waitForSelector("[data-il-est-a-toi=bebe]", { timeout: 60_000 });
@@ -83,7 +83,7 @@ let r = await mini(ROSE, "essayer-rire", { role: "diva" });
 vrai(r.statut === 409 && (await images()) === deja.images + 1, "un seul essai, un seul des quatre");
 vrai((await mini(ROSE, "ouvrir", { role: "zombie" })).statut === 402 && (await mini(ROSE, "essayer-rire", { role: "heros" })).statut === 400, "ni par un cadenas, ni un des six");
 vrai((await mini(ROSE, "preter", { role: "bebe", oui: true })).statut === 400, "celui de l'essai ne se prête pas");
-vrai((await mini(TOM, "acheter", { role: "vieux", tous: false, renonce: true })).statut === 400, "l'âge et la case comptent ici aussi");
+vrai((await mini(TOM, "acheter", { role: "vieux", accord: "majeur", renonce: true })).statut === 400 && (await mini(TOM, "prendre", { role: "vieux" })).statut === 402, "plus rien pour rire en euros ; et sans crédits, non");
 
 // ─── avec un ami : il ne sait faire que son numéro ───
 vrai((await mini(ROSE, "reagir", { ami: ID.TOM, geste: "bisou", role: "bebe" })).statut === 400, "pas de bisou avec le bébé");
@@ -92,6 +92,8 @@ const recu = (await mini(TOM, "fil", { ami: ID.ROSE })).fil.messages.at(-1);
 vrai(r.statut === 200 && recu.quoi === "geste" && Boolean(recu.clip), "son numéro part chez Tom, déjà filmé");
 
 // ─── le jour est passé ───
+await poser(`_credits/${ID.ROSE}/offre-essai_9.json`, {});
+await poser(`_credits/${ID.TOM}/offre-essai_30.json`, {});
 const c = await lire(ID.ROSE);
 const hier = new Date(Date.now() - 1000).toISOString();
 c.roles.bebe.fin = c.essaiRire.fin = hier;
@@ -106,14 +108,14 @@ await p.waitForSelector("[data-pour-rire=bebe]");
 vrai(!(await p.locator("[data-essayer]").count()), "le garder, ou rien");
 await vue("6-le-garder");
 await p.click("[data-le-garder]");
-vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "199,699", "1,99 € celui-là, 6,99 € les quatre");
+vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "8,28", "8 crédits celui-là, 28 les quatre");
+await p.waitForSelector("[data-payer=credits]");
+vrai(/Tu as 9\scrédits, il t’en restera 1/.test(await p.innerText("[data-mes-credits]")) && !(await p.locator("[data-renonce]").count()), "ce qu'elle a, ce qu'il lui restera ; pas de page de paiement");
 await vue("7-payer");
-await p.click("[data-renonce]");
-await p.click("[data-accord=majeur]");
 await p.click("[data-payer]");
 await p.waitForSelector("[data-il-est-a-toi=bebe]", { timeout: 60_000 });
 vrai((await p.innerText("[data-il-est-a-toi]")).includes("Il est à toi") && (await images()) === deja.images + 1 && (await films()).length === deja.films + 1, "payé : à elle tout de suite, rien ne se refabrique");
-vrai((await ia()).includes("STRIPE 199 mini-clikme"), "1,99 € chez Stripe");
+vrai((await mini(ROSE, "mes-credits")).credits.solde === 1 && !(await ia()).some((x) => x.startsWith("STRIPE")), "8 crédits de moins, rien chez Stripe");
 e = await etat(ROSE);
 vrai(e.roles.some((x) => x.cle === "bebe") && e.rire.essai === null, "il est vraiment à elle");
 await mini(ROSE, "etat");
@@ -122,14 +124,13 @@ await mini(ROSE, "etat");
 await ouvrir(TOM);
 await surScene(p, "vieux");
 await p.click("[data-le-garder]");
-await p.click("[data-prix='699']");
-await p.click("[data-renonce]");
-await p.click("[data-accord=majeur]");
-vrai((await p.innerText("[data-payer]")).includes("6,99 €"), "« Payer 6,99 € »");
+await p.click("[data-prix='28']");
+await p.waitForSelector("[data-payer=credits]");
+vrai(/Prendre pour 28\scrédits/.test(await p.innerText("[data-payer]")), "« Prendre pour 28 crédits »");
 await p.click("[data-payer]");
 await p.waitForSelector("[data-il-est-a-toi=vieux]", { timeout: 60_000 });
 e = await etat(TOM);
-vrai((await ia()).includes("STRIPE 699 mini-clikme") && e.droits.join() === "bebe,zombie,diva" && (await images()) === deja.images + 2, "6,99 € : le premier sort, les trois autres l'attendent");
+vrai((await mini(TOM, "mes-credits")).credits.solde === 2 && e.droits.join() === "bebe,zombie,diva" && (await images()) === deja.images + 2, "28 crédits : le premier sort, les trois autres l'attendent");
 vrai(/SAME person/.test((await ia()).filter((x) => x.startsWith("GIMAGE")).at(-1)) && (await jusqua(async () => (await films()).length === deja.films + 2)), "et son numéro se filme");
 await ouvrir(TOM);
 await surScene(p, "diva");
@@ -139,10 +140,10 @@ vrai((await etat(TOM)).droits.join() === "bebe,zombie", "chacun quand il l'ouvre
 
 // ─── ailleurs dans l'appli ───
 vrai((await mini("", "commencer", { role: "bebe", prenom: "Zoé", ville: "Dax" })).statut === 400, "le tout premier ne peut pas être un Mini-moi pour rire");
-r = await mini(LEA, "acheter", { role: "heros", tous: true, renonce: true, accord: "majeur" });
-vrai(r.statut === 200 && (await ia()).includes("STRIPE 990 mini-clikme"), "l'offre des six n'a pas changé");
-await fetch(r.url);
-vrai((await etat(LEA)).droits.length === 5, "9,90 € : les cinq autres, aucun pour rire");
+await poser(`_credits/${ID.LEA}/offre-essai_40.json`, {});
+r = await mini(LEA, "prendre", { role: "heros", tous: true });
+vrai(r.statut === 200 && (await mini(LEA, "mes-credits")).credits.solde === 0, "tous les autres : 40 crédits");
+vrai((await etat(LEA)).droits.length === 5, "les cinq autres, aucun pour rire");
 vrai((await mini(TOM, "effacer")).statut === 200 && !(await fetch(`${FAUX}/storage/v1/object/figurines-clients/mini/${ID.TOM}/roles/vieux/mini.webp`)).ok, "tout effacer : eux aussi");
 // ─── petit téléphone, et qui joue dans « Moi » ───
 await ouvrir(ROSE);

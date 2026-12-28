@@ -17,11 +17,12 @@ export const metadata: Metadata = metaPartage({ titre: `Mes crédits — ${MARQU
 export default async function Page({ searchParams }: { searchParams: Promise<{ commande?: string; annule?: string }> }) {
   if (!miniAllumee()) notFound();
   const sp = await searchParams;
-  if (sp.annule) return <RetourCredits titre="Rien n’a été payé" mot="Ton idée t’attend toujours." paye={false} />;
+  if (sp.annule) return <RetourCredits titre="Rien n’a été payé" mot="Tout t’attend, comme avant." paye={false} />;
   const r = await verifierAchatCredits(createAdminClient(), String(sp.commande ?? ""));
   if ("erreur" in r) return <RetourCredits titre="Paiement pas trouvé" mot={r.erreur} paye={false} />;
-  if (r.credits === PREMIER_FILM) return <RetourCredits titre="Ton film est payé" mot="Vos deux Mini-moi sont prêts. S’il rate, tes crédits te sont rendus." ami={r.ami} paye />;
-  if (r.formule) return <RetourCredits titre="Ton abonnement a commencé" mot={`De quoi tourner ${filmsEnMots(r.credits)}, ce mois-ci.`} ami={r.ami} abonne paye />;
+  if (r.credits === PREMIER_FILM) return <RetourCredits titre="Ton film est payé" mot="Vos deux Mini-moi sont prêts. S’il rate, tes crédits te sont rendus." ami={r.ami} pour={r.pour} paye />;
+  if (r.formule) return <RetourCredits titre="Ton abonnement a commencé" mot={`De quoi tourner ${filmsEnMots(r.credits)}, ce mois-ci.`} ami={r.ami} pour={r.pour} abonne paye />;
+  if (r.pour) return <RetourCredits titre={`${enCredits(r.credits)} de plus, merci\u00a0!`} mot="Ils n’ont pas de date limite." pour={r.pour} paye />;
   const { reste } = enFilms(r.credits);
-  return <RetourCredits titre={`${enCredits(r.credits)} de plus, merci\u00a0!`} mot={`De quoi tourner ${filmsEnMots(r.credits)}${reste ? `. Et ${enCredits(reste)} d’avance pour le suivant` : ""}.`} ami={r.ami} paye />;
+  return <RetourCredits titre={`${enCredits(r.credits)} de plus, merci\u00a0!`} mot={`De quoi tourner ${filmsEnMots(r.credits)}${reste ? `. Et ${enCredits(reste)} d’avance pour le suivant` : ""}.`} ami={r.ami} pour={r.pour} paye />;
 }

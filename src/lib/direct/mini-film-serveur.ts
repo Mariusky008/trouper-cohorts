@@ -13,7 +13,7 @@ import { agrandir, filmPetit, suivreAgrandissement, type Agrandissement } from "
 import { aboOuvert, enCours, relireAbo } from "./mini-abo-serveur";
 import { rattraperCredits } from "./mini-credits-achat-serveur";
 import { ajouterCredits, compte, depenserCredits, rendreCredits, solde } from "./mini-credits-serveur";
-import { CREDITS_ESSAI, FILMS_PAR_JOUR, FILMS_PAR_PERSONNE, IDEE_MAX, RETARD_BULLE, SECONDES, creditsDuFilm, lirePlace, momentsDeScene, type Duree, type PlaceBulle, type StyleScene } from "./mini-film";
+import { CREDITS_ESSAI, FILMS_PAR_JOUR, FILMS_PAR_PERSONNE, IDEE_MAX, RETARD_BULLE, SECONDES, creditsDuFilm, lirePlace, momentsDeScene, type Duree, type PlaceBulle, type StyleScene, type MesCredits } from "./mini-film";
 import { FONDS, MONDE_OUVERT, fondDuMonde } from "./mini-monde";
 import { motInterdit } from "./mots-interdits";
 import { baseGoogle, cleGoogle, commanderUneVideoGoogle, suivreChezGoogle } from "./pieces-vivantes-serveur";
@@ -47,7 +47,7 @@ const poserUneFois = async (supabase: Supabase, chemin: string, o: unknown) => !
 
 /** 🧪 Les deux Mini-moi du propriétaire partagent une bourse offerte, dépensée d'abord ; puis la sienne, achetée. */
 export const boursesDe = (c: Carnet) => (c.essaiGestes ? ["essai", c.id] : [c.id]);
-export async function creditsDe(supabase: Supabase, c: Carnet): Promise<{ solde: number; premier: boolean; abonnement: boolean }> {
+export async function creditsDe(supabase: Supabase, c: Carnet): Promise<MesCredits> {
   await rattraperCredits(supabase, c).catch(() => undefined);
   // (📅 son mois a pu recommencer ; éteint, le passage du matin s'occupe des abonnés)
   const abonnement = aboOuvert() && !enCours(await relireAbo(supabase, c.id));

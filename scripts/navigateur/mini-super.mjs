@@ -1,6 +1,6 @@
 // 🌟 LE PETIT CLIKME : LE SUPER MINI-MOI (`docs/univers/super-mini-moi.md`), contre le faux Supabase, ses faux moteurs et son faux Stripe (0 $).
 //
-// Rose l'achète (9,99 €, seul, sans cadenas ni offre) : une image, puis il s'entraîne (deux images, sept vidéos, une seule fois). Dans sa
+// Rose le prend (40 crédits, seul, sans cadenas ni offre) : une image, puis il s'entraîne (deux images, sept vidéos, une seule fois). Dans sa
 // conversation avec Tom, elle touche un message : le soulever, le casser, se moquer. Chez Tom, il s'envole de l'autre place. Puis les
 // gardes. `ESSAI_RUSHES=<dossier>` : avec de vraies vidéos (envolee, vole, atterrit, porte, poing, gna, splatch .mp4) et `super.webp`.
 import fs from "node:fs";
@@ -54,13 +54,13 @@ vrai((await p.locator(".pm-cr-six.super [data-coffre]").evaluateAll((x) => x.map
 await vue(p, "1-galerie");
 await p.click("[data-coffre=super]");
 await p.waitForSelector("[data-a-ouvrir=super]");
-vrai(!(await p.locator("[data-j-ouvre],[data-facon=ami],[data-facon=retour]").count()) && (await p.innerText("[data-facon=achat]")).includes("9,99 €"), "9,99 €, et rien d'autre : ni cadenas, ni ami, ni retour");
+vrai(!(await p.locator("[data-j-ouvre],[data-facon=ami],[data-facon=retour]").count()) && /40\scrédits \(10\s€\)/.test(await p.innerText("[data-facon=achat]")), "40 crédits, et rien d'autre : ni cadenas, ni ami, ni retour");
 const delai = (n) => p.waitForSelector(`[data-delai-super="${n}"]`);
 await delai(0);
 vrai(/dizaine de minutes/.test(await p.innerText("[data-delai-super]")), "son vrai délai, avant de payer : tout de suite");
 await vue(p, "2-vendre");
 await p.click("[data-facon=achat]");
-vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "999", "un seul prix, sans lot");
+vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "40", "un seul prix, sans lot");
 await delai(0);
 for (const f of tournees) await poser(f, {});
 vrai((await mini(ROSE, "super-delai")).jours === 1, "huit vidéos déjà tournées aujourd'hui : prêt demain");
@@ -83,13 +83,19 @@ await surScene(p);
 await p.click("[data-coffre=super]");
 await p.click("[data-facon=achat]");
 await delai(0);
-await p.click("[data-renonce]");
-await p.click("[data-accord=majeur]");
+vrai((await p.getAttribute("[data-payer]", "data-payer")) === "en-avoir" && (await mini(ROSE, "prendre", { role: "super" })).statut === 402, "sans crédits, il ne se prend pas");
+await poser(`_credits/${ID.ROSE}/offre-essai_40.json`, {});
+await p.reload({ waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
+await surScene(p);
+await p.click("[data-coffre=super]");
+await p.click("[data-facon=achat]");
+await p.waitForSelector("[data-payer=credits]:enabled");
 await vue(p, "3-payer");
 vrai((await mini(ROSE, "ouvrir", { role: "super" })).statut === 402, "un cadenas gagné ne l'ouvre pas");
 await p.click("[data-payer]");
 await p.waitForSelector("[data-il-est-a-toi=super]", { timeout: 60_000 });
-vrai((await ia()).includes("STRIPE 999 mini-clikme"), "9,99 € chez Stripe");
+vrai((await mini(ROSE, "mes-credits")).credits.solde === 0 && !(await ia()).some((x) => x.startsWith("STRIPE")), "40 crédits de moins, rien chez Stripe");
 await vue(p, "4-il-est-a-toi");
 
 // ─── il s'entraîne : une seule fois, même avec deux téléphones ouverts ───

@@ -63,7 +63,7 @@ export function Naissance({ c, jeton, ne, effacer }: { c: CarnetPublic; jeton: s
             ne(r.carnet);
           });
         }}
-        acheter={(_, accord) => {
+        acheter={(accord) => {
           setErreur("");
           setAttente("On ouvre le paiement…");
           void acheterLePremier(jeton, role, accord).then((refus) => {

@@ -5,8 +5,8 @@
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
  * (🎬 § 21) `film` {ami, idee, haute} ; (🪙 § 22) `acheter-credits` {ami, credits, accord, renonce} rend la page de paiement ; `code-credits` {ami, code}.
  * (📅 § 22 bis) `s-abonner` {ami, formule, accord, renonce} et `changer-carte` rendent une page de Stripe ; `mon-abonnement`, `arreter-abonnement` {arrete}.
- * (🎁 § 25) `offrir` {id, renonce, accord} : son Mini-moi, à un ami sans compte ; rend la page de paiement.
- * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
+ * (🎁 § 25) `offrir` {id} : son Mini-moi, à un ami sans compte, pour 12 crédits. (🪙 § 22 ter) `mes-credits` ; `prendre` {role, tous} : payé avec ses crédits.
+ * (MC4) `acheter` {role, renonce, accord} rend la page de paiement du trio ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `envoyer-scene` {ami, image} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
  * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`.
@@ -39,6 +39,8 @@ import { repondreFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { ouvrirMouvement, suivreMouvements } from "@/lib/direct/mini-mouvement-serveur";
 import { aboPublic, arreterAbo, changerDeCarte } from "@/lib/direct/mini-abo-serveur";
 import { acheterCredits, sAbonner } from "@/lib/direct/mini-credits-achat-serveur";
+import { creditsDe } from "@/lib/direct/mini-film-serveur";
+import { prendreEnCredits } from "@/lib/direct/mini-boutique-serveur";
 import { acheterMini, rattraperAchats } from "@/lib/direct/mini-achat-serveur";
 import { auComptoir, comptoirPublic, fabriquerRoles, ouvrirRole, placeEnvoyee, placePublique, preparerPlaces, reserverPlace } from "@/lib/direct/mini-places-serveur";
 import { coller, essayerAlbum, jeter, pasEnvie } from "@/lib/direct/mini-album-serveur";
@@ -225,8 +227,14 @@ export async function POST(request: Request) {
     } else if (action === "suivre-mouvements") {
       c = await suivreMouvements(supabase, c);
     } else if (action === "acheter") {
-      const r = await acheterMini(supabase, c, { role: p?.role, tous: p?.tous === true, renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
+      const r = await acheterMini(supabase, c, { role: p?.role, renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
+    } else if (action === "mes-credits") {
+      return NextResponse.json({ ok: true, credits: await creditsDe(supabase, c) });
+    } else if (action === "prendre") {
+      const r = await prendreEnCredits(supabase, c, { role: p?.role, tous: p?.tous === true });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
     } else if (action === "utiliser-code") {
       const ip = adresse(request);
       const r = await utiliserCode(supabase, c, { code: p?.code, role: p?.role, ip });
@@ -278,8 +286,10 @@ export async function POST(request: Request) {
       const r = await vivreAttention(supabase, c, p?.ami, p?.message, p?.oui);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "offrir") {
-      const r = await offrirSonMiniMoi(supabase, c, p?.id, { renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
-      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
+      // (une page ouverte avant le 28 décembre 2026 annonce encore 2,99 € : on ne lui prend pas ses crédits)
+      if (p?.accord !== undefined) return non("Les prix ont changé. Recharge la page, puis réessaie.");
+      const r = await offrirSonMiniMoi(supabase, c, p?.id);
+      if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "film") {
       // (une page ouverte avant le 28 décembre 2026 demande encore des secondes, à l'ancien prix)
       if (p?.secondes !== undefined) return NextResponse.json({ error: "Les films ont changé. Recharge la page, puis réessaie." }, { status: 400 });
@@ -291,10 +301,10 @@ export async function POST(request: Request) {
       const r = await partagerFilm(supabase, c, p?.ami, p?.film, p?.oui !== false);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "acheter-credits") {
-      const r = await acheterCredits(supabase, c, { ami: p?.ami, credits: p?.credits, accord: p?.accord, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      const r = await acheterCredits(supabase, c, { ami: p?.ami, pour: p?.pour, credits: p?.credits, accord: p?.accord, renonce: p?.renonce === true, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "s-abonner") {
-      const r = await sAbonner(supabase, c, { ami: p?.ami, formule: p?.formule, accord: p?.accord, renonce: p?.renonce === true, origine: new URL(request.url).origin });
+      const r = await sAbonner(supabase, c, { ami: p?.ami, pour: p?.pour, formule: p?.formule, accord: p?.accord, renonce: p?.renonce === true, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "mon-abonnement") {
       return NextResponse.json({ ok: true, abo: await aboPublic(supabase, c) });
@@ -309,7 +319,8 @@ export async function POST(request: Request) {
       if (!MONDE_OUVERT) return non("Pas encore ouvert.", 409);
       const r = await utiliserCodeCredits(supabase, c, { code: p?.code, ip: adresse(request) });
       if ("erreur" in r) return non(r.erreur, r.statut);
-      const f = await filPublic(supabase, c, p?.ami);
+      if (!p?.ami) return NextResponse.json({ ok: true, credits: await creditsDe(supabase, c) });
+      const f = await filPublic(supabase, c, p.ami);
       return "erreur" in f ? non(f.erreur, f.statut) : NextResponse.json({ ok: true, fil: f.fil });
     } else if (action === "gestes-ici") {
       const r = await gestesIci(supabase, c, p?.ami, p?.oui === true);

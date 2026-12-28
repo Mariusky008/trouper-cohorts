@@ -5,7 +5,8 @@
  * comptoir, je paie, je l'essaie ; puis « Il est à toi ».
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { PRIX_RIRE_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, codeDansTexte, codeLisible, SUPER_MINI, estRoleRire, estRoleSuper, lotDe, mouvementMini, nomCible, nomLot, prixDe, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
+import { CREDITS_RIRE, PRIX_MINI_CENTIMES, RIRE_MINI, ROLES_MINI, SUPER_MINI, TRIO, codeDansTexte, codeLisible, creditsPour, enEurosSeulement, estRoleRire, estRoleSuper, lotDe, mouvementMini, nomCible, nomLot, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
+import { enCredits, enCreditsEtEuros, enEuros as creditsEnEuros } from "@/lib/direct/mini-film";
 import { appelMini } from "../appel";
 import { Eclats, PleineScene } from "../pleine";
 import { quandPret } from "@/lib/direct/mini-super";
@@ -49,13 +50,14 @@ export async function acheterLePremier(jeton: string, role: RoleMini, accord: "m
   return "";
 }
 
-/** `premier` : ses tout premiers Mini-moi, sans avis chez un pro (le trio). */
-export function Payer({ c, role, premier, code: recu = "", retour, acheter, offrir, attente, erreur, children }: { c: Pick<CarnetPublic, "roles" | "role" | "droits"> & { rire?: CarnetPublic["rire"] }; role: Cible; premier?: boolean; /** 🎁 (le code déjà dans son lien) */ code?: string; offrir: (code: string) => void; children?: ReactNode; retour?: () => void; acheter: (tous: boolean, accord: "majeur" | "parent") => void; attente: string; erreur: string }) {
+/** `premier` : ses tout premiers Mini-moi, sans avis chez un pro (le trio). Le trio se paie en euros ; le reste, avec ses crédits (`caisse`). */
+export function Payer({ c, role, premier, code: recu = "", tous: dabordTous = false, caisse, retour, acheter, offrir, attente, erreur, children }: { c: Pick<CarnetPublic, "roles" | "role" | "droits"> & { rire?: CarnetPublic["rire"] }; role: Cible; premier?: boolean; /** 🎁 (le code déjà dans son lien) */ code?: string; offrir: (code: string) => void; children?: ReactNode; retour?: () => void; /** les euros : la page de paiement */ acheter: (accord: "majeur" | "parent") => void; /** 🪙 les crédits ; `solde` `null` : pas encore lu */ caisse?: { solde: number | null; prendre: (tous: boolean) => void; enAvoir: (ilFaut: number, tous: boolean) => void }; /** « tous » déjà choisi */ tous?: boolean; attente: string; erreur: string }) {
   const fermes = fermesAvecLui(c, role);
   const lot = mouvementMini(role) ? [] : lotDe(fermes, role as RoleMini, premier);
   const unSuper = estRoleSuper(role);
   const delai = useDelaiSuper(unSuper);
-  const [tous, setTous] = useState(false);
+  const euros = premier || enEurosSeulement(role) || !caisse;
+  const [tous, setTous] = useState(dabordTous && !euros);
   const [renonce, setRenonce] = useState(false);
   const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
   const [code, setCode] = useState(recu);
@@ -75,7 +77,11 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
       parti = true;
     };
   }, [entier]);
-  const prix = [{ tous: false, nom: lot.length > 1 ? nomLot(lot) : nomCible(role), centimes: prixDe(role, false) }, ...(!premier && !mouvementMini(role) && tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes.length]}`, centimes: prixDe(role, true) }] : [])];
+  const prix = [{ tous: false, nom: lot.length > 1 ? nomLot(lot) : nomCible(role), credits: creditsPour(role, false) }, ...(!euros && !mouvementMini(role) && tousAuPrix(fermes) ? [{ tous: true, nom: `Les ${EN_LETTRES[fermes.length]}`, credits: creditsPour(role, true) }] : [])];
+  const enMots = (n: number) => (euros ? enEuros(PRIX_MINI_CENTIMES) : enCredits(n));
+  const ilFaut = creditsPour(role, tous);
+  const solde = caisse?.solde ?? null;
+  const assez = solde !== null && solde >= ilFaut;
   const nomme = offert ? "Offert avec ton code" : "Payé une fois, sans abonnement";
   return (
     <PleineScene decor={lot.length > 1 || mouvementMini(role) ? "normal" : (role as RoleMini)} retour={retour} attente={attente} outils={outils} vue={<EnVitrine c={c} cible={role} trio={lot.length > 1} dit={premier ? "Il nous manque ta tête !" : lot.length > 1 ? "On arrive !" : "Tu ne le regretteras pas."} bas={outils} />}>
@@ -86,17 +92,22 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
           </p>
         ) : null}
         {(offert ? prix.slice(0, 1) : prix).map((p) => (
-          <button key={p.nom} type="button" className={prix.length > 1 && !offert ? "pm-cr-prix" : "pm-cr-prix seul"} aria-pressed={offert || tous === p.tous} onClick={() => setTous(p.tous)} data-prix={p.centimes}>
+          <button key={p.nom} type="button" className={prix.length > 1 && !offert ? "pm-cr-prix" : "pm-cr-prix seul"} aria-pressed={offert || tous === p.tous} onClick={() => setTous(p.tous)} data-prix={euros ? PRIX_MINI_CENTIMES : p.credits}>
             <span>{p.nom}</span>
             <span>
-              {offert ? <s style={{ opacity: 0.6, marginRight: 10 }}>{enEuros(p.centimes)}</s> : null}
-              {enEuros(offert ? 0 : p.centimes)}
+              {offert ? <s style={{ opacity: 0.6, marginRight: 10 }}>{enMots(p.credits)}</s> : null}
+              {offert ? enEuros(0) : enMots(p.credits)}
+              {offert || euros ? null : <small style={{ display: "block", color: "#fff", textAlign: "right" }}>soit {creditsEnEuros(p.credits)}</small>}
             </span>
           </button>
         ))}
         {unSuper ? <DelaiSuper jours={delai} /> : null}
         <small>{nomme}</small>
-        {offert ? null : (
+        {offert ? null : !euros ? (
+          <p className="pm-cr-dit" role="status" data-mes-credits={solde ?? ""}>
+            {solde === null ? "On compte tes crédits…" : assez ? `Tu as ${enCredits(solde)}, il t’en restera ${solde - ilFaut}.` : `Tu en as ${solde}, il t’en manque ${ilFaut - solde}.`}
+          </p>
+        ) : (
           <>
             <div className="pm-cr-choix" role="group" aria-label="Ton âge">
               <button type="button" aria-pressed={accord === "majeur"} onClick={() => setAccord("majeur")} data-accord="majeur">
@@ -112,8 +123,8 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
             </label>
           </>
         )}
-        <button type="button" className="pm-cr-btn or" disabled={!offert && (Boolean(code.trim()) || !renonce || !accord || (unSuper && typeof delai !== "number"))} onClick={() => (offert ? offrir(entier) : accord && acheter(tous, accord))} data-payer>
-          {offert ? "L’avoir gratuitement" : `Payer ${enEuros(prixDe(role, tous))}`}
+        <button type="button" className="pm-cr-btn or" disabled={!offert && (Boolean(code.trim()) || (euros ? !renonce || !accord : solde === null) || (unSuper && typeof delai !== "number"))} onClick={() => (offert ? offrir(entier) : !euros ? (assez ? caisse?.prendre(tous) : caisse?.enAvoir(ilFaut, tous)) : accord && acheter(accord))} data-payer={offert || euros ? "" : assez ? "credits" : "en-avoir"}>
+          {offert ? "L’avoir gratuitement" : euros ? `Payer ${enEuros(PRIX_MINI_CENTIMES)}` : solde === null || assez ? `Prendre pour ${enCredits(ilFaut)}` : "Avoir des crédits"}
         </button>
         <input
           className="pm-cr-code"
@@ -166,7 +177,7 @@ export function PourRire({ c, role, retour, essayer, garder, attente, erreur }: 
       ) : null}
       {c.vente ? (
         <button type="button" className={c.rire.peut ? "pm-cr-btn verre" : "pm-cr-btn or"} onClick={garder} data-le-garder>
-          Le garder pour toujours : {enEuros(PRIX_RIRE_CENTIMES)}
+          Le garder pour {enCreditsEtEuros(CREDITS_RIRE)}
         </button>
       ) : null}
     </PleineScene>

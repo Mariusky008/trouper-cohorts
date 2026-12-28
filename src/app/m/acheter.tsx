@@ -2,12 +2,12 @@
 
 /**
  * 🪙 L'ÉCRAN D'ACHAT (`docs/univers/album.md` § 22, maquette https://claude.ai/artifact/KCmuqgVv4QWt88dAaM6YEE, validée le 28 décembre
- * 2026) : son premier film à 2 €, puis des crédits par 5 ou par 10 €, ou un abonnement (§ 22 bis, éteint pour l'instant). En plein écran : le choix, ce qu'il faut dire avant de payer, Stripe.
+ * 2026, refaite en crédits le même jour, § 22 ter) : son premier film à 2 €, puis des crédits par 5 ou par 10 €, ou un abonnement (§ 22 bis, éteint pour l'instant). En plein écran : le choix, ce qu'il faut dire avant de payer, Stripe.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { codeDansTexte, codeLisible } from "@/lib/direct/mini-clikme";
-import { FORMULES, MINI_DU_MOIS, PACKS, PREMIER_FILM, creditsDuFilm, enCredits, enEuros, enFilms, filmsEnMots, formuleDe, prixFormule, type CleFormule, type Qualite, type StyleScene } from "@/lib/direct/mini-film";
+import { CREDITS_MINI, codeDansTexte, codeLisible } from "@/lib/direct/mini-clikme";
+import { FORMULES, PACKS, PREMIER_FILM, creditsDuFilm, enCredits, enEuros, enFilms, filmsEnMots, formuleDe, packPour, prixFormule, type CleFormule, type Qualite, type StyleScene } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
 
 export type Accord = "majeur" | "parent";
@@ -42,20 +42,26 @@ export function reprendreAvantDePayer(ami: string): Reprise | null {
   }
 }
 
-const films = (credits: number) => `${enFilms(credits).films} films`;
-const enHaute = (credits: number) => `ou ${enFilms(credits).hautes} en haute qualité`;
+/** Ce qu'il peut faire avec : des films, ou des Mini-moi. */
+const aQuoi = (credits: number) => {
+  const minis = Math.floor(credits / CREDITS_MINI);
+  return `${enFilms(credits).films} films, ou ${minis > 1 ? minis : "un"} Mini-moi de plus`;
+};
 const detail = (credits: number) => `${enCredits(credits)} : ${filmsEnMots(credits)}. Sans date limite.`;
 
-export function AcheterDesCredits({ quoi, prenom, premier, abonnement, avant, retour, payer, offrir, vitrine }: Caisse & { quoi: "film" | "scene"; prenom: string; /** il n'a encore rien acheté */ premier: boolean; /** 📅 il peut s’abonner */ abonnement: boolean; avant: AvantDePayer; retour: () => void }) {
+/** 🪙 `solde` : ce qu'il a déjà. L'écran dit ce qui lui manque, et choisit le plus petit achat qui suffit. */
+export function AcheterDesCredits({ quoi, prenom = "", premier = false, solde, ilFaut, abonnement, retour, payer, offrir, vitrine, erreur = "" }: { quoi: "film" | "scene" | /** 🔓 dans la boutique */ "mini"; prenom?: string; /** il n'a encore rien acheté : son premier film est à 2 € */ premier?: boolean; solde: number; /** le prix de ce qu'il veut */ ilFaut: number; /** 📅 il peut s’abonner */ abonnement: boolean; retour: () => void; payer: (quoi: number | CleFormule, accord: Accord) => Promise<unknown>; offrir: Caisse["offrir"]; /** (avec le premier film) */ vitrine?: ReactNode; /** les mots du refus, quand rien d'autre ne les montre */ erreur?: string }) {
+  const manque = Math.max(0, ilFaut - solde);
   // (la haute qualité ne tient pas dans le premier film à 2 €)
-  const aDeux = premier && creditsDuFilm(avant.qualite) <= PREMIER_FILM;
+  const aDeux = premier && ilFaut <= PREMIER_FILM;
   const restera = enCredits(PREMIER_FILM - creditsDuFilm("normale"));
   const [ecran, setEcran] = useState<"premier" | "choix" | "code" | "payer">(aDeux ? "premier" : "choix");
-  const dAbord = abonnement ? FORMULES[0].cle : PACKS[0];
+  const dAbord = packPour(manque);
   const [achat, setAchat] = useState<number | CleFormule>(aDeux ? PREMIER_FILM : dAbord);
   const formule = typeof achat === "string" ? formuleDe(achat) : null;
   const credits = typeof achat === "number" ? achat : 0;
   const prix = formule ? `${prixFormule(formule)} par mois` : enEuros(credits);
+  const aura = solde + (formule?.credits ?? credits);
   const [age, setAge] = useState<Accord | null>(null);
   const [parent, setParent] = useState(false);
   // (⚖️ CGV § 6 : sans cette case, il garderait 14 jours pour se rétracter même après un film tourné)
@@ -102,44 +108,39 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, avant, re
         <button type="button" className="lien code" onClick={() => setEcran("code")} data-j-ai-un-code>
           J’ai un code
         </button>
-        <h1>{premier ? "Combien de films ?" : "Encore des films ?"}</h1>
-        {abonnement ? (
-          <>
-            <div className="mois">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {MINI_DU_MOIS ? <img src={MINI_DU_MOIS.image} alt={MINI_DU_MOIS.nom} /> : null}
-              <b>Chaque mois, un nouveau Mini-moi</b>
-              <span>Et tes films avec. Tu arrêtes quand tu veux.</span>
-            </div>
-            <div className="tuiles abo" role="group" aria-label="Quel abonnement">
-              {FORMULES.map((x) => (
-                <button key={x.cle} type="button" aria-pressed={achat === x.cle} onClick={() => setAchat(x.cle)} data-formule={x.cle}>
-                  <b>{prixFormule(x)}</b>
-                  <strong>{films(x.credits)}</strong>
-                  <small>{enHaute(x.credits)}, et le Mini-moi, par mois</small>
-                </button>
-              ))}
-            </div>
-            <h2>Ou sans abonnement</h2>
-          </>
-        ) : null}
+        <h1>{manque ? `Il te manque ${enCredits(manque)}` : "Avoir des crédits"}</h1>
+        <h2>Une fois</h2>
         <div className="tuiles" role="group" aria-label="Combien de crédits">
           {PACKS.map((x) => (
             <button key={x} type="button" aria-pressed={achat === x} onClick={() => setAchat(x)} data-pack={x}>
-              <b>{enEuros(x)}</b>
-              <strong>{films(x)}</strong>
-              <small>
-                {enHaute(x)}
-                {enFilms(x).reste ? `, et ${enCredits(enFilms(x).reste)} d’avance` : ""}
-              </small>
+              <b>{enCredits(x)}</b>
+              <strong>{enEuros(x)}</strong>
+              <small>{aQuoi(x)}</small>
             </button>
           ))}
         </div>
+        {abonnement ? (
+          <>
+            <h2>Chaque mois, avec le Mini-moi du mois en plus</h2>
+            <div className="tuiles abo" role="group" aria-label="Quel abonnement">
+              {FORMULES.map((x) => (
+                <button key={x.cle} type="button" aria-pressed={achat === x.cle} onClick={() => setAchat(x.cle)} data-formule={x.cle}>
+                  <b>{enCredits(x.credits)}</b>
+                  <strong>{prixFormule(x)} par mois</strong>
+                  <small>et le Mini-moi du mois, qui vaut {enEuros(CREDITS_MINI)}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
         <div className="pm-pousse" />
+        <p role="status" className="aura" data-aura={aura}>
+          {aura < ilFaut ? `Il t’en manquerait encore ${ilFaut - aura}.` : `Tu auras ${enCredits(aura)}.`}
+        </p>
         <button type="button" className="pm-btn" onClick={versPayer} data-continuer>
           {formule ? `M’abonner pour ${prix}` : `Continuer avec ${prix}`}
         </button>
-        <small>Un film dure 8 secondes. Tes crédits n’ont pas de date limite.</small>
+        <small>1 crédit vaut {enEuros(1)}. Tes crédits n’ont pas de date limite.{abonnement ? " L’abonnement s’arrête quand tu veux." : ""}</small>
       </div>
     ) : ecran === "code" ? (
       <form
@@ -214,7 +215,7 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, avant, re
           onClick={() => {
             if (!age || !bon) return;
             setPart(true);
-            void payer(achat, age, avant).finally(() => setPart(false));
+            void payer(achat, age).finally(() => setPart(false));
           }}
           data-payer-credits
         >
@@ -225,10 +226,15 @@ export function AcheterDesCredits({ quoi, prenom, premier, abonnement, avant, re
     );
   // (hors du panneau en verre : son flou garderait cet écran à l'intérieur)
   return createPortal(
-    <div className={`pm-dessus pm-achat ${ecran}`} role="dialog" aria-modal="true" aria-label={scene ? "Payer ta scène" : "Acheter des films"} data-acheter-credits={ecran}>
+    <div className={`pm-dessus pm-achat ${ecran}`} role="dialog" aria-modal="true" aria-label={scene ? "Payer ta scène" : "Avoir des crédits"} data-acheter-credits={ecran}>
       <button type="button" className="pm-fermer gauche" onClick={arriere} aria-label="Retour" data-retour-film>
         <Trace t="retour" />
       </button>
+      {erreur ? (
+        <p className="refus" role="alert">
+          {erreur}
+        </p>
+      ) : null}
       {dedans}
     </div>,
     document.querySelector(".pm") ?? document.body,
@@ -247,19 +253,16 @@ export const STYLES_ACHAT = `
 .pm-achat .lien{min-height:44px;padding:0 8px;border:0;background:none;color:#ffe27a;font:700 16px var(--pm-texte),sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .pm-achat .lien.code{position:absolute;z-index:6;right:12px;top:calc(13px + env(safe-area-inset-top))}
 .pm-achat .tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
-.pm-achat .tuiles button{min-height:132px;padding:16px 14px;border:3px solid #ffffff24;border-radius:22px;background:#2c1b3a;color:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px;font-family:var(--pm-texte),sans-serif}
+.pm-achat .tuiles button{min-height:124px;padding:16px 14px;border:3px solid #ffffff24;border-radius:22px;background:#2c1b3a;color:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px;font-family:var(--pm-texte),sans-serif}
 .pm-achat .tuiles [aria-pressed=true]{border-color:#ffe27a}
-.pm-achat .tuiles b{font-size:32px;line-height:1;font-weight:800;color:#ffe27a}
-.pm-achat .tuiles strong{margin-top:6px;font-size:19px;font-weight:800}
+.pm-achat .tuiles b{font-size:22px;line-height:1.15;font-weight:800;color:#ffe27a}
+.pm-achat .tuiles strong{font-size:16px;font-weight:800}
 .pm-achat .tuiles small{font-size:14px;line-height:1.3;font-weight:600;color:#f0e2f5}
 .pm-achat .tuiles.abo{margin-top:0}
 .pm-achat .tuiles.abo button{background:#4a1f52}
 .pm-achat h2{margin:4px 0 -8px;font:800 18px/1.2 var(--pm-texte),sans-serif;text-align:left}
-.pm-achat .mois{position:relative;flex:none;border-radius:22px;overflow:hidden;background:#7a1740;padding:20px 18px;display:flex;flex-direction:column;gap:6px}
-.pm-achat .mois:has(img){min-height:156px;padding-right:44%}
-.pm-achat .mois img{position:absolute;right:6px;bottom:0;height:92%;max-width:42%;object-fit:contain}
-.pm-achat .mois b{font-size:23px;line-height:1.15;font-weight:800;text-wrap:balance}
-.pm-achat .mois span{font-size:16px;line-height:1.35;font-weight:700;color:#ffe3ef}
+.pm-achat .aura{text-align:center;font-weight:700}
+.pm-achat .refus{position:absolute;z-index:7;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:14px 16px;border-radius:16px;background:#7a1740;color:#fff;font-weight:700;text-align:center}
 .pm-achat .majeurs{border-radius:18px;background:#2c1b3a;padding:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .pm-achat .majeurs p{color:#fff}
 .pm-achat .majeurs .lien{padding:0}
