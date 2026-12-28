@@ -31,7 +31,7 @@ import { NextResponse, after } from "next/server";
 import { abonnerMini, apres, couperMini, estRevenu } from "@/lib/direct/mini-notif-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estRoleRire, miniAllumee, type Carnet } from "@/lib/direct/mini-clikme";
-import { entrainerSuper } from "@/lib/direct/mini-super-serveur";
+import { delaiDuSuper, entrainerSuper } from "@/lib/direct/mini-super-serveur";
 import { essayerRire } from "@/lib/direct/mini-rire-serveur";
 import { carnetDuLien, carnetPublic, choisirRole, direFigurant, effacerCarnet, garderScene, retirerSouvenir } from "@/lib/direct/mini-clikme-serveur";
 import { changerMonde, demanderFilm, demanderRole, deposerChezAmi, ecrireMot, envoyerPiece, envoyerScene, envoyerSurprise, filPublic, gestesIci, partagerFilm, preter, quitterAmi, reagir, retirerPiece, retirerSurprise, voirSurprise } from "@/lib/direct/mini-amis-serveur";
@@ -85,6 +85,7 @@ export async function POST(request: Request) {
       const bon = await codeBon(supabase, p?.code, ip);
       return "erreur" in bon ? non(bon.erreur, bon.statut) : NextResponse.json({ ok: true });
     }
+    if (action === "super-delai") return NextResponse.json({ ok: true, jours: await delaiDuSuper(supabase) });
     if (action === "commencer") {
       const ip = adresse(request);
       // (🎁 un mauvais code n'ouvre rien)

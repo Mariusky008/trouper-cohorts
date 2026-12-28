@@ -14,6 +14,7 @@ import { ASSISE, type Pose } from "@/lib/direct/mini-scene";
 import { AU_REBORD, GRANDE } from "@/lib/direct/mini-scene-grande";
 import { Cadenas, Trace } from "../ecrans";
 import { chargerDemo, chargerMarche, type Marche } from "../marche";
+import { DelaiSuper, useDelaiSuper } from "./delai-super";
 import { FeuilleEnBas, PleineScene, Tete } from "../pleine";
 import { ToileGrande } from "../toile";
 import { RangeeAmis } from "./amis";
@@ -332,7 +333,7 @@ const A_VENDRE: Record<Exclude<RoleMini, RoleRire> | MouvementMini, { titre: str
   normal: { titre: "Toi, en Mini-moi", sous: "Avec ta tête.", dit: "Sors-moi de là !" },
   ange: { titre: "Ton Ange", sous: "La petite voix raisonnable.", dit: "Tu te lèves à 7 h." },
   demon: { titre: "Ton Démon", sous: "La petite voix qui t’entraîne.", dit: "Encore cinq minutes !" },
-  super: { titre: "Ton Super Mini-moi", sous: "Il soulève les messages de tes amis, les casse, ou les imite. Il apprend tout ça en quelques minutes, parfois jusqu’à demain.", dit: "Montre-moi un message." },
+  super: { titre: "Ton Super Mini-moi", sous: "Il soulève les messages de tes amis, les casse, ou les imite.", dit: "Montre-moi un message." },
   heros: { titre: "Ton Héros", sous: "Il s’assoit au-dessus de la ville.", dit: "Sors-moi de là !" },
   detective: { titre: "Ton Détective", sous: "Il enquête sur tes amis.", dit: "C’est louche…" },
   showman: { titre: "Ton Showman", sous: "Il fait le show à ta place.", dit: "Lumière sur moi !" },
@@ -368,6 +369,7 @@ export function Vendre({ c, cible, retour, attente, erreur, fabriquer, cadenas, 
   const arrive = c.seFabriquent.includes(x as RoleMini);
   // (les autres du même genre, encore fermés)
   const seul = estRoleSuper(x);
+  const delai = useDelaiSuper(seul);
   const autres: Cible[] = seul ? [] : m ? MOUVEMENTS_MINI.map((y) => y.cle).filter((y) => !c.mouvements.some((z) => z.cle === y)) : fermes.filter((r) => !TRIO.includes(r) || r === x);
   const chez = c.commerce.replace(/^chez\s+/i, "");
   const { titre, sous } = enVente(x);
@@ -378,6 +380,7 @@ export function Vendre({ c, cible, retour, attente, erreur, fabriquer, cadenas, 
           {trio ? nomLot(lot) : titre}
         </h1>
         <p>{trio ? "Ils ont toujours quelque chose à dire." : sous}</p>
+        {seul && !paye && !arrive ? <DelaiSuper jours={delai} /> : null}
       </div>
       {autres.length > 1 && !trio ? (
         <div className="pm-cr-bande noms centre" role="group" aria-label="Les autres">

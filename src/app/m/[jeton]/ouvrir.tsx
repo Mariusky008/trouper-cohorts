@@ -8,7 +8,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PRIX_RIRE_CENTIMES, RIRE_MINI, ROLES_MINI, TRIO, codeDansTexte, codeLisible, SUPER_MINI, estRoleRire, estRoleSuper, lotDe, mouvementMini, nomCible, nomLot, prixDe, roleMini, tousAuPrix, type CarnetPublic, type Cible, type RoleMini, type RoleRire } from "@/lib/direct/mini-clikme";
 import { appelMini } from "../appel";
 import { Eclats, PleineScene } from "../pleine";
+import { quandPret } from "@/lib/direct/mini-super";
 import { EnVitrine, enEuros } from "./creer";
+import { DelaiSuper, useDelaiSuper } from "./delai-super";
 
 const jourDe = (d: string) => new Date(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 /** Ceux qu'il n'a pas, ni payés. */
@@ -51,6 +53,8 @@ export async function acheterLePremier(jeton: string, role: RoleMini, accord: "m
 export function Payer({ c, role, premier, code: recu = "", retour, acheter, offrir, attente, erreur, children }: { c: Pick<CarnetPublic, "roles" | "role" | "droits"> & { rire?: CarnetPublic["rire"] }; role: Cible; premier?: boolean; /** 🎁 (le code déjà dans son lien) */ code?: string; offrir: (code: string) => void; children?: ReactNode; retour?: () => void; acheter: (tous: boolean, accord: "majeur" | "parent") => void; attente: string; erreur: string }) {
   const fermes = fermesAvecLui(c, role);
   const lot = mouvementMini(role) ? [] : lotDe(fermes, role as RoleMini, premier);
+  const unSuper = estRoleSuper(role);
+  const delai = useDelaiSuper(unSuper);
   const [tous, setTous] = useState(false);
   const [renonce, setRenonce] = useState(false);
   const [accord, setAccord] = useState<"majeur" | "parent" | null>(null);
@@ -90,6 +94,7 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
             </span>
           </button>
         ))}
+        {unSuper ? <DelaiSuper jours={delai} /> : null}
         <small>{nomme}</small>
         {offert ? null : (
           <>
@@ -107,7 +112,7 @@ export function Payer({ c, role, premier, code: recu = "", retour, acheter, offr
             </label>
           </>
         )}
-        <button type="button" className="pm-cr-btn or" disabled={!offert && (Boolean(code.trim()) || !renonce || !accord)} onClick={() => (offert ? offrir(entier) : accord && acheter(tous, accord))} data-payer>
+        <button type="button" className="pm-cr-btn or" disabled={!offert && (Boolean(code.trim()) || !renonce || !accord || (unSuper && typeof delai !== "number"))} onClick={() => (offert ? offrir(entier) : accord && acheter(tous, accord))} data-payer>
           {offert ? "L’avoir gratuitement" : `Payer ${enEuros(prixDe(role, tous))}`}
         </button>
         <input
@@ -199,7 +204,7 @@ export function IlEstAToi({ c, role, ecrire, voir }: { c: CarnetPublic; role: Ro
           </p>
         ) : estRoleSuper(r.cle) && c.pouvoirs?.entraine ? (
           <p role="status" data-il-s-entraine>
-            Il apprend ses pouvoirs. Compte quelques minutes, parfois jusqu’à demain : tu peux fermer la page.
+            Il apprend ses pouvoirs. {quandPret(c.pouvoirs.jours)} Tu peux fermer la page.
           </p>
         ) : c.droits.length ? (
           <p style={{ color: "#ffe27a", fontWeight: 800 }}>{c.droits.length > 1 ? `Encore ${c.droits.length} à ouvrir` : `Encore un à ouvrir : ${roleMini(c.droits[0]).nom}`}</p>

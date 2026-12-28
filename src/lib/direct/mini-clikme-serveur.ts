@@ -16,7 +16,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import { FICHIERS_MOUVEMENTS, mouvementsPublics } from "./mini-mouvement-serveur";
 import { mesGestes, oublierGestes, oublierVols } from "./mini-gestes-serveur";
-import { FICHIERS_SUPER, pouvoirsPublics } from "./mini-super-serveur";
+import { FICHIERS_SUPER, oublierAttente, pouvoirsPublics } from "./mini-super-serveur";
 import { FICHIERS_VIVANT, aFilmer, filmable, oublierVie, seFilme, viesPubliques } from "./mini-vivant-serveur";
 import { TOUS_LES_ROLES, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
 import { rirePublic, sansEssaiFini } from "./mini-rire-serveur";
@@ -272,6 +272,7 @@ export async function oublierAvis(supabase: Supabase, id: string, avis: string):
 export async function effacerDossier(supabase: Supabase, id: string): Promise<void> {
   if (!ID_MINI.test(id)) return;
   await oublierGestes(supabase, id);
+  await oublierAttente(supabase, id);
   const fichiers = [...TOUS_LES_ROLES.flatMap((r) => ["base.png", "mini.webp", "mini.json", ...FICHIERS_MOUVEMENTS, ...FICHIERS_VIVANT].map((n) => `${dossier(id)}/roles/${r.cle}/${n}`)), ...FICHIERS_SUPER.map((n) => `${dossier(id)}/roles/super/${n}`)];
   fichiers.push(`${dossier(id)}/album.json`, `${dossier(id)}/lettres.json`, `${dossier(id)}/garde.json`, `${dossier(id)}/passions.json`, `${dossier(id)}/chaines.json`, `${dossier(id)}/chaines-cherchees.json`);
   for (const d of ["souvenirs", "garde"]) {

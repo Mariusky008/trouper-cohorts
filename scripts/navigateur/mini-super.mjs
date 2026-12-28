@@ -42,6 +42,10 @@ const vue = async (p, nom) => {
 };
 const p = await telephone();
 
+const oter = (l) => fetch(`${FAUX}/storage/v1/object/figurines-clients`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ prefixes: l.map((x) => `mini/${x}`) }) });
+// (la journée est à moitié prise, puis quelqu'un attend déjà : le délai suit)
+const jourS = new Date().toISOString().slice(0, 10);
+const tournees = Array.from({ length: 8 }, (_, k) => `_super/${jourS}/essai-${k}.json`);
 // ─── la vente : à part, seul ───
 await p.goto(`${BASE}/m/${ROSE}`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=jouer]");
@@ -51,9 +55,34 @@ await vue(p, "1-galerie");
 await p.click("[data-coffre=super]");
 await p.waitForSelector("[data-a-ouvrir=super]");
 vrai(!(await p.locator("[data-j-ouvre],[data-facon=ami],[data-facon=retour]").count()) && (await p.innerText("[data-facon=achat]")).includes("9,99 €"), "9,99 €, et rien d'autre : ni cadenas, ni ami, ni retour");
+const delai = (n) => p.waitForSelector(`[data-delai-super="${n}"]`);
+await delai(0);
+vrai(/dizaine de minutes/.test(await p.innerText("[data-delai-super]")), "son vrai délai, avant de payer : tout de suite");
 await vue(p, "2-vendre");
 await p.click("[data-facon=achat]");
 vrai((await p.locator("[data-prix]").evaluateAll((x) => x.map((y) => y.dataset.prix).join())) === "999", "un seul prix, sans lot");
+await delai(0);
+for (const f of tournees) await poser(f, {});
+vrai((await mini(ROSE, "super-delai")).jours === 1, "huit vidéos déjà tournées aujourd'hui : prêt demain");
+const maintenant = new Date().toISOString();
+await poser("_super/attente/0f0f0f0f0f0f.json", { le: maintenant, vu: maintenant, reste: 14 });
+vrai((await mini(ROSE, "super-delai")).jours === 2, "et deux personnes devant : dans deux jours");
+await p.reload({ waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
+await surScene(p);
+await p.click("[data-coffre=super]");
+await delai(2);
+await vue(p, "2-vendre-plus-tard");
+await p.click("[data-facon=achat]");
+await delai(2);
+await vue(p, "3-payer-plus-tard");
+await oter([...tournees, "_super/attente/0f0f0f0f0f0f.json"]);
+await p.reload({ waitUntil: "networkidle" });
+await p.click("[data-onglet-mini=jouer]");
+await surScene(p);
+await p.click("[data-coffre=super]");
+await p.click("[data-facon=achat]");
+await delai(0);
 await p.click("[data-renonce]");
 await p.click("[data-accord=majeur]");
 await vue(p, "3-payer");

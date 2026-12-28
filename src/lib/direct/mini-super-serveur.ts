@@ -3,7 +3,8 @@
  * il s'entraîne tout seul : deux images (debout, et déguisé) et sept vidéos, ≈ 0,75 $ en tout, une seule fois, pour tous ses amis. Chaque
  * passage de son téléphone fait avancer ce qui manque.
  *   · `mini/<id>/roles/super/{debout-super,perruque}.png` : les images ; `mini/<id>/gestes/super-<prise>.mp4` : les vidéos ;
- *   · `mini/_super/<jour>/` : une ligne par vidéo payée, pour le plafond.
+ *   · `mini/_super/<jour>/` : une ligne par vidéo payée, pour le plafond ;
+ *   · `mini/_super/attente/<id>.json` : ceux qui attendent leur tour, et ce qu'il leur reste à tourner (le délai dit avant de payer).
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 import sharp from "sharp";
@@ -12,7 +13,7 @@ import { depotDans } from "./ma-figurine-serveur";
 import type { Carnet } from "./mini-clikme";
 import { dossier } from "./mini-clikme-serveur";
 import { filmerUneFois, gestesRanges, poserUneFois, signerClip, suivreClip } from "./mini-gestes-serveur";
-import { CONSIGNES_IMAGE, ESSAIS_SUPER, POSES, POUVOIRS, PRISES_DU_POUVOIR, PRISES_SUPER, PRISES_SUPER_PAR_JOUR, consignePrise, type ClipsSuper, type ImageSuper, type Pouvoir, type PouvoirsPublics, type PriseSuper } from "./mini-super";
+import { ATTENTE_SUPER_MS, CONSIGNES_IMAGE, ESSAIS_SUPER, POSES, POUVOIRS, PRISES_DU_POUVOIR, PRISES_SUPER, PRISES_SUPER_PAR_JOUR, consignePrise, joursAvant, type ClipsSuper, type ImageSuper, type Pouvoir, type PouvoirsPublics, type PriseSuper } from "./mini-super";
 import { STYLE_VERT, imageDeBase } from "./rushes-serveur";
 import { recadrer } from "./serie-pro-mini-moi-serveur";
 
@@ -76,13 +77,56 @@ export async function composer(image: Buffer, p: PriseSuper): Promise<Buffer> {
   return sharp({ create: { width: L, height: H, channels: 3, background: { r: 10, g: 172, b: 66 } } }).composite([{ input: lui, left, top: pose.bas - h }]).png().toBuffer();
 }
 
+// ─── chacun son tour ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const ATTENTE = "mini/_super/attente";
+const duJour = () => `mini/_super/${new Date().toISOString().slice(0, 10)}`;
+type Attente = { id: string; /** depuis quand */ le: string; /** vu pour la dernière fois */ vu: string; reste: number };
+/** Ce qu'on n'a encore jamais commandé (ou qui a raté, et se refait). */
+const aCommander = (noms: string[]) => PRISES_SUPER.filter((p) => !noms.includes(`${nomDe(p)}.mp4`) && !noms.includes(`${nomDe(p)}.json`) && !noms.includes(`${nomDe(p)}-${ESSAIS_SUPER}.json`)).length;
+/** Ceux qui attendent, le plus ancien d'abord. */
+async function file(supabase: Supabase): Promise<Attente[]> {
+  const d = depotDans(supabase, ATTENTE);
+  const lignes = await Promise.all((await d.lister()).map(async (n) => ({ ...(JSON.parse((await d.lire(n).catch(() => null))?.toString("utf8") || "{}") as Partial<Attente>), id: n.replace(/\.json$/, "") })));
+  return lignes.filter((x): x is Attente => Boolean(x.le && x.reste) && Date.now() - (Date.parse(x.vu ?? "") || 0) < ATTENTE_SUPER_MS).sort((a, b) => a.le.localeCompare(b.le));
+}
+/** Il prend sa place dans la file, la garde, ou la rend quand tout est commandé. */
+async function attendre(supabase: Supabase, id: string): Promise<void> {
+  const d = depotDans(supabase, ATTENTE);
+  const [noms, avant] = await Promise.all([gestesRanges(supabase, id), d.lire(`${id}.json`).catch(() => null)]);
+  const reste = aCommander(noms);
+  if (!reste) return avant ? d.effacer(`${id}.json`) : undefined;
+  const vu = new Date().toISOString();
+  const le = avant ? ((JSON.parse(avant.toString("utf8")) as Partial<Attente>).le ?? vu) : vu;
+  await d.ecrire(`${id}.json`, Buffer.from(JSON.stringify({ le, vu, reste })), "application/json");
+}
+/** Combien de vidéos passent avant les siennes, celles d'aujourd'hui comprises ; sans `id` : pour quelqu'un qui arriverait maintenant. */
+async function avantLui(supabase: Supabase, id?: string): Promise<number> {
+  const [faites, attente] = await Promise.all([depotDans(supabase, duJour()).lister(), file(supabase)]);
+  const rang = attente.findIndex((x) => x.id === id);
+  return faites.length + (rang < 0 ? attente : attente.slice(0, rang)).reduce((n, x) => n + x.reste, 0);
+}
+/** ⏳ S'il le prenait maintenant : prêt dans combien de jours. */
+export const delaiDuSuper = async (supabase: Supabase): Promise<number> => joursAvant(await avantLui(supabase), PRISES_SUPER.length);
+/** (pour tout effacer) */
+export const oublierAttente = (supabase: Supabase, id: string) => depotDans(supabase, ATTENTE).effacer(`${id}.json`);
+
 /** 🏋️ Ce qui manque se fabrique ; tout est là, ou le plafond du jour est atteint : rien ne part. */
 export async function entrainerSuper(supabase: Supabase, c: Pick<Carnet, "id" | "roles">): Promise<void> {
   if (!c.roles.super) return;
   const base = await depotDans(supabase, chezLui(c.id)).lire(FICHIER.assis).catch(() => null);
   if (!base) return;
-  const compte = `mini/_super/${new Date().toISOString().slice(0, 10)}`;
-  const plein = async () => (await depotDans(supabase, compte).lister()).length >= PRISES_SUPER_PAR_JOUR;
+  await attendre(supabase, c.id);
+  try {
+    await tourner(supabase, c, base);
+  } finally {
+    await attendre(supabase, c.id);
+  }
+}
+async function tourner(supabase: Supabase, c: Pick<Carnet, "id">, base: Buffer): Promise<void> {
+  const compte = duJour();
+  // (ceux qui attendaient avant lui passent d'abord)
+  const plein = async () => (await avantLui(supabase, c.id)) >= PRISES_SUPER_PAR_JOUR;
   const filmer = async (de: ImageSuper, image: Buffer) => {
     const noms = await gestesRanges(supabase, c.id);
     // (l'une après l'autre : le plafond se compte juste)
@@ -107,7 +151,8 @@ export async function pouvoirsPublics(supabase: Supabase, c: Pick<Carnet, "id" |
   const noms = await gestesRanges(supabase, c.id).catch(() => [] as string[]);
   const la = new Set(PRISES_SUPER.filter((p) => noms.includes(`${nomDe(p)}.mp4`)));
   await Promise.all(PRISES_SUPER.filter((p) => !la.has(p) && noms.includes(`${nomDe(p)}.json`)).map(async (p) => (await suivreClip(supabase, c.id, nomDe(p)).catch(() => false)) && la.add(p)));
-  return { prets: POUVOIRS.map((p) => p.cle).filter((p) => PRISES_DU_POUVOIR[p].every((x) => la.has(x))), entraine: PRISES_SUPER.some((p) => !la.has(p) && (noms.includes(`${nomDe(p)}.json`) || !noms.includes(`${nomDe(p)}-${ESSAIS_SUPER}.json`))) };
+  const reste = aCommander(noms);
+  return { jours: reste ? joursAvant(await avantLui(supabase, c.id), reste) : 0, prets: POUVOIRS.map((p) => p.cle).filter((p) => PRISES_DU_POUVOIR[p].every((x) => la.has(x))), entraine: PRISES_SUPER.some((p) => !la.has(p) && (noms.includes(`${nomDe(p)}.json`) || !noms.includes(`${nomDe(p)}-${ESSAIS_SUPER}.json`))) };
 }
 /** Les vidéos de ce pouvoir ; `null` : il ne sait pas encore. */
 export async function clipsDuPouvoir(supabase: Supabase, id: string, p: Pouvoir): Promise<ClipsSuper | null> {

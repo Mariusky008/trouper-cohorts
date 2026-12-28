@@ -14,7 +14,7 @@ export type Pouvoir = (typeof POUVOIRS)[number]["cle"];
 export const pouvoirDe = (geste: unknown): Pouvoir | null => POUVOIRS.find((p) => p.cle === geste)?.cle ?? null;
 /** Sur ce message : les siens, il les porte seulement ; un message grave, il n'y touche pas. */
 export const pouvoirsSur = (moi: boolean, texte: string): Pouvoir[] => (comprendre(texte) === "grave" ? [] : moi ? ["soulever"] : POUVOIRS.map((p) => p.cle));
-export type PouvoirsPublics = { prets: Pouvoir[]; entraine: boolean };
+export type PouvoirsPublics = { prets: Pouvoir[]; entraine: boolean; /** il aura tout appris dans combien de jours (0 : aujourd'hui) */ jours: number };
 
 /** Ce qu'on filme (3 s, 360p, ≈ 0,076 $ chacune) ; les trois premières servent à tous ses pouvoirs. */
 export const PRISES_SUPER = ["envolee", "vole", "atterrit", "porte", "poing", "gna", "splatch"] as const;
@@ -42,6 +42,12 @@ export const POSES: Record<PriseSuper, { de: ImageSuper; h: number; bas: number;
 };
 /** 💶 Par jour, pour toute l'appli : deux Super Mini-moi. Au-delà, le tournage reprend le lendemain. */
 export const PRISES_SUPER_PAR_JOUR = 2 * PRISES_SUPER.length;
+/** Dans combien de jours sa dernière vidéo se tourne, quand il y en a `avant` à tourner d'abord (celles d'aujourd'hui comptées), et `siennes` à lui. */
+export const joursAvant = (avant: number, siennes: number) => Math.max(0, Math.ceil((avant + siennes) / PRISES_SUPER_PAR_JOUR) - 1);
+/** Ce délai, en mots (il se dit avant de payer). */
+export const quandPret = (jours: number) => (jours < 1 ? "Prêt en une dizaine de minutes." : jours < 2 ? "Prêt demain : c’est complet pour aujourd’hui." : `Prêt dans ${jours} jours : d’autres sont avant toi.`);
+/** Celui qui attend son tour sans revenir depuis deux jours ne retient plus la place des autres. */
+export const ATTENTE_SUPER_MS = 48 * 3_600_000;
 /** Ratée quatre fois : on ne la refait plus toute seule. */
 export const ESSAIS_SUPER = 4;
 
