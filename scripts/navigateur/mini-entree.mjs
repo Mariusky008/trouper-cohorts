@@ -26,6 +26,14 @@ const jetonDuTelephone = () => p.evaluate(() => localStorage.getItem("clikme-min
 // ─── l'accueil ne mène plus à l'ancienne appli ───
 const accueil = await (await fetch(`${BASE}/accueil/index.html`)).text();
 vrai(!accueil.includes('href="/collection"') && accueil.includes('href="/m"') && accueil.includes('href="/m/retrouver"'), "l'accueil mène à la nouvelle appli");
+await p.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+vrai(await p.locator(".cree").isVisible(), "l'onglet Mini-moi est ouvert : l'accueil dit comment en inventer un");
+await p.click("[data-q=policier]");
+vrai((await p.innerText("#fil")).includes("Quel dessert ?"), "une dispute, un autre genre");
+// (le Chromium libre de la CI ne lit pas le H.264 : la vidéo arrive ; ailleurs, elle se joue et la bulle parle)
+vrai(await p.evaluate(async () => { const x = await fetch(document.querySelector("#film").src, { headers: { range: "bytes=0-11" } }); return x.ok && (await x.text()).includes("ftyp"); }), "la scène arrive");
+if (await p.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.4d401f"') !== "")) await p.waitForFunction(() => document.querySelector("#film").currentTime > 0.5 && document.querySelector(".ecran .bd").textContent.includes("dessert"));
+await vue("0-accueil-clikme");
 
 // ─── rôle, selfie, prénom, ville ───
 await p.goto(`${BASE}/m`, { waitUntil: "networkidle" });
