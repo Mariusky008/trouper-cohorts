@@ -6,23 +6,24 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { AmiPublic } from "@/lib/direct/mini-clikme";
-import { CREDITS_DU_GAGNANT, GESTE_MAX, IDEES_MINI_MOI, PERSONNES_POUR_UN_FILM, PRIX_AVEC_MA_TETE, PRIX_CREATION_CENTIMES, PRIX_EMOTICONE, QUI_MAX, type CataloguePublic, type CreePublic } from "@/lib/direct/mini-crees";
-import { PACKS, PREMIER_FILM, enCredits, enEuros } from "@/lib/direct/mini-film";
+import { CREDITS_DU_GAGNANT, GESTE_MAX, IDEES_MINI_MOI, PERSONNES_POUR_UN_FILM, PRIX_AVEC_MA_TETE, PRIX_CREATION, PRIX_EMOTICONE, QUI_MAX, type CataloguePublic, type CreePublic } from "@/lib/direct/mini-crees";
+import { enCredits, enCreditsEtEuros } from "@/lib/direct/mini-film";
+import { AvoirDesCredits } from "./[jeton]/credits";
 import { AvecGeste } from "./[jeton]/moi-vivant";
 import { appelMini } from "./appel";
 import { DateNaissance } from "./date-naissance";
 import { EcranMini, Trace } from "./ecrans";
 import { Tete } from "./messagerie";
 
-const PRIX = `${(PRIX_CREATION_CENTIMES / 100).toFixed(2).replace(".", ",")}\u00a0€`;
 const DECORS = ["pont", "rue", "theatre", "ville", "soleil", "plage", "toit", "tokyo"] as const;
 /** Chacun garde toujours le même décor. */
 const decorDuMini = (id: string) => `/mini/mondes/${DECORS[parseInt(id.slice(0, 6), 16) % DECORS.length]}-petit.webp`;
 const sansAccents = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 /** (dans cet onglet du navigateur : la page de paiement s'ouvre à la place de l'appli) */
-const VERS_MINI = "pm-vers-mini";
 const MON_IDEE = "pm-mon-idee";
+/** `id` : elle est vérifiée, c'est exactement elle qui sera payée ; `double` : le nom de celui qui fait déjà ce geste. */
+type MonIdee = { qui: string; geste: string; id?: string; double?: string };
 const garder = (cle: string, v: string) => {
   try {
     if (v) window.sessionStorage.setItem(cle, v);
@@ -31,26 +32,24 @@ const garder = (cle: string, v: string) => {
     /* (sans mémoire : il retrouvera son chemin) */
   }
 };
-const relire = (cle: string) => {
+const sonIdee = (): MonIdee => {
   try {
-    return window.sessionStorage.getItem(cle) ?? "";
+    const x = JSON.parse(window.sessionStorage.getItem(MON_IDEE) ?? "null") as MonIdee | null;
+    if (typeof x?.qui === "string" && typeof x.geste === "string") return x;
   } catch {
-    return "";
+    /* (rien de lisible : il l'écrit) */
   }
+  return { qui: "", geste: "" };
 };
-/** 🪙 Il est parti acheter des crédits pour ce Mini-moi : il y revient, une seule fois. */
-export function miniAvantDePayer(): string {
-  const id = relire(VERS_MINI);
-  garder(VERS_MINI, "");
-  return /^[0-9a-f]{16}$/.test(id) ? id : "";
-}
 
 type Vue = { quoi: "catalogue" } | { quoi: "mini"; id: string } | { quoi: "creer" } | { quoi: "decider"; id: string } | { quoi: "prendre"; id: string; tete: boolean } | { quoi: "a-moi"; id: string } | { quoi: "a-qui"; id: string };
-type Reponse = { catalogue: CataloguePublic; miens: CreePublic[]; id: string; url: string; idee: string; double: string };
+type Reponse = { catalogue: CataloguePublic; miens: CreePublic[]; id: string; idee: string; double: string };
 
-export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: string; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void }) {
+export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: string; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void }) {
   const [tout, setTout] = useState<CataloguePublic | null>(null);
-  const [vue, setVue] = useState<Vue>(depart ? { quoi: "mini", id: depart } : { quoi: "catalogue" });
+  const [vue, setVue] = useState<Vue>(depart === "creer" ? { quoi: "creer" } : depart ? { quoi: "mini", id: depart } : { quoi: "catalogue" });
+  /** 🪙 l'écran « Avoir des crédits » ; `pour` : où il revient après la page de paiement */
+  const [enAvoir, setEnAvoir] = useState<{ ilFaut: number; pour: string } | null>(null);
   const [erreur, setErreur] = useState("");
   const [attente, setAttente] = useState("");
   const appel = useCallback(
@@ -93,6 +92,13 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
   );
   if (!tout) return ecran(erreur ? null : <p className="pm-sous" role="status" style={{ marginTop: "30dvh" }}>Ils arrivent…</p>);
 
+  if (enAvoir)
+    return (
+      <EcranMini>
+        <AvoirDesCredits jeton={jeton} credits={{ solde: tout.credits, abonnement: tout.abonnement }} ilFaut={enAvoir.ilFaut} pour={enAvoir.pour} retour={() => setEnAvoir(null)} recu={(x) => setTout({ ...tout, credits: x.solde, abonnement: x.abonnement })} />
+      </EcranMini>
+    );
+
   const { concours } = tout;
   const x = "id" in vue ? (tout.miens.find((y) => y.id === vue.id) ?? tout.minis.find((y) => y.id === vue.id)) : undefined;
   const envoi = (id: string) => (amis.length === 1 ? envoyer(amis[0].id, id) : aller({ quoi: "a-qui", id }));
@@ -103,7 +109,7 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
       </button>
     ) : null;
 
-  if (vue.quoi === "creer") return ecran(<Creer tout={tout} appel={appel} fait={(id) => aller({ quoi: "mini", id })} />, { titre: "Ton Mini-moi à toi", retour: auCatalogue, sansMenu: true });
+  if (vue.quoi === "creer") return ecran(<Creer tout={tout} appel={appel} enAvoir={() => setEnAvoir({ ilFaut: PRIX_CREATION, pour: "creer-mini" })} fait={(id) => aller({ quoi: "mini", id })} />, { titre: "Ton Mini-moi à toi", retour: auCatalogue, sansMenu: true });
 
   if ("id" in vue && !x)
     return ecran(
@@ -162,15 +168,7 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
           const r = await appel(tete ? "avec-ma-tete" : "prendre", { id: x.id }, "Un instant…");
           if (r) aller(tete && r.id ? { quoi: "mini", id: r.id } : { quoi: "a-moi", id: x.id });
         }}
-        acheter={async (credits, accord) => {
-          setErreur("");
-          setAttente("On ouvre la page de paiement…");
-          const r = await appelMini<Reponse>({ jeton, action: "acheter-credits", credits, accord, renonce: true });
-          setAttente("");
-          if (r.erreur !== undefined || !r.url) return setErreur(r.erreur ?? "Le paiement ne répond pas. Réessaie dans un instant.");
-          garder(VERS_MINI, x.id);
-          window.location.assign(r.url);
-        }}
+        enAvoir={() => setEnAvoir({ ilFaut: tete ? PRIX_AVEC_MA_TETE : PRIX_EMOTICONE, pour: `mini-${x.id}` })}
       />,
       { retour: () => aller({ quoi: "mini", id: x.id }), sansMenu: true },
     );
@@ -194,7 +192,7 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
       return ecran(
         <div data-mini-rate={x.id} style={{ display: "contents" }}>
           <h1 style={{ marginTop: "24dvh" }}>Il n’est pas sorti</h1>
-          <p className="pm-sous">On a essayé trois fois : {x.nom}. {x.aMoi === "tete" ? "Tes crédits te sont rendus." : tout.offert ? "Rien n’a été payé." : "Tu es remboursé."}</p>
+          <p className="pm-sous">On a essayé trois fois : {x.nom}. {x.rendu === "credits" ? "Tes crédits te sont rendus." : x.rendu ? "Tu es remboursé." : "Rien n’a été payé."}</p>
           <div className="pm-pousse" />
           <button type="button" className="pm-btn" onClick={() => aller(x.aMoi === "tete" ? { quoi: "catalogue" } : { quoi: "creer" })}>
             {x.aMoi === "tete" ? "Voir le catalogue" : "Essayer une autre idée"}
@@ -223,14 +221,14 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
         ) : null}
         {x.aMoi === "" ? (
           <button type="button" className="pm-btn pm-mm-prix" onClick={() => aller({ quoi: "prendre", id: x.id, tete: false })} data-en-emoticone>
-            <span>L’avoir en émoticône</span>
-            <span>{enCredits(PRIX_EMOTICONE)}</span>
+            <span>En émoticône</span>
+            <span>{enCreditsEtEuros(PRIX_EMOTICONE)}</span>
           </button>
         ) : null}
         {x.aMoi === "" || x.aMoi === "pris" ? (
           <button type="button" className="pm-btn b pm-mm-prix" style={{ marginTop: 10 }} disabled={tout.complet} onClick={() => aller({ quoi: "prendre", id: x.id, tete: true })} data-avec-ma-tete>
-            <span>L’avoir avec ma tête</span>
-            <span>{tout.complet ? "Demain" : enCredits(PRIX_AVEC_MA_TETE)}</span>
+            <span>Avec ma tête</span>
+            <span>{tout.complet ? "Demain" : enCreditsEtEuros(PRIX_AVEC_MA_TETE)}</span>
           </button>
         ) : null}
         {x.concourt && (x.aMoi === "" || x.aMoi === "pris") ? (
@@ -348,58 +346,17 @@ function Catalogue({ tout, creer, voir }: { tout: CataloguePublic; creer: () => 
 }
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<(Partial<Reponse> & { erreur?: undefined }) | undefined>;
-type Accord = "majeur" | "parent";
-/** ⚖️ Son âge, et « tout de suite », avant de payer. */
-function AvantDePayer({ phrase, change }: { phrase: string; change: (accord: Accord | null) => void }) {
-  const [age, setAge] = useState<Accord | null>(null);
-  const [parent, setParent] = useState(false);
-  const [renonce, setRenonce] = useState(false);
-  const dire = (a: Accord | null, p: boolean, r: boolean) => {
-    setAge(a);
-    setParent(p);
-    setRenonce(r);
-    change(r && (a === "majeur" || (a === "parent" && p)) ? a : null);
+/** ✍️ Qui c'est, ce qu'il fait ; on vérifie ; il le prend, avec ses crédits. */
+function Creer({ tout, appel, enAvoir, fait }: { tout: CataloguePublic; appel: Appel; enAvoir: () => void; fait: (id: string) => void }) {
+  const [idee, setIdee] = useState(sonIdee);
+  const { qui, geste } = idee;
+  const noter = (x: MonIdee) => {
+    setIdee(x);
+    garder(MON_IDEE, JSON.stringify(x));
   };
-  return (
-    <>
-      <div className="pm-publics" role="group" aria-label="Ton âge" style={{ marginTop: 14 }}>
-        <button type="button" aria-pressed={age === "majeur"} onClick={() => dire("majeur", parent, renonce)} data-accord="majeur">
-          18 ans ou plus
-        </button>
-        <button type="button" aria-pressed={age === "parent"} onClick={() => dire("parent", parent, renonce)} data-accord="parent">
-          15 à 17 ans
-        </button>
-      </div>
-      {age === "parent" ? (
-        <label className="pm-case">
-          <input type="checkbox" checked={parent} onChange={(e) => dire(age, e.target.checked, renonce)} data-un-parent />
-          <span>Un de mes parents est d’accord pour cet achat.</span>
-        </label>
-      ) : null}
-      <label className="pm-case">
-        <input type="checkbox" checked={renonce} onChange={(e) => dire(age, parent, e.target.checked)} data-renonce />
-        <span>{phrase}</span>
-      </label>
-    </>
-  );
-}
-
-/** ✍️ Qui c'est, ce qu'il fait ; on vérifie ; il paie. */
-function Creer({ tout, appel, fait }: { tout: CataloguePublic; appel: Appel; fait: (id: string) => void }) {
-  const [depart] = useState(() => relire(MON_IDEE).split("\n"));
-  const [qui, setQui] = useState(depart[0] ?? "");
-  const [geste, setGeste] = useState(depart[1] ?? "");
-  /** vérifiée : c'est exactement elle qui sera payée */
-  const [idee, setIdee] = useState<{ id: string; double: string } | null>(null);
-  const [accord, setAccord] = useState<Accord | null>(null);
-  const ecrire = (q: string, g: string) => {
-    setQui(q);
-    setGeste(g);
-    setIdee(null);
-    setAccord(null);
-    garder(MON_IDEE, `${q}\n${g}`);
-  };
-  if (tout.complet || (!tout.offert && !tout.vente))
+  const ecrire = (q: string, g: string) => noter({ qui: q, geste: g });
+  const assez = tout.offert || tout.credits >= PRIX_CREATION;
+  if (tout.complet || (!assez && !tout.vente))
     return (
       <>
         <h1 style={{ marginTop: "24dvh" }}>{tout.complet ? "Le studio est plein aujourd’hui" : "Bientôt"}</h1>
@@ -411,9 +368,9 @@ function Creer({ tout, appel, fait }: { tout: CataloguePublic; appel: Appel; fai
       className="pm-mm-creer"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!idee) return void appel("verifier", { qui, geste }, "On regarde ton idée…").then((r) => r?.idee && setIdee({ id: r.idee, double: r.double ?? "" }));
-        void appel("creer", { idee: idee.id, accord, renonce: Boolean(accord) }, tout.offert ? "Il se prépare…" : "On ouvre la page de paiement…").then((r) => {
-          if (r?.url) return window.location.assign(r.url);
+        if (!idee.id) return void appel("verifier", { qui, geste }, "On regarde ton idée…").then((r) => r?.idee && noter({ qui, geste, id: r.idee, double: r.double ?? "" }));
+        if (!assez) return enAvoir();
+        void appel("creer", { idee: idee.id }, "Il se prépare…").then((r) => {
           if (!r?.id) return;
           garder(MON_IDEE, "");
           fait(r.id);
@@ -428,13 +385,13 @@ function Creer({ tout, appel, fait }: { tout: CataloguePublic; appel: Appel; fai
         Ce qu’il fait quand on l’envoie
       </label>
       <textarea id="mm-geste" className="pm-champ" rows={2} maxLength={GESTE_MAX} value={geste} onChange={(e) => ecrire(qui, e.target.value)} placeholder="Il surgit, et il…" />
-      {idee ? (
+      {idee.id ? (
         <>
           <p className="pm-mm-avis" role="status" data-idee={idee.double ? "double" : "libre"}>
             <strong>{idee.double ? "Ce geste existe déjà" : "Personne ne fait encore ça"}</strong>
             {idee.double ? `${idee.double} le fait déjà. Tu peux le garder pour toi, mais pas le rendre public.` : "Les autres auront envie de l’avoir."}
           </p>
-          {tout.offert ? null : <AvantDePayer phrase="Je le veux tout de suite : je perds donc mon délai de 14 jours pour changer d’avis. Une fois lancé, il n’est plus remboursé." change={setAccord} />}
+          {tout.offert ? null : <Compte prix={PRIX_CREATION} solde={tout.credits} />}
         </>
       ) : (
         <>
@@ -449,10 +406,10 @@ function Creer({ tout, appel, fait }: { tout: CataloguePublic; appel: Appel; fai
         </>
       )}
       <div className="pm-pousse" />
-      <button type="submit" className="pm-btn" disabled={idee ? !tout.offert && !accord : qui.trim().length < 3 || geste.trim().length < 6} data-creer={idee ? "payer" : "verifier"}>
-        {!idee ? `Continuer` : tout.offert ? "Le créer, offert" : `Payer ${PRIX} et le créer`}
+      <button type="submit" className="pm-btn" disabled={!idee.id && (qui.trim().length < 3 || geste.trim().length < 6)} data-creer={!idee.id ? "verifier" : assez ? "payer" : "en-avoir"}>
+        {!idee.id ? "Continuer" : tout.offert ? "Le créer, offert" : assez ? `Le créer pour ${enCredits(PRIX_CREATION)}` : "Avoir des crédits"}
       </button>
-      <small className="pm-mm-petit">{idee && !tout.offert ? "S’il ne sort pas, tu es remboursé. Paiement par carte chez Stripe, TVA comprise." : tout.offert ? "" : `${PRIX}, une fois. Il est à toi pour toujours.`}</small>
+      <small className="pm-mm-petit">{tout.offert ? "" : idee.id ? "S’il ne sort pas, tes crédits te sont rendus." : `${enCreditsEtEuros(PRIX_CREATION)}, une fois. Il est à toi pour toujours.`}</small>
     </form>
   );
 }
@@ -489,7 +446,7 @@ function Decider({ x, tout, appel, fait }: { x: CreePublic; tout: CataloguePubli
               </span>
               <span className="gain">
                 <span>Il gagne le concours</span>
-                <b>{enEuros(CREDITS_DU_GAGNANT)} en crédits</b>
+                <b>{enCreditsEtEuros(CREDITS_DU_GAGNANT)}</b>
               </span>
             </>
           ) : null}
@@ -505,56 +462,45 @@ function Decider({ x, tout, appel, fait }: { x: CreePublic; tout: CataloguePubli
   );
 }
 
-/** 🪙 Le prix, ses crédits ; s'il en manque, de quoi en acheter. */
-function Prendre({ x, tete, tout, prendre, acheter, retour }: { x: CreePublic; tete: boolean; tout: CataloguePublic; prendre: () => Promise<void>; acheter: (credits: number, accord: Accord) => Promise<void>; retour: () => void }) {
+/** 🪙 Le prix, ses crédits. */
+const Compte = ({ prix, solde }: { prix: number; solde: number }) => (
+  <dl className="pm-mm-compte">
+    <dt>Prix</dt>
+    <dd>{enCreditsEtEuros(prix)}</dd>
+    <dt>Tes crédits</dt>
+    <dd data-mes-credits>{solde}</dd>
+  </dl>
+);
+/** Celui d'un autre ; s'il lui manque des crédits, de quoi en avoir. */
+function Prendre({ x, tete, tout, prendre, enAvoir, retour }: { x: CreePublic; tete: boolean; tout: CataloguePublic; prendre: () => Promise<void>; enAvoir: () => void; retour: () => void }) {
   const prix = tete ? PRIX_AVEC_MA_TETE : PRIX_EMOTICONE;
   const assez = tout.credits >= prix;
-  const packs = tout.premier ? [PREMIER_FILM, ...PACKS] : [...PACKS];
-  const [credits, setCredits] = useState<number>(packs[0]);
-  const [accord, setAccord] = useState<Accord | null>(null);
   const part = useRef(false);
-  const unefois = (f: () => Promise<void>) => {
-    if (part.current) return;
-    part.current = true;
-    void f().finally(() => (part.current = false));
-  };
   return (
     <div style={{ display: "contents" }} data-prendre={assez ? "assez" : "manque"}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={x.image} alt="" style={{ height: 180, objectFit: "contain", flex: "none" }} />
       <h1 style={{ marginTop: 10 }}>{tete ? `${x.nom}, avec ta tête` : x.nom}</h1>
       <p className="pm-sous">{tete ? "Le même geste, avec ton visage. On le filme pour toi, et il arrive dans tes émoticônes." : "Il arrive tout de suite dans tes émoticônes, pour toujours."}</p>
-      <dl className="pm-mm-compte">
-        <dt>Prix</dt>
-        <dd>{enCredits(prix)}</dd>
-        <dt>Tes crédits</dt>
-        <dd data-mes-credits>{tout.credits}</dd>
-      </dl>
+      <Compte prix={prix} solde={tout.credits} />
+      <div className="pm-pousse" />
       {assez ? (
-        <>
-          <div className="pm-pousse" />
-          <button type="button" className="pm-btn" onClick={() => unefois(prendre)} data-le-prendre>
-            Le prendre
-          </button>
-        </>
+        <button
+          type="button"
+          className="pm-btn"
+          onClick={() => {
+            if (part.current) return;
+            part.current = true;
+            void prendre().finally(() => (part.current = false));
+          }}
+          data-le-prendre
+        >
+          Le prendre
+        </button>
       ) : tout.vente ? (
-        <>
-          <div className="pm-publics" role="group" aria-label="Combien de crédits">
-            {packs.map((n) => (
-              <button key={n} type="button" aria-pressed={credits === n} onClick={() => setCredits(n)} data-pack={n}>
-                {enEuros(n)}
-                <br />
-                <small>{enCredits(n)}</small>
-              </button>
-            ))}
-          </div>
-          <AvantDePayer phrase="Je les veux tout de suite : dès qu’un crédit sert, je perds mon délai de 14 jours pour changer d’avis, et il n’est plus remboursé." change={setAccord} />
-          <div className="pm-pousse" />
-          <button type="button" className="pm-btn" disabled={!accord} onClick={() => accord && unefois(() => acheter(credits, accord))} data-acheter>
-            Payer {enEuros(credits)}
-          </button>
-          <small className="pm-mm-petit">Les crédits servent aussi pour vos films. Sans date limite.</small>
-        </>
+        <button type="button" className="pm-btn" onClick={enAvoir} data-en-avoir>
+          Avoir des crédits
+        </button>
       ) : (
         <p className="pm-sous">Il te manque {enCredits(prix - tout.credits)}. Le paiement n’est pas encore ouvert.</p>
       )}

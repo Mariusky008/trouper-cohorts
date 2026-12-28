@@ -28,7 +28,7 @@ export function useMesCredits(jeton: string, actif: boolean, ecran = "") {
 }
 
 /** L'écran « Avoir des crédits », hors d'une conversation. */
-export function AvoirDesCredits({ jeton, credits, ilFaut = 0, pour, retour, recu }: { jeton: string; credits: MesCredits; /** le prix de ce qu'il veut */ ilFaut?: number; /** où il revient, après la page de paiement */ pour: string; retour: () => void; /** 🎁 un code du propriétaire vient d'en donner */ recu: (c: MesCredits) => void }) {
+export function AvoirDesCredits({ jeton, credits, ilFaut = 0, pour, retour, recu }: { jeton: string; credits: Pick<MesCredits, "solde" | "abonnement">; /** le prix de ce qu'il veut */ ilFaut?: number; /** où il revient, après la page de paiement */ pour: string; retour: () => void; /** 🎁 un code du propriétaire vient d'en donner */ recu: (c: MesCredits) => void }) {
   const [refus, setRefus] = useState("");
   // (l'écran d'achat se pose dans la page déjà dessinée, pas dans celle qui s'en va)
   const [la, setLa] = useState(false);
