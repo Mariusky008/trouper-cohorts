@@ -21,7 +21,12 @@ async function mouvements(supabase: Supabase, bourse: string): Promise<string[]>
   }
 }
 const nombre = (nom: string) => Number(/_(-?\d+)\.json$/.exec(nom)?.[1]) || 0;
-export const solde = async (supabase: Supabase, bourse: string) => (await mouvements(supabase, bourse)).reduce((n, x) => n + nombre(x), 0);
+export const solde = async (supabase: Supabase, bourse: string) => (await compte(supabase, bourse)).solde;
+/** Son solde, et s'il a déjà acheté (un code offert n'est pas un achat). */
+export async function compte(supabase: Supabase, bourse: string): Promise<{ solde: number; achete: boolean }> {
+  const noms = await mouvements(supabase, bourse);
+  return { solde: noms.reduce((n, x) => n + nombre(x), 0), achete: noms.some((x) => x.startsWith("achat-")) };
+}
 
 /** ➕ Des crédits arrivent (offerts, achetés, rendus) : `quoi` les nomme, et ne compte qu'une fois. */
 /** (`true` : c'est la première fois) */

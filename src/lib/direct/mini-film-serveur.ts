@@ -10,7 +10,7 @@ import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import type { Carnet, RoleMini } from "./mini-clikme";
 import { dossier, lireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { rattraperCredits } from "./mini-credits-achat-serveur";
-import { ajouterCredits, depenserCredits, rendreCredits, solde } from "./mini-credits-serveur";
+import { ajouterCredits, compte, depenserCredits, rendreCredits, solde } from "./mini-credits-serveur";
 import { CREDITS_ESSAI, FILMS_PAR_JOUR, FILMS_PAR_PERSONNE, IDEE_MAX, RETARD_BULLE, estDuree, lirePlace, momentsDeScene, type Duree, type PlaceBulle, type StyleScene } from "./mini-film";
 import { FONDS, MONDE_OUVERT, fondDuMonde } from "./mini-monde";
 import { motInterdit } from "./mots-interdits";
@@ -45,11 +45,12 @@ const poserUneFois = async (supabase: Supabase, chemin: string, o: unknown) => !
 
 /** 🧪 Les deux Mini-moi du propriétaire partagent une bourse offerte, dépensée d'abord ; puis la sienne, achetée. */
 const boursesDe = (c: Carnet) => (c.essaiGestes ? ["essai", c.id] : [c.id]);
-export async function creditsDe(supabase: Supabase, c: Carnet): Promise<number> {
+export async function creditsDe(supabase: Supabase, c: Carnet): Promise<{ solde: number; premier: boolean }> {
   await rattraperCredits(supabase, c).catch(() => undefined);
   const bourses = boursesDe(c);
   if (bourses.includes("essai")) await ajouterCredits(supabase, "essai", "offre-essai", CREDITS_ESSAI);
-  return (await Promise.all(bourses.map((b) => solde(supabase, b)))).reduce((a, b) => a + b, 0);
+  const comptes = await Promise.all(bourses.map((b) => compte(supabase, b)));
+  return { solde: comptes.reduce((n, x) => n + x.solde, 0), premier: !comptes.some((x) => x.achete) };
 }
 /** ➖ Pris dans ses bourses, dans l'ordre ; `false` : il n'en a pas assez, et rien n'est pris. */
 async function prendre(supabase: Supabase, bourses: string[], quoi: string, combien: number): Promise<boolean> {

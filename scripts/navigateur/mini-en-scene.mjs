@@ -191,8 +191,13 @@ await o.waitForTimeout(900);
 await vue(o, "9-ordinateur-joue");
 await o.keyboard.press("Escape");
 await commencer(o);
-vrai(/il faut 15.crédits, tu en as 9/.test(await o.innerText("[data-solde]")) && (await o.locator("[data-transformer]").isDisabled()) && (await o.locator("[data-acheter]").count()) === 1, "plus assez de crédits : on le dit, on peut en acheter");
+vrai(/il faut 15.crédits, tu en as 9/.test(await o.innerText("[data-solde]")) && (await o.getAttribute("[data-transformer]", "data-transformer")) === "a-payer", "plus assez de crédits : on le dit, on peut en acheter");
 await vue(o, "10-ordinateur-choisir");
+await o.click("[data-transformer]");
+await o.waitForSelector("[data-acheter-credits]");
+await o.waitForTimeout(500);
+await vue(o, "11-ordinateur-acheter");
+await o.keyboard.press("Escape");
 
 // ─── la retirer ───
 await t.click("[data-carte-film]");

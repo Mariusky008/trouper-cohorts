@@ -1,6 +1,6 @@
 /**
- * 🪙 ACHETER DES CRÉDITS (lot 3 du monde à deux, `docs/univers/album.md` § 22) : autant qu'il veut, 0,25 € TTC l'un, par Stripe Checkout,
- * sans webhook, comme les Mini-moi (`mini-achat-serveur.ts`). La commande attend sous `mini/_commandes-credits/<id>.json` ; au retour
+ * 🪙 ACHETER DES CRÉDITS (lot 3 du monde à deux, `docs/univers/album.md` § 22) : un premier film à 2 €, puis par 5 ou par 10 € (0,25 € TTC
+ * l'un), par Stripe Checkout, sans webhook, comme les Mini-moi (`mini-achat-serveur.ts`). La commande attend sous `mini/_commandes-credits/<id>.json` ; au retour
  * (`/m/credits`), ou à la lecture suivante de ses crédits s'il a fermé la page trop tôt, on demande à Stripe si elle est payée. Les
  * crédits d'une commande n'arrivent qu'une fois (`mini-credits-serveur.ts`). Son lien privé ne part jamais chez Stripe.
  */
@@ -10,7 +10,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans } from "./ma-figurine-serveur";
 import type { Carnet } from "./mini-clikme";
 import { lireCarnet } from "./mini-clikme-serveur";
-import { ajouterCredits } from "./mini-credits-serveur";
+import { ajouterCredits, compte } from "./mini-credits-serveur";
 import { CREDIT_CENTIMES, achatPossible, enCredits, enEuros } from "./mini-film";
 import { MONDE_OUVERT } from "./mini-monde";
 import { ID_COMMANDE, leStripe, venteProOuverte } from "./serie-pro-paiement-serveur";
@@ -42,9 +42,11 @@ export async function acheterCredits(supabase: Supabase, c: Carnet, o: { ami: un
   if (!MONDE_OUVERT) return { erreur: "Pas encore ouvert.", statut: 409 };
   if (!venteProOuverte()) return { erreur: "Le paiement n’est pas encore ouvert.", statut: 503 };
   const credits = Number(o.credits);
-  if (!achatPossible(credits)) return { erreur: "Choisis combien de crédits.", statut: 400 };
   if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
   if (!o.renonce) return { erreur: "Coche la case pour les avoir tout de suite.", statut: 400 };
+  // (un achat payé dont il n'est pas revenu compte aussi)
+  await rattraperCredits(supabase, c).catch(() => undefined);
+  if (!achatPossible(credits, !(await compte(supabase, c.id)).achete)) return { erreur: "Choisis 5 € ou 10 € de crédits.", statut: 400 };
   const id = randomBytes(8).toString("hex");
   const le = new Date().toISOString();
   const commande: Commande = { carnet: c.id, credits, centimes: credits * CREDIT_CENTIMES, le, renonce: le, accord: o.accord, ami: c.amis?.find((x) => x.id === o.ami)?.id };
