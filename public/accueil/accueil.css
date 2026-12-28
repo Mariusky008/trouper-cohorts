@@ -148,4 +148,7 @@ section .chapo{text-align:center;color:#c9b9d6;font-size:clamp(17px,1.8vw,21px);
 .gain p{font-weight:800;font-size:17px;line-height:1.35}
 .cree small{display:block;text-align:center;margin-top:20px;font-size:15px;font-weight:700;color:#ffe6ef}
 @media(max-width:600px){.gain{grid-template-columns:1fr}.troupe img{height:38vw}}
+.mot{padding:76px max(20px,6vw);background:#ffd36b;color:#1a1024;text-align:center}
+.mot blockquote{margin:0 auto;max-width:21em;font:800 clamp(27px,4.4vw,48px)/1.12 "Baloo 2",sans-serif;text-wrap:balance}
+.mot p{margin-top:18px;font-weight:900;font-size:18px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

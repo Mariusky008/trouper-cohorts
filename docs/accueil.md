@@ -88,6 +88,6 @@ liste du 26 décembre. La page : `index.html`, `accueil.css`, `jeu.js` (et `comm
    (`clikme_minis`), que `jeu.js` lit.
 8. « Un selfie. Trois Mini-moi. » : 2,99 €. **Le prix d'un film (« dès 1,50 € ») n'est écrit que là.**
 
-- La phrase de Jade (maquette) attend son accord : elle n'est pas dans la page.
+- La phrase de Jade, 21 ans, une testeuse : avec son accord, confirmé par le propriétaire le 28 décembre 2026.
 - Pas montrés tant qu'ils sont éteints : le Super Mini-moi, les abonnements.
 - Essai : `mini-entree.mjs`.
