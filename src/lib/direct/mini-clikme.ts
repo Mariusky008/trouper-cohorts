@@ -138,15 +138,17 @@ export const ID_MINI = /^[a-z0-9]{12}$/;
 export const JETON_MINI = /^[A-Za-z0-9_-]{32}$/;
 export const VILLE_MAX = 60;
 
-/** 💳 (MC4) TTC, payés une fois, à lui pour toujours. */
+/** 💳 (MC4) Le trio du départ, TTC, payé une fois en euros. */
 export const PRIX_MINI_CENTIMES = 299;
-export const PRIX_TOUS_CENTIMES = 990;
-/** 🤡 Un Mini-moi pour rire, et les quatre (le propriétaire, 26 décembre 2026). */
-export const PRIX_RIRE_CENTIMES = 199;
-export const PRIX_QUATRE_RIRE_CENTIMES = 699;
-/** 🌟 Le Super Mini-moi, seul (≈ 0,75 $ à fabriquer, une fois). Le prix : le propriétaire, 28 décembre 2026. */
-export const PRIX_SUPER_CENTIMES = 999;
-export const prixDe = (c: Cible, tous: boolean) => (estRoleSuper(c) ? PRIX_SUPER_CENTIMES : estRoleRire(c) ? (tous ? PRIX_QUATRE_RIRE_CENTIMES : PRIX_RIRE_CENTIMES) : tous ? PRIX_TOUS_CENTIMES : PRIX_MINI_CENTIMES);
+/** 🪙 Tout le reste se prend en crédits (le propriétaire, 28 décembre 2026 ; `docs/univers/album.md` § 22 ter) : un Mini-moi de plus, un mouvement, ou l'offrir ; tous ceux qui manquent. */
+export const CREDITS_MINI = 12;
+export const CREDITS_TOUS = 40;
+/** 🤡 Un Mini-moi pour rire, et les quatre. */
+export const CREDITS_RIRE = 8;
+export const CREDITS_QUATRE_RIRE = 28;
+/** 🌟 Le Super Mini-moi, seul : 10 € (≈ 0,75 $ à fabriquer, une fois). */
+export const CREDITS_SUPER = 40;
+export const creditsPour = (c: Cible, tous: boolean) => (estRoleSuper(c) ? CREDITS_SUPER : estRoleRire(c) ? (tous ? CREDITS_QUATRE_RIRE : CREDITS_RIRE) : tous ? CREDITS_TOUS : CREDITS_MINI);
 /** L'essai gratuit : un seul des quatre, une fois, un jour ; et combien par jour pour toute l'appli (≈ 0,14 $ chacun). */
 export const ESSAI_RIRE_MS = 24 * 3_600_000;
 export const ESSAIS_RIRE_PAR_JOUR = 30;
@@ -164,8 +166,10 @@ export function nomLot(roles: readonly RoleMini[]): string {
   const t = `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
   return t[0].toUpperCase() + t.slice(1);
 }
+/** Ce rôle se paie en euros : c'est un des trois du départ. Les autres, en crédits. */
+export const enEurosSeulement = (c: Cible) => TRIO.some((r) => r === c);
 /** « Tous » ne se propose que s'il y gagne. */
-export const tousAuPrix = (fermes: readonly RoleMini[]) => (fermes.some(estRoleRire) ? fermes.length * PRIX_RIRE_CENTIMES > PRIX_QUATRE_RIRE_CENTIMES : ((fermes.some((r) => TRIO.includes(r)) ? 1 : 0) + fermes.filter((r) => !TRIO.includes(r)).length) * PRIX_MINI_CENTIMES > PRIX_TOUS_CENTIMES);
+export const tousAuPrix = (fermes: readonly RoleMini[]) => (fermes.some(estRoleRire) ? fermes.length * CREDITS_RIRE > CREDITS_QUATRE_RIRE : ((fermes.some((r) => TRIO.includes(r)) ? 1 : 0) + fermes.filter((r) => !TRIO.includes(r)).length) * CREDITS_MINI > CREDITS_TOUS);
 
 /** Un rôle ouvert : d'où il vient. */
 export type RoleOuvert = { le: string; par: "avis" | "ami" | "retour" | "achat" | "essai"; /** 🤡 un essai : après, il s'en va (`lireCarnet`) */ fin?: string };
@@ -196,7 +200,7 @@ export type Carnet = {
   /** 📍 (MC4) les fois où il est revenu au comptoir et a gagné un cadenas (une par semaine au plus) */
   retours?: { site: string; le: string }[];
   /** 💳 (MC4) ce qu'il a payé ; chaque rôle se fabrique quand il l'ouvre */
-  achats?: { commande: string; roles: RoleMini[]; /** 🚶 (MC7) */ mouvement?: MouvementMini; centimes: number; le: string; /** ce qu'il a dit de son âge ; quand la confirmation écrite est partie */ accord?: "majeur" | "parent"; confirme?: string }[];
+  achats?: { commande: string; roles: RoleMini[]; /** 🚶 (MC7) */ mouvement?: MouvementMini; centimes: number; /** 🪙 pris en crédits : combien */ credits?: number; le: string; /** ce qu'il a dit de son âge ; quand la confirmation écrite est partie */ accord?: "majeur" | "parent"; confirme?: string }[];
   /** 🤡 son essai d'un Mini-moi pour rire ; `fin` : il l'a eu ; `prises` : combien de fois on l'a fabriqué */
   essaiRire?: { role: RoleRire; prises: number; fin?: string };
   /** les pages de paiement ouvertes, pas encore vues payées */

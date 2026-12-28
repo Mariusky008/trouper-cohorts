@@ -1,23 +1,22 @@
 /**
- * 🎁 OFFRIR SON MINI-MOI À UN AMI SANS COMPTE (`docs/univers/album.md` § 25) : 2,99 €, par Stripe Checkout, sans webhook, comme les
- * Mini-moi (`mini-achat-serveur.ts`). Payé, un code gratuit (`mini-codes-serveur.ts`) est créé pour l'ami : son lien le porte déjà, il
- * n'a rien à taper. Il ne sert qu'une fois, et ouvre ce que 2,99 € ouvrent.
+ * 🎁 OFFRIR SON MINI-MOI À UN AMI SANS COMPTE (`docs/univers/album.md` § 25) : 12 crédits. Payé, un code gratuit (`mini-codes-serveur.ts`)
+ * est créé pour l'ami : son lien le porte déjà, il n'a rien à taper. Il ne sert qu'une fois, et ouvre le trio du départ.
  *
- * La commande attend sous `mini/_commandes-cadeaux/<id>.json` ; `<id>-code.json` : son code, écrit une seule fois. Au retour
- * (`/m/cadeau`), ou à la visite suivante de celui qui offre, on demande à Stripe si elle est payée.
+ * `mini/_commandes-cadeaux/<commande>-code.json` : son code, écrit une seule fois. Jusqu'au 28 décembre 2026, un cadeau se payait 2,99 €
+ * chez Stripe : ces commandes-là (`<id>.json`) se vérifient toujours, au retour (`/m/cadeau`) ou à la visite suivante de celui qui offre.
  */
-import { randomBytes } from "node:crypto";
 import { MARQUE } from "@/lib/marque";
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { SEAU_FIGURINES, ecrireJson, lireJson } from "./ma-figurine-serveur";
-import { PRIX_MINI_CENTIMES, codeLisible, deQui, type Carnet } from "./mini-clikme";
+import { SEAU_FIGURINES, lireJson } from "./ma-figurine-serveur";
+import { CREDITS_MINI, codeLisible, deQui, type Carnet } from "./mini-clikme";
 import { codePris, codeOffert, unCode } from "./mini-codes-serveur";
+import { payerUneFois } from "./mini-credits-serveur";
+import { boursesDe, creditsDe } from "./mini-film-serveur";
 import { venteMiniOuverte } from "./mini-achat-serveur";
 import { ID_COMMANDE, leStripe } from "./serie-pro-paiement-serveur";
 import { TVA_POURCENT } from "./serie-pro";
 
 type Supabase = ReturnType<typeof createAdminClient>;
-type Refus = { erreur: string; statut: number };
 /** `lettre` : l'empreinte de leur conversation ; `pour` : le prénom de l'ami. */
 type Commande = { carnet: string; de: string; lettre: string; pour: string; centimes: number; le: string; /** « dès qu'il s'en sert, je perds mes 14 jours » : quand il l'a coché */ renonce: string; accord: "majeur" | "parent"; session?: string };
 /** Ce que garde celui qui l'a offert, avec la lettre (`lettres.json`). */
@@ -30,39 +29,29 @@ const lireCommande = async (supabase: Supabase, id: string): Promise<Commande | 
   const x = ID_COMMANDE.test(id) ? await lireJson<Commande>(supabase, `${COMMANDES}/${id}.json`) : {};
   return x.carnet ? (x as Commande) : null;
 };
-const ranger = async (supabase: Supabase, id: string, x: Commande) => {
-  if (!(await ecrireJson(supabase, `${COMMANDES}/${id}.json`, x))) throw new Error("commande refusée par le stockage");
-};
 /** (une fonction, jamais une copie : ces fichiers s'importent en rond, et l'autre n'est pas toujours chargé avant) */
 export const cadeauOuvert = () => venteMiniOuverte();
 /** Pas encore payé, mais ça peut venir : on redemande à Stripe. */
 export const cadeauEnAttente = (x?: Cadeau) => Boolean(x && !x.code && Date.now() - Date.parse(x.le) < ATTENTE_MAX);
 
-/** 💳 La page de paiement ; `commande` : à garder avec la lettre. */
-export async function payerCadeau(supabase: Supabase, c: Carnet, o: { lettre: string; pour: string; renonce: boolean; accord: unknown; origine: string }): Promise<{ url: string; commande: string } | Refus> {
-  if (o.accord !== "majeur" && o.accord !== "parent") return { erreur: "Avant 18 ans, il faut l’accord d’un parent.", statut: 400 };
-  if (!o.renonce) return { erreur: "Coche la case pour l’offrir.", statut: 400 };
-  const id = randomBytes(8).toString("hex");
-  const le = new Date().toISOString();
-  const x: Commande = { carnet: c.id, de: c.prenom, lettre: o.lettre, pour: o.pour, centimes: PRIX_MINI_CENTIMES, le, renonce: le, accord: o.accord };
-  await ranger(supabase, id, x);
-  try {
-    const session = await (
-      await leStripe()
-    ).checkout.sessions.create({
-      mode: "payment",
-      line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: x.centimes, product_data: { name: "Un trio de Mini-moi à offrir", description: `Payé une fois · remboursé sous 14 jours s’il n’a pas servi · TVA ${TVA_POURCENT} % comprise` } } }],
-      success_url: `${o.origine}/m/cadeau?commande=${id}`,
-      cancel_url: `${o.origine}/m/cadeau?annule=1`,
-      metadata: { quoi: "mini-cadeau", commande: id },
-    });
-    if (!session.url) return { erreur: "Le paiement ne répond pas. Réessaie dans un instant.", statut: 502 };
-    await ranger(supabase, id, { ...x, session: session.id });
-    return { url: session.url, commande: id };
-  } catch (e) {
-    console.warn("[mini] paiement du cadeau", e instanceof Error ? e.message : String(e));
-    return { erreur: "Le paiement ne répond pas. Réessaie dans un instant.", statut: 502 };
-  }
+/** 🪙 Payé avec ses crédits, une seule fois par conversation : le code de l'ami, le même si on le redemande. `null` : il n'en a pas assez. */
+export async function offrirEnCredits(supabase: Supabase, c: Carnet, lettre: string): Promise<{ commande: string; code: string } | null> {
+  const commande = `credits-${lettre}`;
+  await creditsDe(supabase, c);
+  if (!(await payerUneFois(supabase, boursesDe(c), `cadeau-${lettre}`, CREDITS_MINI))) return null;
+  const code = await leCode(supabase, commande);
+  await codeOffert(supabase, code, c.prenom);
+  return { commande, code };
+}
+/** Le code d'une commande, écrit une seule fois : deux demandes au même instant rendent le même. */
+async function leCode(supabase: Supabase, commande: string): Promise<string> {
+  const chemin = `${COMMANDES}/${commande}-code.json`;
+  const code = unCode();
+  const { error } = await supabase.storage.from(SEAU_FIGURINES).upload(chemin, Buffer.from(JSON.stringify({ code })), { contentType: "application/json", upsert: false });
+  if (!error) return code;
+  const premier = (await lireJson<{ code: string }>(supabase, chemin)).code;
+  if (!premier) throw new Error(error.message);
+  return premier;
 }
 
 /** ✉️ La confirmation écrite, avec le code : si leur conversation s'efface, le cadeau n'est pas perdu. */

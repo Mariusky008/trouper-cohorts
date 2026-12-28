@@ -123,7 +123,7 @@ export function DemanderUnFilm({ studio, prenom, demander, caisse, reprise, dire
           ) : null}
         </p>
       </div>
-      {achat ? <AcheterDesCredits {...caisse} quoi="film" prenom={prenom} premier={studio.premier} abonnement={studio.abonnement} avant={{ idee, qualite }} retour={() => setAchat(false)} /> : null}
+      {achat ? <AcheterDesCredits {...caisse} payer={(x, accord) => caisse.payer(x, accord, { idee, qualite })} quoi="film" prenom={prenom} premier={studio.premier} solde={studio.solde} abonnement={studio.abonnement} ilFaut={prix} retour={() => setAchat(false)} /> : null}
     </div>,
     document.querySelector(".pm") ?? document.body,
   );
@@ -196,7 +196,7 @@ export function TransformerEnScene({ studio, combien, prenom, fermer, demander, 
         </div>
         {dedans}
       </div>
-      {achat ? <AcheterDesCredits {...caisse} quoi="scene" prenom={prenom} premier={studio.premier} abonnement={studio.abonnement} avant={{ style, qualite }} retour={() => setAchat(false)} /> : null}
+      {achat ? <AcheterDesCredits {...caisse} payer={(x, accord) => caisse.payer(x, accord, { style, qualite })} quoi="scene" prenom={prenom} premier={studio.premier} solde={studio.solde} abonnement={studio.abonnement} ilFaut={prix} retour={() => setAchat(false)} /> : null}
     </div>
   );
 }

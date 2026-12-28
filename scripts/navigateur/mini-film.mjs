@@ -243,7 +243,7 @@ vrai(await l.evaluate(() => [innerWidth, innerHeight].join() === (({ width, heig
 await l.waitForTimeout(500);
 await vue(l, "6b-premier");
 await l.click("[data-autres-prix]");
-vrai(/5\s€\s+3 films\s+ou 2 en haute qualité, et 2\scrédits d’avance/.test(await l.innerText("[data-pack='20']")) && /10\s€\s+6 films\s+ou 4 en haute qualité, et 4\scrédits d’avance/.test(await l.innerText("[data-pack='40']")), "les autres prix : 5 € ou 10 €");
+vrai(/20\scrédits\s+5\s€\s+3 films, ou un Mini-moi de plus/.test(await l.innerText("[data-pack='20']")) && /40\scrédits\s+10\s€\s+6 films, ou 3 Mini-moi de plus/.test(await l.innerText("[data-pack='40']")), "les autres prix : 5 € ou 10 €");
 await vue(l, "6b-choix");
 await l.click("[data-retour-film]");
 await l.click("[data-premier-film]");
@@ -273,7 +273,7 @@ vrai((await fil(LINA)).studio.solde === 11 && (await appels("STRIPE")).at(-1) ==
 vrai((await fil(LINA)).studio.premier === false && (await mini(LINA, "acheter-credits", { credits: 8, accord: "majeur", renonce: true })).statut === 400, "le film à 2 € : une seule fois");
 await l.click("[data-acheter]");
 await l.waitForSelector("[data-acheter-credits=choix]");
-vrai(/Encore des films/.test(await l.innerText("[data-acheter-credits] h1")), "ensuite : 5 € ou 10 €");
+vrai(/Avoir des crédits/.test(await l.innerText("[data-acheter-credits] h1")), "ensuite : 5 € ou 10 €");
 await l.keyboard.press("Escape");
 vrai(!(await l.locator("[data-acheter-credits]").count()) && (await l.locator("[data-tourner]").count()) === 1, "Échap : son film est toujours là");
 await fetch(`${FAUX}/__stripe?paye=0`);

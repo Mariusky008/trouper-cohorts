@@ -8,7 +8,7 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PRIX_RIRE_CENTIMES, estRoleRire, type IdeeMini, type RoleRire, TRIO, mouvementMini, type Cible, type MouvementMini, chezQui, estRoleMini, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
+import { CREDITS_RIRE, estRoleRire, type IdeeMini, type RoleRire, TRIO, mouvementMini, type Cible, type MouvementMini, chezQui, estRoleMini, roleMini, type AmiPublic, type CarnetPublic, type FilPublic, type RoleMini, type SurprisePublique } from "@/lib/direct/mini-clikme";
 import { nomDuGardien, quiGarde, type ChosePublique } from "@/lib/direct/mini-garde";
 import { ALBUM_OUVERT } from "@/lib/direct/mini-album";
 import { appelMini } from "../appel";
@@ -33,10 +33,12 @@ import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
 import { OngletMinis } from "../crees";
 import { Conversation, LaSurprise, MesConversations, Messages, NouveauMessage, aLire, UneReponse, Preter, SurprisePartie, UnAmi } from "./amis";
+import { AvoirDesCredits, Boutique, STYLES_SOLDE, Solde, pourPrendre, useMesCredits } from "./credits";
+import { enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { IlEstAToi, JeReviens, Payer, PourRire, jusqua } from "./ouvrir";
 import { Naissance } from "./naissance";
 import { Inviter, MonBillet, OuvrirUnCadenas } from "./places";
-import { AccueilCreer, QuiSurLaScene, Vendre, enEuros, type Rappel } from "./creer";
+import { AccueilCreer, QuiSurLaScene, Vendre, type Rappel } from "./creer";
 import { Studio, UnSouvenir, type Depart } from "./scene";
 import type { MesPros } from "@/lib/direct/mes-pros";
 import { ListeDesPros, OngletsMessages, TableDuPro, prosALire, prosAssis } from "./mes-pros";
@@ -44,7 +46,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Onglet = "jouer" | "messages" | "minis" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir" | "payer"; role: Cible } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -58,6 +60,9 @@ export function Petit({ jeton }: { jeton: string }) {
   const [quiSurScene, setQuiSurScene] = useState(false);
   /** 💌 « Écrire à quelqu’un d’autre » */
   const [ecrire, setEcrire] = useState(false);
+  /** 🪙 la boutique est ouverte */
+  const [boutique, setBoutique] = useState(false);
+  const { credits, setCredits, relire: relireCredits } = useMesCredits(jeton, onglet === "jouer" && Boolean(c?.vente), ouvert?.quoi === "payer" ? ouvert.role : boutique ? "boutique" : "");
   /** 🔖 ce que garde son Ange gardien ; `null` : pas encore lu */
   const [garde, setGarde] = useState<ChosePublique[] | null>(null);
   /** 📺 les vidéos du jour (`undefined` : pas encore lues) */
@@ -323,6 +328,11 @@ export function Petit({ jeton }: { jeton: string }) {
       void rafraichir(jeton);
       const role = suite.startsWith("#ouvrir-") ? suite.slice(8) : "";
       if (role) setOnglet("jouer");
+      // (🪙 il revient de la page de paiement avec ses crédits : ce qu'il allait prendre l'attend)
+      const [, veut, tous] = /^#prendre-([a-z]+)(-tous)?$/.exec(suite) ?? [];
+      if (veut || suite === "#boutique") setOnglet("jouer");
+      if (suite === "#boutique") setBoutique(true);
+      if ((estRoleMini(veut) && (!j.carnet.roles.some((r) => r.cle === veut) || j.carnet.rire.essai?.role === veut) && !j.carnet.droits.includes(veut)) || (mouvementMini(veut) && !j.carnet.mouvements.some((m) => m.cle === veut))) setOuvert({ quoi: "payer", role: veut as Cible, tous: Boolean(tous) });
       if (estRoleMini(role) && j.carnet.droits.includes(role)) void fabriquer(role);
       else if (estRoleRire(role) && j.carnet.roles.some((r) => r.cle === role)) setOuvert({ quoi: "ouvert", role });
       else if (j.carnet.droitsMouvement.some((m) => m === role)) void apprendre(role as MouvementMini);
@@ -489,12 +499,31 @@ export function Petit({ jeton }: { jeton: string }) {
             else if (j) void (mouvementMini(ouvert.role) ? apprendre(ouvert.role as MouvementMini) : fabriquer(ouvert.role as RoleMini));
           })
         }
-        acheter={(tous, accord) =>
-          void appel("acheter", { role: ouvert.role, tous, renonce: true, accord }, "On ouvre le paiement…").then((j) => {
+        acheter={(accord) =>
+          void appel("acheter", { role: ouvert.role, renonce: true, accord }, "On ouvre le paiement…").then((j) => {
             if (j?.url) window.location.assign(j.url);
           })
         }
+        tous={ouvert.tous}
+        caisse={{
+          solde: credits?.solde ?? null,
+          prendre: (tous) =>
+            void appel("prendre", { role: ouvert.role, tous }, "Un instant…").then((j) => {
+              void relireCredits();
+              if (!j?.carnet) return;
+              // (🤡 celui de son essai est déjà fait : il est à lui tout de suite)
+              if (estRoleRire(ouvert.role) && j.carnet.roles.some((r) => r.cle === ouvert.role)) ouvrir({ quoi: "ouvert", role: ouvert.role });
+              else void (mouvementMini(ouvert.role) ? apprendre(ouvert.role as MouvementMini) : fabriquer(ouvert.role as RoleMini));
+            }),
+          enAvoir: (ilFaut, tous) => ouvrir({ quoi: "credits", ilFaut, pour: pourPrendre(ouvert.role, tous), apres: { quoi: "payer", role: ouvert.role, tous } }),
+        }}
       />
+    );
+  if (ouvert?.quoi === "credits" && credits)
+    return (
+      <EcranMini>
+        <AvoirDesCredits jeton={jeton} credits={credits} ilFaut={ouvert.ilFaut} pour={ouvert.pour} retour={() => ouvrir(ouvert.apres)} recu={setCredits} />
+      </EcranMini>
     );
   if (ouvert?.quoi === "ouvert")
     return (
@@ -1059,7 +1088,7 @@ export function Petit({ jeton }: { jeton: string }) {
         : c.droits.length && !c.seFabriquent.length
           ? { mot: c.droits.length > 1 ? `${c.droits.length} Mini-moi à ouvrir` : "Un Mini-moi à ouvrir", ouvrir: () => ouvrir({ quoi: "facons", role: c.droits[0] }), attributs: { "data-droits": "" } }
           : essai
-            ? { mot: `Jusqu’à ${jusqua(essai.fin)}${c.vente ? `. Le garder : ${enEuros(PRIX_RIRE_CENTIMES)}` : ""}`, ouvrir: () => c.vente && ouvrir({ quoi: "payer", role: moi.cle }), attributs: { "data-garder-l-essai": "" } }
+            ? { mot: `Jusqu’à ${jusqua(essai.fin)}${c.vente ? `. Le garder : ${enCreditsEtEuros(CREDITS_RIRE)}` : ""}`, ouvrir: () => c.vente && ouvrir({ quoi: "payer", role: moi.cle }), attributs: { "data-garder-l-essai": "" } }
             : c.billet
               ? { mot: `${c.billet.ami} t’attend : ${c.billet.commerce}`, ouvrir: () => ouvrir({ quoi: "billet" }), attributs: { "data-voir-billet": "" } }
               : null;
@@ -1077,9 +1106,26 @@ export function Petit({ jeton }: { jeton: string }) {
         ouvrir({ quoi: "scene", depart: { idee: x }, no: 0 });
       }}
       changer={() => setQuiSurScene(true)}
+      solde={c.vente ? <><style>{STYLES_SOLDE}</style><Solde credits={credits} faire={() => setBoutique(true)} /></> : null}
       ouvrirRole={(role) => ouvrir({ quoi: "facons", role })}
       ouvrirMouvement={toucherMouvement}
-      feuille={quiEstLa}
+      feuille={
+        boutique ? (
+          <Boutique
+            c={c}
+            credits={credits}
+            fermer={() => setBoutique(false)}
+            acheter={() => ouvrir({ quoi: "credits", pour: "boutique", apres: null })}
+            prendre={(role, tous) => (tous || estRoleRire(role) ? ouvrir({ quoi: "payer", role, tous }) : ouvrir({ quoi: "facons", role }))}
+            films={() => {
+              setBoutique(false);
+              versMessages();
+            }}
+          />
+        ) : (
+          quiEstLa
+        )
+      }
     />
   );
 }

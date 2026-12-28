@@ -1,13 +1,13 @@
 // 🪑 LE PETIT CLIKME : LA PLACE DE L'AMI SANS MINI-MOI (`docs/univers/album.md` § 25), contre le faux Supabase et son faux Stripe (0 $).
 //
 // Léo a seulement répondu par le lien. Sa place l'attend à côté de Jade, chez les deux ; elle l'invite à s'asseoir, puis lui offre son
-// Mini-moi (2,99 €). Il la prend : un selfie, sans rien payer, et il demande à être ami. Puis les gardes : sans la
-// case, un adulte et un mineur, deux fois, pas payé, payé puis la page fermée.
+// Mini-moi (12 crédits). Il la prend : un selfie, sans rien payer, et il demande à être ami. Puis les gardes : pas assez
+// de crédits, un adulte et un mineur, deux fois, deux touchers au même instant.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import sharp from "sharp";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, SELFIE, ia, mini, poserCarnet, poster, vrai } from "./mini-commun.mjs";
+import { SELFIE, ia, mini, poser, poserCarnet, poster, vrai } from "./mini-commun.mjs";
 
 const JADE = "essai-place-jade-0123456789abcde";
 const an = new Date().getFullYear();
@@ -23,7 +23,7 @@ const unAmi = async (prenom, age) => {
   await mini(JADE, "reponse", { id, quoi: "lire" });
   return { id, lettre, cle, suite: async () => (await poster("/api/mini", { action: "suite-lettre", lettre, cle })).suite, chezJade: async () => (await mini(JADE, "etat")).carnet.lettres.reponses.find((x) => x.id === id) };
 };
-const offrir = (x, plus = {}) => mini(JADE, "offrir", { id: x.id, renonce: true, accord: "majeur", ...plus });
+const offrir = (x, plus = {}) => mini(JADE, "offrir", { id: x.id, ...plus });
 const leo = await unAmi("Léo", 30);
 
 const b = await lancer();
@@ -80,20 +80,30 @@ vrai((await l.locator(".etapes li").count()) === 3 && (await l.innerText("[data-
 await vue(l, "3-trois-etapes");
 
 // ─── Jade le lui offre ───
-vrai((await offrir(leo, { renonce: false })).statut === 400 && (await offrir(leo, { accord: "" })).statut === 400, "sans la case ou sans son âge : pas de paiement");
+vrai((await offrir(leo)).statut === 402 && (await offrir(leo, { accord: "majeur" })).statut === 400, "sans crédits : non ; une page d'avant, qui annonçait 2,99 €, ne prend rien");
 await ouvrirJade(j);
 await j.click("[data-place]");
 await vue(j, "4-inviter-ou-offrir");
 await j.click("[data-offrir]");
-vrai(await j.isDisabled("[data-payer-cadeau]"), "son âge et la case d'abord");
-await j.click("[data-accord=majeur]");
-await j.click("[data-renonce]");
-await vue(j, "5-payer");
+await j.waitForSelector("[data-payer-cadeau=en-avoir]");
+await vue(j, "5-pas-assez");
 await j.click("[data-payer-cadeau]");
-await j.waitForSelector("[data-cadeau=ok]");
-vrai((await ia()).includes("STRIPE 299 mini-cadeau"), "payé 2,99 €");
-await vue(j, "6-merci");
+await j.waitForSelector("[data-acheter-credits=choix]");
+await j.click("[data-continuer]");
+await j.click("[data-accord=majeur]");
+await j.check("[data-renonce-credits]");
+await j.click("[data-payer-credits]");
+await j.waitForSelector("[data-credits=ok]");
 await j.click("a.pm-btn");
+await j.click("[data-place]");
+await j.click("[data-offrir]");
+await j.waitForSelector("[data-payer-cadeau=credits]");
+vrai(/Tu en as 20, il t’en restera 8/.test(await j.innerText("[data-garder-sa-place]")), "de retour dans leur conversation, avec 20 crédits");
+await vue(j, "6-offrir");
+await j.click("[data-payer-cadeau]");
+await j.waitForSelector("[data-garder-sa-place=offerte]");
+vrai((await ia()).filter((x) => x.startsWith("STRIPE")).at(-1) === "STRIPE 500 mini-credits" && (await mini(JADE, "mes-credits")).credits.solde === 8, "12 crédits de moins");
+await j.click("[data-fermer-place]");
 await j.waitForSelector("[data-place]:has-text('Mini-moi offert')");
 vrai((await j.innerText("[data-conversation], body")).includes("Tu as offert son Mini-moi à Léo"), "de retour dans leur conversation");
 await vue(j, "7-place-offerte");
@@ -101,9 +111,6 @@ await j.click("[data-place]");
 vrai(decodeURIComponent(await j.getAttribute("[data-lui-dire]", "href")).includes(`/m/mot/${leo.lettre}`), "« Le dire à Léo » porte leur lien");
 const code = (await leo.suite()).cadeau;
 vrai(/^[A-Z0-9]{8}$/.test(code) && !JSON.stringify((await mini(JADE, "etat")).carnet).includes(code), "Léo a son code ; il ne se montre pas chez Jade");
-const courriels = async () => (await (await fetch(`${FAUX}/__courriels`)).json()).filter((x) => /^Ton cadeau sur/.test(x.subject));
-let mails = await courriels();
-vrai(mails.length === 1 && mails[0].text.includes("2,99 €") && mails[0].text.includes("14 jours") && mails[0].text.includes(code.slice(0, 4)) && !mails[0].text.includes(JADE), "la confirmation : le prix, les 14 jours, le code de secours, jamais son lien privé");
 vrai((await offrir(leo)).statut === 409, "deux fois : non");
 
 // ─── Léo s'assoit, sans payer ───
@@ -134,18 +141,10 @@ vrai((await mini(JADE, "etat")).carnet.amis.length === 1, "elle le fait asseoir 
 const mia = await unAmi("Mia", 16);
 vrai((await mia.chezJade()).cadeau === "non" && (await offrir(mia)).statut === 409, "un adulte n'offre rien à un mineur");
 const max = await unAmi("Maximilien-Alexandre", 30);
-await fetch(`${FAUX}/__stripe?paye=0`);
-const r = await offrir(max);
-vrai(r.statut === 200 && !r.url.includes(JADE), "son lien privé ne part pas chez Stripe");
-await fetch(r.url);
-vrai((await max.chezJade()).cadeau === "possible" && (await max.suite()).cadeau === "", "pas payé : pas de cadeau");
-await fetch(`${FAUX}/__stripe?paye=1`);
-await mini(JADE, "etat");
-vrai((await max.chezJade()).cadeau === "offert" && (await max.suite()).cadeau.length === 8, "payé puis la page fermée : le cadeau arrive à sa visite suivante");
-const [avant] = [(await max.suite()).cadeau];
-await Promise.all([fetch(r.url), fetch(r.url)]);
-mails = await courriels();
-vrai((await max.suite()).cadeau === avant && mails.length === 2, "le retour rejoué : le même code, un seul e-mail");
+vrai((await offrir(max)).statut === 402 && (await max.chezJade()).cadeau === "possible" && (await max.suite()).cadeau === "", "8 crédits : pas assez, pas de cadeau");
+await poser(`_credits/b3b3b3b3b3b3/offre-a_16.json`, {});
+await Promise.all([offrir(max), offrir(max)]);
+vrai((await max.chezJade()).cadeau === "offert" && (await max.suite()).cadeau.length === 8 && (await mini(JADE, "mes-credits")).credits.solde === 12, "touché deux fois : un cadeau, 12 crédits");
 await j.goto(`${BASE}/m/cadeau?annule=1`, { waitUntil: "networkidle" });
 vrai((await j.innerText("[data-cadeau=non]")).includes("Rien n’a été payé"), "annulé : rien n'a été payé");
 
