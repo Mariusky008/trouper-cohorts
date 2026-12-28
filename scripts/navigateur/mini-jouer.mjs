@@ -70,7 +70,7 @@ await p.click("[data-autre-cible=recule]");
 await p.waitForSelector("[data-a-ouvrir=recule]");
 await p.waitForTimeout(500);
 await p.screenshot({ path: `${D}/creer-balade-fermee.png` });
-vrai((await p.innerText("[data-facon=achat]")).includes("2,99 €"), "il marche dans la rue, puis 2,99 €");
+vrai(/12\scrédits \(3\s€\)/.test(await p.innerText("[data-facon=achat]")), "il marche dans la rue, puis 12 crédits");
 vrai((await ia()).length === avant && !erreurs.length, `0 $, aucune erreur ${erreurs.join(" | ").slice(0, 300)}`);
 await b.close();
 console.log("✨ « Créer » : tout va bien");
