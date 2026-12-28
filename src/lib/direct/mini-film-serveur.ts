@@ -9,6 +9,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import type { Carnet, RoleMini } from "./mini-clikme";
 import { dossier, lireCarnet, nouvelId } from "./mini-clikme-serveur";
+import { aboOuvert, enCours, relireAbo } from "./mini-abo-serveur";
 import { rattraperCredits } from "./mini-credits-achat-serveur";
 import { ajouterCredits, compte, depenserCredits, rendreCredits, solde } from "./mini-credits-serveur";
 import { CREDITS_ESSAI, FILMS_PAR_JOUR, FILMS_PAR_PERSONNE, IDEE_MAX, RETARD_BULLE, estDuree, lirePlace, momentsDeScene, type Duree, type PlaceBulle, type StyleScene } from "./mini-film";
@@ -45,12 +46,14 @@ const poserUneFois = async (supabase: Supabase, chemin: string, o: unknown) => !
 
 /** 🧪 Les deux Mini-moi du propriétaire partagent une bourse offerte, dépensée d'abord ; puis la sienne, achetée. */
 export const boursesDe = (c: Carnet) => (c.essaiGestes ? ["essai", c.id] : [c.id]);
-export async function creditsDe(supabase: Supabase, c: Carnet): Promise<{ solde: number; premier: boolean }> {
+export async function creditsDe(supabase: Supabase, c: Carnet): Promise<{ solde: number; premier: boolean; abonnement: boolean }> {
   await rattraperCredits(supabase, c).catch(() => undefined);
+  // (📅 son mois a pu recommencer ; éteint, le passage du matin s'occupe des abonnés)
+  const abonnement = aboOuvert() && !enCours(await relireAbo(supabase, c.id));
   const bourses = boursesDe(c);
   if (bourses.includes("essai")) await ajouterCredits(supabase, "essai", "offre-essai", CREDITS_ESSAI);
   const comptes = await Promise.all(bourses.map((b) => compte(supabase, b)));
-  return { solde: comptes.reduce((n, x) => n + x.solde, 0), premier: !comptes.some((x) => x.achete) };
+  return { solde: comptes.reduce((n, x) => n + x.solde, 0), premier: !comptes.some((x) => x.achete), abonnement };
 }
 /** ➖ Pris dans ses bourses, dans l'ordre ; `false` : il n'en a pas assez, et rien n'est pris. */
 export async function prendre(supabase: Supabase, bourses: string[], quoi: string, combien: number): Promise<boolean> {

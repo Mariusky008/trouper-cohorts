@@ -1,7 +1,7 @@
 /**
  * 🪙 LES CRÉDITS (`docs/univers/album.md` § 21) : un crédit = une seconde de film. Pas de compteur qu'on réécrit : chaque mouvement est un
  * fichier, posé une seule fois, et le solde est leur somme. Deux touchers au même instant ne paient donc qu'une fois, et rien ne se perd :
- *   · `mini/_credits/<bourse>/<quoi>_<nombre>.json` : « offre-essai_24 », « film-<id>_-8 », « achat-<commande>_24 », « rendu-film-<id>_8 ».
+ *   · `mini/_credits/<bourse>/<quoi>_<nombre>.json` : « offre-essai_24 », « film-<id>_-8 », « achat-<commande>_24 », « abo-<facture>_16 », « rendu-film-<id>_8 ».
  * La bourse, c'est l'identifiant de son petit ClikMe ; celle de l'essai est commune aux deux Mini-moi du propriétaire.
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -25,7 +25,7 @@ export const solde = async (supabase: Supabase, bourse: string) => (await compte
 /** Son solde, et s'il a déjà acheté (un code offert n'est pas un achat). */
 export async function compte(supabase: Supabase, bourse: string): Promise<{ solde: number; achete: boolean }> {
   const noms = await mouvements(supabase, bourse);
-  return { solde: noms.reduce((n, x) => n + nombre(x), 0), achete: noms.some((x) => x.startsWith("achat-")) };
+  return { solde: noms.reduce((n, x) => n + nombre(x), 0), achete: noms.some((x) => /^(achat|abo)-/.test(x)) };
 }
 
 /** ➕ Des crédits arrivent (offerts, achetés, rendus) : `quoi` les nomme, et ne compte qu'une fois. */

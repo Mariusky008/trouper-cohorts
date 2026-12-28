@@ -568,7 +568,22 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
 - Serveur : `mini-credits-achat-serveur.ts`. L'avis du juriste (crédits aux 15-17 ans) : avant la première publicité.
 - **Offerts.** Un code gratuit (`/admin/humain/codes`) peut offrir 8, 15, 24 crédits ou un autre nombre (100 au plus)
   à la place du trio ; il se tape dans « J'ai un code », sur l'écran d'achat, ou on y colle tout le message reçu.
-- **À venir** : les abonnements à 5,99 € et 9,99 € par mois (la même maquette).
+- Les abonnements : § 22 bis.
+
+## 22 bis. L'abonnement (28 décembre 2026)
+
+Le propriétaire : 5,99 € par mois (2 films et le nouveau Mini-moi du mois), 9,99 € (4 films et le Mini-moi). La même maquette que le § 22.
+
+- **Éteint.** L'écran promet un nouveau Mini-moi chaque mois, et il n'existe pas encore. Pour l'ouvrir, il faut les deux : `MINI_DU_MOIS` rempli
+  dans `mini-film.ts` (et sa remise aux abonnés, à coder), puis `MINI_ABONNEMENT=1` sur Vercel. Dans Stripe : activer une fois le portail
+  client (« Changer de carte »). Avant : faire relire les conditions de vente, qui ne parlent pas encore de ClikMe pour les particuliers.
+- 18 ans et plus seulement. À 15 à 17 ans, l'écran propose des crédits, avec l'accord d'un parent.
+- 16 ou 32 crédits par mois payé, posés une seule fois par facture, sans date limite : ils restent après l'arrêt.
+- « Mon compte », « Mon abonnement » : le prochain paiement, l'arrêter (à la fin du mois payé), le reprendre. Carte refusée : la page de Stripe.
+- Trois e-mails : la confirmation, trois jours avant chaque paiement, l'arrêt. Le passage du matin (`/api/cron/mini-abonnements`) prévient, et
+  donne les crédits du mois à ceux qui n'ouvrent pas l'appli.
+- « Tout effacer », et l'admin : Stripe arrête l'abonnement d'abord ; s'il ne répond pas, rien n'est effacé.
+- Code : `mini-abo-serveur.ts`, `mini-credits-achat-serveur.ts` (`sAbonner`), `src/app/m/abonnement.tsx`. Essai : `mini-abonnement.mjs`.
 
 ## 23. La scène du jour (lot 4 du monde à deux, 25 décembre 2026)
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { miniAvantDePayer } from "../crees";
 import { EcranMini, miniDuTelephone } from "../ecrans";
 
-export function RetourCredits({ titre, mot, ami, paye }: { titre: string; mot: string; /** la conversation où il était */ ami?: string; paye: boolean }) {
+export function RetourCredits({ titre, mot, ami, abonne, paye }: { /** 📅 il vient de s’abonner */ abonne?: boolean; titre: string; mot: string; /** la conversation où il était */ ami?: string; paye: boolean }) {
   // (`null` : pas encore regardé ; vide : payé dans un autre navigateur, ses crédits l'attendent chez lui)
   const [chezLui, setChezLui] = useState<string | null>(null);
   const [pourMini, setPourMini] = useState(false);
@@ -35,6 +35,11 @@ export function RetourCredits({ titre, mot, ami, paye }: { titre: string; mot: s
         </a>
       ) : chezLui === "" ? (
         <p className="pm-sous">Rouvre ton lien : tes crédits t’y attendent.</p>
+      ) : null}
+      {chezLui && abonne ? (
+        <a className="pm-lien" href={`${chezLui.split("#")[0]}#abonnement`} data-voir-abonnement>
+          Voir mon abonnement
+        </a>
       ) : null}
     </EcranMini>
   );

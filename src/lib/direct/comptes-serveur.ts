@@ -225,8 +225,9 @@ export async function effacerCompte(supabase: Supabase, sorte: SorteCompte, id: 
   if (sorte === "pro") verdict = await effacerPro(supabase, id);
   else if (sorte === "mini") {
     if (!c) return { erreur: "Compte introuvable." };
-    await retirerLiens(supabase, "mini/_liens", "id", id);
+    // (d'abord lui : si Stripe ne confirme pas l'arrêt de son abonnement, son lien doit encore l'ouvrir)
     await effacerCarnet(supabase, c);
+    await retirerLiens(supabase, "mini/_liens", "id", id);
   } else {
     const { data } = await supabase.from("human_habitants").select("id, prenom, email").eq("id", id).maybeSingle();
     if (!data) return { erreur: "Compte introuvable." };

@@ -791,8 +791,8 @@ export function Conversation({ c, a, emoticone, versMinis, brouillon, moment, ma
   const [aJouer, setAJouer] = useState<string[] | null>(null);
   const derniersMots = fil?.messages.filter((m) => m.quoi === "mot").slice(-SCENE_MAX).map((m) => m.id) ?? [];
   const caisse: Caisse = {
-    payer: async (credits, accord, avant) => {
-      const j = await appel("acheter-credits", { ami: a.id, credits, accord, renonce: true });
+    payer: async (quoi, accord, avant) => {
+      const j = await (typeof quoi === "number" ? appel("acheter-credits", { ami: a.id, credits: quoi, accord, renonce: true }) : appel("s-abonner", { ami: a.id, formule: quoi, accord, renonce: true }));
       if (!j?.url) return;
       garderAvantDePayer({ ami: a.id, avant, ...(aJouer ? { messages: aJouer } : {}) });
       window.location.assign(j.url);
