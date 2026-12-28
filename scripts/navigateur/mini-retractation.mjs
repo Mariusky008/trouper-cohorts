@@ -19,6 +19,7 @@ vrai((await p.locator("footer a[href='/m/retractation']").innerText()) === "Reno
 
 // ─── il remplit, relit, confirme ───
 await p.goto(`${BASE}/m/retractation`, { waitUntil: "networkidle" });
+vrai((await p.innerText("[data-pas-rembourse]")).includes("un Mini-moi fabriqué") && (await p.locator("[data-achat]").count()) === 3, "ce qui est fabriqué ou utilisé n'est pas remboursé, et c'est écrit avant");
 await p.click("[data-continuer]");
 vrai(!(await p.locator("[data-relire]").count()), "rien de rempli : on n'avance pas");
 await p.check("[data-achat=credits]");

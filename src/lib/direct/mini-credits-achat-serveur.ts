@@ -138,7 +138,7 @@ async function confirmer(o: Commande, to: string): Promise<void> {
     `Prix : ${enEuros(o.credits)}, TVA ${TVA_POURCENT} % comprise, payé une fois, sans abonnement.`,
     "Un film de 8 secondes prend 6 crédits, ou 9 en haute qualité. Ils n’ont pas de date limite. Si un film rate, ses crédits te sont rendus.",
     `Tu changes d’avis ? Pendant 14 jours, on te rembourse les crédits qui n’ont pas servi : renonce sur ${PAGE_RENONCER}, ou réponds à cet e-mail.`,
-    ...(o.renonce ? [`Le ${new Date(o.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })}, avant de payer, tu as demandé à les avoir tout de suite : un crédit qui a servi ne peut plus être remboursé.`] : []),
+    ...(o.renonce ? [`Le ${new Date(o.renonce).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" })}, avant de payer, tu as demandé à les avoir tout de suite, et tu as reconnu perdre ton délai de 14 jours pour chaque crédit qui a servi : il n’est plus remboursé.`] : []),
     o.accord === "parent" ? "Tu as indiqué avoir moins de 18 ans et l’accord d’un parent. Si ce n’est pas le cas, un parent peut répondre à cet e-mail." : "Tu as indiqué avoir 18 ans ou plus.",
     "Garde cet e-mail : c’est la confirmation de ton achat.",
   ];

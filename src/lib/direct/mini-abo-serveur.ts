@@ -157,7 +157,7 @@ export async function confirmerAbo(a: Abo, renonce: string): Promise<void> {
     `Prix : ${prixFormule(f)} par mois, TVA comprise. Prochain paiement le ${jour(a.jusqua)}, puis chaque mois jusqu’à ce que tu arrêtes. Un e-mail te prévient trois jours avant.`,
     COMMENT_ARRETER,
     `Tu changes d’avis ? Pendant 14 jours, on arrête tout et on te rembourse ce qui n’a pas servi : renonce sur ${PAGE_RENONCER}, ou réponds à cet e-mail.`,
-    `Le ${quand}, avant de payer, tu as demandé à avoir tes crédits tout de suite : un crédit qui a servi ne peut plus être remboursé. Tu as indiqué avoir 18 ans ou plus.`,
+    `Le ${quand}, avant de payer, tu as demandé à avoir tes crédits tout de suite, et tu as reconnu perdre ton délai de 14 jours pour chaque crédit qui a servi : il n’est plus remboursé. Tu as indiqué avoir 18 ans ou plus.`,
     "Garde cet e-mail : c’est la confirmation de ton abonnement.",
   ]);
 }

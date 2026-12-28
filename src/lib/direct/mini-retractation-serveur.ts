@@ -58,8 +58,8 @@ export async function renoncer(supabase: Supabase, o: Record<string, unknown>, i
   const quand = maintenant.toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" });
   const declaration = [`Déclaration : je renonce à mon achat (${achat.nom.toLowerCase()})${jour ? `, commandé le ${jourEnMots(jour)}` : ""}.`, `Nom : ${nom}`, `E-mail : ${email}`, `Envoyée le ${quand} (heure de Paris), numéro ${numero}.`];
   const [parti] = await Promise.all([
-    envoyer(email, `Ta demande est bien reçue, ${MARQUE}`, ["On a bien reçu ta déclaration. La voici, garde cet e-mail : c’est ta preuve.", ...declaration, `${achat.suite} Un remboursement arrive sur ta carte, au plus tard 14 jours après ta déclaration.`, "Ce n’était pas toi ? Réponds à cet e-mail."], CONTACT),
-    envoyer(String(process.env.SITE_NOTIFY_EMAIL || CONTACT).trim(), `↩️ Rétractation ${numero} : ${achat.nom}`, ["À traiter dans Stripe, au plus tard 14 jours après cette date. Vérifie que l’e-mail correspond bien à un achat, et ce qui a déjà servi.", ...declaration], email),
+    envoyer(email, `Ta demande est bien reçue, ${MARQUE}`, ["On a bien reçu ta déclaration. La voici, garde cet e-mail : c’est ta preuve.", ...declaration, `${achat.suite} S’il y a un remboursement, il arrive au plus tard 14 jours après ta déclaration. Un Mini-moi fabriqué, un film tourné ou un crédit utilisé n’est pas remboursé.`, "Ce n’était pas toi ? Réponds à cet e-mail."], CONTACT),
+    envoyer(String(process.env.SITE_NOTIFY_EMAIL || CONTACT).trim(), `↩️ Rétractation ${numero} : ${achat.nom}`, ["À rembourser seulement : ce qui a été acheté il y a moins de 14 jours et n’a pas servi. Vérifie dans Stripe que l’e-mail correspond bien à un achat, et dans l’admin ce qui a servi. S’il n’a rien à récupérer, réponds-le lui. Sinon, rembourse au plus tard 14 jours après cette date.", ...declaration], email),
   ]);
   return { numero, quand, email: parti };
 }

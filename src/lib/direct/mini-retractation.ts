@@ -2,11 +2,14 @@
  * ↩️ RENONCER À UN ACHAT (`docs/univers/album.md` § 22 quater) : la fonction de rétractation en ligne, obligatoire depuis le 19 juin 2026
  * (Code de la consommation, L. 221-21 et D. 221-5). Ici : la forme. Le serveur : `mini-retractation-serveur.ts`.
  */
+/**
+ * Seulement ce qui se rembourse. Un Mini-moi, un film : il a demandé à l'avoir tout de suite et a reconnu perdre ses 14 jours, avant de payer
+ * (L. 221-28, 13°), et l'e-mail d'achat le lui confirme.
+ */
 export const ACHATS_A_RENONCER = [
-  { cle: "credits", nom: "Des crédits", suite: "Les crédits qui n’ont pas servi te sont remboursés." },
+  { cle: "credits", nom: "Des crédits pas encore utilisés", suite: "On te rembourse les crédits achetés qui n’ont pas servi. Ceux qui ont servi ne sont pas remboursés." },
   { cle: "abonnement", nom: "Mon abonnement", suite: "On l’arrête, et on te rembourse ce qui n’a pas servi." },
-  { cle: "cadeau", nom: "Un Mini-moi offert à un proche", suite: "S’il ne s’en est pas encore servi, tu es remboursé." },
-  { cle: "autre", nom: "Un autre achat", suite: "On regarde ton achat et on te répond." },
+  { cle: "cadeau", nom: "Un Mini-moi offert, pas encore ouvert", suite: "Si ton proche ne s’en est pas encore servi, on te rend ce que tu as payé." },
 ] as const;
 export type AchatARenoncer = (typeof ACHATS_A_RENONCER)[number]["cle"];
 export const achatARenoncer = (v: unknown) => ACHATS_A_RENONCER.find((a) => a.cle === v) ?? null;

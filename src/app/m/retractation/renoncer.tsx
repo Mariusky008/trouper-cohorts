@@ -60,7 +60,10 @@ export function Renoncer() {
   return (
     <EcranMini erreur={erreur}>
       <h1 style={{ marginTop: 40 }}>Renoncer au contrat ici</h1>
-      <p className="pm-sous">Tu as 14 jours après ton achat pour changer d’avis. Ce qui a déjà servi n’est pas remboursé.</p>
+      <p className="pm-sous">Tu as 14 jours pour changer d’avis sur ce qui n’a pas encore servi.</p>
+      <p className="pm-garder" data-pas-rembourse>
+        <b>Pas remboursés :</b> un Mini-moi fabriqué, un film tourné, un crédit utilisé. Tu les as voulus tout de suite, et tu l’as accepté avant de payer.
+      </p>
       <form
         style={{ display: "contents" }}
         onSubmit={(e) => {
@@ -94,6 +97,9 @@ export function Renoncer() {
         <button type="submit" className="pm-btn" style={{ marginTop: 20 }} data-continuer>
           Continuer
         </button>
+        <p className="pm-sous" style={{ fontSize: 14 }}>
+          Il y a un problème avec ton achat ? Écris à <a href="mailto:contact@popey.academy" style={{ color: "#ffe27a" }}>contact@popey.academy</a>.
+        </p>
       </form>
     </EcranMini>
   );
