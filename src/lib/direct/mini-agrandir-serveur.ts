@@ -1,9 +1,9 @@
 /**
- * 🔍 LE FILM MOINS CHER (`docs/univers/album.md` § 21 ter ; essai du 28 décembre 2026, validé par le propriétaire) : le film se tourne en 360p chez
+ * 🔍 LE FILM EN QUALITÉ NORMALE (`docs/univers/album.md` § 21 ter ; le propriétaire, 28 décembre 2026) : il se tourne en 360p chez
  * Google, puis Topaz (fal.ai) le double en 720p en une vingtaine de secondes : ≈ 0,35 $ les 8 secondes au lieu de 0,63 $. L'agrandissement
  * ne fait jamais perdre un film : s'il rate, ou s'il traîne, le film part tel qu'il a été tourné.
  *
- * `FAL_KEY` (Vercel) l'allume ; `MINI_FILM_PETIT=0` l'éteint : on tourne alors directement en 720p, comme avant.
+ * `FAL_KEY` (Vercel) l'allume ; sans elle, ou avec `MINI_FILM_PETIT=0`, le film normal se tourne aussi en 720p, et nous coûte plus cher.
  */
 import { estUneVideo } from "./pieces-vivantes-serveur";
 import { appelFal, cleFal, estChezFal, queueFal } from "./rushes-serveur";

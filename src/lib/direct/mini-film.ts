@@ -1,17 +1,26 @@
 /**
  * 🎬 NOTRE FILM (`docs/univers/album.md` § 21, maquette https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH) : les deux Mini-moi d'une
  * conversation, dans un vrai petit film animé, d'après une phrase ou une surprise. Il prend le haut de leur conversation 24 heures, puis
- * leur ciel revient ; lui reste dans la conversation. Un crédit = une seconde. Ici : la forme. Le serveur : `mini-film-serveur.ts`.
+ * leur ciel revient ; lui reste dans la conversation. Ici : la forme. Le serveur : `mini-film-serveur.ts`.
  */
 
-/** Le film normal, et celui des grandes occasions (le propriétaire, 25 décembre 2026). */
-export const DUREES = [8, 15] as const;
-export type Duree = (typeof DUREES)[number];
-export const estDuree = (v: unknown): v is Duree => DUREES.some((d) => d === v);
+/** Un film dure 8 secondes. Ceux de 15 secondes n'existent plus depuis le 28 décembre 2026 ; ceux déjà tournés se regardent toujours. */
+export const SECONDES = 8;
+export type Duree = typeof SECONDES | 15;
 export const CREDIT_CENTIMES = 25;
-/** ≈ ce qu'une seconde de film nous coûte, en dollars : tourné en petit puis agrandi, 0,35 $ les 8 secondes (0,63 $ sans `FAL_KEY`). */
-export const COUT_CREDIT = 0.044;
-/** « 2 € », « 3,75 € » */
+/**
+ * 🔍 La qualité que le client choisit, et son prix en crédits (le propriétaire, 28 décembre 2026 ; § 21 ter). Normale : tournée en petit puis
+ * agrandie, ≈ 0,35 $. Haute : tournée directement en 720p, ≈ 0,63 $.
+ */
+export const QUALITES = [
+  { cle: "normale", nom: "Normale", credits: 6 },
+  { cle: "haute", nom: "Haute qualité", credits: 9 },
+] as const;
+export type Qualite = (typeof QUALITES)[number]["cle"];
+export const creditsDuFilm = (q: Qualite) => (q === "haute" ? QUALITES[1] : QUALITES[0]).credits;
+/** ≈ ce qu'un crédit nous coûte au plus, en dollars : 0,63 $ les 9 crédits d'un film en haute qualité. */
+export const COUT_CREDIT = 0.07;
+/** « 2 € », « 1,50 € » */
 export const enEuros = (credits: number) => `${((credits * CREDIT_CENTIMES) / 100).toLocaleString("fr-FR", { minimumFractionDigits: (credits * CREDIT_CENTIMES) % 100 ? 2 : 0 })}\u00a0€`;
 export const enCredits = (n: number) => `${n}\u00a0crédit${n > 1 ? "s" : ""}`;
 /** 🪙 Son tout premier achat peut être un seul film, à 2 € ; ensuite, des crédits par 5 ou par 10 € (le propriétaire, 28 décembre 2026). */
@@ -19,12 +28,17 @@ export const PREMIER_FILM = 8;
 export const PACKS = [20, 40] as const;
 export type Pack = (typeof PACKS)[number];
 export const achatPossible = (n: number, premier: boolean) => (n === PREMIER_FILM ? premier : PACKS.some((x) => x === n));
-/** Combien de films de 8 secondes, et ce qui reste. */
-export const enFilms = (credits: number) => ({ films: Math.floor(credits / DUREES[0]), reste: credits % DUREES[0] });
-/** 📅 Les deux abonnements par mois (le propriétaire, 28 décembre 2026) : des films de 8 secondes et le Mini-moi du mois. */
+/** Combien de films en qualité normale, ou en haute qualité ; `reste` : après les films normaux. */
+export const enFilms = (credits: number) => ({ films: Math.floor(credits / creditsDuFilm("normale")), hautes: Math.floor(credits / creditsDuFilm("haute")), reste: credits % creditsDuFilm("normale") });
+/** « 3 films, ou 2 en haute qualité » */
+export const filmsEnMots = (credits: number) => {
+  const { films, hautes } = enFilms(credits);
+  return `${films} film${films > 1 ? "s" : ""}${hautes ? `, ou ${hautes} en haute qualité` : ""}`;
+};
+/** 📅 Les deux abonnements par mois (le propriétaire, 28 décembre 2026) : de quoi tourner 3 films normaux ou 2 en haute qualité, 5 ou 3, et le Mini-moi du mois. */
 export const FORMULES = [
-  { cle: "petite", centimes: 599, credits: 16 },
-  { cle: "grande", centimes: 999, credits: 32 },
+  { cle: "petite", centimes: 599, credits: 18 },
+  { cle: "grande", centimes: 999, credits: 30 },
 ] as const;
 export type Formule = (typeof FORMULES)[number];
 export type CleFormule = Formule["cle"];
@@ -34,7 +48,7 @@ export const prixFormule = (f: Formule) => `${(f.centimes / 100).toLocaleString(
 /** 🎭 Celui que les abonnés reçoivent ce mois-ci. `null` : il n'y en a pas encore, et l'abonnement ne peut pas s'ouvrir. */
 export const MINI_DU_MOIS: { nom: string; image: string } | null = null;
 export type AboPublic = { formule: CleFormule; /** la fin du mois payé */ jusqua: string; /** il s'arrête à cette date */ arrete: boolean; /** sa carte a été refusée */ impaye: boolean };
-/** 🧪 Les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) partagent 24 secondes offertes (≈ 1,90 $). Personne d'autre n'en reçoit. */
+/** 🧪 Les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) partagent 24 crédits offerts (≈ 1,70 $ au plus). Personne d'autre n'en reçoit. */
 export const ESSAYEURS = 2;
 export const CREDITS_ESSAI = 24;
 /** Par jour, pour toute l'appli (avec `VIDEOS_PAR_JOUR`, sous la limite de Google), et pour une même personne : un film raté est rendu, mais il a coûté. */
@@ -47,7 +61,7 @@ export const EN_HAUT_MS = 24 * 3_600_000;
 export const IDEES_FILM = ["On danse sur la Lune", "On fait la course à New York", "Un pique-nique sur la plage", "On devient des stars"] as const;
 
 /**
- * 🎭 TRANSFORMER EN SCÈNE (`docs/univers/album.md` § 37) : il choisit de 2 à 5 messages qu'ils se sont écrits, et un genre. Les deux Mini-moi les
+ * 🎭 TRANSFORMER EN SCÈNE (`docs/univers/album.md` § 37) : il choisit 2 ou 3 messages qu'ils se sont écrits, et un genre. Les deux Mini-moi les
  * rejouent dans un vrai petit film sans paroles ; leurs vrais mots sont posés par l'appli, dans des bulles. Même prix qu'un film.
  */
 export const STYLES_SCENE = [
@@ -60,9 +74,8 @@ export const STYLES_SCENE = [
 export type StyleScene = (typeof STYLES_SCENE)[number]["cle"];
 export const estStyleScene = (v: unknown): v is StyleScene => STYLES_SCENE.some((x) => x.cle === v);
 export const SCENE_MIN = 2;
-export const SCENE_MAX = 5;
-/** Jusqu'à trois messages : le film normal ; au-delà, chacun n'aurait pas le temps d'être joué. */
-export const secondesDeScene = (messages: number): Duree => (messages <= 3 ? 8 : 15);
+/** Au-delà, chacun n'aurait pas le temps d'être joué en 8 secondes (jusqu'au 28 décembre 2026 : cinq, en 15 secondes). */
+export const SCENE_MAX = 3;
 /** Où parle chacun, sur l'image du film (de 0 à 1) : le haut de sa tête (`x`, `y`) et sa bouche (`bx`, `by`) ; `a` : à quelle seconde. */
 export type PlaceBulle = { a: number; x: number; y: number; bx: number; by: number };
 export type BulleScene = PlaceBulle & { moi: boolean; texte: string };

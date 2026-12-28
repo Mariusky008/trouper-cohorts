@@ -3,7 +3,7 @@
  * POST {jeton, action} : `etat` ; `role` {role} ; `figurant` {oui} ;
  * `scene` {idee, place, textes, role, image} (elle devient un souvenir) ; `retirer-souvenir` {id} ; `effacer` ;
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
- * (🎬 § 21) `film` {ami, idee, secondes} ; (🪙 § 22) `acheter-credits` {ami, credits, accord, renonce} rend la page de paiement ; `code-credits` {ami, code}.
+ * (🎬 § 21) `film` {ami, idee, haute} ; (🪙 § 22) `acheter-credits` {ami, credits, accord, renonce} rend la page de paiement ; `code-credits` {ami, code}.
  * (📅 § 22 bis) `s-abonner` {ami, formule, accord, renonce} et `changer-carte` rendent une page de Stripe ; `mon-abonnement`, `arreter-abonnement` {arrete}.
  * (🎁 § 25) `offrir` {id, renonce, accord} : son Mini-moi, à un ami sans compte ; rend la page de paiement.
  * (MC4) `acheter` {role, tous, renonce, accord} rend la page de paiement ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
@@ -279,7 +279,9 @@ export async function POST(request: Request) {
       const r = await offrirSonMiniMoi(supabase, c, p?.id, { renonce: p?.renonce === true, accord: p?.accord, origine: new URL(request.url).origin });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, url: r.url });
     } else if (action === "film") {
-      const r = await demanderFilm(supabase, c, p?.ami, { idee: p?.idee, secondes: p?.secondes, ...(p?.scene ? { scene: p.scene as { messages: unknown; style: unknown } } : {}), origine: new URL(request.url).origin });
+      // (une page ouverte avant le 28 décembre 2026 demande encore des secondes, à l'ancien prix)
+      if (p?.secondes !== undefined) return NextResponse.json({ error: "Les films ont changé. Recharge la page, puis réessaie." }, { status: 400 });
+      const r = await demanderFilm(supabase, c, p?.ami, { idee: p?.idee, haute: p?.haute === true, ...(p?.scene ? { scene: p.scene as { messages: unknown; style: unknown } } : {}), origine: new URL(request.url).origin });
       if ("erreur" in r) return non(r.erreur, r.statut);
       after(() => r.tourner().catch((e) => console.warn("[mini] film", e instanceof Error ? e.message : String(e))));
       return NextResponse.json({ ok: true, fil: r.fil });

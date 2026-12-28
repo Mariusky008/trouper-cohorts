@@ -514,7 +514,7 @@ https://claude.ai/artifact/PmkZ44Ki5xk44vCfFyP3zH. Plan en quatre lots, validé 
 | Lot | Quoi | État |
 |---|---|---|
 | 1 | le ciel (sept), les lieux (dix), les attentions, le petit mot ; le bisou dans les gestes | ouvert à tous |
-| 2 | le film des deux Mini-moi, 8 ou 15 secondes, 24 h en haut puis gardé dans la conversation | à faire |
+| 2 | le film des deux Mini-moi, 8 secondes, 24 h en haut puis gardé dans la conversation | à faire |
 | 3 | les crédits : 1 crédit = 1 seconde = 0,25 € TTC | à faire |
 | 4 | la scène gratuite du jour, avec les gestes déjà filmés | à faire |
 
@@ -539,7 +539,8 @@ Code : `src/app/m/monde.tsx`, `mini-monde.ts`, `changerMonde` dans `mini-amis-se
 Décidé par le propriétaire le 25 décembre 2026 : contre des crédits, un vrai petit film animé des deux Mini-moi, avec ses sons. Il prend
 le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui reste dans la conversation.
 
-- **Les crédits.** 1 crédit = 1 seconde = 0,25 € TTC. 8 secondes : le film normal ; 15 secondes : les grandes occasions. Le prix en euros
+- **Les crédits.** Un crédit = 0,25 € TTC. Un film dure 8 secondes : 6 crédits en qualité normale, 9 en haute qualité (§ 21 ter ; les 15
+  secondes n'existent plus depuis le 28 décembre 2026, ceux déjà tournés se regardent toujours). Le prix en euros
   est toujours écrit à côté des crédits. L'autre ne voit jamais de prix. Les crédits partent avant le tournage et reviennent tout seuls,
   une seule fois, s'il rate pour n'importe quelle raison (`mini-credits-serveur.ts` : un fichier par mouvement, rien ne se réécrit).
 - **Demander.** Le nuage, onglet « Film » : une phrase, ou rien (« Surprends-nous »). L'autre ne sait rien tant que le film n'est pas prêt.
@@ -547,20 +548,30 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
   part, et rien n'est pris. Chacun des deux peut retirer un film : il disparaît pour les deux.
 - **Fabriquer** (`mini-film-serveur.ts`), une à deux minutes, téléphone fermé ou non : l'histoire (`gemini-3.8-flash`, découpée par
   tranches de secondes ; elle refuse ce qui n'est pas montrable), l'image de départ (`gemini-3.1-flash-image`, le lieu et les deux Mini-moi),
-  la vidéo (`gemini-omni-1.2-flash`), tournée en 360p puis doublée en 720p (§ 21 ter). Coût : ≈ 0,35 $ pour 8 s, ≈ 0,60 $ pour 15 s. Un seul tournage à la fois par conversation ; au bout
+  la vidéo (`gemini-omni-1.2-flash`), dans la qualité choisie (§ 21 ter). Un seul tournage à la fois par conversation ; au bout
   de douze minutes, il est rendu.
 - **Ouvert à tous** depuis le 25 décembre 2026 (§ 25 bis). Seuls les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) ont 24 crédits
-  offerts, partagés (≈ 1,90 $).
+  offerts, partagés (≈ 1,70 $ au plus).
 - Essai : `scripts/navigateur/mini-film.mjs` (faux moteurs, 0 $).
 
-### 21 ter. Le film moins cher (28 décembre 2026)
+### 21 ter. Deux qualités (28 décembre 2026)
 
-Le propriétaire : l'IA doit rapporter au moins 3,5 fois ce qu'elle coûte, sans monter les prix. Un même film a été tourné en 720p (0,63 $), puis
-en 360p et agrandi par Topaz « Proteus » (0,35 $) : la différence se voit à peine. Environ fois 4,7 au lieu de fois 2,6.
+Le propriétaire : l'IA doit rapporter au moins 3,5 fois ce qu'elle coûte. Le film tourné en petit puis agrandi coûte presque moitié moins, mais
+il l'a trouvé « quand même en moins bonne qualité » : c'est donc le client qui choisit (maquette
+https://claude.ai/artifact/WRYxG6dZMab3X3cNMrXo11, validée le même jour, avec la haute qualité à 2,25 €).
 
-- `FAL_KEY` sur Vercel l'allume ; sans elle, ou avec `MINI_FILM_PETIT=0`, on tourne en 720p comme avant.
-- Vingt secondes de plus. Si l'agrandissement rate ou dépasse quatre minutes, le film part en 360p : jamais un film perdu.
-- Le film passe par fal.ai, à qui l'on demande de l'effacer au bout d'une heure. La page de confidentialité le cite. `mini-agrandir-serveur.ts`.
+| | Prix | Nous coûte | Rapporte (HT, avant les frais de carte) |
+|---|---|---|---|
+| Normale : 360p, puis Topaz « Proteus » (fal.ai) le double en 720p | 6 crédits, 1,50 € | ≈ 0,35 $ | ≈ fois 3,6 |
+| Haute qualité : tournée directement en 720p | 9 crédits, 2,25 € | ≈ 0,63 $ | ≈ fois 3 |
+
+- **L'écran** (`DemanderUnFilm`) : en plein écran. La même scène se joue dans la qualité touchée (`public/mini/qualite/`, tirée des deux essais
+  réels, sans réencodage) ; « Voir de près » agrandit un visage. La haute qualité ne se charge que si on la touche.
+- « Transformer en scène » (§ 37) a le même choix.
+- `FAL_KEY` sur Vercel allume l'agrandissement. Sans elle, ou avec `MINI_FILM_PETIT=0`, le film normal se tourne en 720p : personne n'y perd,
+  sauf nous. Si l'agrandissement rate ou dépasse quatre minutes, le film part en 360p : jamais un film perdu.
+- Le film normal passe par fal.ai, à qui l'on demande de l'effacer au bout d'une heure. La page de confidentialité le cite.
+  `mini-agrandir-serveur.ts`.
 
 ## 22. Acheter des crédits (lot 3 du monde à deux, 25 décembre 2026)
 
@@ -568,26 +579,26 @@ en 360p et agrandi par Topaz « Proteus » (0,35 $) : la différence se voit à 
   (5 €) ou 40 crédits (10 €). Le nombre libre et le pack de 24 n'existent plus. Un code offert n'est pas un achat. `mini-film.ts`.
 - **L'écran** (`src/app/m/acheter.tsx`, maquette https://claude.ai/artifact/KCmuqgVv4QWt88dAaM6YEE, validée le même jour) : en plein
   écran. « Tourner notre film » l'ouvre quand il manque des crédits ; « En acheter » sinon. Le premier film se montre avec leurs deux
-  Mini-moi sur la Lune. S'il choisit 15 secondes, un film à 2 € ne suffit pas : on commence à 5 €.
+  Mini-moi sur la Lune ; il est en qualité normale, et il reste 2 crédits. S'il a choisi la haute qualité, on commence à 5 €.
 - Il dit son âge (18 ans ou plus, ou 15 à 17 ans avec l'accord d'un parent), puis Stripe Checkout ; au retour, il est de nouveau dans sa
   conversation, et le film ou la scène qu'il allait demander l'attend.
   Page fermée trop tôt : ses crédits arrivent à la lecture suivante. Une commande ne compte qu'une fois.
 - Sans date limite. Les crédits qui n'ont pas servi sont remboursés pendant 14 jours : il répond à l'e-mail de confirmation, et le
   propriétaire rembourse depuis Stripe (à la main pour l'instant : `mini/_commandes-credits/<id>.json`, `mini/_credits/<id>/`).
 - Serveur : `mini-credits-achat-serveur.ts`. L'avis du juriste (crédits aux 15-17 ans) : avant la première publicité.
-- **Offerts.** Un code gratuit (`/admin/humain/codes`) peut offrir 8, 15, 24 crédits ou un autre nombre (100 au plus)
+- **Offerts.** Un code gratuit (`/admin/humain/codes`) peut offrir 6, 9, 18 crédits ou un autre nombre (100 au plus)
   à la place du trio ; il se tape dans « J'ai un code », sur l'écran d'achat, ou on y colle tout le message reçu.
 - Les abonnements : § 22 bis.
 
 ## 22 bis. L'abonnement (28 décembre 2026)
 
-Le propriétaire : 5,99 € par mois (2 films et le nouveau Mini-moi du mois), 9,99 € (4 films et le Mini-moi). La même maquette que le § 22.
+Le propriétaire : 5,99 € par mois (3 films, ou 2 en haute qualité, et le nouveau Mini-moi du mois), 9,99 € (5 films, ou 3 en haute qualité, et le Mini-moi). La même maquette que le § 22.
 
 - **Éteint.** L'écran promet un nouveau Mini-moi chaque mois, et il n'existe pas encore. Pour l'ouvrir, il faut les deux : `MINI_DU_MOIS` rempli
   dans `mini-film.ts` (et sa remise aux abonnés, à coder), puis `MINI_ABONNEMENT=1` sur Vercel. Dans Stripe : activer une fois le portail
   client (« Changer de carte »). Avant : faire relire les conditions de vente, qui ne parlent pas encore de ClikMe pour les particuliers.
 - 18 ans et plus seulement. À 15 à 17 ans, l'écran propose des crédits, avec l'accord d'un parent.
-- 16 ou 32 crédits par mois payé, posés une seule fois par facture, sans date limite : ils restent après l'arrêt.
+- 18 ou 30 crédits par mois payé, posés une seule fois par facture, sans date limite : ils restent après l'arrêt.
 - « Mon compte », « Mon abonnement » : le prochain paiement, l'arrêter (à la fin du mois payé), le reprendre. Carte refusée : la page de Stripe.
 - Trois e-mails : la confirmation, trois jours avant chaque paiement, l'arrêt. Le passage du matin (`/api/cron/mini-abonnements`) prévient, et
   donne les crédits du mois à ceux qui n'ouvrent pas l'appli.
@@ -990,9 +1001,9 @@ messages de la conversation, un genre, et leurs Mini-moi rejouent la dispute com
 film est muet de paroles, l'appli pose chaque message dans sa bulle.
 
 - **Où** : le « + » de la conversation, « Transformer en scène » (dès qu'il y a deux messages écrits, et là où « Film à deux » existe).
-  Les derniers messages sont déjà choisis (cinq au plus) ; on touche ceux qu'on veut ou non. Puis le genre : western, film policier,
+  Les derniers messages sont déjà choisis (trois au plus) ; on touche ceux qu'on veut ou non. Puis le genre : western, film policier,
   telenovela, tribunal, espace.
-- **La durée et le prix viennent du nombre de messages** : 2 ou 3 → 8 s, 8 crédits (2 €) ; 4 ou 5 → 15 s, 15 crédits (3,75 €). Les
+- **2 ou 3 messages, 8 secondes** (jusqu'au 28 décembre 2026 : cinq, en 15 secondes), 6 crédits, ou 9 en haute qualité (§ 21 ter). Les
   mêmes crédits, les mêmes limites et les mêmes gardes que les films (§ 21, § 23) : prêté, jamais un adulte et un mineur, un seul
   tournage à la fois, 5 par personne et 15 en tout par jour, rendus si ça rate. L'ami ne voit jamais de prix.
 - **Les mots graves** (un deuil, une rupture, une détresse : `comprendre`) : refusé avant de rien prendre. L'auteur du film peut
