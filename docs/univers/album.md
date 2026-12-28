@@ -547,11 +547,20 @@ le haut de la conversation pendant 24 heures, puis le ciel gratuit revient ; lui
   part, et rien n'est pris. Chacun des deux peut retirer un film : il disparaît pour les deux.
 - **Fabriquer** (`mini-film-serveur.ts`), une à deux minutes, téléphone fermé ou non : l'histoire (`gemini-3.8-flash`, découpée par
   tranches de secondes ; elle refuse ce qui n'est pas montrable), l'image de départ (`gemini-3.1-flash-image`, le lieu et les deux Mini-moi),
-  la vidéo 720p (`gemini-omni-1.2-flash`). Coût : ≈ 0,63 $ pour 8 s, ≈ 1,12 $ pour 15 s. Un seul tournage à la fois par conversation ; au bout
+  la vidéo (`gemini-omni-1.2-flash`), tournée en 360p puis doublée en 720p (§ 21 ter). Coût : ≈ 0,35 $ pour 8 s, ≈ 0,60 $ pour 15 s. Un seul tournage à la fois par conversation ; au bout
   de douze minutes, il est rendu.
 - **Ouvert à tous** depuis le 25 décembre 2026 (§ 25 bis). Seuls les deux Mini-moi du propriétaire (`/m/<jeton>?gestes=1`) ont 24 crédits
   offerts, partagés (≈ 1,90 $).
 - Essai : `scripts/navigateur/mini-film.mjs` (faux moteurs, 0 $).
+
+### 21 ter. Le film moins cher (28 décembre 2026)
+
+Le propriétaire : l'IA doit rapporter au moins 3,5 fois ce qu'elle coûte, sans monter les prix. Un même film a été tourné en 720p (0,63 $), puis
+en 360p et agrandi par Topaz « Proteus » (0,35 $) : la différence se voit à peine. Environ fois 4,7 au lieu de fois 2,6.
+
+- `FAL_KEY` sur Vercel l'allume ; sans elle, ou avec `MINI_FILM_PETIT=0`, on tourne en 720p comme avant.
+- Vingt secondes de plus. Si l'agrandissement rate ou dépasse quatre minutes, le film part en 360p : jamais un film perdu.
+- Le film passe par fal.ai, à qui l'on demande de l'effacer au bout d'une heure. `mini-agrandir-serveur.ts`.
 
 ## 22. Acheter des crédits (lot 3 du monde à deux, 25 décembre 2026)
 

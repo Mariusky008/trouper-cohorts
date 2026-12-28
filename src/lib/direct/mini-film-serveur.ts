@@ -9,6 +9,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, signer } from "./ma-figurine-serveur";
 import type { Carnet, RoleMini } from "./mini-clikme";
 import { dossier, lireCarnet, nouvelId } from "./mini-clikme-serveur";
+import { agrandir, filmPetit, suivreAgrandissement, type Agrandissement } from "./mini-agrandir-serveur";
 import { aboOuvert, enCours, relireAbo } from "./mini-abo-serveur";
 import { rattraperCredits } from "./mini-credits-achat-serveur";
 import { ajouterCredits, compte, depenserCredits, rendreCredits, solde } from "./mini-credits-serveur";
@@ -20,7 +21,7 @@ import { court, jsonSouple } from "./serie-pro-semaine";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 type Refus = { erreur: string; statut: number };
-export type FicheFilm = { id: string; de: string; a: string; roles: Record<string, RoleMini>; idee: string; secondes: Duree; /** 🪙 où ses crédits ont pu être pris */ bourses: string[]; le: string; etat: "tourne" | "pret" | "rate"; titre: string; google?: string; scene?: SceneDuFilm };
+export type FicheFilm = { id: string; de: string; a: string; roles: Record<string, RoleMini>; idee: string; secondes: Duree; /** 🪙 où ses crédits ont pu être pris */ bourses: string[]; le: string; etat: "tourne" | "pret" | "rate"; titre: string; google?: string; /** 🔍 tourné en petit : il reste à l'agrandir */ petit?: boolean; agrandir?: Agrandissement; scene?: SceneDuFilm };
 /** 🎭 Leurs messages à rejouer (`de` : qui l'a écrit) ; les places des bulles arrivent avec le film. */
 export type SceneDuFilm = { style: StyleScene; mots: ({ de: string; texte: string } & Partial<PlaceBulle>)[] };
 const s = (v: unknown) => (v == null ? "" : String(v)).trim();
@@ -299,16 +300,31 @@ function tiroir(supabase: Supabase, f: FicheFilm) {
   const vrai = (n: string) => n.replace(/^video/, f.id);
   return { x, d: { lister: () => d.lister(), lire: (n: string) => d.lire(vrai(n)), ecrire: (n: string, o: Buffer, t: string) => d.ecrire(vrai(n), o, t), effacer: async () => void (x.abandon = true) } };
 }
+async function pretAVoir(supabase: Supabase, f: FicheFilm): Promise<FicheFilm> {
+  const pret: FicheFilm = { ...f, etat: "pret", ...(f.scene ? { scene: await placerLesBulles(supabase, f, f.scene) } : {}) };
+  delete pret.agrandir;
+  await ranger(supabase, pret);
+  return pret;
+}
 /** ⏳ Où en est la vidéo : faite, il est prêt ; ratée ou trop vieille, il est remboursé. */
 export async function avancerFilm(supabase: Supabase, f: FicheFilm): Promise<FicheFilm> {
   if (f.etat !== "tourne") return f;
+  if (f.agrandir) {
+    const grand = await suivreAgrandissement(f.agrandir);
+    if (grand === "attend") return f;
+    if (grand) await depotDans(supabase, coffre(f.de, f.a)).ecrire(`${f.id}.mp4`, grand, "video/mp4");
+    return pretAVoir(supabase, f);
+  }
   const vieux = Date.now() - Date.parse(f.le) > TOURNAGE_MAX;
   const { x, d } = tiroir(supabase, f);
   const r = f.google ? await suivreChezGoogle(d, f.google, f.le) : { progres: 0 };
   if ("fait" in r) {
-    const pret: FicheFilm = { ...f, etat: "pret", ...(f.scene ? { scene: await placerLesBulles(supabase, f, f.scene) } : {}) };
-    await ranger(supabase, pret);
-    return pret;
+    const petit = f.petit ? await depotDans(supabase, coffre(f.de, f.a)).lire(`${f.id}.mp4`).catch(() => null) : null;
+    const commande = petit && (await agrandir(petit));
+    if (!commande) return pretAVoir(supabase, f);
+    const suite: FicheFilm = { ...f, agrandir: commande };
+    await ranger(supabase, suite);
+    return suite;
   }
   if (!x.abandon && !vieux) return f;
   await rater(supabase, f, "erreur" in r ? r.erreur : "trop long");
@@ -326,9 +342,10 @@ export async function tournerFilm(supabase: Supabase, film: FicheFilm, o: { lieu
     const h = ecrite || LUNE[f.secondes];
     const depart = await imageDeDepart(supabase, f, h, o.origine);
     await depotDans(supabase, coffre(f.de, f.a)).ecrire(`${f.id}.jpg`, await sharp(depart).jpeg({ quality: 84 }).toBuffer(), "image/jpeg");
-    const r = await commanderUneVideoGoogle("lieu" in h ? consigneFilm(f, h) : consigneFilmScene(f, f.scene?.style ?? "western", h), depart, { resolution: "720p", secondes: f.secondes, boucle: false, large: Boolean(f.scene) });
+    const petit = filmPetit();
+    const r = await commanderUneVideoGoogle("lieu" in h ? consigneFilm(f, h) : consigneFilmScene(f, f.scene?.style ?? "western", h), depart, { resolution: petit ? "360p" : "720p", secondes: f.secondes, boucle: false, large: Boolean(f.scene) });
     if ("erreur" in r) throw new Error(r.erreur);
-    f = { ...f, titre: h.titre, google: r.id };
+    f = { ...f, titre: h.titre, google: r.id, ...(petit ? { petit } : {}) };
     await ranger(supabase, f);
   } catch (e) {
     await rater(supabase, f, e instanceof Error ? e.message : String(e));

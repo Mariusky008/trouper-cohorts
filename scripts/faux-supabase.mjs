@@ -688,6 +688,8 @@ let controleRate = false;
 const sessionsStripe = new Map();
 let stripePaye = true;
 let stripeEnPanne = false;
+let falEnPanne = false;
+let falVu = 0;
 const abonnementsStripe = new Map();
 const facturesStripe = [];
 const pagesLues = [];
@@ -1228,6 +1230,28 @@ http
       // (la fiche du fichier : du JSON, pas la vidéo)
       if (url.pathname === "/gemini/v1beta/files/video1" && req.headers["x-goog-api-key"] === "faux") {
         return repondre(res, 200, { name: "files/video1", mimeType: "video/mp4", uri: "http://127.0.0.1:54321/gemini/v1beta/files/video1", downloadUri: "http://127.0.0.1:54321/gemini/v1beta/files/video1:download?alt=media", state: "ACTIVE" });
+      }
+      // 🔍 LE FAUX FAL.AI (`CLIKME_FAL_BASE=…/fal`) : le film deux fois plus grand, au deuxième regard ; `/__fal?panne=1` : il refuse tout
+      if (url.pathname === "/__fal") {
+        falEnPanne = url.searchParams.get("panne") === "1";
+        return repondre(res, 200, { panne: falEnPanne });
+      }
+      if (url.pathname.startsWith("/fal/")) {
+        if (req.headers.authorization !== "Key faux" && !url.pathname.endsWith(".mp4")) return repondre(res, 401, { detail: "cle" });
+        const ici = "http://127.0.0.1:54321/fal/demande1";
+        if (req.method === "POST") {
+          const q = JSON.parse((await corps(req)).toString() || "{}");
+          consignesIA.push(`FAL ${url.pathname.slice(5)} ${q.upscale_factor} ${q.model}`);
+          if (falEnPanne) return repondre(res, 422, { detail: "en panne" });
+          falVu = 0;
+          return repondre(res, 200, { request_id: "demande1", status_url: `${ici}/status`, response_url: ici });
+        }
+        if (url.pathname.endsWith("/status")) return repondre(res, 200, { status: falVu++ ? "COMPLETED" : "IN_PROGRESS" });
+        if (url.pathname.endsWith(".mp4")) {
+          res.writeHead(200, { "content-type": "video/mp4" });
+          return res.end(fauxMp4("le film en grand"));
+        }
+        return repondre(res, 200, { video: { url: `${ici}/grand.mp4` } });
       }
       if (url.pathname === "/__ia") return repondre(res, 200, consignesIA);
       if (url.pathname === "/__controle-rate" && req.method === "POST") {

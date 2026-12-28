@@ -122,7 +122,10 @@ vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8 })).statut === 409 && 
 f = await attendre();
 vrai(f.film.etat === "pret" && f.film.enHaut && films(f).length === 1 && f.studio.solde === 16, "il est prêt : dans leur conversation, et en haut");
 const [texte, image, video] = [await appels("GTEXTE"), await appels("GIMAGE"), await appels("OMNI")].map((x) => x.at(-1));
-vrai(texte.includes("On prépare des crêpes") && image.includes("Character B, a little devil") && /9:16 8s? 720p/.test(video) && video.includes("720x1280") && video.includes("[6-8s]"), "son idée, leurs deux Mini-moi, huit secondes découpées");
+vrai(texte.includes("On prépare des crêpes") && image.includes("Character B, a little devil") && /9:16 8s? 360p/.test(video) && video.includes("720x1280") && video.includes("[6-8s]"), "son idée, leurs deux Mini-moi, huit secondes découpées");
+
+const octets = async (x) => Buffer.from(await (await fetch(x.film.adresse)).arrayBuffer()).toString("latin1");
+vrai((await appels("FAL")).at(-1) === "FAL fal-ai/topaz/upscale/video 2 Proteus" && (await octets(f)).includes("le film en grand"), "tourné en petit, puis agrandi : c'est le grand qu'ils voient");
 
 // ─── il s'ouvre chez elle, puis reste en haut ───
 await l.waitForSelector("[data-cinema]", { timeout: 15_000 });
@@ -208,10 +211,13 @@ vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8, idee: "connard" })).s
 const n = (await appels("OMNI")).length;
 await l.ouvrir();
 await demander(l);
+await fetch(`${FAUX}/__fal?panne=1`);
 await l.click("[data-duree='15']");
 await l.click("[data-tourner]");
 await l.waitForFunction(() => /on tourne/i.test(document.body.innerText));
 f = await attendre();
+vrai(f.film.etat === "pret" && !(await octets(f)).includes("le film en grand"), "fal.ai est en panne : le film arrive quand même, tel que tourné");
+await fetch(`${FAUX}/__fal`);
 vrai(f.studio.solde === 1 && f.film.secondes === 15 && (await appels("OMNI")).length === n + 1 && (await appels("OMNI")).at(-1).includes("[12-15s]"), "« Surprends-nous », 15 secondes : 15 crédits");
 vrai((await mini(LINA, "film", { ami: ID.TOM, secondes: 8 })).statut === 402 && (await fil(LINA)).studio.solde === 1 && (await appels("OMNI")).length === n + 1, "plus assez de crédits : rien ne part");
 await l.waitForSelector("[data-cinema]", { timeout: 15_000 });
