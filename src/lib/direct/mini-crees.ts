@@ -28,10 +28,14 @@ export const GESTE_MAX = 300;
 /** Ce qui s'affiche au catalogue et dans les conversations : au-delà, le moteur de texte en donne une version courte. */
 export const NOM_MAX = 40;
 export const GESTE_COURT_MAX = 90;
-/** Pour qui ne sait pas quoi demander (« qui », « ce qu'il fait »). */
-export const IDEES_MINI_MOI = [
-  ["Une star du rock", "Jette sa guitare, puis envoie un bisou"],
-  ["Un chef pâtissier", "Goûte la crème et tombe amoureux du gâteau"],
+/** Pour qui ne sait pas quoi demander : à chaque toucher, la suivante. */
+export const IDEES_QUI = ["Une star du rock, cheveux rouges en pétard, veste noire à paillettes et bottes en or", "Un chef pâtissier, toque trop grande, tablier rose et sabots blancs", "Une pirate de l’espace, tresses violettes, combinaison argentée et cache-œil", "Un roi de la galette, couronne dorée de travers, grande cape bleue"] as const;
+/** « son bouton », ce qui s'écrit. */
+export const IDEES_GESTE = [
+  ["Il s’étire", "Son bras s’étire comme un élastique, attrape le message et le ramène"],
+  ["Il danse", "Trois pas de danse, un tour sur lui-même, puis il salue"],
+  ["Il se vante", "Il prend la pose, perd l’équilibre, et fait comme si de rien n’était"],
+  ["Il fond", "Il goûte un gâteau et fond de bonheur jusqu’au sol"],
 ] as const;
 
 /**
@@ -60,6 +64,8 @@ export type CreePublic = {
   clip: string;
   aMoi: AMoi;
   etat: EtatCree;
+  /** 🎬 pendant qu'on le filme : la combientième prise (`image` : son costume, dès qu'il existe) */
+  prise: number;
   public: boolean;
   /** il est au concours en cours ; c'est pour lui qu'il a voté */
   concourt: boolean;
@@ -71,6 +77,8 @@ export type CreePublic = {
   /** il n'est jamais sorti : ce qui lui a été rendu (vide : il n'avait rien payé) */
   rendu: "credits" | "euros" | "";
 };
+/** 🚫 Un personnage déjà pris : `mots` (les siens) sont ce qui bloque ; `qui`, `geste` : une idée à lui, sans ce qui bloque. */
+export type IdeeRefusee = { pourquoi: string; mots: string[]; qui: string; geste: string };
 /** 💬 Dans une conversation. `prenable` : celui qui le reçoit peut le prendre aussi. */
 export type EmoticonePublique = { mini: string; nom: string; par: string; image: string; clip: string; prenable: boolean };
 export type ConcoursPublic = { cle: string; mois: string; fin: string };
