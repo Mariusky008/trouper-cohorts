@@ -1066,7 +1066,7 @@ http
           if (texte.startsWith("You check one idea for a small animated character")) {
             const [qui, geste] = [...texte.matchAll(/^(?:WHO|WHAT IT DOES[^:]*): « (.*) »$/gm)].map((x) => x[1]);
             const double = [...texte.matchAll(/^([0-9a-f]{16}): .*: (.*)$/gm)].find((x) => x[2].toLowerCase() === geste.toLowerCase())?.[1] ?? "";
-            const dit = /batman/i.test(qui) ? { refus: "marque" } : { refus: "", personnage: `An original ${qui}.`, action: `It does this: ${geste}.`, double };
+            const dit = /batman/i.test(qui) ? { refus: "marque" } : { refus: "", personnage: `An original ${qui}.`, action: `It does this: ${geste}.`, nom: "Un résumé du nom", geste: "Un résumé du geste", double };
             return repondre(res, 200, { candidates: [{ content: { parts: [{ text: JSON.stringify(dit) }] } }] });
           }
           if (texte.startsWith("You locate heads in a short animated film")) {

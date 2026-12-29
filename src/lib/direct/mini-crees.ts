@@ -22,8 +22,12 @@ export const CREDITS_DU_GAGNANT = 40;
 /** « 12 personnes le prennent : 1 film offert » (vrai tant qu'un film normal coûte ce prix-là). */
 export const PERSONNES_POUR_UN_FILM = creditsDuFilm("normale") * PERSONNES_PAR_CREDIT;
 
-export const QUI_MAX = 40;
-export const GESTE_MAX = 90;
+/** Ce qu'il écrit : la place de tout décrire (le propriétaire, 29 décembre 2026 : « plus de place pour écrire ce qu'on veut »). */
+export const QUI_MAX = 300;
+export const GESTE_MAX = 300;
+/** Ce qui s'affiche au catalogue et dans les conversations : au-delà, le moteur de texte en donne une version courte. */
+export const NOM_MAX = 40;
+export const GESTE_COURT_MAX = 90;
 /** Pour qui ne sait pas quoi demander (« qui », « ce qu'il fait »). */
 export const IDEES_MINI_MOI = [
   ["Une star du rock", "Jette sa guitare, puis envoie un bisou"],

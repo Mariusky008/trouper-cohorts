@@ -27,7 +27,9 @@ le prix d'un film (`PERSONNES_POUR_UN_FILM`). Le gagnant du concours reçoit 40 
 
 ## 3. Le parcours
 
-1. **Créer** : « Qui est-ce ? » (40 lettres), « Ce qu'il fait quand on l'envoie » (90 lettres). Avant de payer, le moteur de texte vérifie :
+1. **Créer** : « Qui est-ce ? » et « Ce qu'il fait quand on l'envoie » (300 lettres chacun depuis le 29 décembre 2026 : « plus de place pour écrire ce
+   qu'on veut »). Tout sert à le fabriquer, cheveux compris (sans rien en dire : ceux de sa photo) ; l'écran montre un nom (40) et un geste (90) courts. Un geste impossible (un bras qui s'étire) a le droit de
+   déformer le corps. Avant de payer, le moteur de texte vérifie :
    pas de vraie personne, pas de personnage connu, rien d'interdit, un geste qu'on peut filmer, et si ce geste existe déjà au catalogue.
    Ce qui est payé est exactement ce qui a été vérifié (`idees/<id>.json`). Moteur muet : on ne fait pas payer.
 2. **Le prendre** : 40 crédits, sans page de paiement. Une idée ne donne qu'un Mini-moi : touché deux fois, il n'est payé qu'une fois.
