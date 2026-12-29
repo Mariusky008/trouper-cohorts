@@ -10,6 +10,7 @@ import { CREDITS_MINI, PRIX_MINI_CENTIMES, costume, deQui } from "@/lib/direct/m
 import type { EtatCadeau } from "@/lib/direct/mini-lettres";
 import { SECONDES, creditsDuFilm, enCredits, enCreditsEtEuros, enEuros } from "@/lib/direct/mini-film";
 import { Trace } from "./ecrans";
+import { resteEnMots, useOffre } from "./premiers";
 
 export type PourVenir = "place" | "film" | "geste";
 const PRIX = `${(PRIX_MINI_CENTIMES / 100).toFixed(2).replace(".", ",")} €`;
@@ -56,6 +57,7 @@ function Feuille({ titre, fermer, children, ...plus }: { titre: string; fermer: 
 
 /** Chez l'ami : trois étapes, et son selfie. `partir` : ce qu'on garde avant de quitter la conversation. */
 export function PrendreMaPlace({ de, image, code, fermer, partir }: { /** celui qui l'attend */ de: string; image: string; /** 🎁 déjà payé */ code: string; fermer: () => void; partir: () => void }) {
+  const offre = useOffre();
   return (
     <Feuille titre={code ? `${de} t’offre ta place` : `Assieds-toi à côté ${deQui(de)}`} fermer={fermer} data-prendre-ma-place={code ? "offerte" : "payante"}>
       <ol className="etapes">
@@ -77,7 +79,7 @@ export function PrendreMaPlace({ de, image, code, fermer, partir }: { /** celui 
         </li>
       </ol>
       <a className="pm-btn" href={code ? `/m?code=${code}#selfie` : "/m#selfie"} onClick={partir} data-creer-le-mien>
-        {code ? "Faire mon selfie, c’est offert" : `Faire mon selfie, ${PRIX}`}
+        {code || offre?.reste ? "Faire mon selfie, c’est offert" : `Faire mon selfie, ${PRIX}`}
       </a>
       <button type="button" className="pm-plus-tard" onClick={fermer}>
         Plus tard, je préfère écrire
@@ -88,6 +90,7 @@ export function PrendreMaPlace({ de, image, code, fermer, partir }: { /** celui 
 
 /** Chez celui qui lui écrit : l'inviter, ou lui offrir son Mini-moi. `offrir` rend les mots à montrer, ou rien : c'est offert. */
 export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, inviter, caisse, offrir, fermer }: { /** ce qui l'a ouverte : sa place, un film, un geste à deux */ pour: PourVenir; prenom: string; cadeau: EtatCadeau; /** il en a un, sans être encore son ami */ dejaMini: boolean; /** WhatsApp s'est déjà ouvert pour l'inviter */ invite: boolean; /** son lien, pour le lui renvoyer */ lien: string; inviter: () => void; /** 🪙 ses crédits ; `null` : pas encore lus */ caisse: { solde: number | null; enAvoir: () => void }; offrir: () => Promise<string>; fermer: () => void }) {
+  const offre = useOffre();
   const [paye, setPaye] = useState(false);
   const [part, setPart] = useState(false);
   const [erreur, setErreur] = useState("");
@@ -106,6 +109,11 @@ export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, in
         <p className="pm-sous">
           {enCreditsEtEuros(CREDITS_MINI)}. {solde === null ? "" : assez ? `Tu en as ${solde}, il t’en restera ${solde - CREDITS_MINI}.` : `Tu en as ${solde}, il t’en manque ${CREDITS_MINI - solde}.`}
         </p>
+        {offre?.reste ? (
+          <p className="pm-sous" data-offre-ouverte>
+            En ce moment, c’est offert aux {offre.total} premiers. {resteEnMots(offre)} Tu peux d’abord l’inviter.
+          </p>
+        ) : null}
         {erreur ? (
           <p className="pm-erreur" role="alert" style={{ margin: 0 }}>
             {erreur}

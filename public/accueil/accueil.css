@@ -101,6 +101,11 @@ h1{font-size:clamp(40px,10vw,84px)}
 .prix b{font:800 clamp(54px,9vw,86px)/1 "Baloo 2",sans-serif;color:#ffd36b}
 .prix span{font-weight:800;font-size:clamp(16px,1.8vw,20px)}
 .prix em{font-style:normal;font-weight:800;color:#c9b9d6;font-size:15px}
+.prix[hidden]{display:none}
+.places{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:6px;max-width:720px;margin:0 auto 14px}
+.places svg{width:100%;height:auto;display:block;fill:none;stroke:#ffffff70;stroke-width:2}.places .pris{fill:#ffd36b;stroke:#ffd36b}
+.compte{font-weight:900;font-size:clamp(19px,2.2vw,24px);margin:0 0 24px}
+@media(max-width:760px){.places{grid-template-columns:repeat(10,minmax(0,1fr));max-width:320px;gap:9px 10px}}
 .inclus{list-style:none;padding:0;margin:0 auto 22px;display:grid;gap:10px;max-width:420px;text-align:left}
 .inclus li{position:relative;padding-left:30px;font-weight:800;font-size:clamp(16px,1.7vw,19px)}
 .inclus li::before{content:"✓";position:absolute;left:0;color:#7dffb0;font-weight:900}
@@ -108,7 +113,7 @@ h1{font-size:clamp(40px,10vw,84px)}
 .offre{color:#c9b9d6;font-weight:700;margin:0 auto 26px;max-width:28em}
 .s5 .fin{display:grid;justify-items:center;gap:14px}
 .s5 .code{color:#f3e8ff;font-weight:800;text-decoration:underline;text-underline-offset:3px}
-@media(max-width:760px){.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;row-gap:18px}.trio .fl{display:none}.trio .pol{grid-column:1/-1;justify-self:center}.trio img{height:30vw}.trio img.n{height:24vw}}
+@media(max-width:760px){.trio{display:grid;grid-template-columns:62fr 150fr 100fr;align-items:end;row-gap:18px}.trio .fl{display:none}.trio .pol{grid-column:1/-1;justify-self:center}.trio img{height:30vw}.trio img.n{height:24vw}}
 
 section h2{font:800 clamp(34px,6vw,64px)/1.02 "Baloo 2",sans-serif;text-align:center;margin:0 0 10px;text-wrap:balance}
 section .chapo{text-align:center;color:#c9b9d6;font-size:clamp(17px,1.8vw,21px);font-weight:700;margin:0 auto 36px;max-width:30em;text-wrap:balance}

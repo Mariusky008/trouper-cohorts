@@ -12,6 +12,7 @@
  * (MC6) `repondre-pro` {demande, oui}. (MC7) `ouvrir-mouvement` {mouvement}, `suivre-mouvements`.
  * (AL1, `docs/univers/album.md`) `essayer-album` ; `coller` {id?, question?, texte, public} ; `pas-envie` {question} ; `jeter` {id}.
  * `donner-vie` (celui qui joue se filme, assis), `suivre-vies`.
+ * (🥇 `docs/accueil.md`) `place-offerte` : sa place dans les 50 premiers ; `commencer` la prend aussi, avec `offre` (`mini-premiers-serveur.ts`).
  * (AL2) `code` {email} ; `poser-email` {email, code} (rend `autre`, le lien d'un autre Mini-moi, si cet e-mail en garde déjà un) ;
  * `profil` {prenom, ville, tel}.
  * (💌 § 12, `mini-lettres-serveur.ts`) `dire-age` {naissance} ; `lettre` {phrase, role, image} ; `reponse` {id, quoi} ; `mot-lettre` {id, texte}.
@@ -52,6 +53,7 @@ import { envoyerAttention, vivreAttention } from "@/lib/direct/mini-attentions-s
 import { faireLive } from "@/lib/direct/mini-live-serveur";
 import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
 import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
+import { placeOfferte, prendrePlaceOfferte } from "@/lib/direct/mini-premiers-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
 import { essayerGestes, filmerGeste, reactionFilmee } from "@/lib/direct/mini-gestes-serveur";
 import { deposerDansLeCoin, effacerGarde, garder, gardePublique, nommerGarde } from "@/lib/direct/mini-garde-serveur";
@@ -95,11 +97,17 @@ export async function POST(request: Request) {
       // (🎁 un mauvais code n'ouvre rien)
       const bon = p?.code ? await codeBon(supabase, p.code, ip) : null;
       if (bon && "erreur" in bon) return non(bon.erreur, bon.statut);
+      // (🥇 plus de place offerte : rien ne s'ouvre, il verra le prix)
+      const plein = !bon && p?.offre === true ? await placeOfferte(supabase, ip) : null;
+      if (plein) return non(plein.erreur, plein.statut);
       const r = await ouvrirSansAvis(supabase, { role: p?.role, prenom: p?.prenom, ville: p?.ville, ip });
       if ("erreur" in r) return non(r.erreur, r.statut);
       if (bon) {
         const offert = await utiliserCode(supabase, r.carnet, { code: bon.code, role: r.carnet.role, ip });
         if ("erreur" in offert) return non(offert.erreur, offert.statut);
+      } else if (p?.offre === true) {
+        const place = await prendrePlaceOfferte(supabase, r.carnet, ip);
+        if ("erreur" in place) return non(place.erreur, place.statut);
       }
       return NextResponse.json({ ok: true, mini: r.jeton });
     }
@@ -240,6 +248,10 @@ export async function POST(request: Request) {
     } else if (action === "utiliser-code") {
       const ip = adresse(request);
       const r = await utiliserCode(supabase, c, { code: p?.code, role: p?.role, ip });
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "place-offerte") {
+      const r = await prendrePlaceOfferte(supabase, c, adresse(request));
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
     } else if (action === "preter") {

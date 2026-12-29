@@ -103,15 +103,21 @@
   <figure><img src="/accueil/img/e-ange.webp" alt="Élodie en Ange"><figcaption>Ange</figcaption></figure>
   <figure><img src="/accueil/img/e-demon.webp" alt="Élodie en Démon"><figcaption>Démon</figcaption></figure>
  </div>
- <div class="prix"><b>2,99&nbsp;€</b><span>une seule fois, pour les trois</span><em>ou offert avec un code</em></div>
+ <!-- 🥇 L'offre des 50 premiers : montrée par jeu.js tant qu'il reste des places (/api/mini/premiers), à la place du prix. -->
+ <div class="premiers" hidden>
+  <div class="prix"><b>Offert</b><span></span></div>
+  <div class="places" aria-hidden="true"></div>
+  <p class="compte"></p>
+ </div>
+ <div class="prix" data-prix><b>2,99&nbsp;€</b><span>une seule fois, pour les trois</span><em>ou offert avec un code</em></div>
  <ul class="inclus">
   <li>La messagerie avec tous tes proches</li>
   <li>Les ciels, les lieux et les attentions</li>
   <li>Les réactions de tes trois Mini‑moi</li>
   <li class="plus">Les films et les scènes : dès 1,50&nbsp;€, seulement si tu en veux</li>
  </ul>
- <p class="offre">Ton proche n'a pas encore son Mini‑moi ? Tu peux le lui offrir.</p>
- <div class="fin"><a class="btn" href="/m">Créer mon Mini-moi</a><a class="code" href="/m#selfie">J'ai un code</a></div>
+ <p class="offre" data-offrir>Ton proche n'a pas encore son Mini‑moi ? Tu peux le lui offrir.</p>
+ <div class="fin"><a class="btn" href="/m" data-prendre>Créer mon Mini-moi</a><a class="code" href="/m#selfie">J'ai un code</a></div>
 </section><footer class="pied">
  <div class="pied-in">
   <div class="pied-marque"><img src="/accueil/img/logo.png" alt="ClikMe"><p>La messagerie où chaque relation a son décor vivant.</p></div>

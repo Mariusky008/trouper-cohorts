@@ -227,6 +227,8 @@ export type Carnet = {
   vivants?: Partial<Record<RoleMini, VieMini>>;
   /** 🔑 (AL2) son e-mail, prouvé par un code : il retrouve son petit ClikMe avec */
   email?: string;
+  /** 🥇 (`mini-premiers-serveur.ts`) sa place dans les 50 premiers, et le code de celle qu'il donne à un ami */
+  premier?: { place: number; ami: string };
   /** 🎂 (« 2010-04 ») dit une fois, pour recevoir des réponses ici ; jamais montré */
   naissance?: string;
 };
@@ -323,6 +325,8 @@ export type CarnetPublic = {
   photo: string;
   ne: string;
   souvenirs: (Souvenir & { photo?: string })[];
+  /** 🥇 le code de la place qu'il peut donner à un ami ; vide : aucune, ou elle a servi */
+  placeAmi: string;
   /** 🔑 les cadenas qu'il peut ouvrir tout de suite */
   cles: number;
   /** d'où vient la prochaine : un ami venu, ou lui qui est revenu */
