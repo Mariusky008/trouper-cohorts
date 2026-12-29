@@ -100,3 +100,20 @@ liste du 26 décembre. La page : `index.html`, `accueil.css`, `jeu.js` (et `comm
 - Moins d'animations demandé sur l'appareil : la fin de chaque conversation, sans rien jouer.
 - Pas montrés tant qu'ils sont éteints : les abonnements.
 - Essai : `mini-entree.mjs`.
+
+## 29 décembre 2026 : le trio offert aux 50 premiers
+
+Demandé par le propriétaire (« offrir les 50 premières inscriptions avec les 3 Mini-moi »), automatique, sans code. Maquette validée le même jour :
+https://claude.ai/artifact/LX5Vf5nEJmmCfW5sEw5n2Z (sources dans les fichiers du projet, `accueil-clikme/cinquante-premiers/`).
+
+- **Où ça se voit** : seulement en bas de l'accueil, à la place du prix (« je veux que ce soit juste à la fin, pas au début »), avec le vrai nombre
+  de places restantes (`/api/mini/premiers`, gardé vingt secondes). Puis à l'entrée de `/m`. Toutes prises, le prix revient partout, tout seul.
+- **Une place se prend selfie en main**, sans écran de paiement : regarder la page n'en bloque aucune. Un numéro posé sans jamais écraser, comme les
+  codes à plusieurs : jamais une de trop. Trois par connexion et par jour au plus.
+- **Qui y a droit** : une personne sans Mini-moi. Aussi l'ami invité depuis une conversation (« Prendre ma place »), et qui était parti avant de payer.
+- **Une place pour un ami** : chacun des 50 en reçoit une, en plus des 50, à envoyer par un lien. Elle sert une fois, à qui n'a pas encore de
+  Mini-moi ; tous deux sont amis dans Messages dès qu'elle sert.
+- **Ce que ça coûte** : ≈ 0,15 $ par trio (trois images), 100 trios au plus, puis leurs gestes filmés avec le temps (`COUT_TRIO`), sous le plafond de
+  20 par jour. Les Mini-moi sont des images : la limite de vidéos de Google ne les retarde pas.
+- **L'arrêter ou changer le nombre** : `CLIKME_PREMIERS` sur Vercel (`0` : plus d'offre). Qui a pris une place : `/admin/humain/codes`.
+- Les conditions : CGV § 2, « Offre de lancement ». Code : `mini-premiers-serveur.ts`. Essai : `mini-premiers.mjs`.

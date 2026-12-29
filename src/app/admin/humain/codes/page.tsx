@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { isCurrentUserAdmin } from "@/lib/admin-guard";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { estRoleMini, mouvementMini, nomLot } from "@/lib/direct/mini-clikme";
+import { codeDansTexte, estRoleMini, mouvementMini, nomLot } from "@/lib/direct/mini-clikme";
 import { CODES_PAR_FOIS, CREDITS_OFFERTS_MAX, PLACES_CODE_MAX, annulerCode, creerCodePourPlusieurs, creerCodes, lesCodes, type CodeVu } from "@/lib/direct/mini-codes-serveur";
 import { enCredits, enEuros } from "@/lib/direct/mini-film";
+import { lesPremiers } from "@/lib/direct/mini-premiers-serveur";
 import { COUT_TRIO, compterTrios, offrirTrios } from "@/lib/direct/mini-trio-serveur";
 import { abonnementAllume } from "@/lib/direct/serie-pro";
 import { OFFRES_PRO, estOffrePro } from "@/lib/direct/serie-pro-codes";
@@ -73,8 +74,10 @@ export default async function PageCodes({ searchParams }: { searchParams: Promis
   if (!(await isCurrentUserAdmin())) redirect("/admin");
   const pros = (await searchParams).pour === "pros";
   const supabase = createAdminClient();
-  const [tous, trios] = await Promise.all([lesCodes(supabase).catch(() => null), pros ? null : compterTrios(supabase).catch(() => null)]);
-  const codes = tous?.filter((c) => Boolean(c.pro) === pros);
+  const [tous, trios, premiers] = await Promise.all([lesCodes(supabase).catch(() => null), pros ? null : compterTrios(supabase).catch(() => null), pros ? null : lesPremiers(supabase).catch(() => null)]);
+  const codes = tous?.filter((c) => Boolean(c.pro) === pros && !c.ami);
+  // (🥇 qui est venu avec la place d'un des premiers : le code, tel qu'il se lit)
+  const amis = new Map(tous?.filter((c) => c.ami && c.pris).map((c) => [codeDansTexte(c.code), c.pris]));
   const libres = codes?.filter(encore) ?? [];
   const servis = codes?.filter((c) => !encore(c)) ?? [];
   return (
@@ -106,6 +109,23 @@ export default async function PageCodes({ searchParams }: { searchParams: Promis
           </p>
           <OffrirLeTrio />
         </form>
+      ) : null}
+      {premiers && (premiers.total > 0 || premiers.pris.length > 0) ? (
+        <details style={{ border: "1px solid #ddd", borderRadius: 12, padding: "12px 14px", marginBottom: 22, lineHeight: 1.5 }} data-premiers={premiers.pris.length}>
+          <summary style={{ cursor: "pointer", minHeight: 28 }}>
+            <strong>
+              Les {premiers.total} premiers : {premiers.pris.length} {premiers.pris.length > 1 ? "places prises" : "place prise"}
+            </strong>
+          </summary>
+          <p style={{ margin: "6px 0", color: "#555" }}>Sur clikme.fr, leur trio est offert, sans code. Chacun peut aussi l’offrir à un ami.</p>
+          {premiers.pris.map((x) => (
+            <p key={x.place} style={{ margin: 0, padding: "8px 0", borderTop: "1px solid #eee" }} data-premier={x.place}>
+              {x.place}. {x.prenom ? `${x.prenom} (${x.ville})` : "Compte effacé"}
+              {x.le ? <small style={{ color: "#555" }}> · le {quand(x.le)}</small> : null}
+              {amis.get(x.ami) ? <small style={{ color: "#555" }}> · son ami : {amis.get(x.ami)?.prenom} ({amis.get(x.ami)?.ville})</small> : null}
+            </p>
+          ))}
+        </details>
       ) : null}
       <CreerDesCodes key={String(pros)} pros={pros} creer={creer} max={CODES_PAR_FOIS} creditsMax={CREDITS_OFFERTS_MAX} placesMax={PLACES_CODE_MAX} coutTrio={COUT_TRIO} />
       {!codes && <p>La liste ne s’ouvre pas pour le moment. Recharge la page.</p>}

@@ -14,6 +14,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, depotDans, ecrireJson, lireJson } from "./ma-figurine-serveur";
 import { LETTRES_CODE, codeDansTexte, codeLisible, estAPart, estRoleMini, estRoleSuper, fermesAvec, lotDe, mouvementMini, mouvementsFermes, type Carnet, type RoleMini } from "./mini-clikme";
 import { ecrireCarnet } from "./mini-clikme-serveur";
+import { devenirAmis } from "./mini-amis-serveur";
 import { garderEssai } from "./mini-rire-serveur";
 import { ajouterCredits } from "./mini-credits-serveur";
 import type { OffrePro } from "./serie-pro-codes";
@@ -21,7 +22,7 @@ import type { OffrePro } from "./serie-pro-codes";
 type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
 /** `credits` : il offre des secondes de film (`mini-credits-serveur.ts`), pas un Mini-moi ; `pro` : il est pour un commerçant (`serie-pro-codes.ts`) ; `places` : combien de personnes peuvent s'en servir (rien : une seule) */
-type Code = { le: string; pour: string; credits?: number; pro?: OffrePro; places?: number };
+type Code = { le: string; pour: string; credits?: number; pro?: OffrePro; places?: number; /** 🥇 la place que l'un des 50 premiers donne à un ami : lui (son carnet) */ ami?: string };
 type Pris = { le: string; annule?: boolean; carnet?: string; prenom?: string; ville?: string; quoi?: string };
 export type CodeVu = Code & { code: string; pris: Pris | null; /** ceux qui s'en sont servis, pour un code à plusieurs */ servis: Pris[] };
 
@@ -45,14 +46,16 @@ export async function prendre(supabase: Supabase, code: string, x: Pris): Promis
 }
 /** Il n'a finalement pas servi : il est de nouveau à prendre. */
 export const rendre = (supabase: Supabase, code: string) => depotDans(supabase, PRIS).effacer(`${code}.json`);
+/** 🥇 Les places des 50 premiers (`mini-premiers-serveur.ts`) : le même rangement ; jamais un vrai code, aucun ne s'écrit ainsi. */
+export const LES_PREMIERS = "LES-PREMIERS";
 /** Les numéros déjà posés d'un code à plusieurs. */
-async function numerosPris(supabase: Supabase, code: string): Promise<string[]> {
+export async function numerosPris(supabase: Supabase, code: string): Promise<string[]> {
   const { data, error } = await supabase.storage.from(SEAU_FIGURINES).list(`${PLACES}/${code}`, { limit: PLACES_CODE_MAX });
   if (error) throw new Error(error.message);
   return (data ?? []).map((f) => f.name).filter((n) => /^\d+\.json$/.test(n));
 }
 /** Une place d'un code à plusieurs : son numéro, ou `null` quand elles sont toutes prises. */
-async function prendrePlace(supabase: Supabase, code: string, places: number, x: Pris): Promise<string | null> {
+export async function prendrePlace(supabase: Supabase, code: string, places: number, x: Pris): Promise<string | null> {
   const deja = new Set(await numerosPris(supabase, code));
   for (let i = 1; i <= places; i++) {
     const nom = `${i}.json`;
@@ -62,6 +65,7 @@ async function prendrePlace(supabase: Supabase, code: string, places: number, x:
   }
   return null;
 }
+export const rendrePlace = (supabase: Supabase, code: string, nom: string) => depotDans(supabase, `${PLACES}/${code}`).effacer(nom);
 /** Un code neuf (pas encore inscrit). */
 export const unCode = () => Array.from({ length: 8 }, () => LETTRES_CODE[randomInt(LETTRES_CODE.length)]).join("");
 /** 🎁 Un ami l'a payé (`mini-cadeau-serveur.ts`) : il sert comme ceux du propriétaire. L'inscrire deux fois ne change rien. */
@@ -69,6 +73,13 @@ export async function codeOffert(supabase: Supabase, code: string, de: string): 
   if ((await lireCode(supabase, code)) !== null) return;
   if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le: new Date().toISOString(), pour: `Cadeau de ${de}`.slice(0, 60) }))) throw new Error("code refusé par le stockage");
 }
+/** 🥇 La place que l'un des 50 premiers donne à un ami. */
+export async function codePourUnAmi(supabase: Supabase, de: string): Promise<string> {
+  const code = unCode();
+  if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le: new Date().toISOString(), pour: "", ami: de }))) throw new Error("code refusé par le stockage");
+  return code;
+}
+export const effacerCode = (supabase: Supabase, code: string) => depotDans(supabase, CODES).effacer(`${code}.json`);
 export const codePris = async (supabase: Supabase, code: string) => (await lirePris(supabase, code)) !== null;
 const lireCode = async (supabase: Supabase, code: string) => {
   const x = await lireJson<Code>(supabase, `${CODES}/${code}.json`);
@@ -86,7 +97,7 @@ const AILLEURS: Record<Nature, string> = {
   pro: "Ce code est pour un commerçant. Il se tape dans sa série, sur pro.clikme.fr.",
 };
 /** Ce code peut-il servir ? (les essais ratés d'une même adresse sont comptés) */
-export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: Nature = "mini"): Promise<Resultat<{ code: string; credits: number; pro?: OffrePro; places?: number }>> {
+export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: Nature = "mini"): Promise<Resultat<{ code: string; credits: number; pro?: OffrePro; places?: number; ami?: string }>> {
   const jour = new Date().toISOString().slice(0, 10);
   const compteur = `mini/_ip/${jour}-code-${createHash("sha256").update(`clikme-mini-ip:${ip}`).digest("hex").slice(0, 24)}.json`;
   const n = Number((await lireJson<{ n: number }>(supabase, compteur)).n) || 0;
@@ -97,7 +108,7 @@ export async function codeBon(supabase: Supabase, v: unknown, ip: string, pour: 
     const nature: Nature = x.pro ? "pro" : x.credits ? "credits" : "mini";
     if (nature !== pour) return { erreur: AILLEURS[nature], statut: 409 };
     if (x.places && (await numerosPris(supabase, code)).length >= x.places) return COMPLET;
-    return { code, credits: x.credits ?? 0, pro: x.pro, places: x.places };
+    return { code, credits: x.credits ?? 0, pro: x.pro, places: x.places, ami: x.ami };
   }
   await ecrireJson(supabase, compteur, { n: n + 1 });
   return PAS_BON;
@@ -113,6 +124,7 @@ export async function utiliserCode(supabase: Supabase, c: Carnet, o: { code: unk
   if (estRoleSuper(o.role) && !c.essaiGestes) return { erreur: "Ce code n’ouvre pas le Super Mini-moi.", statut: 409 };
   const bon = await codeBon(supabase, o.code, o.ip);
   if ("erreur" in bon) return bon;
+  if (bon.ami && Object.keys(c.roles).length) return { erreur: "Cette place est pour quelqu’un qui n’a pas encore de Mini-moi.", statut: 409 };
   // (un code à plusieurs : une fois par personne)
   if (bon.places && c.achats?.some((a) => a.commande === `code-${bon.code}`)) return { erreur: "Tu t’es déjà servi de ce code.", statut: 409 };
   const le = new Date().toISOString();
@@ -125,9 +137,11 @@ export async function utiliserCode(supabase: Supabase, c: Carnet, o: { code: unk
     await ecrireCarnet(supabase, carnet);
   } catch (e) {
     // (rien n'est noté chez lui : le code lui reste)
-    await (place ? depotDans(supabase, `${PLACES}/${bon.code}`).effacer(place) : rendre(supabase, bon.code));
+    await (place ? rendrePlace(supabase, bon.code, place) : rendre(supabase, bon.code));
     throw e;
   }
+  // (🥇 la place donnée par un ami : ils se retrouvent dans Messages, tout de suite)
+  if (bon.ami) return { carnet: await devenirAmis(supabase, carnet, bon.ami).catch(() => carnet) };
   return { carnet };
 }
 
