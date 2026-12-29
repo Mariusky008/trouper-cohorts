@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { AmiPublic } from "@/lib/direct/mini-clikme";
-import { CREDITS_DU_GAGNANT, GESTE_MAX, IDEES_MINI_MOI, PERSONNES_POUR_UN_FILM, PRIX_AVEC_MA_TETE, PRIX_CREATION, PRIX_EMOTICONE, QUI_MAX, type CataloguePublic, type CreePublic } from "@/lib/direct/mini-crees";
+import { CREDITS_DU_GAGNANT, GESTE_MAX, IDEES_GESTE, IDEES_QUI, PERSONNES_POUR_UN_FILM, PRIX_AVEC_MA_TETE, PRIX_CREATION, PRIX_EMOTICONE, QUI_MAX, type CataloguePublic, type CreePublic, type IdeeRefusee } from "@/lib/direct/mini-crees";
 import { enCredits, enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { AvoirDesCredits } from "./[jeton]/credits";
 import { AvecGeste } from "./[jeton]/moi-vivant";
@@ -14,6 +14,7 @@ import { appelMini } from "./appel";
 import { DateNaissance } from "./date-naissance";
 import { EcranMini, Trace } from "./ecrans";
 import { Tete } from "./messagerie";
+import { EnCoulisses, LeverDeRideau, LuiSurScene, Theatre, jamaisVu, lumiereDe, type SurScene } from "./theatre";
 
 const DECORS = ["pont", "rue", "theatre", "ville", "soleil", "plage", "toit", "tokyo"] as const;
 /** Chacun garde toujours le même décor. */
@@ -23,7 +24,7 @@ const sansAccents = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{
 /** (dans cet onglet du navigateur : la page de paiement s'ouvre à la place de l'appli) */
 const MON_IDEE = "pm-mon-idee";
 /** `id` : elle est vérifiée, c'est exactement elle qui sera payée ; `double` : le nom de celui qui fait déjà ce geste. */
-type MonIdee = { qui: string; geste: string; id?: string; double?: string };
+type MonIdee = { qui: string; geste: string; id?: string; double?: string; /** ce qui s'affichera de lui, s'il a écrit long */ nom?: string; court?: string };
 const garder = (cle: string, v: string) => {
   try {
     if (v) window.sessionStorage.setItem(cle, v);
@@ -43,9 +44,9 @@ const sonIdee = (): MonIdee => {
 };
 
 type Vue = { quoi: "catalogue" } | { quoi: "mini"; id: string } | { quoi: "creer" } | { quoi: "decider"; id: string } | { quoi: "prendre"; id: string; tete: boolean } | { quoi: "a-moi"; id: string } | { quoi: "a-qui"; id: string };
-type Reponse = { catalogue: CataloguePublic; miens: CreePublic[]; id: string; idee: string; double: string };
+type Reponse = { catalogue: CataloguePublic; miens: CreePublic[]; id: string; idee: string; double: string; nom: string; court: string; refus: IdeeRefusee };
 
-export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: string; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void }) {
+export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton: string; moi: SurScene; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void }) {
   const [tout, setTout] = useState<CataloguePublic | null>(null);
   const [vue, setVue] = useState<Vue>(depart === "creer" ? { quoi: "creer" } : depart ? { quoi: "mini", id: depart } : { quoi: "catalogue" });
   /** 🪙 l'écran « Avoir des crédits » ; `pour` : où il revient après la page de paiement */
@@ -84,8 +85,8 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
     window.scrollTo(0, 0);
   }, [cle]);
 
-  const ecran = (dedans: ReactNode, o: { titre?: string; retour?: () => void; sansMenu?: boolean } = {}) => (
-    <EcranMini nav={o.sansMenu ? undefined : nav} titre={o.titre ? <span>{o.titre}</span> : undefined} retour={o.retour} erreur={erreur} attente={attente}>
+  const ecran = (dedans: ReactNode, o: { titre?: string; retour?: () => void; sansMenu?: boolean; plein?: boolean } = {}) => (
+    <EcranMini nav={o.sansMenu ? undefined : nav} titre={o.titre ? <span>{o.titre}</span> : undefined} retour={o.retour} plein={o.plein} erreur={erreur} attente={attente}>
       <style>{STYLES_MINIS}</style>
       {dedans}
     </EcranMini>
@@ -109,7 +110,7 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
       </button>
     ) : null;
 
-  if (vue.quoi === "creer") return ecran(<Creer tout={tout} appel={appel} enAvoir={() => setEnAvoir({ ilFaut: PRIX_CREATION, pour: "creer-mini" })} fait={(id) => aller({ quoi: "mini", id })} />, { titre: "Ton Mini-moi à toi", retour: auCatalogue, sansMenu: true });
+  if (vue.quoi === "creer") return <Creer tout={tout} moi={moi} appel={appel} enAvoir={() => setEnAvoir({ ilFaut: PRIX_CREATION, pour: "creer-mini" })} fait={(id) => aller({ quoi: "mini", id })} ecran={ecran} retour={auCatalogue} />;
 
   if ("id" in vue && !x)
     return ecran(
@@ -175,19 +176,10 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
   }
 
   if (x) {
+    // (le rideau s'ouvre une fois ; c'est noté quand on quitte sa page)
+    const enScene = (x.aMoi === "cree" || x.aMoi === "tete") && x.etat === "pret" && jamaisVu(x.id);
     if (x.etat === "tourne")
-      return ecran(
-        <div className="pm-mm-tourne" role="status" data-mini-tourne={x.id}>
-          <i aria-hidden="true" />
-          <h1>{x.aMoi === "tete" ? "On y met ta tête" : "On le filme avec ta tête"}</h1>
-          <p className="pm-sous">Ça prend quelques minutes. Tu peux fermer l’appli, on te prévient.</p>
-          <div className="pm-pousse" />
-          <button type="button" className="pm-btn" onClick={auCatalogue}>
-            Voir ceux des autres
-          </button>
-        </div>,
-        { retour: auCatalogue },
-      );
+      return ecran(<EnCoulisses x={x} moi={moi} voir={auCatalogue} />, { retour: auCatalogue, plein: true });
     if (x.etat === "rate")
       return ecran(
         <div data-mini-rate={x.id} style={{ display: "contents" }}>
@@ -202,8 +194,8 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
       );
     return ecran(
       <div style={{ display: "contents" }} data-fiche={x.id}>
-        <EnGrand x={x} />
-        <h1>{x.nom}</h1>
+        {enScene ? <LeverDeRideau x={x} /> : <EnGrand x={x} />}
+        <h1 style={enScene ? { marginTop: 16 } : undefined}>{x.nom}</h1>
         {x.aMoi === "cree" || !x.par ? null : <p className="pm-sous">Créé par {x.par}</p>}
         <p className="pm-mm-geste">{x.geste}</p>
         <div className="pm-pousse" />
@@ -238,7 +230,7 @@ export function OngletMinis({ jeton, nav, amis, depart, envoyer }: { jeton: stri
         ) : null}
         {x.aMoi === "" || x.aMoi === "pris" ? <Signaler faire={() => appel("signaler", { id: x.id })} /> : null}
       </div>,
-      { retour: auCatalogue },
+      { retour: auCatalogue, plein: enScene },
     );
   }
 
@@ -253,7 +245,7 @@ function EnGrand({ x }: { x: CreePublic }) {
   const [joue, setJoue] = useState(true);
   return (
     <button type="button" className="pm-mm-grand" style={{ backgroundImage: `url(${decorDuMini(x.id)})` }} onClick={() => (setTour((n) => n + 1), setJoue(true))} aria-label={`${x.nom}. ${x.geste} Revoir`} data-en-grand={joue ? "joue" : "fini"}>
-      <AvecGeste hauteur={250} geste={{ cle: `${x.id}-${tour}`, clip: x.clip, image: x.image, miroir: false, tient: 700, fini: () => setJoue(false) }}>
+      <AvecGeste hauteur={250} geste={{ cle: `${x.id}-${tour}`, clip: x.clip, image: x.image, miroir: false, place: 292, tient: 700, fini: () => setJoue(false) }}>
         {null}
       </AvecGeste>
     </button>
@@ -347,10 +339,30 @@ function Catalogue({ tout, creer, voir }: { tout: CataloguePublic; creer: () => 
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<(Partial<Reponse> & { erreur?: undefined }) | undefined>;
 /** La place qui reste, dite seulement quand elle va manquer. */
-const Reste = ({ n }: { n: number }) => (n <= 40 ? <small className="pm-mm-petit" role="status">{n > 0 ? `Encore ${n} lettre${n > 1 ? "s" : ""}` : "C’est plein"}</small> : null);
-/** ✍️ Qui c'est, ce qu'il fait ; on vérifie ; il le prend, avec ses crédits. */
-function Creer({ tout, appel, enAvoir, fait }: { tout: CataloguePublic; appel: Appel; enAvoir: () => void; fait: (id: string) => void }) {
+const Reste = ({ n }: { n: number }) => (n <= 40 ? <small className="pm-mm-petit" style={{ margin: 0 }} role="status">{n > 0 ? `Encore ${n} lettre${n > 1 ? "s" : ""}` : "C’est plein"}</small> : null);
+/** Ce qu'on peut dire de lui : « le bouton », ce qui le montre dans son texte, ce que le bouton écrit. */
+const LOOK: [string, RegExp, string][] = [
+  ["Ses cheveux", /cheveu|coiff|crini|chauve|mèche|tresse|chignon/i, "cheveux "],
+  ["Ses habits", /veste|cape|robe|pull|costume|combinaison|habi|manteau|shirt|pantalon|kimono|armure|tablier|jupe|short/i, "habits "],
+  ["Ses chaussures", /chaussure|basket|botte|sandale|patin|sabot|talon/i, "chaussures "],
+  ["Son accessoire", /couronne|chapeau|lunette|guitare|baguette|casque|masque|parapluie|micro|toque|cache-œil|gants|sac(?![a-z])|avec un/i, "avec "],
+];
+const DITS = ["Je deviens qui ?", "Ah, je commence à me voir !", "Oh, ça me va bien !", "Quelle allure !", "Là, je suis une star !"];
+/** Ce qui bloque, barré dans ses mots à lui. */
+function Barre({ texte, mots }: { texte: string; mots: string[] }) {
+  const motif = mots.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  if (!motif) return <>{texte}</>;
+  return <>{texte.split(new RegExp(`(${motif})`, "gi")).map((m, k) => (k % 2 ? <mark key={k}>{m}</mark> : m))}</>;
+}
+type Ecran = (dedans: ReactNode, o?: { titre?: string; retour?: () => void; sansMenu?: boolean; plein?: boolean }) => ReactNode;
+
+/** ✍️ Sur la scène : qui il devient, ce qu'il fait ; on vérifie ; il le prend, avec ses crédits. */
+function Creer({ tout, moi, appel, enAvoir, fait, ecran, retour }: { tout: CataloguePublic; moi: SurScene; appel: Appel; enAvoir: () => void; fait: (id: string) => void; ecran: Ecran; retour: () => void }) {
   const [idee, setIdee] = useState(sonIdee);
+  const [auGeste, setAuGeste] = useState(false);
+  const [refus, setRefus] = useState<IdeeRefusee | null>(null);
+  const [souffle, setSouffle] = useState(0);
+  const champ = useRef<HTMLTextAreaElement>(null);
   const { qui, geste } = idee;
   const noter = (x: MonIdee) => {
     setIdee(x);
@@ -358,63 +370,162 @@ function Creer({ tout, appel, enAvoir, fait }: { tout: CataloguePublic; appel: A
   };
   const ecrire = (q: string, g: string) => noter({ qui: q, geste: g });
   const assez = tout.offert || tout.credits >= PRIX_CREATION;
+  const lumiere = lumiereDe(`${qui} ${geste}`);
   if (tout.complet || (!assez && !tout.vente))
-    return (
+    return ecran(
       <>
         <h1 style={{ marginTop: "24dvh" }}>{tout.complet ? "Le studio est plein aujourd’hui" : "Bientôt"}</h1>
         <p className="pm-sous">{tout.complet ? "Reviens demain : on en filme quelques-uns chaque jour." : "Le paiement n’est pas encore ouvert."}</p>
-      </>
+      </>,
+      { retour, sansMenu: true },
     );
-  return (
+  const verifier = (q: string, g: string) =>
+    void appel("verifier", { qui: q, geste: g }, "On regarde ton idée…").then((r) => {
+      setRefus(r?.refus ?? null);
+      if (r?.idee) noter({ qui: q, geste: g, id: r.idee, double: r.double ?? "", nom: r.nom, court: r.court });
+    });
+  const scene = (bulle: string, bas: ReactNode, arriere: () => void) =>
+    ecran(
+      <>
+        <Theatre lumiere={lumiere} bulle={bulle}>
+          <LuiSurScene moi={moi} />
+        </Theatre>
+        <div className="pm-th-bas">{bas}</div>
+      </>,
+      { retour: arriere, sansMenu: true, plein: true },
+    );
+
+  if (refus)
+    return scene(
+      "Aïe, lui, il est déjà pris !",
+      <div style={{ display: "contents" }} data-refus>
+        <p className="ecrit">
+          <Barre texte={`${qui}. ${geste}`} mots={refus.mots} />
+        </p>
+        <p className="pm-sous">{refus.pourquoi} Le reste de ton idée est à toi :</p>
+        <p className="proposee">
+          {refus.qui}
+          <small>{refus.geste}</small>
+        </p>
+        <button
+          type="button"
+          className="pm-btn"
+          onClick={() => {
+            ecrire(refus.qui, refus.geste);
+            verifier(refus.qui, refus.geste);
+          }}
+          data-prendre-idee
+        >
+          Prendre cette idée
+        </button>
+        <button type="button" className="pm-btn b" onClick={() => (setRefus(null), setAuGeste(false))} data-changer-mots>
+          Changer mes mots
+        </button>
+      </div>,
+      () => setRefus(null),
+    );
+
+  if (idee.id)
+    return scene(
+      idee.double ? "Quelqu’un le fait déjà…" : "Personne ne fait encore ça !",
+      <div style={{ display: "contents" }} data-idee={idee.double ? "double" : "libre"}>
+        <h1>Prêt à entrer en scène ?</h1>
+        <div className="pm-th-billet">
+          <b>
+            {idee.nom || qui}
+            <small>{idee.court || geste}</small>
+          </b>
+          <strong>
+            {tout.offert ? 0 : PRIX_CREATION}
+            <small>crédits</small>
+          </strong>
+        </div>
+        {idee.double ? <p className="pm-sous">{idee.double} fait déjà ce geste. Tu peux le garder pour toi, mais pas le rendre public.</p> : null}
+        <button
+          type="button"
+          className="pm-btn"
+          onClick={() => {
+            if (!assez) return enAvoir();
+            void appel("creer", { idee: idee.id }, "Le rideau se ferme…").then((r) => {
+              if (!r?.id) return;
+              garder(MON_IDEE, "");
+              fait(r.id);
+            });
+          }}
+          data-creer={assez ? "payer" : "en-avoir"}
+        >
+          {tout.offert ? "Le créer, offert" : assez ? `Le créer pour ${enCredits(PRIX_CREATION)}` : "Avoir des crédits"}
+        </button>
+        <small className="pm-mm-petit" style={{ margin: 0 }}>
+          {tout.offert ? "" : <>{enCreditsEtEuros(PRIX_CREATION)}, une fois. Tu as {enCredits(tout.credits)}. S’il ne sort pas, tes crédits te sont rendus.</>}
+        </small>
+      </div>,
+      () => (ecrire(qui, geste), setAuGeste(true)),
+    );
+
+  if (auGeste)
+    return scene(
+      "Et je fais quoi quand on m’envoie ?",
+      <form
+        style={{ display: "contents" }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          verifier(qui, geste);
+        }}
+      >
+        <textarea id="mm-geste" className="pm-champ" aria-label="Ce qu’il fait quand on l’envoie" maxLength={GESTE_MAX} value={geste} onChange={(e) => ecrire(qui, e.target.value)} placeholder="Il surgit, et il…" />
+        <Reste n={GESTE_MAX - geste.length} />
+        <div className="pm-th-puces">
+          {IDEES_GESTE.map(([nom, g]) => (
+            <button key={nom} type="button" className={geste === g ? "oui" : ""} onClick={() => ecrire(qui, g)} data-un-geste>
+              {nom}
+            </button>
+          ))}
+        </div>
+        <button type="submit" className="pm-btn" disabled={geste.trim().length < 6} data-creer="verifier">
+          Montrer mon idée
+        </button>
+        <small className="pm-mm-petit" style={{ margin: 0 }}>On la vérifie avant que tu paies.</small>
+      </form>,
+      () => setAuGeste(false),
+    );
+
+  const dits = LOOK.filter(([, motif]) => motif.test(qui)).length;
+  return scene(
+    DITS[dits],
     <form
-      className="pm-mm-creer"
+      style={{ display: "contents" }}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!idee.id) return void appel("verifier", { qui, geste }, "On regarde ton idée…").then((r) => r?.idee && noter({ qui, geste, id: r.idee, double: r.double ?? "" }));
-        if (!assez) return enAvoir();
-        void appel("creer", { idee: idee.id }, "Il se prépare…").then((r) => {
-          if (!r?.id) return;
-          garder(MON_IDEE, "");
-          fait(r.id);
-        });
+        setAuGeste(true);
       }}
     >
-      <label className="pm-l" htmlFor="mm-qui">
-        Qui est-ce ?
-      </label>
-      <textarea id="mm-qui" className="pm-champ" rows={4} maxLength={QUI_MAX} value={qui} onChange={(e) => ecrire(e.target.value, geste)} placeholder="Un pirate, une astronaute… Ses cheveux, ses habits, ses couleurs" autoComplete="off" />
+      <textarea ref={champ} id="mm-qui" className="pm-champ" aria-label="Je deviens qui ?" maxLength={QUI_MAX} value={qui} onChange={(e) => ecrire(e.target.value, geste)} placeholder="Un pirate de l’espace, une star du disco…" />
       <Reste n={QUI_MAX - qui.length} />
-      <label className="pm-l" htmlFor="mm-geste">
-        Ce qu’il fait quand on l’envoie
-      </label>
-      <textarea id="mm-geste" className="pm-champ" rows={4} maxLength={GESTE_MAX} value={geste} onChange={(e) => ecrire(qui, e.target.value)} placeholder="Il surgit, et il…" />
-      <Reste n={GESTE_MAX - geste.length} />
-      {idee.id ? (
-        <>
-          <p className="pm-mm-avis" role="status" data-idee={idee.double ? "double" : "libre"}>
-            <strong>{idee.double ? "Ce geste existe déjà" : "Personne ne fait encore ça"}</strong>
-            {idee.double ? `${idee.double} le fait déjà. Tu peux le garder pour toi, mais pas le rendre public.` : "Les autres auront envie de l’avoir."}
-          </p>
-          {tout.offert ? null : <Compte prix={PRIX_CREATION} solde={tout.credits} />}
-        </>
-      ) : (
-        <>
-          <div className="pm-phrases">
-            {IDEES_MINI_MOI.map(([q, g]) => (
-              <button key={q} type="button" onClick={() => ecrire(q, g)} data-une-idee>
-                {q} : {g[0].toLowerCase() + g.slice(1)}
-              </button>
-            ))}
-          </div>
-          <p className="pm-sous">Pas de vraie personne ni de personnage connu : on vérifie avant que tu paies.</p>
-        </>
-      )}
-      <div className="pm-pousse" />
-      <button type="submit" className="pm-btn" disabled={!idee.id && (qui.trim().length < 3 || geste.trim().length < 6)} data-creer={!idee.id ? "verifier" : assez ? "payer" : "en-avoir"}>
-        {!idee.id ? "Continuer" : tout.offert ? "Le créer, offert" : assez ? `Le créer pour ${enCredits(PRIX_CREATION)}` : "Avoir des crédits"}
+      <div className="pm-th-puces">
+        {LOOK.map(([nom, motif, debut]) => (
+          <button
+            key={nom}
+            type="button"
+            className={motif.test(qui) ? "oui" : ""}
+            onClick={() => {
+              if (!motif.test(qui)) ecrire((qui.trim() ? `${qui.trim().replace(/[,.]$/, "")}, ${debut}` : debut[0].toUpperCase() + debut.slice(1)).slice(0, QUI_MAX), geste);
+              champ.current?.focus();
+            }}
+            data-look={motif.test(qui) ? "dit" : "a-dire"}
+          >
+            {nom}
+          </button>
+        ))}
+      </div>
+      <button type="submit" className="pm-btn" disabled={qui.trim().length < 3} data-ensuite>
+        Ensuite, son geste
       </button>
-      <small className="pm-mm-petit">{tout.offert ? "" : idee.id ? "S’il ne sort pas, tes crédits te sont rendus." : `${enCreditsEtEuros(PRIX_CREATION)}, une fois. Il est à toi pour toujours.`}</small>
-    </form>
+      <button type="button" className="pm-lien" style={{ margin: 0 }} onClick={() => (ecrire(IDEES_QUI[souffle % IDEES_QUI.length], geste), setSouffle(souffle + 1))} data-souffler>
+        Souffle-moi une idée
+      </button>
+    </form>,
+    retour,
   );
 }
 
@@ -540,10 +651,6 @@ const STYLES_MINIS = `
 .pm-mm-grand .pm-joue{filter:drop-shadow(0 6px 6px #0008)}
 .pm-mm-geste{margin:12px 0 16px;font-size:19px;line-height:1.3;font-weight:800;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
 .pm-mm-prix{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
-.pm-mm-creer{display:flex;flex-direction:column;flex:1}
-.pm-mm-creer textarea.pm-champ{height:auto;padding:12px 14px;resize:none;line-height:1.35}
-.pm-mm-avis{margin:16px 0 0;border-radius:18px;background:#2c1b3a;padding:14px 16px;line-height:1.4}
-.pm-mm-avis strong{display:block;font-weight:800;font-size:17px}
 .pm-mm-petit{display:block;margin-top:10px;font-size:14px;line-height:1.4;text-align:center;color:#dccfe6;text-wrap:balance}
 .pm-mm-choix{display:flex;flex-direction:column;gap:12px;margin-top:20px}
 .pm-mm-choix button{border:3px solid #4a3260;border-radius:22px;background:#2c1b3a;color:#fff;cursor:pointer;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:6px;font:600 16px/1.35 var(--pm-texte),sans-serif}
@@ -555,8 +662,4 @@ const STYLES_MINIS = `
 .pm-mm-compte{display:grid;grid-template-columns:1fr auto;margin:14px 0;font-size:17px;font-weight:700}
 .pm-mm-compte dt,.pm-mm-compte dd{margin:0;padding:10px 0;border-bottom:1px solid #ffffff2e}
 .pm-mm-compte dd{color:#ffe27a;text-align:right}
-.pm-mm-tourne{flex:1;display:flex;flex-direction:column;padding-top:22dvh}
-.pm-mm-tourne>i{align-self:center;width:54px;height:54px;margin-bottom:22px;border-radius:50%;border:5px solid #ffffff2e;border-top-color:#ffe27a;animation:pm-mm-tour 1s linear infinite}
-@keyframes pm-mm-tour{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.pm-mm-tourne>i{animation:none}}
 `;

@@ -120,7 +120,7 @@ function Surgit({ e, fini }: { e: EmoticonePublique; fini: () => void }) {
     <div className={`pm-surgit${part ? " part" : ""}`} data-surgit={e.mini}>
       <style>{STYLES}</style>
       <p>{e.par ? `${e.nom}, créé par ${e.par}` : e.nom}</p>
-      <AvecGeste hauteur={210} geste={{ cle: e.mini, clip: e.clip, image: e.image, miroir: false, tient: 1100, fini: () => setPart(true) }}>
+      <AvecGeste hauteur={210} geste={{ cle: e.mini, clip: e.clip, image: e.image, miroir: false, place: 240, tient: 1100, fini: () => setPart(true) }}>
         {null}
       </AvecGeste>
     </div>

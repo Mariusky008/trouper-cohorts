@@ -938,6 +938,7 @@ export function Petit({ jeton }: { jeton: string }) {
       <OngletMinis
         key={mini.tour}
         jeton={jeton}
+        moi={{ image: moi.image, vie }}
         nav={nav}
         amis={c.amis}
         depart={mini.id}

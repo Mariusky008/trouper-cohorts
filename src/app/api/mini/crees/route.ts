@@ -1,7 +1,7 @@
 /**
  * 🎨 LES MINI-MOI QU'ON CRÉE (`docs/univers/onglet-mini-moi.md`, `mini-crees-serveur.ts`). Le jeton de son lien suffit.
  * POST {jeton, action} : `catalogue` ; `miens` (le tiroir d'une conversation) ;
- * `verifier` {qui, geste} rend `idee`, à payer ensuite, et `double` ; `creer` {idee} (avec ses crédits) rend `id` ;
+ * `verifier` {qui, geste} rend `idee`, à payer ensuite, `double`, et `nom`, `court` (ce qui s'affichera) ; ou `refus`, avec une idée à la place ; `creer` {idee} (avec ses crédits) rend `id` ;
  * `publier` {id, oui} ; `prendre` {id} (en émoticône) ; `avec-ma-tete` {id} ; `voter` {id} ; `signaler` {id} ; `envoyer` {ami, id} rend `fil` ; `dire-age` {naissance}.
  */
 import { NextResponse, after } from "next/server";

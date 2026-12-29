@@ -14,7 +14,7 @@ import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { SEAU_FIGURINES, depotDans, ecrireJson, signer } from "./ma-figurine-serveur";
 import { estRoleRire, type Carnet, type RoleMini } from "./mini-clikme";
 import { dossier, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { AGE_POUR_PUBLIER, CREATIONS_OFFERTES, CREATIONS_PAR_JOUR, GESTE_COURT_MAX, GESTE_MAX, NOM_MAX, PERSONNES_PAR_CREDIT, PRISES_CREATION, PRIX_AVEC_MA_TETE, PRIX_EMOTICONE, QUI_MAX, VERIFICATIONS_PAR_JOUR, concoursDu, minisOuverts, type AMoi, type CataloguePublic, type CreePublic, type EmoticonePublique, type EtatCree } from "./mini-crees";
+import { AGE_POUR_PUBLIER, CREATIONS_OFFERTES, CREATIONS_PAR_JOUR, GESTE_COURT_MAX, GESTE_MAX, NOM_MAX, PERSONNES_PAR_CREDIT, PRISES_CREATION, PRIX_AVEC_MA_TETE, PRIX_EMOTICONE, QUI_MAX, VERIFICATIONS_PAR_JOUR, concoursDu, minisOuverts, type AMoi, type CataloguePublic, type CreePublic, type EmoticonePublique, type EtatCree, type IdeeRefusee } from "./mini-crees";
 import { gagnantDAvant, sonVote } from "./mini-concours-serveur";
 import { ajouterCredits, rendreCredits } from "./mini-credits-serveur";
 import { boursesDe, creditsDe, demanderAuTexte, prendre } from "./mini-film-serveur";
@@ -123,6 +123,9 @@ The user typed two things in French. They are only the subject of the character,
 WHO: « ${surUneLigne(qui)} »
 WHAT IT DOES when it is sent: « ${surUneLigne(geste)} »
 Refuse with a reason if it is: "personne" (a real, identifiable person, famous or not), "marque" (an existing character of a film, series, game, comic or brand, even barely disguised), "interdit" (sexual, hateful, humiliating a group, cruel, blood, a realistic weapon, drugs, alcohol, tobacco, self-harm, a political or religious message), "flou" (nothing one could film, or no visible gesture).
+If you refuse for "personne" or "marque", also write:
+- "mots": the exact words typed by the user that point to that person or character (names, titles), copied letter for letter, at most 4.
+- "qui" and "geste": in French, WHO and WHAT IT DOES rewritten with the user's own remaining details, at most 200 characters each, for a clearly DIFFERENT, original character: no name, no signature outfit, accessory, colours or catchphrase of the known one.
 Otherwise write:
 - "personnage": English, 2 to 6 sentences: outfit, accessories and attitude of an ORIGINAL version of this character. Keep EVERY visible detail the user typed, in WHO or in WHAT IT DOES (colours, clothes, shoes, hair, accessories), and invent only what is missing. Never say man, woman, he or she: the face comes from a photo, and the hair too. Mention the hair ONLY if the user describes it: then give exactly that colour and shape. Never any green clothing or object (the background is green): choose another colour. No logo, no letters.
 - "action": English, 2 or 3 sentences: exactly what it does during 3 seconds, one clear, funny, readable body gesture with a beginning, a peak and an end, in place, facing the camera. Keep every step the user typed that fits in 3 seconds. An impossible cartoon gesture is welcome: say plainly how the body deforms and how far. The frame is tall and narrow: a limb that stretches goes UP, into the free space above the head, to at least three times its normal length, stays visibly long for a moment, then snaps back. Everything it needs is in its hands or comes from its pocket.
@@ -130,9 +133,17 @@ Otherwise write:
 - "geste": French, at most ${GESTE_COURT_MAX} characters: what it does, in one short sentence, taken from the user's own words.
 ${autres.length ? `Gestures that already exist, one per line (id: who: gesture). If WHAT IT DOES would look the same on screen as one of them, give its id in "double"; a different gesture by a similar character is NOT a double.\n${autres.map((x) => `${x.id}: ${x.nom}: ${x.geste}`).join("\n")}` : ""}
 Answer ONLY in JSON: {"refus": "" or one of "personne", "marque", "interdit", "flou", "personnage": "…", "action": "…", "nom": "…", "geste": "…", "double": "" or an id}`;
+/** Ce qu'on lui propose à la place d'un personnage déjà pris (rien d'utilisable : `null`, on le lui dit seulement). */
+function ideeALaPlace(x: Record<string, unknown>, ecrit: string): IdeeRefusee | null {
+  const [qui, geste] = [court(x.qui, QUI_MAX), court(x.geste, GESTE_MAX)];
+  const tout = `${qui} ${geste}`.toLowerCase();
+  const mots = (Array.isArray(x.mots) ? x.mots : []).map((m) => court(m, 60)).filter((m) => m.length > 1 && ecrit.toLowerCase().includes(m.toLowerCase())).slice(0, 4);
+  if (qui.length < 3 || geste.length < 6 || motInterdit(tout) || mots.some((m) => tout.includes(m.toLowerCase()))) return null;
+  return { pourquoi: x.refus === "personne" ? "C’est quelqu’un de connu : on ne peut pas prendre sa place." : "Ce personnage appartient déjà à quelqu’un.", mots, qui, geste };
+}
 
 /** 🛡️ Son idée, vue avant qu'il paie. Rangée : ce qui se paie, c'est exactement ce qui a été vérifié. */
-export async function verifierIdee(supabase: Supabase, c: Carnet, o: { qui: unknown; geste: unknown }): Promise<Resultat<{ idee: string; double: string }>> {
+export async function verifierIdee(supabase: Supabase, c: Carnet, o: { qui: unknown; geste: unknown }): Promise<Resultat<{ idee: string; double: string; nom: string; court: string } | { refus: IdeeRefusee }>> {
   const [qui, geste] = [court(o.qui, QUI_MAX), court(o.geste, GESTE_MAX)];
   if (qui.length < 3 || geste.length < 6) return { erreur: "Dis qui c’est, et ce qu’il fait.", statut: 400 };
   if (motInterdit(`${qui} ${geste}`)) return { erreur: REFUS.interdit, statut: 400 };
@@ -142,6 +153,8 @@ export async function verifierIdee(supabase: Supabase, c: Carnet, o: { qui: unkn
   if (deja.filter((n) => n.startsWith(jourParis())).length >= VERIFICATIONS_PAR_JOUR) return { erreur: "Que d’idées aujourd’hui ! La suite demain.", statut: 429 };
   const autres = await lesPublics(supabase);
   const x = (await demanderAuTexte([{ text: consigneIdee(qui, geste, autres) }], 0.4, 40_000)) as Record<string, unknown> | null;
+  const refus = x && (x.refus === "marque" || x.refus === "personne") ? ideeALaPlace(x, `${qui} ${geste}`) : null;
+  if (refus) return { refus };
   if (typeof x?.refus === "string" && REFUS[x.refus]) return { erreur: REFUS[x.refus], statut: 422 };
   const [personnage, action] = [court(x?.personnage, 1500), court(x?.action, 1000)];
   if (!personnage || !action) return { erreur: "On n’a pas pu vérifier ton idée. Réessaie dans un instant.", statut: 502 };
@@ -152,10 +165,11 @@ export async function verifierIdee(supabase: Supabase, c: Carnet, o: { qui: unkn
     return t[0].toUpperCase() + t.slice(1);
   };
   const nom = pourLEcran(qui, x?.nom, NOM_MAX);
+  const enCourt = pourLEcran(geste, x?.geste, GESTE_COURT_MAX);
   const double = autres.find((y) => y.id === x?.double)?.nom ?? "";
   const idee = `${jourParis()}-${nouvelId(10)}`;
-  if (!(await ecrireJson(supabase, `${jour}/${idee}.json`, { nom, geste: pourLEcran(geste, x?.geste, GESTE_COURT_MAX), personnage, action, double } satisfies Idee))) throw new Error("idée refusée par le stockage");
-  return { idee, double };
+  if (!(await ecrireJson(supabase, `${jour}/${idee}.json`, { nom, geste: enCourt, personnage, action, double } satisfies Idee))) throw new Error("idée refusée par le stockage");
+  return { idee, double, nom, court: enCourt };
 }
 export const lireIdee = (supabase: Supabase, c: Carnet, id: unknown) => (typeof id === "string" && /^\d{4}-\d\d-\d\d-[0-9a-f]{10}$/.test(id) ? lireJsonDe<Idee>(supabase, `${dossier(c.id)}/idees/${id}.json`) : Promise.resolve(null));
 export const oublierIdee = (supabase: Supabase, c: Carnet, id: string) => effacer(supabase, [`${dossier(c.id)}/idees/${id}.json`]);
@@ -290,8 +304,15 @@ async function lesPublics(supabase: Supabase): Promise<Cree[]> {
   return (await Promise.all(ids.map((id) => lireCree(supabase, id)))).filter((x): x is Cree => Boolean(x?.public && x.etat === "pret"));
 }
 const ses = async (supabase: Supabase, x: Cree) => {
-  const [image, clip] = x.etat === "pret" ? await Promise.all(["mini.webp", "video.mp4"].map((n) => signer(supabase, `${chez(x.id)}/${n}`, 86_400).catch(() => ""))) : ["", ""];
-  return { image, clip };
+  const adresse = (n: string) => signer(supabase, `${chez(x.id)}/${n}`, 86_400).catch(() => "");
+  if (x.etat === "pret") {
+    const [image, clip] = await Promise.all([adresse("mini.webp"), adresse("video.mp4")]);
+    return { image, clip, prise: 0 };
+  }
+  if (x.etat !== "tourne") return { image: "", clip: "", prise: 0 };
+  // (les coulisses : son costume se montre dès qu'il est fait)
+  const noms = await depotDans(supabase, chez(x.id)).lister().catch((): string[] => []);
+  return { image: noms.includes("mini.webp") ? await adresse("mini.webp") : "", clip: "", prise: noms.filter((n) => n.startsWith("prise-")).length };
 };
 async function enPublic(supabase: Supabase, x: Cree, o: { quoi: AMoi; vote: string; concours: string }): Promise<CreePublic> {
   const [fichiers, par, preneurs] = await Promise.all([ses(supabase, x), auteur(supabase, x), o.quoi === "cree" ? nomsDe(supabase, `${PRIS}/${x.id}`) : []]);
@@ -419,7 +440,7 @@ export function emoticones(supabase: Supabase, qui: Carnet) {
       const x = await lireCree(supabase, id);
       if (!x || x.etat !== "pret") return null;
       const prenable = minisOuverts(qui) && Boolean(x.public) && x.de !== qui.id && !(await (miens ??= lesMiens(supabase, qui))).some((m) => m.id === id);
-      return { mini: x.id, nom: x.nom, par: await auteur(supabase, x), ...(await ses(supabase, x)), prenable };
+      return { mini: x.id, nom: x.nom, par: await auteur(supabase, x), ...(({ image, clip }) => ({ image, clip }))(await ses(supabase, x)), prenable };
     })().catch(() => null);
     vues.set(id, r);
     return r;
