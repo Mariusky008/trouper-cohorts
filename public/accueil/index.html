@@ -31,16 +31,16 @@
  <div class="genres" role="group" aria-label="Le genre"></div>
  <p class="note" id="note"></p>
 </section>
-<section class="s2">
- <h2>Ce que tu ne dis pas, ton décor le montre.</h2>
- <p class="chapo">En haut de votre conversation, tu choisis toi-même le ciel, les objets et l'humeur de ton Mini-moi. Ton proche le voit sur son téléphone.</p>
- <div class="tels">
-  <figure><span class="ou"><img src="/accueil/img/elodie-selfie.webp" alt="">Chez Élodie</span><div class="tel"><video src="/accueil/img/t1.mp4" poster="/accueil/img/t1.jpg" muted loop playsinline autoplay></video></div>
-   <figcaption><b>1</b>Élodie a une sale journée. Elle met son Démon et choisit la pluie. Elle écrit juste « Ça va. »</figcaption></figure>
-  <figure><span class="ou"><img src="/accueil/img/kilian-selfie.webp" alt="">Chez Kilian</span><div class="tel"><video src="/accueil/img/t2.mp4" poster="/accueil/img/t2.jpg" muted loop playsinline autoplay></video></div>
-   <figcaption><b>2</b>Kilian a compris. Il change leur ciel : coucher de soleil, chocolat chaud, lucioles.</figcaption></figure>
-  <figure><span class="ou"><img src="/accueil/img/elodie-selfie.webp" alt="">Chez Élodie</span><div class="tel"><video src="/accueil/img/t3.mp4" poster="/accueil/img/t3.jpg" muted loop playsinline autoplay></video></div>
-   <figcaption><b>3</b>Élodie remet son Ange. « Comment tu as su ? »</figcaption></figure>
+<section class="s2" data-conversations>
+ <div class="in">
+  <div class="tx"><h2>Montre ce que tu ressens. Sans un mot.</h2>
+  <p class="chapo">Une émotion, une humeur, une réaction : ton décor et ton Mini-moi la montrent pour toi.</p>
+  <ol class="pas">
+   <li><b>1</b><span>Élodie n’écrit rien. Elle met l’orage et son Démon.</span></li>
+   <li><b>2</b><span>Kilian a compris. Il l’invite à prendre un café.</span></li>
+   <li><b>3</b><span>Ça lui fait du bien : le soleil revient.</span></li>
+  </ol></div>
+  <div class="conv" data-histoire="humeur" role="img" aria-label="Kilian demande à Élodie comment était sa journée. Sans rien écrire, elle met l’orage et son Démon. Il l’invite à prendre un café, elle remue la tasse pour dire oui : « Ça me ferait vraiment du bien. » Le soleil revient."><p class="tt"><img src="/accueil/img/elodie-selfie.webp" alt="">Élodie</p><div class="ms"></div><p class="ec">Écris à Élodie</p></div>
  </div>
 </section>
 <section class="att">
@@ -68,18 +68,19 @@
   </ol>
  </div>
 </section>
-<section class="s4">
+<section class="s4" data-conversations>
  <h2>Chaque proche, son décor.</h2>
- <p class="chapo">Ton amoureux, ton meilleur ami, ta meilleure amie : avec chacun, une autre scène.</p>
+ <p class="chapo">Trois conversations de Kilian. Dans chacune, une autre scène, et un autre Mini-moi pour répondre.</p>
  <div class="trois">
-  <figure><video src="/accueil/img/c-rue.mp4" poster="/accueil/img/c-rue.jpg" muted loop playsinline aria-label="Dans une rue sous la pluie, Élodie en Démon et Kilian en Détective"></video><figcaption><b>Kilian et Élodie</b>Elle a lu sans répondre. Il enquête.</figcaption></figure>
-  <figure><video src="/accueil/img/c-ny.mp4" poster="/accueil/img/c-ny.jpg" muted loop playsinline aria-label="Sur un toit de New York la nuit, Fabiano et Kilian en Héros"></video><figcaption><b>Kilian et Fabiano</b>Fabiano a eu son permis. Kilian sort son Héros.</figcaption></figure>
-  <figure><video src="/accueil/img/c-theatre.mp4" poster="/accueil/img/c-theatre.jpg" muted loop playsinline aria-label="Sur une scène de théâtre, Aurélia et Kilian en Showman sous les confettis"></video><figcaption><b>Kilian et Aurélia</b>Elle a eu son diplôme. Ovation !</figcaption></figure>
+  <figure><div class="conv" data-histoire="elodie" role="img" aria-label="Élodie a eu son exam. Le Super Mini-moi de Kilian soulève son message et le lui apporte avec des cœurs."><p class="tt"><img src="/accueil/img/elodie-selfie.webp" alt="">Élodie</p><div class="ms"></div><p class="ec">Écris à Élodie</p></div><figcaption><b>Élodie, son amour</b>Il touche son message : son Super Mini-moi le soulève et le lui apporte.</figcaption></figure>
+  <figure><div class="conv" data-histoire="fabiano" role="img" aria-label="À 7 h, Fabiano propose d’aller courir. Kilian répond en zombie. Fabiano promet un gâteau : « J’arrive ! »"><p class="tt"><img src="/accueil/img/fabiano-tete.webp" alt="">Fabiano</p><div class="ms"></div><p class="ec">Écris à Fabiano</p></div><figcaption><b>Fabiano, son meilleur ami</b>7 h du matin : Kilian est un zombie. Un gâteau le réveille.</figcaption></figure>
+  <figure><div class="conv" data-histoire="aurelia" role="img" aria-label="Aurélia a eu son diplôme. Kilian, en Showman, lui fait une ovation sous les confettis."><p class="tt"><img src="/accueil/img/aurelia-tete.webp" alt="">Aurélia</p><div class="ms"></div><p class="ec">Écris à Aurélia</p></div><figcaption><b>Aurélia, sa meilleure amie</b>Elle a son diplôme. Il lui fait une ovation.</figcaption></figure>
  </div>
+ <small>Le Super, le Zombie et le Showman s’ajoutent à tes trois Mini-moi, quand tu veux.</small>
 </section>
 <!-- « Invente un Mini-moi » : montrée par jeu.js quand l'onglet Mini-moi est ouvert à tous (minisPourTous, par src/proxy.ts). Des crédits, jamais de l'argent. -->
 <section class="cree" hidden>
- <h2>Invente un Mini-moi. Les autres l’envoient, tu gagnes des crédits.</h2>
+ <h2>Invente un Mini-moi. Si les autres l’utilisent, tu gagnes des crédits.</h2>
  <p class="chapo">Tu imagines un personnage et son geste, avec ta tête. Garde-le pour toi, ou ouvre-le à tout le monde.</p>
  <div class="troupe">
   <figure><img loading="lazy" src="/accueil/img/cree-coeur.webp" alt="Kilian en grand cœur rouge, une rose à la main"><figcaption>Le cœur amoureux</figcaption></figure>
@@ -120,5 +121,5 @@
  </div>
  <p class="pied-bas">© 2026 Popey Coffee Shop SAS · 9 rue Sully, 40100 Dax · ClikMe est ouvert à partir de 15 ans.</p>
 </footer>
-<script src="/accueil/jeu.js"></script>
+<script src="/accueil/jeu.js"></script><script src="/accueil/conversations.js"></script>
 </body></html>

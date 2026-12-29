@@ -27,12 +27,21 @@ le prix d'un film (`PERSONNES_POUR_UN_FILM`). Le gagnant du concours reçoit 40 
 
 ## 3. Le parcours
 
-1. **Créer** : « Qui est-ce ? » (40 lettres), « Ce qu'il fait quand on l'envoie » (90 lettres). Avant de payer, le moteur de texte vérifie :
-   pas de vraie personne, pas de personnage connu, rien d'interdit, un geste qu'on peut filmer, et si ce geste existe déjà au catalogue.
-   Ce qui est payé est exactement ce qui a été vérifié (`idees/<id>.json`). Moteur muet : on ne fait pas payer.
+Depuis le 29 décembre 2026, tout se passe dans un petit théâtre (maquette https://claude.ai/artifact/BoekYdEsPwPA8UGwsZJD2t, validée par le
+propriétaire : l'ancien écran était « pas très immersif et gamifié »). C'est son Mini-moi d'aujourd'hui qui est sur scène, et qui parle.
+
+1. **Créer** : « Je deviens qui ? » puis « Et je fais quoi quand on m'envoie ? » (300 lettres chacun : « plus de place pour écrire ce qu'on
+   veut »). Les projecteurs prennent la dernière couleur écrite ; les boutons (« Ses cheveux »…) commencent la phrase et s'allument quand c'est
+   dit. Tout sert à le fabriquer, cheveux compris (sans rien en dire : ceux de sa photo) ; l'écran montre un nom (40) et un geste (90) courts.
+   Un geste impossible (un bras qui s'étire) a le droit de déformer le corps ; à l'écran on recule pour qu'il ne soit jamais coupé (`place`).
+   Avant de payer, le moteur de texte vérifie : pas de vraie personne, pas de personnage connu, rien d'interdit, un geste qu'on peut filmer, et
+   si ce geste existe déjà au catalogue. Ce qui est payé est exactement ce qui a été vérifié (`idees/<id>.json`). Moteur muet : on ne fait pas payer.
+   **Un personnage connu** : ce qui bloque est barré dans ses mots, et une idée à lui est proposée à la place (`IdeeRefusee`), vérifiée elle aussi.
 2. **Le prendre** : 40 crédits, sans page de paiement. Une idée ne donne qu'un Mini-moi : touché deux fois, il n'est payé qu'une fois.
-3. **On le filme** : une image debout sur le vert à partir de son Mini-moi « moi », puis son geste. Trois prises au plus ; sinon il est
-   **ses crédits lui sont rendus tout seuls**. Il peut fermer l'appli : une notification le prévient.
+3. **On le filme** : une image debout sur le vert à partir de son Mini-moi « moi », puis son geste. Trois prises au plus ; sinon ses crédits lui
+   sont rendus tout seuls. Il peut fermer l'appli : une notification le prévient. **Les coulisses** ne montrent que du vrai, jamais de pourcentage :
+   son ombre derrière le rideau, puis son costume dès que l'image existe, et la prise en cours s'il faut recommencer. **Le rideau** s'ouvre
+   une seule fois par Mini-moi et par téléphone.
 4. **Décider** : « Juste moi » ou « Tout le monde ». Public : 18 ans et plus, un geste que personne ne fait encore. Il peut changer d'avis ;
    ceux qui l'ont pris le gardent.
 5. **Prendre** : l'émoticône arrive tout de suite, pour toujours. Avec sa tête, elle se filme, et arrive aussi dans ses émoticônes.
@@ -45,7 +54,7 @@ le prix d'un film (`PERSONNES_POUR_UN_FILM`). Le gagnant du concours reçoit 40 
 
 - La forme, les prix, les dates : `src/lib/direct/mini-crees.ts`.
 - Le serveur : `mini-crees-serveur.ts` (tout le rangement est décrit en tête), `mini-creation-achat-serveur.ts`, `mini-concours-serveur.ts`.
-- La route : `/api/mini/crees`. Les écrans : `src/app/m/crees.tsx` ; dans la conversation : `src/app/m/emoticones.tsx`.
+- La route : `/api/mini/crees`. Les écrans : `src/app/m/crees.tsx`, et la scène : `theatre.tsx` ; dans la conversation : `src/app/m/emoticones.tsx`.
 - Signalés : `/admin/humain/signales` (« L'effacer pour tout le monde »).
 - L'essai, à 0 $ : `scripts/navigateur/mini-crees.mjs`.
 

@@ -78,10 +78,10 @@ export const surScene = async (p, qui = "") => {
   if (qui) await p.click(`[data-coffre=${qui}]`);
 };
 
-/** Une vraie petite vidéo : son costume assis sur le vert, qui se balance. */
-export const tournerRush = async (page, role) =>
+/** Une vraie petite vidéo : son costume assis sur le vert, qui se balance. `etire` : puis son bras monte tout en haut de l'image, et redescend. */
+export const tournerRush = async (page, role, etire = false) =>
   Buffer.from(
-    await page.evaluate(async (src) => {
+    await page.evaluate(async ([src, etire]) => {
       const i = new Image();
       i.src = src;
       await i.decode();
@@ -99,6 +99,11 @@ export const tournerRush = async (page, role) =>
         g.rotate(Math.sin((Date.now() - debut) / 150) * 0.12 * Math.min(1, (Date.now() - debut) / 400));
         g.drawImage(i, -w / 2, -h, w, h);
         g.restore();
+        const t = Date.now() - debut;
+        if (etire && t > 500 && t < 1600) {
+          g.fillStyle = "#c06020";
+          g.fillRect(172, 10, 16, 300);
+        }
       };
       dessiner();
       const r = new MediaRecorder(c.captureStream(24), { mimeType: "video/webm" });
@@ -110,5 +115,5 @@ export const tournerRush = async (page, role) =>
       await new Promise((ok) => ((r.onstop = ok), r.stop()));
       clearInterval(t);
       return [...new Uint8Array(await new Blob(m).arrayBuffer())];
-    }, `/mini/costumes/${role}.webp`),
+    }, [`/mini/costumes/${role}.webp`, etire]),
   );

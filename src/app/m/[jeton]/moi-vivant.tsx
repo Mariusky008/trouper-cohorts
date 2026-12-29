@@ -39,7 +39,7 @@ export function Decor({ role }: { role: RoleMini }) {
   );
 }
 
-type Part = { cle: string; clip: string; image: string; miroir: boolean; /** (ms) sa dernière image reste */ tient?: number; devant?: boolean; dit?: string; coup?: { effet: Effet; part: "agit" | "subit"; relais: EventTarget }; fini: () => void };
+type Part = { cle: string; clip: string; image: string; miroir: boolean; /** (ms) sa dernière image reste */ tient?: number; /** la hauteur libre au-dessus de ses pieds : au-delà, on recule */ place?: number; devant?: boolean; dit?: string; coup?: { effet: Effet; part: "agit" | "subit"; relais: EventTarget }; fini: () => void };
 /** Son image assise, et son geste par-dessus, le temps qu'il le joue. */
 export function AvecGeste({ geste, hauteur, children }: { geste?: Part; hauteur: number; children: ReactNode }) {
   const [pret, setPret] = useState("");
@@ -73,6 +73,7 @@ export function AvecGeste({ geste, hauteur, children }: { geste?: Part; hauteur:
           key={cle}
           src={geste.clip}
           hauteur={hauteur}
+          place={geste.place}
           miroir={geste.miroir}
           coup={coup}
           pret={() => setPret(geste.cle)}

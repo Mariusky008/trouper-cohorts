@@ -160,8 +160,10 @@ function sansTomate(c: HTMLCanvasElement, im: ImageData) {
  *
  * À deux, aucune vidéo ne tombe pile au même moment : celui qui subit avance, caché, jusqu'à l'instant où ça lui arrive (la tomate entre
  * dans son image) et attend là ; l'autre commence, et dès que sa tomate s'en va, ou que ses bras se tendent, il lui passe la main.
+ *
+ * `place` : la hauteur libre au-dessus de ses pieds. Un bras qui s'étire plus haut n'est pas coupé : on recule le temps qu'il redescende.
  */
-export function RushDuGeste({ src: adresse, hauteur, miroir, coup, pret, fini }: { src: string; hauteur: number; miroir?: boolean; coup?: Coup; pret: () => void; fini: () => void }) {
+export function RushDuGeste({ src: adresse, hauteur, place, miroir, coup, pret, fini }: { src: string; hauteur: number; place?: number; miroir?: boolean; coup?: Coup; pret: () => void; fini: () => void }) {
   // (l'adresse signée peut changer d'une relecture à l'autre : il ne recommence pas)
   const [src] = useState(adresse);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -183,6 +185,10 @@ export function RushDuGeste({ src: adresse, hauteur, miroir, coup, pret, fini }:
     let parti = 0;
     let base = 0;
     let bord = 1;
+    /** où sont ses pieds, combien de points à l'écran pour un de la vidéo, et de combien on a reculé */
+    let pieds = 0;
+    let echelle = 1;
+    let recul = 1;
     const fin = () => suite.current.fini();
     const jouer = () => void v.play().catch(() => undefined);
     const montrer = () => {
@@ -217,9 +223,15 @@ export function RushDuGeste({ src: adresse, hauteur, miroir, coup, pret, fini }:
         const k = hauteur / (b.bas - b.haut);
         const milieu = ((b.g + b.d) / 2) * k;
         Object.assign(c.style, { width: `${c.width * k}px`, height: `${c.height * k}px`, left: `calc(50% - ${milieu}px)`, top: `${-b.haut * k}px`, transformOrigin: `${milieu}px 50%`, transform: miroir ? "scaleX(-1)" : "" });
+        [pieds, echelle] = [b.bas, k];
         bord = Math.min(0.96, b.d / c.width + 0.07);
         base = effet === "tombe" ? compter(im, bord, 1, "lui") : part === "agit" ? compter(im, 0.8, 1, "rouge") : compter(im, 0, 0.12, "rouge");
         if (part !== "subit") montrer();
+      }
+      if (place) {
+        const haut = boiteVisible(im.data, c.width, c.height)?.haut ?? 0;
+        recul += (Math.min(1, place / Math.max(1, (pieds - haut) * echelle)) - recul) * 0.4;
+        Object.assign(c.style, { transformOrigin: c.style.transformOrigin.replace(/ .*/, ` ${pieds * echelle}px`), transform: `scale(${miroir ? -recul : recul}, ${recul})` });
       }
       if (part === "subit" && !arme) {
         if (effet === "salue" ? false : effet === "tombe" ? v.currentTime < 0.45 : v.currentTime < 1.2 && compter(im, 0, 0.12, "rouge") < base + 0.001) return;
@@ -252,7 +264,7 @@ export function RushDuGeste({ src: adresse, hauteur, miroir, coup, pret, fini }:
       relais?.removeEventListener("arme", enPlace);
       relais?.removeEventListener("parti", part2);
     };
-  }, [hauteur, miroir]);
+  }, [hauteur, place, miroir]);
   return (
     <>
       <canvas ref={toile} className={coup?.effet === "tombe" && coup.part === "subit" ? "tombe" : coup?.effet === "salue" && coup.part === "agit" ? "fete" : undefined} style={{ position: "absolute", maxWidth: "none", opacity: 0, pointerEvents: "none" }} data-rush-geste={coup?.part ?? "seul"} />

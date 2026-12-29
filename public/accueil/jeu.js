@@ -40,7 +40,6 @@ const joue = (v) => v.play().catch(() => {});
 }
 
 { // 3. Les petites scènes repartent du début quand on les voit
-  tous('.tels .tel video,.trois video').forEach((v) => { v.removeAttribute('autoplay'); v.pause(); quandVu(v, () => { v.currentTime = 0; joue(v); }, () => v.pause(), .6); });
   tous('.son').forEach((b) => b.onclick = () => { const v = un('video', b.parentNode); v.muted = !v.muted; b.textContent = v.muted ? '🔇' : '🔊'; b.setAttribute('aria-label', v.muted ? 'Mettre le son' : 'Couper le son'); joue(v); });
 }
 

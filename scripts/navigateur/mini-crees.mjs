@@ -61,16 +61,34 @@ await p.waitForSelector("[data-catalogue-vide]");
 vrai((await p.locator("[data-onglet-mini]").evaluateAll((x) => x.map((y) => y.innerText.trim()).join())) === "Créer,Messages,Mini-moi,Moi", "quatre onglets");
 await vue("1-vide");
 await p.click("[data-creer-le-mien]");
-await p.fill("#mm-qui", "Batman");
-await p.fill("#mm-geste", "Il déplie sa cape et salue");
-await p.click("[data-creer=verifier]");
-await p.waitForSelector(".pm-erreur");
-vrai(/existe déjà dans un film/.test(await p.innerText(".pm-erreur")) && !(await compter("STRIPE")), "un personnage connu : refusé, avant de payer");
-await p.fill("#mm-qui", "un vieux pirate");
-await p.fill("#mm-geste", "Il perd son chapeau et le rattrape du pied");
-await p.click("[data-creer=verifier]");
+/** Sur la scène : qui il devient, puis son geste. */
+const inventer = async (qui, geste) => {
+  await p.fill("#mm-qui", qui);
+  await p.click("[data-ensuite]");
+  await p.fill("#mm-geste", geste);
+  await p.click("[data-creer=verifier]");
+};
+await p.click("[data-look=a-dire]");
+vrai((await p.inputValue("#mm-qui")) === "Cheveux " && (await p.locator("[data-look=dit]").count()) === 1, "toucher « Ses cheveux » commence la phrase");
+await p.click("[data-souffler]");
+vrai((await p.inputValue("#mm-qui")).startsWith("Une star du rock") && (await p.locator("[data-look=dit]").count()) === 3, "« Souffle-moi une idée » : une idée complète");
+await vue("2-sur-scene");
+await inventer("Batman, cape à pois", "Il déplie sa cape et salue");
+await p.waitForSelector("[data-refus]");
+vrai((await p.innerText("[data-refus] mark")) === "Batman" && !(await compter("STRIPE")), "un personnage connu : refusé avant de payer, le mot qui bloque est barré");
+await vue("2-refus");
+await p.click("[data-prendre-idee]");
 await p.waitForSelector("[data-idee=libre]");
-vrai(/40\scrédits \(10\s€\)/.test(await p.innerText("form")) && (await p.innerText("[data-mes-credits]")) === "0", "le prix, et ce qu'elle a : rien");
+vrai(/justicier en pyjama/.test(await p.innerText("[data-idee]")), "l'idée proposée se prend d'un toucher, vérifiée elle aussi");
+await p.click(".pm-ret");
+await p.click(".pm-ret");
+await inventer("Zorro", "Il signe dans l'air");
+await p.waitForSelector(".pm-erreur");
+vrai(/existe déjà dans un film/.test(await p.innerText(".pm-erreur")), "une idée proposée qui cite encore le personnage : jamais montrée");
+await p.click(".pm-ret");
+await inventer("un vieux pirate", "Il perd son chapeau et le rattrape du pied");
+await p.waitForSelector("[data-idee=libre]");
+vrai(/40\scrédits \(10\s€\)/.test(await p.innerText("[data-idee]")) && /Tu as 0\scrédit/.test(await p.innerText("[data-idee]")), "le prix, et ce qu'elle a : rien");
 await vue("2-pas-assez");
 await p.evaluate((x) => localStorage.setItem("clikme-mini", x), ROSE);
 await p.click("[data-creer=en-avoir]");
@@ -79,13 +97,15 @@ vrai((await p.getAttribute("[data-pack='40']", "aria-pressed")) === "true", "40 
 await payerDesCredits("40");
 vrai((await compter("STRIPE 1000 mini-credits")) === 1, "10 € de crédits chez Stripe");
 await p.waitForSelector("[data-creer=payer]");
-vrai((await p.inputValue("#mm-qui")) === "un vieux pirate" && (await p.locator("[data-idee=libre]").count()) === 1, "de retour : son idée, déjà vérifiée, l'attend");
+vrai(/Un vieux pirate/.test(await p.innerText("[data-idee=libre]")), "de retour : son idée, déjà vérifiée, l'attend");
 await vue("2-payer");
 await p.click("[data-creer=payer]");
 await p.waitForSelector("[data-mini-tourne]", { timeout: 30_000 });
 vrai((await catalogue(ROSE)).credits === 0 && !(await compter("STRIPE 999")), "40 crédits de moins, sans page de paiement");
 await vue("3-on-le-filme");
 const PIRATE = await p.getAttribute("[data-mini-tourne]", "data-mini-tourne");
+// (elle ferme l'appli : le rideau l'attendra)
+await ouvrir(ROSE);
 vrai(await jusqua(async () => (await catalogue(ROSE)).miens[0]?.etat === "pret"), "il est prêt");
 const consigne = (await ia()).filter((x) => x.startsWith("GIMAGE")).at(-1);
 vrai((await compter("GIMAGE")) === 1 && (await compter("OMNI")) === 1 && /SAME person/.test(consigne) && /pirate/.test(consigne), "une image et une vidéo, avec sa tête");
@@ -96,8 +116,11 @@ vrai(!(await catalogue(TOM)).minis.length, "tant qu'il est juste pour elle, pers
 
 // ─── elle le rend public ───
 await ouvrir(ROSE, `#mini-${PIRATE}`);
-await p.waitForSelector(`[data-fiche="${PIRATE}"] .pm-joue.la`, { timeout: 20_000 });
+await p.waitForSelector(`[data-fiche="${PIRATE}"] [data-lever=ouvert] .pm-joue.la`, { timeout: 20_000 });
 await vue("4-a-toi");
+await ouvrir(ROSE, `#mini-${PIRATE}`);
+await p.waitForSelector(`[data-fiche="${PIRATE}"] [data-en-grand]`, { timeout: 20_000 });
+vrai(!(await p.locator("[data-lever]").count()), "le rideau ne s'ouvre qu'une fois");
 await p.click("[data-qui-s-en-sert]");
 vrai(/12 personnes le prennent\s+1 film offert\s+Il gagne le concours\s+40\scrédits \(10\s€\)/.test(await p.innerText("[data-public=oui]")), "ce que ça rapporte est dit");
 await p.selectOption("[data-naissance-mois]", "04");
@@ -173,11 +196,52 @@ const pret = await jusqua(async () => (await catalogue(PROPRIO)).miens.find((x) 
 vrai(pret && pret.aMoi === "tete" && pret.par === "Rose" && (await compter("GIMAGE")) === 2, "le même personnage avec son visage, signé Rose");
 vrai((await crees(PROPRIO, "publier", { id: TETE, oui: true })).statut === 404, "celui d'une autre ne se publie pas");
 
+// ─── une longue description : elle sert en entier, l'écran n'en montre qu'un résumé ───
+const LONG = "Un héros de manga élastique, cheveux bleus en pétard, veste orange et grosses baskets";
+const GESTE_LONG = "Son bras s'étire jusqu'en haut de l'écran, attrape le message, le ramène vers lui, puis il le serre fort contre son cœur";
+await ouvrir(PROPRIO);
+await p.click("[data-onglet-mini=minis]");
+await p.click("[data-creer-le-mien]");
+const seLit = async (x) => vrai(await p.locator(x).evaluate((y) => y.scrollHeight <= y.clientHeight + 1), `${x} : tout ce qu'il a écrit se lit sans défiler`);
+await p.fill("#mm-qui", LONG);
+await seLit("#mm-qui");
+await vue("14-longue-description");
+await p.click("[data-ensuite]");
+await p.fill("#mm-geste", GESTE_LONG);
+await seLit("#mm-geste");
+await vue("14-son-geste");
+const images = await compter("GIMAGE");
+await p.click("[data-creer=verifier]");
+await p.waitForSelector("[data-idee]");
+vrai(/Un résumé du nom/.test(await p.innerText("[data-idee]")), "le nom court se voit avant de payer");
+await p.click("[data-creer=payer]");
+await p.waitForSelector("[data-mini-tourne]", { timeout: 30_000 });
+const HEROS = await p.getAttribute("[data-mini-tourne]", "data-mini-tourne");
+const heros = await jusqua(async () => (await catalogue(PROPRIO)).miens.find((x) => x.id === HEROS && x.etat === "pret"));
+await p.waitForSelector(`[data-fiche="${HEROS}"] [data-lever=ouvert]`, { timeout: 40_000 });
+vrai(heros?.nom === "Un résumé du nom" && heros.geste === "Un résumé du geste", "au catalogue : un nom et un geste courts");
+vrai((await compter("GIMAGE")) === images + 1 && (await ia()).filter((x) => x.startsWith("GIMAGE")).at(-1).includes(LONG) && (await ia()).filter((x) => x.startsWith("OMNI")).at(-1).includes(GESTE_LONG) && /deforms like rubber/.test((await ia()).filter((x) => x.startsWith("OMNI")).at(-1)), "les moteurs reçoivent toute sa description, et son corps a le droit de s'étirer");
+
+// ─── son bras monte plus haut que l'écran : on recule, rien n'est coupé ───
+await poser(`_crees/${HEROS}/video.mp4`, await tournerRush(p, "normal", true), "video/mp4");
+await ouvrir(PROPRIO, `#mini-${HEROS}`);
+await p.waitForSelector(`[data-fiche="${HEROS}"] .pm-joue.la`, { timeout: 20_000 });
+await p.evaluate((x) => localStorage.removeItem(`pm-rideau-${x}`), HEROS);
+const reculs = await p.evaluate(async () => {
+  const lus = [];
+  for (const debut = Date.now(); Date.now() - debut < 2600; await new Promise((ok) => setTimeout(ok, 40))) {
+    const c = document.querySelector("[data-rush-geste]");
+    if (c) lus.push(new DOMMatrix(getComputedStyle(c).transform).a);
+  }
+  return lus;
+});
+vrai(Math.min(...reculs) < 0.75 && reculs.at(-1) > 0.95, `son bras qui s'étire se voit en entier, puis il revient (${Math.min(...reculs).toFixed(2)}, ${reculs.at(-1)?.toFixed(2)})`);
+
 // ─── le même geste ; l'essai offert ; les gardes ───
 r = await crees(PROPRIO, "verifier", { qui: "un robot", geste: "Il perd son chapeau et le rattrape du pied" });
 vrai(r.double === "Un vieux pirate", "le même geste existe déjà : c'est dit");
 r = await crees(PROPRIO, "creer", { idee: r.idee });
-vrai(r.statut === 200 && Boolean(r.id) && (await catalogue(PROPRIO)).miens.filter((x) => x.aMoi === "cree").length === 1, "le propriétaire essaie sans payer");
+vrai(r.statut === 200 && Boolean(r.id) && (await catalogue(PROPRIO)).miens.filter((x) => x.aMoi === "cree").length === 2, "le propriétaire essaie sans payer");
 const ROBOT = r.id;
 vrai(await jusqua(async () => (await catalogue(PROPRIO)).miens.find((x) => x.id === ROBOT)?.etat === "pret"), "il se filme aussi");
 vrai((await crees(PROPRIO, "publier", { id: ROBOT, oui: true })).statut === 409, "un double reste pour lui");
