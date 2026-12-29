@@ -4,50 +4,11 @@
  * 🎙️ L'ESSAI DU LIVE, L'ÉCRAN : choisir son Mini-moi, envoyer le lien, se parler. La bouche de chacun est lue DANS LE SON QU'ON
  * ENTEND, sur le téléphone qui l'entend : si le réseau retarde la voix, la bouche est retardée avec elle.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, Gauge, Mic, MicOff, PhoneOff, Share2 } from "lucide-react";
-import { FERMEE, LecteurDeBouche, type Bouche } from "@/lib/direct/live-bouche";
-import { Liaison, type EtatLiaison, type Mesures } from "./liaison";
+import type { EtatLiaison } from "./liaison";
 import { MiniMoiLive, PERSOS, estPerso, type Perso } from "./mini-moi-live";
-
-const MICRO: MediaStreamConstraints = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false };
-type Temoin = { bouche: () => Bouche; fermer: () => void };
-
-/** Lit la bouche dans un flux ; `retard()` : le temps que met le haut-parleur à sortir le son (la bouche l'attend). */
-function ecouter(ctx: AudioContext, flux: MediaStream, retard: () => number, secours?: () => number): Temoin {
-  const source = ctx.createMediaStreamSource(flux);
-  const a = ctx.createAnalyser();
-  a.fftSize = 1024; // (21 ms de son)
-  a.smoothingTimeConstant = 0;
-  source.connect(a);
-  const onde = new Float32Array(a.fftSize);
-  const spectre = new Float32Array(a.frequencyBinCount);
-  const lecteur = new LecteurDeBouche();
-  const file: { t: number; b: Bouche }[] = [];
-  let calcule = 0;
-  let muet = 0;
-  return {
-    bouche: () => {
-      const t = performance.now();
-      if (t - calcule > 7) {
-        calcule = t;
-        a.getFloatTimeDomainData(onde);
-        a.getFloatFrequencyData(spectre);
-        let b = lecteur.lire(onde, spectre, ctx.sampleRate, t);
-        // (un vieux Safari rend parfois du silence pour une voix qu'on entend : on suit alors le niveau annoncé)
-        const annonce = secours?.() ?? 0;
-        if (annonce > 0.02 && onde.every((x) => x === 0)) muet++;
-        else if (muet && !onde.every((x) => x === 0)) muet = 0;
-        if (muet > 20) b = { ouverture: Math.min(1, annonce * 3), forme: 0 };
-        file.push({ t, b: { ...b } });
-      }
-      const voulu = t - retard();
-      while (file.length > 1 && file[1].t <= voulu) file.shift();
-      return file[0]?.b ?? FERMEE;
-    },
-    fermer: () => source.disconnect(),
-  };
-}
+import { useTelephone } from "./telephone";
 
 const nouveauCode = () => {
   const lettres = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -64,150 +25,16 @@ const DIT: Record<EtatLiaison, string> = {
 
 export function EssaiLive({ code: codeRecu }: { code: string | null }) {
   const [perso, setPerso] = useState<Perso>(codeRecu ? "elodie-ange" : "kilian-ange");
-  const [code, setCode] = useState<string | null>(null);
-  const [etat, setEtat] = useState<EtatLiaison>("attend");
   const [autre, setAutre] = useState<Perso | null>(null);
-  const [etatAutre, setEtatAutre] = useState({ cache: false, muet: false });
-  const [muet, setMuet] = useState(false);
-  const [souci, setSouci] = useState<string | null>(null);
-  const [ouvre, setOuvre] = useState(false);
-  const [mesures, setMesures] = useState<Mesures | null>(null);
   const [voirMesures, setVoirMesures] = useState(false);
   const [mot, setMot] = useState<string | null>(null);
-  const [sonBloque, setSonBloque] = useState(false);
-
-  const ctx = useRef<AudioContext | null>(null);
-  const micro = useRef<MediaStream | null>(null);
-  const liaison = useRef<Liaison | null>(null);
-  const temoinMoi = useRef<Temoin | null>(null);
-  const temoinAutre = useRef<Temoin | null>(null);
-  const lecteur = useRef<HTMLAudioElement>(null);
-  const veille = useRef<WakeLockSentinel | null>(null);
-  const muetRef = useRef(false);
-
-  const boucheMoi = useCallback(() => (muetRef.current ? FERMEE : (temoinMoi.current?.bouche() ?? FERMEE)), []);
-  const boucheAutre = useCallback(() => temoinAutre.current?.bouche() ?? FERMEE, []);
-
-  const garderAllume = useCallback(async () => {
-    try {
-      veille.current = (await navigator.wakeLock?.request("screen")) ?? null;
-    } catch {
-      // (pas permis sur ce téléphone : l'écran s'éteindra comme d'habitude)
-    }
-  }, []);
-
-  const raccrocher = useCallback(() => {
-    liaison.current?.fermer();
-    liaison.current = null;
-    temoinMoi.current?.fermer();
-    temoinAutre.current?.fermer();
-    temoinMoi.current = temoinAutre.current = null;
-    micro.current?.getTracks().forEach((t) => t.stop());
-    micro.current = null;
-    if (lecteur.current) lecteur.current.srcObject = null;
-    void ctx.current?.close().catch(() => undefined);
-    ctx.current = null;
-    void veille.current?.release().catch(() => undefined);
-    veille.current = null;
-    muetRef.current = false;
-    setMuet(false);
-    setCode(null);
+  const tel = useTelephone({ perso: (p) => estPerso(p) && setAutre(p), parti: () => setAutre(null) });
+  const { code, etat, etatAutre, muet, souci, ouvre, mesures, sonBloque, lecteur, boucheMoi, boucheAutre, taire } = tel;
+  const raccrocher = () => {
+    tel.raccrocher();
     setAutre(null);
-    setEtat("attend");
-    setMesures(null);
-    setEtatAutre({ cache: false, muet: false });
-  }, []);
-
-  const entrer = async () => {
-    setSouci(null);
-    setOuvre(true);
-    try {
-      // (dans le toucher : sur iPhone, le son ne s'ouvre qu'ici)
-      const c = new AudioContext({ latencyHint: "interactive" });
-      ctx.current = c;
-      void c.resume();
-      const flux = await navigator.mediaDevices.getUserMedia(MICRO);
-      micro.current = flux;
-      temoinMoi.current = ecouter(c, flux, () => 0);
-      const k = codeRecu ?? nouveauCode();
-      const l: Liaison = new Liaison(k, perso, flux, {
-        etat: (e) => {
-          setEtat(e);
-          if (e === "attend") {
-            setAutre(null);
-            temoinAutre.current?.fermer();
-            temoinAutre.current = null;
-          }
-        },
-        perso: (p) => estPerso(p) && setAutre(p),
-        autre: setEtatAutre,
-        voix: (s) => {
-          const a = lecteur.current;
-          if (a) {
-            a.srcObject = s;
-            void a.play().then(() => setSonBloque(false), () => setSonBloque(true));
-          }
-          temoinAutre.current?.fermer();
-          const dehors = c as AudioContext & { outputLatency?: number };
-          temoinAutre.current = ecouter(c, s, () => Math.min(300, (dehors.outputLatency ?? c.baseLatency ?? 0) * 1000), () => l.niveauAnnonce());
-        },
-      });
-      liaison.current = l;
-      setCode(k);
-      void garderAllume();
-      await l.ouvrir();
-    } catch (e) {
-      raccrocher();
-      const nom = e instanceof Error ? e.name : "";
-      setSouci(nom === "NotAllowedError" ? "Il faut autoriser le micro pour parler. Regarde dans les réglages de ton navigateur, puis réessaie." : nom === "NotFoundError" ? "Aucun micro trouvé sur cet appareil." : "Le micro n’a pas pu s’ouvrir. Ferme les autres applis qui s’en servent, puis réessaie.");
-    } finally {
-      setOuvre(false);
-    }
   };
-
-  // l'écran qui se verrouille, l'appli qu'on quitte, le réseau qui change
-  useEffect(() => {
-    if (!code) return;
-    const vu = async () => {
-      const cache = document.visibilityState === "hidden";
-      liaison.current?.direEtat({ cache });
-      if (cache) return;
-      void garderAllume();
-      void ctx.current?.resume().catch(() => undefined);
-      void lecteur.current?.play().catch(() => undefined);
-      const piste = micro.current?.getAudioTracks()[0];
-      if (piste?.readyState === "ended" && ctx.current) {
-        try {
-          const flux = await navigator.mediaDevices.getUserMedia(MICRO);
-          flux.getAudioTracks().forEach((t) => (t.enabled = !muetRef.current));
-          micro.current = flux;
-          temoinMoi.current?.fermer();
-          temoinMoi.current = ecouter(ctx.current, flux, () => 0);
-          await liaison.current?.changerMicro(flux);
-        } catch {
-          setMot("Ton micro ne revient pas. Quitte le live, puis reviens.");
-        }
-      }
-      liaison.current?.reveiller();
-    };
-    const retour = () => window.setTimeout(() => liaison.current?.reveiller(), 800);
-    const part = () => liaison.current?.fermer();
-    const revenu = (e: PageTransitionEvent) => e.persisted && raccrocher();
-    const surVu = () => void vu();
-    document.addEventListener("visibilitychange", surVu);
-    window.addEventListener("online", retour);
-    window.addEventListener("pagehide", part);
-    window.addEventListener("pageshow", revenu);
-    const m = window.setInterval(() => void liaison.current?.mesurer().then(setMesures), 1000);
-    return () => {
-      document.removeEventListener("visibilitychange", surVu);
-      window.removeEventListener("online", retour);
-      window.removeEventListener("pagehide", part);
-      window.removeEventListener("pageshow", revenu);
-      window.clearInterval(m);
-    };
-  }, [code, garderAllume, raccrocher]);
-  useEffect(() => raccrocher, [raccrocher]);
+  const entrer = () => tel.entrer(() => codeRecu ?? nouveauCode(), perso);
   useEffect(() => {
     if (!mot) return;
     const t = window.setTimeout(() => setMot(null), 3500);
@@ -230,13 +57,6 @@ export function EssaiLive({ code: codeRecu }: { code: string | null }) {
     } catch {
       // (le partage refermé : rien à dire)
     }
-  };
-  const taire = () => {
-    const m = !muet;
-    setMuet(m);
-    muetRef.current = m;
-    micro.current?.getAudioTracks().forEach((t) => (t.enabled = !m));
-    liaison.current?.direEtat({ muet: m });
   };
   const lignes: [string, string][] = [
     ["Mise en relation", mesures?.miseEnRelation !== undefined ? `${(mesures.miseEnRelation / 1000).toFixed(1)} s`.replace(".", ",") : "…"],
@@ -304,7 +124,7 @@ export function EssaiLive({ code: codeRecu }: { code: string | null }) {
           </div>
         )}
         {sonBloque && (
-          <button type="button" onClick={() => void lecteur.current?.play().then(() => setSonBloque(false), () => undefined)} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ffd166] px-6 py-3.5 font-extrabold text-[#1b1530]">
+          <button type="button" onClick={tel.debloquer} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ffd166] px-6 py-3.5 font-extrabold text-[#1b1530]">
             Touche pour entendre
           </button>
         )}

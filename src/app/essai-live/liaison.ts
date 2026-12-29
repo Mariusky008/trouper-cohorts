@@ -12,7 +12,8 @@ import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 
 export type EtatLiaison = "attend" | "relie" | "en-direct" | "coupe" | "bloque" | "plein";
 export type Mesures = { allerRetour?: number; tampon?: number; perdus?: number; chemin?: string; coupures: number; miseEnRelation?: number };
-type EtatAutre = { cache: boolean; muet: boolean };
+/** `perso`, `question` : seulement dans la messagerie (`src/app/m/live.tsx`) ; ils passent par la liaison chiffrée, jamais par le canal. */
+export type EtatAutre = { cache: boolean; muet: boolean; perso?: string; question?: number };
 type Mot =
   | { t: "la"; perso: string }
   | { t: "plein" }
@@ -21,19 +22,19 @@ type Mot =
   | { t: "offre" | "reponse"; perso: string; sdp: string }
   | { t: "chemin"; c: RTCIceCandidateInit };
 type Recu = Mot & { de: string; a?: string };
-type Canal = { dire: (m: Recu) => void; fermer: () => void };
+export type Canal<T> = { dire: (m: T) => void; fermer: () => void };
 
 const RELAIS_PUBLICS: RTCIceServer[] = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }];
 const PATIENCE_MS = 20_000;
 
-async function ouvrirCanal(code: string, recu: (m: Recu) => void, pret: (ok: boolean) => void): Promise<Canal> {
-  const nom = `essai-live-${code}`;
+/** Deux téléphones qui connaissent le même nom se parlent (rien n'est gardé). */
+export async function ouvrirCanal<T extends object>(nom: string, recu: (m: T) => void, pret: (ok: boolean) => void): Promise<Canal<T>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const cle = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !cle || /127\.0\.0\.1|localhost/.test(url)) {
     // (les essais automatiques : deux pages du même navigateur)
     const b = new BroadcastChannel(nom);
-    b.onmessage = (e) => recu(e.data as Recu);
+    b.onmessage = (e) => recu(e.data as T);
     pret(true);
     return { dire: (m) => b.postMessage(m), fermer: () => b.close() };
   }
@@ -41,7 +42,7 @@ async function ouvrirCanal(code: string, recu: (m: Recu) => void, pret: (ok: boo
   const c: SupabaseClient = createClient(url, cle, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   const ch: RealtimeChannel = c
     .channel(nom, { config: { broadcast: { self: false } } })
-    .on("broadcast", { event: "mot" }, (e) => recu(e.payload as Recu))
+    .on("broadcast", { event: "mot" }, (e) => recu(e.payload as T))
     .subscribe((etat) => pret(etat === "SUBSCRIBED"));
   return {
     dire: (m) => void ch.send({ type: "broadcast", event: "mot", payload: m }),
@@ -52,7 +53,7 @@ async function ouvrirCanal(code: string, recu: (m: Recu) => void, pret: (ok: boo
 export class Liaison {
   private moi = crypto.randomUUID();
   private autre: string | null = null;
-  private canal: Canal | null = null;
+  private canal: Canal<Recu> | null = null;
   private pc: RTCPeerConnection | null = null;
   private envoi: RTCRtpSender | null = null;
   private donnees: RTCDataChannel | null = null;
@@ -71,11 +72,11 @@ export class Liaison {
     private code: string,
     private perso: string,
     private micro: MediaStream,
-    private dit: { etat: (e: EtatLiaison) => void; voix: (s: MediaStream) => void; perso: (p: string) => void; autre: (e: EtatAutre) => void },
+    private dit: { etat: (e: EtatLiaison) => void; voix: (s: MediaStream) => void; perso: (p: string) => void; autre: (e: EtatAutre) => void; /** il a raccroché */ parti?: () => void },
   ) {}
 
   async ouvrir(): Promise<void> {
-    const canal = await ouvrirCanal(this.code, (m) => void this.recevoir(m).catch(() => undefined), (ok) => ok && this.appeler());
+    const canal = await ouvrirCanal<Recu>(`essai-live-${this.code}`, (m) => void this.recevoir(m).catch(() => undefined), (ok) => ok && this.appeler());
     if (this.finie) return canal.fermer();
     this.canal = canal;
     this.appeler();
@@ -139,6 +140,7 @@ export class Liaison {
     else if (m.t === "parti") {
       this.raccrocherAutre();
       this.passer("attend");
+      this.dit.parti?.();
     }
   }
   private async viderAttente(): Promise<void> {

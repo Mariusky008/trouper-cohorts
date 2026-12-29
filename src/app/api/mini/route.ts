@@ -19,6 +19,7 @@
  * (📎 § 17, `mini-pieces-serveur.ts`) `piece` {piece}, `ou-deposer` {type} (une vidéo, avant de l'envoyer), `retirer-piece` {message} : à un ami
  * {ami}, à un ami sans compte {id}, ou par lui {lettre, cle} ; `signaler-ami` {ami}.
  * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role, sur?} (🌟 `sur` : le message, pour un pouvoir du Super Mini-moi) ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
+ * (🎙️ `mini-live-serveur.ts`) `live` {ami, faire, message?, secondes?} : `faire` est `proposer`, `accepter`, `refuser`, `annuler` ou `finir`.
  * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
  * toutes rendent `garde`, son coin.
  * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `youtubeurs` (ceux qu’on propose), `trouver-youtubeur` {lien}, `mes-youtubeurs` {ids} (les siens, trois au plus) ; `video-refusee` {video} (YouTube ne la lit pas ici) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
@@ -48,6 +49,7 @@ import { attentionDansLaLettre, attentionParLAmi, vivreDansLaLettre, offrirSonMi
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { envoyerAttention, vivreAttention } from "@/lib/direct/mini-attentions-serveur";
+import { faireLive } from "@/lib/direct/mini-live-serveur";
 import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
 import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
 import { donnerVie, suivreVies } from "@/lib/direct/mini-vivant-serveur";
@@ -282,6 +284,9 @@ export async function POST(request: Request) {
       // (🚶 leur marche se filme une seule fois, pendant que l'invitation est déjà partie)
       after(() => Promise.all(r.films.map((x) => filmerGeste(supabase, x.carnet, x.role, "marche").catch((e) => console.warn("[mini] marche", e instanceof Error ? e.message : String(e))))));
       return NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "live") {
+      const r = await faireLive(supabase, c, p?.ami, { faire: p?.faire, message: p?.message, secondes: p?.secondes });
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     } else if (action === "vivre-attention") {
       const r = await vivreAttention(supabase, c, p?.ami, p?.message, p?.oui);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });

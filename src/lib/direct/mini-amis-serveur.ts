@@ -11,7 +11,7 @@
  *     une scène envoyée y est à côté (`<a>-<b>-<n>.jpg`), une photo, une vidéo, une voix aussi (`<a>-<b>-p-<n>`, § 17 de l'album) ;
  *   · `mini/_surprises/<empreinte du jeton>.json`, `.jpg`, `-flou.jpg` : une surprise, et l'image cachée que montre son lien.
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type Montre, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
@@ -30,6 +30,7 @@ import { ageDuMois } from "./mini-lettres";
 import { ceQuiChange, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Monde, type MondePublic } from "./mini-monde";
 import { apres, corpsDuMot, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
 import { motsDeLaPiece, nomDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
+import { LIVE_ATTENTE_MS, liveEnMots, livePublic, type LiveRange } from "./mini-live";
 import { PIECES_PAR_JOUR, droitFichiers, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { PLUIE_JOURS_MAX, attentionDe, dessinEnMots, pourTousLesAges, reponseEnMots, reveilArrive, type CleAttention, type Quand, type ReponseAttention, type Trait } from "./mini-attentions";
 import { meteoDe } from "./meteo-serveur";
@@ -40,12 +41,13 @@ import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 export type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { /** 😄 un Mini-moi inventé (`mini-crees-serveur.ts`) */ quoi: "emoticone"; mini: string; nom: string; /** ✋ le message qu'il attrape */ sur?: string } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree; /** 🎭 leurs messages, rejoués */ scene?: SceneDuFilm } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage } | { /** 🌷 (`mini-attentions-serveur.ts`) */ quoi: "attention"; attention: CleAttention; role: RoleMini; mot?: string; trait?: Trait; voix?: { fichier: string; duree: number }; /** 🚶 le Mini-moi avec qui il marche */ cible?: RoleMini; /** l'autre l'a vécue, à quelle heure ; ce qu'il a répondu */ vecue?: string; oui?: boolean } | ({ quoi: "reponse" } & ReponseAttention));
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { /** 😄 un Mini-moi inventé (`mini-crees-serveur.ts`) */ quoi: "emoticone"; mini: string; nom: string; /** ✋ le message qu'il attrape */ sur?: string } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree; /** 🎭 leurs messages, rejoués */ scene?: SceneDuFilm } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage } | { /** 🌷 (`mini-attentions-serveur.ts`) */ quoi: "attention"; attention: CleAttention; role: RoleMini; mot?: string; trait?: Trait; voix?: { fichier: string; duree: number }; /** 🚶 le Mini-moi avec qui il marche */ cible?: RoleMini; /** l'autre l'a vécue, à quelle heure ; ce qu'il a répondu */ vecue?: string; oui?: boolean } | ({ quoi: "reponse" } & ReponseAttention) | ({ /** 🎙️ (`mini-live-serveur.ts`) */ quoi: "live" } & Omit<LiveRange, "le">));
 /** 🚫 Ce que « Plus de gestes ici » cache. */
 const estUnGeste = (m: { quoi: Message["quoi"] }) => m.quoi === "geste" || m.quoi === "emoticone";
 /** `attend` : des attentions pas encore arrivées ; l'autre n'en sait rien. */
 type Fil = { messages: Message[]; /** jusqu'où chacun a lu */ lu: Record<string, string>; attend?: (UneAttention & { quand: Quand })[] };
 export type UneAttention = Extract<Message, { quoi: "attention" }>;
+export type UnLive = Extract<Message, { quoi: "live" }>;
 type Surprise = {
   version: 1;
   de: string;
@@ -112,7 +114,7 @@ export async function dire(supabase: Supabase, de: string, a: string, m: SansDat
     // (« Plus de gestes ici » : il n'en voit plus, on ne l'en prévient pas non plus)
     if (estUnGeste(m) && (await lireCarnet(supabase, a))?.sansGestes?.includes(de)) return;
     const auteur = await lireCarnet(supabase, de);
-    if (auteur) await prevenirMini(supabase, a, { ...motDeLaNotif(m, auteur.prenom), url: `/m#fil-${de}`, tag: `fil-${de}`, prenom: auteur.prenom });
+    if (auteur) await prevenirMini(supabase, a, { ...motDeLaNotif(m, auteur.prenom), url: `/m#fil-${de}`, tag: `fil-${de}`, prenom: auteur.prenom, ...(m.quoi === "live" ? { ttl: LIVE_ATTENTE_MS / 1000 } : {}) });
   });
 }
 const arrivee = ({ quand: _, ...m }: NonNullable<Fil["attend"]>[number], le: number): Message => ({ ...m, le: new Date(le).toISOString() });
@@ -143,6 +145,7 @@ function motDeLaNotif(m: SansDate<Message>, prenom: string): { titre: string; co
   if (m.quoi === "ciel") return { titre: `${prenom} ${mondeEnMots(false, ceQuiChange(m.avant, m.monde), m.role)}`, corps: "Touche pour voir." };
   if (m.quoi === "attention") return { titre: `${prenom} ${attentionDe(m.attention)!.lui}`, corps: "Touche pour l’ouvrir." };
   if (m.quoi === "reponse") return { titre: `${prenom} ${reponseEnMots(false, m.oui, m.attention)}`, corps: m.mot || "Touche pour lui écrire." };
+  if (m.quoi === "live") return { titre: `${prenom} te propose un live`, corps: "Touche pour lui parler, avec ton Mini-moi." };
   // (un nouveau message doit avoir ses mots à lui, ci-dessus)
   m satisfies { quoi: "ami" };
   return { titre: `${prenom} et toi, vous êtes amis`, corps: "Touche pour lui écrire." };
@@ -262,7 +265,7 @@ export async function amisPublics(supabase: Supabase, c: Carnet): Promise<AmiPub
         prets,
         montre: await montre(supabase, f, x),
         fermes: (Object.keys(x.roles) as RoleMini[]).filter((r) => !x.pretes?.includes(r)),
-        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "emoticone" ? m.nom : m.quoi === "ciel" ? mondeEnMots(m.de === c.id, ceQuiChange(m.avant, m.monde), m.role) : m.quoi === "film" ? (m.scene ? "Vos messages, en scène" : "Un film de vous deux") : m.quoi === "partage" ? partageEnMots(m.de === c.id, m.mot) : m.quoi === "attention" ? attentionDe(m.attention)![m.de === c.id ? "moi" : "lui"] : m.quoi === "reponse" ? reponseEnMots(m.de === c.id, m.oui, m.attention) : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : m.quoi === "geste" ? (gesteMini(m.geste)?.[m.de === c.id ? "moi" : "lui"] ?? "") : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
+        dernier: m ? { quoi: m.quoi, texte: m.quoi === "mot" ? m.texte : m.quoi === "emoticone" ? m.nom : m.quoi === "ciel" ? mondeEnMots(m.de === c.id, ceQuiChange(m.avant, m.monde), m.role) : m.quoi === "film" ? (m.scene ? "Vos messages, en scène" : "Un film de vous deux") : m.quoi === "partage" ? partageEnMots(m.de === c.id, m.mot) : m.quoi === "live" ? liveEnMots({ moi: m.de === c.id, ...livePublic(m) }, x.prenom) : m.quoi === "attention" ? attentionDe(m.attention)![m.de === c.id ? "moi" : "lui"] : m.quoi === "reponse" ? reponseEnMots(m.de === c.id, m.oui, m.attention) : m.quoi === "piece" ? nomDeLaPiece(m.piece.quoi) : m.quoi === "geste" ? (gesteMini(m.geste)?.[m.de === c.id ? "moi" : "lui"] ?? "") : "", role: m.quoi === "demande" ? m.role : null, moi: m.de === c.id, le: m.le } : null,
         nouveaux: nouveaux.length + vues.length,
         surprise,
         vue: vues.at(-1) ?? null,
@@ -342,6 +345,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       }
       if (m.quoi === "attention") return attention(m, base);
       if (m.quoi === "reponse") return { ...base, quoi: "reponse", attention: m.attention, oui: m.oui, mot: m.mot };
+      if (m.quoi === "live") return { ...base, quoi: "live", ...livePublic(m) };
       return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
     }),
   );
@@ -351,7 +355,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
   const duMot = mot && duMien && duSien ? { mot: mot.id, mien: duMien.clips, lui: duSien.clips, attend: duMien.attend || duSien.attend } : null;
   // (celles qu'il a préparées, et qui attendent leur moment : lui seul les voit)
   messages.push(...(await Promise.all((f.attend ?? []).filter((m) => m.de === c.id).map((m) => attention(m, { id: m.id, moi: true, le: m.le }, m.quand)))));
-  return { fil: { duMot, ami: a.id, prenom: a.prenom, lui, mien: mien?.role ?? null, messages, pluie: Boolean(autre?.ville && villeSlug(autre.ville)), fichiers, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: MONDE_OUVERT, film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: MONDE_OUVERT ? { droit: fichiers, ...(await creditsDe(supabase, c)), vente: venteMiniOuverte() } : null, jour: MONDE_OUVERT && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
+  return { fil: { duMot, ami: a.id, prenom: a.prenom, lui, mien: mien?.role ?? null, messages, pluie: Boolean(autre?.ville && villeSlug(autre.ville)), fichiers, live: { droit: fichiers, canal: fichiers === "oui" ? canalDuFil(c.id, a.id) : "" }, coups: coupsEntre(c, fichiers), sansGestes, monde, ciel: MONDE_OUVERT, film: tourne ?? messages.findLast((m) => m.quoi === "film")?.film ?? null, studio: MONDE_OUVERT ? { droit: fichiers, ...(await creditsDe(supabase, c)), vente: venteMiniOuverte() } : null, jour: MONDE_OUVERT && !enHaut && !monde?.neuf && Date.now() - Date.parse(poseLe) > EN_HAUT_MS ? sceneDuJour(c.id, a.id, jourDeParis()) : null } };
 }
 /** 🎬 Le film qui se tourne, vu par celui qui l'a demandé (l'autre aura la surprise). Resté en route, il avance ou il est remboursé ici. */
 async function filmQuiSeTourne(supabase: Supabase, c: Carnet, ami: string): Promise<FilmPublic | null> {
@@ -464,6 +468,8 @@ export async function changerMonde(supabase: Supabase, c: Carnet, ami: unknown, 
 }
 export const coupsEntre = (c: Carnet, fichiers: DroitFichiers): DroitCoups => (fichiers !== "oui" ? fichiers : toutFaire(c) ? "oui" : "payer");
 export const droitsEntre = (c: Carnet, autre: Carnet | null): DroitFichiers => droitFichiers(ageDuMois(c.naissance), ageDuMois(autre?.naissance));
+/** 🎙️ Où leurs deux téléphones se font signe (« regarde, il y a du nouveau ») : personne d'autre ne peut deviner cette adresse. */
+const canalDuFil = (a: string, b: string) => createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY || "essai").update(`clikme-fil:${nomDuFil(a, b)}`).digest("base64url").slice(0, 32);
 export const PLUS_LA = { erreur: "Ton ami n’est plus là.", statut: 404 };
 /** 📤 Où déposer sa vidéo, avant de l'envoyer à son ami. */
 export async function deposerChezAmi(supabase: Supabase, c: Carnet, ami: unknown, type: unknown) {
