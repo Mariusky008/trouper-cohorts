@@ -14,7 +14,7 @@ import { baseAvecMarge } from "./ange-demon-fabrique-serveur";
 import { SEAU_FIGURINES, depotDans, ecrireJson, signer } from "./ma-figurine-serveur";
 import { estRoleRire, type Carnet, type RoleMini } from "./mini-clikme";
 import { dossier, lireCarnet, nouvelId } from "./mini-clikme-serveur";
-import { AGE_POUR_PUBLIER, CREATIONS_OFFERTES, CREATIONS_PAR_JOUR, GESTE_COURT_MAX, GESTE_MAX, NOM_MAX, PERSONNES_PAR_CREDIT, PRISES_CREATION, PRIX_AVEC_MA_TETE, PRIX_EMOTICONE, QUI_MAX, VERIFICATIONS_PAR_JOUR, concoursDu, minisOuverts, type AMoi, type CataloguePublic, type CreePublic, type EmoticonePublique, type EtatCree, type IdeeRefusee } from "./mini-crees";
+import { AGE_POUR_PUBLIER, CREATIONS_OFFERTES, CREATIONS_PAR_JOUR, GESTE_COURT_MAX, GESTE_MAX, NOM_MAX, PERSONNES_PAR_CREDIT, PRISES_CREATION, PRIX_AVEC_MA_TETE, PRIX_EMOTICONE, QUI_MAX, VERIFICATIONS_PAR_JOUR, LES_FAMILLES, concoursDu, estFamille, familleDe, minisOuverts, type AMoi, type CataloguePublic, type CreePublic, type EmoticonePublique, type EtatCree, type Famille, type IdeeRefusee } from "./mini-crees";
 import { gagnantDAvant, sonVote } from "./mini-concours-serveur";
 import { ajouterCredits, rendreCredits } from "./mini-credits-serveur";
 import { boursesDe, creditsDe, demanderAuTexte, prendre } from "./mini-film-serveur";
@@ -36,7 +36,7 @@ export type Refus = { erreur: string; statut: number };
 type Resultat<T> = T | Refus;
 
 /** Ce qui a été vérifié avant de payer. `nom`, `geste` : courts, pour l'écran. `personnage`, `action` : en anglais, pour les moteurs. `attrape` : il attrape un message (filmé avec la carte rose). `double` : le nom de celui qui fait déjà ce geste. */
-export type Idee = { nom: string; geste: string; personnage: string; action: string; double: string; attrape?: boolean };
+export type Idee = { nom: string; geste: string; personnage: string; action: string; double: string; attrape?: boolean; /** ce qu'on veut dire en l'envoyant (`FAMILLES`) ; absent : les tout premiers */ famille?: Famille };
 export type Cree = Idee & {
   id: string;
   /** le carnet de qui il a la tête */
@@ -66,7 +66,7 @@ const JOURS = "mini/_crees-jour";
 const TOURNAGE_MAX = 10 * 60_000;
 /** (la fonction s'arrête à 300 s ; ce qui n'est pas fini avance à la visite suivante) */
 const PATIENCE = 230_000;
-const AU_CATALOGUE = 200;
+const AU_CATALOGUE = 500;
 const chez = (id: string) => `${CREES}/${id}`;
 const siens = (carnet: string) => `${dossier(carnet)}/crees`;
 const enJson = (o: unknown) => Buffer.from(JSON.stringify(o));
@@ -132,8 +132,9 @@ Otherwise write:
 - "attrape": true only if this gesture catches, picks up, holds, brings back, hugs or shows a message, a letter or a note that stays whole and in sight. Then "action" calls that object "the blank card", never says its colour nor what is written on it, and follows this: the blank card floats into the frame, the character catches it before the middle of the shot, and keeps holding it by ONE edge, flat and facing the camera, until the very last frame. If true, "personnage" has no magenta and no hot pink: use another shade. Otherwise false.
 - "nom": French, at most ${NOM_MAX} characters: a short name for this character, taken from the user's own words (« Un héros élastique »).
 - "geste": French, at most ${GESTE_COURT_MAX} characters: what it does, in one short sentence, taken from the user's own words.
+- "famille": what someone means by sending it, one of ${LES_FAMILLES.map((f) => `"${f}"`).join(", ")} (to laugh, to say I love you, to grumble or sulk, to celebrate, to be exhausted, to be shocked).
 ${autres.length ? `Gestures that already exist, one per line (id: who: gesture). If WHAT IT DOES would look the same on screen as one of them, give its id in "double"; a different gesture by a similar character is NOT a double.\n${autres.map((x) => `${x.id}: ${x.nom}: ${x.geste}`).join("\n")}` : ""}
-Answer ONLY in JSON: {"refus": "" or one of "personne", "marque", "interdit", "flou", "personnage": "…", "action": "…", "nom": "…", "geste": "…", "attrape": true or false, "double": "" or an id}`;
+Answer ONLY in JSON: {"refus": "" or one of "personne", "marque", "interdit", "flou", "personnage": "…", "action": "…", "nom": "…", "geste": "…", "attrape": true or false, "famille": "…", "double": "" or an id}`;
 /** Ce qu'on lui propose à la place d'un personnage déjà pris (rien d'utilisable : `null`, on le lui dit seulement). */
 function ideeALaPlace(x: Record<string, unknown>, ecrit: string): IdeeRefusee | null {
   const [qui, geste] = [court(x.qui, QUI_MAX), court(x.geste, GESTE_MAX)];
@@ -169,7 +170,7 @@ export async function verifierIdee(supabase: Supabase, c: Carnet, o: { qui: unkn
   const enCourt = pourLEcran(geste, x?.geste, GESTE_COURT_MAX);
   const double = autres.find((y) => y.id === x?.double)?.nom ?? "";
   const idee = `${jourParis()}-${nouvelId(10)}`;
-  if (!(await ecrireJson(supabase, `${jour}/${idee}.json`, { nom, geste: enCourt, personnage, action, double, attrape: x?.attrape === true } satisfies Idee))) throw new Error("idée refusée par le stockage");
+  if (!(await ecrireJson(supabase, `${jour}/${idee}.json`, { nom, geste: enCourt, personnage, action, double, attrape: x?.attrape === true, ...(estFamille(x?.famille) ? { famille: x.famille } : {}) } satisfies Idee))) throw new Error("idée refusée par le stockage");
   return { idee, double, nom, court: enCourt };
 }
 export const lireIdee = (supabase: Supabase, c: Carnet, id: unknown) => (typeof id === "string" && /^\d{4}-\d\d-\d\d-[0-9a-f]{10}$/.test(id) ? lireJsonDe<Idee>(supabase, `${dossier(c.id)}/idees/${id}.json`) : Promise.resolve(null));
@@ -319,7 +320,7 @@ const ses = async (supabase: Supabase, x: Cree) => {
 };
 async function enPublic(supabase: Supabase, x: Cree, o: { quoi: AMoi; vote: string; concours: string }): Promise<CreePublic> {
   const [fichiers, par, preneurs] = await Promise.all([ses(supabase, x), auteur(supabase, x), o.quoi === "cree" ? nomsDe(supabase, `${PRIS}/${x.id}`) : []]);
-  return { id: x.id, nom: x.nom, geste: x.geste, par, ...fichiers, attrape: Boolean(x.attrape), aMoi: o.quoi, etat: x.etat, public: Boolean(x.public), concourt: Boolean(x.public && x.concours === o.concours), vote: o.vote === x.id, double: x.double, personnes: preneurs.length, rendu: x.etat === "rate" ? renduDe(x) : "" };
+  return { id: x.id, nom: x.nom, geste: x.geste, par, ...fichiers, attrape: Boolean(x.attrape), famille: familleDe(x), aMoi: o.quoi, etat: x.etat, public: Boolean(x.public), concourt: Boolean(x.public && x.concours === o.concours), vote: o.vote === x.id, double: x.double, personnes: preneurs.length, rendu: x.etat === "rate" ? renduDe(x) : "" };
 }
 /** Celui d'un autre avec sa tête : le prénom de qui l'a inventé, tant qu'il est là. */
 const auteur = async (supabase: Supabase, x: Cree) => (x.source ? ((await lireCree(supabase, x.source))?.par ?? "") : x.par);
@@ -416,7 +417,7 @@ export async function avecMaTete(supabase: Supabase, c: Carnet, id: unknown): Pr
   const bourses = boursesDe(c);
   if (!(await prendre(supabase, bourses, `tete-${nouveau}`, PRIX_AVEC_MA_TETE))) return { erreur: `Il te faut ${PRIX_AVEC_MA_TETE} crédits.`, statut: 402 };
   try {
-    await naitreCree(supabase, c, { id: nouveau, nom: x.nom, geste: x.geste, personnage: x.personnage, action: x.action, attrape: x.attrape, double: "", par: x.par, source: x.id, bourses });
+    await naitreCree(supabase, c, { id: nouveau, nom: x.nom, geste: x.geste, personnage: x.personnage, action: x.action, attrape: x.attrape, double: "", famille: familleDe(x), par: x.par, source: x.id, bourses });
   } catch (e) {
     await rendreCredits(supabase, bourses, `tete-${nouveau}`);
     throw e;

@@ -51,6 +51,21 @@ export const PRISES_CREATION = 3;
 /** Son visage part chez des gens qu'il ne connaît pas. */
 export const AGE_POUR_PUBLIER = 18;
 
+/** Ce qu'on veut dire en l'envoyant : les familles de « Chercher », et ce qui les fait reconnaître dans un geste (les premiers n'ont pas été classés). */
+export const FAMILLES = {
+  rire: { nom: "Rire", couleur: "#a8461a", mots: /\bri(?:t|re|gol)|éclate|chute|glisse|perd|tombe|grimace|chapeau/i },
+  amour: { nom: "Dire je t’aime", couleur: "#a3123f", mots: /c(?:œ|oe)ur|bisou|embrass|câlin|amour|serre|rose\b|fleur/i },
+  raler: { nom: "Râler", couleur: "#5a2a8c", mots: /boude|râle|pleur|larme|colère|gronde|snob|soupir|montre du doigt|croise les bras/i },
+  feter: { nom: "Fêter", couleur: "#8a6100", mots: /fête|confetti|danse|applaudi|bravo|gâteau|galette|trompette|salue|saute/i },
+  fatigue: { nom: "Trop fatigué", couleur: "#2f4a73", mots: /dort|endor|bâille|fatigu|café|lit\b|sieste|ronfle/i },
+  surprise: { nom: "Quoi ?!", couleur: "#0d6a6a", mots: /surpr|choqu|n’en croit|n'en croit|sursaute|bouche bée|évanoui|yeux/i },
+} as const;
+export type Famille = keyof typeof FAMILLES;
+export const LES_FAMILLES = Object.keys(FAMILLES) as Famille[];
+export const estFamille = (x: unknown): x is Famille => typeof x === "string" && Object.hasOwn(FAMILLES, x);
+/** Sa famille : celle donnée en le créant, sinon devinée à son geste ; rien de sûr : il fait rire. */
+export const familleDe = (x: { famille?: string; geste: string }): Famille => (estFamille(x.famille) ? x.famille : (LES_FAMILLES.find((f) => f !== "rire" && FAMILLES[f].mots.test(x.geste)) ?? "rire"));
+
 export type EtatCree = "tourne" | "pret" | "rate";
 /** Le sien : `cree` (il l'a inventé), `pris` (en émoticône), `tete` (celui d'un autre, avec sa tête). Vide : pas à lui. */
 export type AMoi = "cree" | "pris" | "tete" | "";
@@ -64,6 +79,7 @@ export type CreePublic = {
   clip: string;
   /** ✋ son geste attrape un message (`carte-attrapee.ts`) */
   attrape: boolean;
+  famille: Famille;
   aMoi: AMoi;
   etat: EtatCree;
   /** 🎬 pendant qu'on le filme : la combientième prise (`image` : son costume, dès qu'il existe) */
@@ -84,6 +100,9 @@ export type IdeeRefusee = { pourquoi: string; mots: string[]; qui: string; geste
 /** 💬 Dans une conversation. `prenable` : celui qui le reçoit peut le prendre aussi. */
 export type EmoticonePublique = { mini: string; nom: string; par: string; image: string; clip: string; attrape: boolean; prenable: boolean };
 export type ConcoursPublic = { cle: string; mois: string; fin: string };
+/** 🏆 Le dernier concours fini (`neuf` : il vient de finir), ses trois premiers, et les gagnants d'avant. */
+export type ResultatPublic = { mois: string; neuf: boolean; votes: number; podium: { id: string; nom: string; par: string; image: string; votes: number }[] };
+export type PalmaresPublic = { resultat: ResultatPublic | null; anciens: { mois: string; id: string; nom: string; par: string; image: string }[] };
 export type CataloguePublic = {
   minis: CreePublic[];
   miens: CreePublic[];
@@ -121,9 +140,13 @@ export function concoursDAvant(cle: string): { cle: string; mois: string } {
   const x = decaler(a, m, -1);
   return { cle: `${x.annee}-${String(x.mois).padStart(2, "0")}`, mois: deQui(MOIS[x.mois - 1]) };
 }
+/** Le tout premier concours. */
+export const PREMIER_CONCOURS = "2027-02";
 /** Le plus de votes gagne ; à égalité, le premier arrivé au concours. `votes` : l'identifiant voté, un par personne. */
-export function leGagnant(votes: readonly string[], enLice: readonly { id: string; publieLe: string }[]): string {
-  const n = (id: string) => votes.filter((v) => v === id).length;
-  const [premier] = enLice.filter((x) => n(x.id)).sort((a, b) => n(b.id) - n(a.id) || a.publieLe.localeCompare(b.publieLe));
-  return premier?.id ?? "";
+export function lesPremiers(votes: readonly string[], enLice: readonly { id: string; publieLe: string }[]): { id: string; votes: number }[] {
+  return enLice
+    .map((x) => ({ ...x, votes: votes.filter((v) => v === x.id).length }))
+    .filter((x) => x.votes)
+    .sort((a, b) => b.votes - a.votes || a.publieLe.localeCompare(b.publieLe))
+    .map(({ id, votes: n }) => ({ id, votes: n }));
 }

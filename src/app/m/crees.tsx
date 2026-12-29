@@ -1,8 +1,7 @@
 "use client";
 
 /**
- * 🎨 L'ONGLET « MINI-MOI » (`docs/univers/onglet-mini-moi.md`, maquette https://claude.ai/artifact/Fcgf12Cu5fMvdfEuhy6ypG) : le catalogue et
- * le concours du mois, créer le sien, décider qui s'en sert, prendre celui d'un autre. Les émoticônes d'une conversation : `emoticones.tsx`.
+ * 🎨 L'ONGLET « MINI-MOI » (`docs/univers/onglet-mini-moi.md`, maquette https://claude.ai/artifact/Fcgf12Cu5fMvdfEuhy6ypG) : créer le sien, décider qui s'en sert, prendre celui d'un autre. Les parcourir, chercher, le concours : `pile.tsx`. Les émoticônes d'une conversation : `emoticones.tsx`.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { AmiPublic } from "@/lib/direct/mini-clikme";
@@ -15,12 +14,8 @@ import { appelMini } from "./appel";
 import { DateNaissance } from "./date-naissance";
 import { EcranMini, Trace } from "./ecrans";
 import { Tete } from "./messagerie";
+import { Chercher, LeConcours, Pile, STYLES_PILE, decorDuMini, nouvellePile, type EtatPile } from "./pile";
 import { EnCoulisses, LeverDeRideau, LuiSurScene, Theatre, jamaisVu, lumiereDe, type SurScene } from "./theatre";
-
-const DECORS = ["pont", "rue", "theatre", "ville", "soleil", "plage", "toit", "tokyo"] as const;
-/** Chacun garde toujours le même décor. */
-const decorDuMini = (id: string) => `/mini/mondes/${DECORS[parseInt(id.slice(0, 6), 16) % DECORS.length]}-petit.webp`;
-const sansAccents = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 /** (dans cet onglet du navigateur : la page de paiement s'ouvre à la place de l'appli) */
 const MON_IDEE = "pm-mon-idee";
@@ -44,12 +39,15 @@ const sonIdee = (): MonIdee => {
   return { qui: "", geste: "" };
 };
 
-type Vue = { quoi: "catalogue" } | { quoi: "mini"; id: string } | { quoi: "creer" } | { quoi: "decider"; id: string } | { quoi: "prendre"; id: string; tete: boolean } | { quoi: "a-moi"; id: string } | { quoi: "a-qui"; id: string };
+type Vue = { quoi: "catalogue" } | { quoi: "chercher" } | { quoi: "concours" } | { quoi: "mini"; id: string } | { quoi: "creer" } | { quoi: "decider"; id: string } | { quoi: "prendre"; id: string; tete: boolean } | { quoi: "a-moi"; id: string } | { quoi: "a-qui"; id: string };
 type Reponse = { catalogue: CataloguePublic; miens: CreePublic[]; id: string; idee: string; double: string; nom: string; court: string; refus: IdeeRefusee };
 
 export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton: string; moi: SurScene; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void }) {
   const [tout, setTout] = useState<CataloguePublic | null>(null);
   const [vue, setVue] = useState<Vue>(depart === "creer" ? { quoi: "creer" } : depart ? { quoi: "mini", id: depart } : { quoi: "catalogue" });
+  /** 👆 où il en est dans la pile (il la retrouve en revenant d'une page) */
+  const [pile, setPile] = useState<EtatPile | null>(null);
+  if (tout && !pile) setPile(nouvellePile(tout));
   /** 🪙 l'écran « Avoir des crédits » ; `pour` : où il revient après la page de paiement */
   const [enAvoir, setEnAvoir] = useState<{ ilFaut: number; pour: string } | null>(null);
   const [erreur, setErreur] = useState("");
@@ -88,7 +86,7 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton:
 
   const ecran = (dedans: ReactNode, o: { titre?: string; retour?: () => void; sansMenu?: boolean; plein?: boolean } = {}) => (
     <EcranMini nav={o.sansMenu ? undefined : nav} titre={o.titre ? <span>{o.titre}</span> : undefined} retour={o.retour} plein={o.plein} erreur={erreur} attente={attente}>
-      <style>{STYLES_MINIS}</style>
+      <style>{STYLES_MINIS + STYLES_PILE}</style>
       {dedans}
     </EcranMini>
   );
@@ -104,10 +102,11 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton:
   const { concours } = tout;
   const x = "id" in vue ? (tout.miens.find((y) => y.id === vue.id) ?? tout.minis.find((y) => y.id === vue.id)) : undefined;
   const envoi = (id: string) => (amis.length === 1 ? envoyer(amis[0].id, id) : aller({ quoi: "a-qui", id }));
+  const motEnvoyer = amis.length === 1 ? `L’envoyer à ${amis[0].prenom}` : "L’envoyer à un ami";
   const boutonEnvoyer = (id: string) =>
     amis.length ? (
       <button type="button" className="pm-btn" onClick={() => envoi(id)} data-envoyer-mini>
-        {amis.length === 1 ? `L’envoyer à ${amis[0].prenom}` : "L’envoyer à un ami"}
+        {motEnvoyer}
       </button>
     ) : null;
 
@@ -156,7 +155,7 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton:
       </>,
     );
 
-  if (x && vue.quoi === "decider") return ecran(<Decider x={x} tout={tout} appel={appel} fait={() => aller({ quoi: "mini", id: x.id })} />, { retour: () => aller({ quoi: "mini", id: x.id }), sansMenu: true });
+  if (x && vue.quoi === "decider") return ecran(<Decider x={x} tout={tout} appel={appel} fait={() => (setPile(null), aller({ quoi: "mini", id: x.id }))} />, { retour: () => aller({ quoi: "mini", id: x.id }), sansMenu: true });
 
   if (x && vue.quoi === "prendre") {
     const { tete } = vue;
@@ -235,7 +234,59 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton:
     );
   }
 
-  return ecran(<Catalogue tout={tout} creer={() => aller({ quoi: "creer" })} voir={(id) => aller({ quoi: "mini", id })} />);
+  /** Il vient en grand dans la pile ; les siens qui ne sont pas au catalogue ont leur page. */
+  const montrer = (id: string, filtre: EtatPile["filtre"] = null) => {
+    if (!tout.minis.some((y) => y.id === id)) return aller({ quoi: "mini", id });
+    setPile(nouvellePile(tout, filtre, id));
+    auCatalogue();
+  };
+  const creer = () => aller({ quoi: "creer" });
+  if (vue.quoi === "chercher")
+    return ecran(<Chercher tout={tout} voir={(id) => montrer(id)} concours={() => aller({ quoi: "concours" })} famille={(f) => (setPile(nouvellePile(tout, f)), auCatalogue())} />, { titre: "Chercher", retour: auCatalogue });
+  if (vue.quoi === "concours") return ecran(<LeConcours jeton={jeton} tout={tout} creer={creer} voir={(id, candidat) => montrer(id, candidat ? "concours" : null)} />, { titre: "Concours", retour: auCatalogue });
+  if (!pile || !(tout.minis.length + tout.miens.length))
+    return ecran(
+      <>
+        <div className="pm-mm-tete">
+          <h1>Mini-moi</h1>
+          <button type="button" className="pm-pilule" onClick={creer} data-creer-le-mien>
+            Créer le mien
+          </button>
+        </div>
+        <p className="pm-mm-vide" data-catalogue-vide>
+          Tu choisis le personnage et son geste. On le filme avec ta tête, et il est à toi. Le tout premier peut être le tien.
+        </p>
+      </>,
+    );
+  return ecran(
+    <Pile
+      tout={tout}
+      pile={pile}
+      changer={setPile}
+      erreur={erreur}
+      enCours={tout.miens.find((y) => y.etat === "tourne")?.id}
+      gestes={{
+        creer,
+        chercher: () => aller({ quoi: "chercher" }),
+        concours: () => aller({ quoi: "concours" }),
+        fiche: (id) => aller({ quoi: "mini", id }),
+        envoyer: amis.length ? { mot: motEnvoyer, faire: envoi } : undefined,
+        voter: (id) => appel("voter", { id }),
+        acheter: async (y, tete) => {
+          const prix = tete ? PRIX_AVEC_MA_TETE : PRIX_EMOTICONE;
+          if (tout.credits < prix) {
+            if (tout.vente) setEnAvoir({ ilFaut: prix, pour: `mini-${y.id}` });
+            else setErreur(`Il te manque ${enCredits(prix - tout.credits)}. Le paiement n’est pas encore ouvert.`);
+            return false;
+          }
+          const r = await appel(tete ? "avec-ma-tete" : "prendre", { id: y.id }, "Un instant…");
+          if (tete && r?.id) aller({ quoi: "mini", id: r.id });
+          return Boolean(r) && !tete;
+        },
+      }}
+    />,
+    { plein: true },
+  );
 }
 
 const combien = (n: number) => (n ? `${n} personne${n > 1 ? "s" : ""} l’${n > 1 ? "ont" : "a"} pris.` : "Personne ne l’a encore pris.");
@@ -260,82 +311,6 @@ function Signaler({ faire }: { faire: () => Promise<unknown> }) {
     <button type="button" className="pm-lien" style={{ marginTop: 0 }} disabled={fait} onClick={() => void faire().then((r) => r && setFait(true))} data-signaler-mini>
       {fait ? "Merci, on le regarde" : "Signaler"}
     </button>
-  );
-}
-
-function Catalogue({ tout, creer, voir }: { tout: CataloguePublic; creer: () => void; voir: (id: string) => void }) {
-  const [tri, setTri] = useState<"tous" | "concours" | "miens">("tous");
-  const [cherche, setCherche] = useState("");
-  const { concours, gagnant } = tout;
-  const mots = sansAccents(cherche).split(/\s+/).filter(Boolean);
-  const cartes = (tri === "miens" ? tout.miens : tout.minis.filter((x) => tri === "tous" || x.concourt)).filter((x) => mots.every((m) => sansAccents(`${x.nom} ${x.geste} ${x.par}`).includes(m)));
-  const enLice = tout.minis.filter((x) => x.concourt);
-  return (
-    <>
-      <div className="pm-mm-tete">
-        <h1>Mini-moi</h1>
-        <button type="button" className="pm-pilule" onClick={creer} data-creer-le-mien>
-          Créer le mien
-        </button>
-      </div>
-      <button type="button" className="pm-mm-concours" onClick={() => (enLice.length ? setTri("concours") : creer())} data-concours>
-        <strong>Concours {concours.mois}</strong>
-        <span>{enLice.length ? `Vote pour ton préféré, jusqu’au ${concours.fin}` : `Personne encore. Le tien peut être le premier, jusqu’au ${concours.fin}`}</span>
-        {enLice[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={enLice[0].image} alt="" />
-        ) : null}
-      </button>
-      {gagnant ? (
-        <button type="button" className="pm-mm-gagnant" onClick={() => voir(gagnant.id)} data-gagnant>
-          <Trace t="bravo" taille={22} />
-          <span>
-            Le Mini-moi {gagnant.mois} : <b>{gagnant.nom}</b>, créé par {gagnant.par}
-          </span>
-        </button>
-      ) : null}
-      {tout.minis.length + tout.miens.length ? (
-        <>
-          <input className="pm-champ" type="search" aria-label="Chercher un Mini-moi" placeholder="Chercher : diva, papi…" value={cherche} onChange={(e) => setCherche(e.target.value)} style={{ borderRadius: 999, marginTop: 14, flex: "none" }} data-chercher-mini />
-          <div className="pm-mm-tris" role="group" aria-label="Lesquels">
-            {(
-              [
-                ["tous", "Tous"],
-                ["concours", "Au concours"],
-                ["miens", "Les miens"],
-              ] as const
-            ).map(([cle, nom]) => (
-              <button key={cle} type="button" aria-pressed={tri === cle} onClick={() => setTri(cle)} data-tri={cle}>
-                {nom}
-              </button>
-            ))}
-          </div>
-          {cartes.length ? (
-            <div className="pm-mm-grille">
-              {cartes.map((x) => (
-                <button key={x.id} type="button" onClick={() => voir(x.id)} data-carte-mini={x.id} data-etat={x.etat}>
-                  <span className="decor" style={{ backgroundImage: `url(${decorDuMini(x.id)})` }}>
-                    {x.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={x.image} alt="" loading="lazy" />
-                    ) : null}
-                    <i className={x.aMoi ? "a-moi" : ""}>{x.etat === "tourne" ? "On le filme" : x.etat === "rate" ? "Pas sorti" : x.aMoi ? "À toi" : enCredits(PRIX_EMOTICONE)}</i>
-                  </span>
-                  <strong>{x.nom}</strong>
-                  <small>{x.geste}</small>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="pm-mm-vide">{mots.length ? "Aucun Mini-moi ne correspond. Essaie un autre mot." : tri === "miens" ? "Tu n’en as pas encore. Crée le tien, ou prends celui d’un autre." : "Pas encore de Mini-moi ici. Le tien peut être le premier."}</p>
-          )}
-        </>
-      ) : (
-        <p className="pm-mm-vide" data-catalogue-vide>
-          Tu choisis le personnage et son geste. On le filme avec ta tête, et il est à toi. Le tout premier peut être le tien.
-        </p>
-      )}
-    </>
   );
 }
 
@@ -631,23 +606,6 @@ function Prendre({ x, tete, tout, prendre, enAvoir, retour }: { x: CreePublic; t
 const STYLES_MINIS = `
 .pm-mm-tete{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
 .pm-mm-tete h1{text-align:left}
-.pm-mm-concours{position:relative;flex:none;min-height:104px;margin-top:14px;border:0;border-radius:22px;overflow:hidden;padding:14px 130px 14px 18px;background:#7a1740;color:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:3px;font:700 15px/1.3 var(--pm-texte),sans-serif}
-.pm-mm-concours strong{font-size:20px;line-height:1.15;font-weight:800}
-.pm-mm-concours span{color:#ffe3ef}
-.pm-mm-concours img{position:absolute;right:14px;top:8px;height:150px;max-width:110px;object-fit:contain;object-position:top}
-.pm-mm-gagnant{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:10px;padding:8px 16px;border:0;border-radius:18px;background:#2c1b3a;color:#fff;text-align:left;cursor:pointer;font:700 15px/1.3 var(--pm-texte),sans-serif;flex:none}
-.pm-mm-gagnant svg{color:#ffd23f;flex:none}
-.pm-mm-tris{display:flex;gap:8px;margin-top:12px;flex:none}
-.pm-mm-tris button{min-height:44px;padding:0 15px;border:0;border-radius:999px;background:#2c1b3a;color:#fff;font:800 15px var(--pm-texte),sans-serif;cursor:pointer;white-space:nowrap}
-.pm-mm-tris [aria-pressed=true]{background:#ffe27a;color:#1c1026}
-.pm-mm-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px;margin-top:14px}
-.pm-mm-grille button{border:0;padding:0;background:none;color:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font:600 14px/1.3 var(--pm-texte),sans-serif;min-width:0}
-.pm-mm-grille .decor{position:relative;display:block;width:100%;height:178px;border-radius:22px;overflow:hidden;margin-bottom:4px;background:#2c1b3a center/cover}
-.pm-mm-grille .decor img{position:absolute;left:0;top:12px;width:100%;height:160px;object-fit:contain;filter:drop-shadow(0 4px 4px #0008)}
-.pm-mm-grille .decor i{position:absolute;right:8px;top:8px;border-radius:999px;padding:4px 11px;background:#ffe27a;color:#1c1026;font:800 15px/1.4 var(--pm-texte),sans-serif}
-.pm-mm-grille .decor i.a-moi{background:#160d1fd9;color:#fff}
-.pm-mm-grille strong{font-size:17px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
-.pm-mm-grille small{font-size:14px;color:#f0e2f5;overflow-wrap:anywhere}
 .pm-mm-vide{margin:28px 0;font-size:18px;line-height:1.4;font-weight:700;text-align:center;text-wrap:balance}
 .pm-mm-grand{position:relative;flex:none;height:330px;margin:0 0 16px;padding:0 0 22px;border:0;border-radius:26px;overflow:hidden;background:#2c1b3a center/cover;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;filter:none}
 .pm-mm-grand .pm-joue{filter:drop-shadow(0 6px 6px #0008)}
