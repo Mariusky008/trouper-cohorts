@@ -173,11 +173,30 @@ const pret = await jusqua(async () => (await catalogue(PROPRIO)).miens.find((x) 
 vrai(pret && pret.aMoi === "tete" && pret.par === "Rose" && (await compter("GIMAGE")) === 2, "le même personnage avec son visage, signé Rose");
 vrai((await crees(PROPRIO, "publier", { id: TETE, oui: true })).statut === 404, "celui d'une autre ne se publie pas");
 
+// ─── une longue description : elle sert en entier, l'écran n'en montre qu'un résumé ───
+const LONG = "Un héros de manga élastique, cheveux bleus en pétard, veste orange et grosses baskets";
+const GESTE_LONG = "Son bras s'étire jusqu'en haut de l'écran, attrape le message, le ramène vers lui, puis il le serre fort contre son cœur";
+await ouvrir(PROPRIO);
+await p.click("[data-onglet-mini=minis]");
+await p.click("[data-creer-le-mien]");
+await p.fill("#mm-qui", LONG);
+await p.fill("#mm-geste", GESTE_LONG);
+vrai(await p.locator("#mm-qui, #mm-geste").evaluateAll((x) => x.every((y) => y.scrollHeight <= y.clientHeight + 1)), "tout ce qu'il a écrit se lit sans défiler");
+await vue("14-longue-description");
+const images = await compter("GIMAGE");
+await p.click("[data-creer=verifier]");
+await p.click("[data-creer=payer]");
+await p.waitForSelector("[data-mini-tourne]", { timeout: 30_000 });
+const HEROS = await p.getAttribute("[data-mini-tourne]", "data-mini-tourne");
+const heros = await jusqua(async () => (await catalogue(PROPRIO)).miens.find((x) => x.id === HEROS && x.etat === "pret"));
+vrai(heros?.nom === "Un résumé du nom" && heros.geste === "Un résumé du geste", "au catalogue : un nom et un geste courts");
+vrai((await compter("GIMAGE")) === images + 1 && (await ia()).filter((x) => x.startsWith("GIMAGE")).at(-1).includes(LONG) && (await ia()).filter((x) => x.startsWith("OMNI")).at(-1).includes(GESTE_LONG) && /deforms like rubber/.test((await ia()).filter((x) => x.startsWith("OMNI")).at(-1)), "les moteurs reçoivent toute sa description, et son corps a le droit de s'étirer");
+
 // ─── le même geste ; l'essai offert ; les gardes ───
 r = await crees(PROPRIO, "verifier", { qui: "un robot", geste: "Il perd son chapeau et le rattrape du pied" });
 vrai(r.double === "Un vieux pirate", "le même geste existe déjà : c'est dit");
 r = await crees(PROPRIO, "creer", { idee: r.idee });
-vrai(r.statut === 200 && Boolean(r.id) && (await catalogue(PROPRIO)).miens.filter((x) => x.aMoi === "cree").length === 1, "le propriétaire essaie sans payer");
+vrai(r.statut === 200 && Boolean(r.id) && (await catalogue(PROPRIO)).miens.filter((x) => x.aMoi === "cree").length === 2, "le propriétaire essaie sans payer");
 const ROBOT = r.id;
 vrai(await jusqua(async () => (await catalogue(PROPRIO)).miens.find((x) => x.id === ROBOT)?.etat === "pret"), "il se filme aussi");
 vrai((await crees(PROPRIO, "publier", { id: ROBOT, oui: true })).statut === 409, "un double reste pour lui");

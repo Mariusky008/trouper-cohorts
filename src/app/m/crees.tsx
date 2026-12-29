@@ -346,6 +346,8 @@ function Catalogue({ tout, creer, voir }: { tout: CataloguePublic; creer: () => 
 }
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<(Partial<Reponse> & { erreur?: undefined }) | undefined>;
+/** La place qui reste, dite seulement quand elle va manquer. */
+const Reste = ({ n }: { n: number }) => (n <= 40 ? <small className="pm-mm-petit" role="status">{n > 0 ? `Encore ${n} lettre${n > 1 ? "s" : ""}` : "C’est plein"}</small> : null);
 /** ✍️ Qui c'est, ce qu'il fait ; on vérifie ; il le prend, avec ses crédits. */
 function Creer({ tout, appel, enAvoir, fait }: { tout: CataloguePublic; appel: Appel; enAvoir: () => void; fait: (id: string) => void }) {
   const [idee, setIdee] = useState(sonIdee);
@@ -380,11 +382,13 @@ function Creer({ tout, appel, enAvoir, fait }: { tout: CataloguePublic; appel: A
       <label className="pm-l" htmlFor="mm-qui">
         Qui est-ce ?
       </label>
-      <input id="mm-qui" className="pm-champ" maxLength={QUI_MAX} value={qui} onChange={(e) => ecrire(e.target.value, geste)} placeholder="Un pirate, une astronaute…" autoComplete="off" />
+      <textarea id="mm-qui" className="pm-champ" rows={4} maxLength={QUI_MAX} value={qui} onChange={(e) => ecrire(e.target.value, geste)} placeholder="Un pirate, une astronaute… Ses cheveux, ses habits, ses couleurs" autoComplete="off" />
+      <Reste n={QUI_MAX - qui.length} />
       <label className="pm-l" htmlFor="mm-geste">
         Ce qu’il fait quand on l’envoie
       </label>
-      <textarea id="mm-geste" className="pm-champ" rows={2} maxLength={GESTE_MAX} value={geste} onChange={(e) => ecrire(qui, e.target.value)} placeholder="Il surgit, et il…" />
+      <textarea id="mm-geste" className="pm-champ" rows={4} maxLength={GESTE_MAX} value={geste} onChange={(e) => ecrire(qui, e.target.value)} placeholder="Il surgit, et il…" />
+      <Reste n={GESTE_MAX - geste.length} />
       {idee.id ? (
         <>
           <p className="pm-mm-avis" role="status" data-idee={idee.double ? "double" : "libre"}>
