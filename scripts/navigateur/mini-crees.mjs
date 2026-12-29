@@ -138,10 +138,13 @@ await p.evaluate((x) => localStorage.setItem("clikme-mini", x), TOM);
 await p.click("[data-onglet-mini=minis]");
 await p.waitForSelector(`[data-carte-mini="${PIRATE}"]`);
 await vue("6-catalogue");
+await p.click("[data-chercher]");
 await p.fill("[data-chercher-mini]", "danseuse");
 vrai(/Aucun Mini-moi ne correspond/.test(await p.innerText("main")), "chercher un mot qui n'y est pas");
 await p.fill("[data-chercher-mini]", "PIRATÉ");
-await p.click(`[data-carte-mini="${PIRATE}"]`);
+await p.click(`[data-tuile-mini="${PIRATE}"]`);
+await p.waitForSelector(`[data-carte-mini="${PIRATE}"] .pm-joue.la`, { timeout: 20_000 });
+await p.click(`[data-sa-page="${PIRATE}"]`);
 await p.waitForSelector("[data-en-emoticone]");
 await vue("7-fiche");
 await p.click("[data-voter]");
@@ -272,7 +275,10 @@ await fetch(`${FAUX}/storage/v1/object/figurines-clients`, { method: "DELETE", h
 vrai((await catalogue(TOM)).gagnant?.id === PIRATE && (await catalogue(ROSE)).credits === 41 && (await catalogue(ROSE)).credits === 41, "le mois fini : Rose gagne, 40 crédits, une seule fois");
 await ouvrir(TOM);
 await p.click("[data-onglet-mini=minis]");
-await p.waitForSelector("[data-gagnant]");
+await p.click("[data-chercher]");
+await p.click("[data-vers-concours]");
+await p.waitForSelector(`[data-resultat="${PIRATE}"]`);
+vrai(/a gagné/.test(await p.innerText("main")) && /1 vote\b/.test(await p.innerText("[data-resultat]")), "l'écran du concours dit qui a gagné, avec ses votes");
 await p.setViewportSize({ width: 360, height: 640 });
 await vue("14-petit");
 
