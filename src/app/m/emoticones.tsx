@@ -10,6 +10,7 @@ import { PRIX_EMOTICONE, type CreePublic, type EmoticonePublique } from "@/lib/d
 import { enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { AvecGeste } from "./[jeton]/moi-vivant";
 import { appelMini } from "./appel";
+import { CarteEnMain } from "./attraper";
 import { Trace } from "./ecrans";
 
 type UneEmoticone = Extract<MessagePublic, { quoi: "emoticone" }>;
@@ -75,7 +76,7 @@ export function useEmoticones(fil: Pick<FilPublic, "messages"> | null, o: { pren
   return {
     joue: Boolean(joue),
     /** dans la scène, entre leurs deux Mini-moi */
-    surgit: joue?.emoticone ? <Surgit key={`${joue.id}-${revoir.tour}`} e={joue.emoticone} fini={fini} /> : null,
+    surgit: joue?.emoticone ? <Surgit key={`${joue.id}-${revoir.tour}`} e={joue.emoticone} sur={joue.sur} fini={fini} /> : null,
     ligne: (m: UneEmoticone) => {
       const e = m.emoticone;
       if (!e)
@@ -105,8 +106,13 @@ export function useEmoticones(fil: Pick<FilPublic, "messages"> | null, o: { pren
   };
 }
 /** 💥 Il surgit, joue son geste, et s'en va. */
-function Surgit({ e, fini }: { e: EmoticonePublique; fini: () => void }) {
+function Surgit({ e, sur, fini }: { e: EmoticonePublique; /** ✋ le message qu'il attrape */ sur?: string; fini: () => void }) {
   const [part, setPart] = useState(false);
+  const [carte] = useState(() => (e.attrape ? new CarteEnMain() : undefined));
+  useEffect(() => {
+    carte?.sur(sur ? document.querySelector<HTMLElement>(`[data-conversation] [data-message-garde="${CSS.escape(sur)}"]`) : null);
+    return () => carte?.lacher();
+  }, [carte, sur]);
   const suite = useRef(fini);
   useEffect(() => {
     suite.current = fini;
@@ -120,7 +126,7 @@ function Surgit({ e, fini }: { e: EmoticonePublique; fini: () => void }) {
     <div className={`pm-surgit${part ? " part" : ""}`} data-surgit={e.mini}>
       <style>{STYLES}</style>
       <p>{e.par ? `${e.nom}, créé par ${e.par}` : e.nom}</p>
-      <AvecGeste hauteur={210} geste={{ cle: e.mini, clip: e.clip, image: e.image, miroir: false, place: 240, tient: 1100, fini: () => setPart(true) }}>
+      <AvecGeste hauteur={210} geste={{ cle: e.mini, clip: e.clip, image: e.image, miroir: false, place: 240, carte, tient: e.attrape ? 1700 : 1100, fini: () => (carte?.lacher(), setPart(true)) }}>
         {null}
       </AvecGeste>
     </div>

@@ -13,7 +13,7 @@ import type { Pouvoir } from "@/lib/direct/mini-super";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { SceneMoi } from "./[jeton]/moi-vivant";
 import { EcranMini, Trace, type NomDeTrace } from "./ecrans";
-import type { SurUnMessage } from "./super";
+import type { Acte, SurUnMessage } from "./super";
 import { Barre, Tete } from "./messagerie";
 import { partagerFichier } from "./partage";
 import type { Depot } from "./pieces";
@@ -46,7 +46,7 @@ export function BoutonDuGardien({ role, image, ici, ouvrir }: Gardien & { ici: b
 }
 
 /** 💬 Un message d'une conversation : le toucher propose de le garder. */
-export function Gardable({ moi, texte, de, garder, id, pouvoirs, faire }: { faire?: (p: Pouvoir) => void; /** le message */ id?: string; /** 🌟 ce que son Super Mini-moi sait en faire */ pouvoirs?: SurUnMessage; moi?: boolean; texte: string; /** qui l'a écrit */ de?: string; garder: Garder }) {
+export function Gardable({ moi, texte, de, garder, id, pouvoirs, faire }: { faire?: (p: Acte) => void; /** le message */ id?: string; /** 🌟 ce que son Super Mini-moi sait en faire */ pouvoirs?: SurUnMessage; moi?: boolean; texte: string; /** qui l'a écrit */ de?: string; garder: Garder }) {
   const [etat, setEtat] = useState<"" | "propose" | "part" | "fait">("");
   const cote = moi ? " moi" : "";
   // (il sélectionne des mots pour les copier : on ne propose rien)
@@ -99,7 +99,7 @@ export function Gardable({ moi, texte, de, garder, id, pouvoirs, faire }: { fair
               }}
               data-pouvoir={x.cle}
             >
-              <Trace t={x.cle} taille={19} />
+              <Trace t={x.cle.startsWith("attrape:") ? "soulever" : (x.cle as Pouvoir)} taille={19} />
               {x.nom}
             </button>
           ))}

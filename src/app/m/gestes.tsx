@@ -10,6 +10,7 @@ import { boiteVisible, detourer } from "@/lib/direct/detourage-vert";
 import { deQui, roleMini, type FilPublic, type MessagePublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { GESTES, gesteMini, joueSeul, pourTous, saitFaire, seFilme, type DroitCoups, type Effet, type Geste, type MesGestes } from "@/lib/direct/mini-gestes";
 import { PHRASE, REPONSE, type MotLettre } from "@/lib/direct/mini-lettres";
+import type { CarteEnMain } from "./attraper";
 import { Trace } from "./ecrans";
 import { Tete } from "./messagerie";
 
@@ -161,9 +162,10 @@ function sansTomate(c: HTMLCanvasElement, im: ImageData) {
  * À deux, aucune vidéo ne tombe pile au même moment : celui qui subit avance, caché, jusqu'à l'instant où ça lui arrive (la tomate entre
  * dans son image) et attend là ; l'autre commence, et dès que sa tomate s'en va, ou que ses bras se tendent, il lui passe la main.
  *
+ * `carte` : il attrape un message (`attraper.ts`).
  * `place` : la hauteur libre au-dessus de ses pieds. Un bras qui s'étire plus haut n'est pas coupé : on recule le temps qu'il redescende.
  */
-export function RushDuGeste({ src: adresse, hauteur, place, miroir, coup, pret, fini }: { src: string; hauteur: number; place?: number; miroir?: boolean; coup?: Coup; pret: () => void; fini: () => void }) {
+export function RushDuGeste({ src: adresse, hauteur, place, carte, miroir, coup, pret, fini }: { src: string; hauteur: number; carte?: CarteEnMain; place?: number; miroir?: boolean; coup?: Coup; pret: () => void; fini: () => void }) {
   // (l'adresse signée peut changer d'une relecture à l'autre : il ne recommence pas)
   const [src] = useState(adresse);
   const toile = useRef<HTMLCanvasElement>(null);
@@ -233,6 +235,7 @@ export function RushDuGeste({ src: adresse, hauteur, place, miroir, coup, pret, 
         recul += (Math.min(1, place / Math.max(1, (pieds - haut) * echelle)) - recul) * 0.4;
         Object.assign(c.style, { transformOrigin: c.style.transformOrigin.replace(/ .*/, ` ${pieds * echelle}px`), transform: `scale(${miroir ? -recul : recul}, ${recul})` });
       }
+      carte?.peindre(c, im);
       if (part === "subit" && !arme) {
         if (effet === "salue" ? false : effet === "tombe" ? v.currentTime < 0.45 : v.currentTime < 1.2 && compter(im, 0, 0.12, "rouge") < base + 0.001) return;
         arme = true;
@@ -264,7 +267,7 @@ export function RushDuGeste({ src: adresse, hauteur, place, miroir, coup, pret, 
       relais?.removeEventListener("arme", enPlace);
       relais?.removeEventListener("parti", part2);
     };
-  }, [hauteur, place, miroir]);
+  }, [hauteur, place, carte, miroir]);
   return (
     <>
       <canvas ref={toile} className={coup?.effet === "tombe" && coup.part === "subit" ? "tombe" : coup?.effet === "salue" && coup.part === "agit" ? "fete" : undefined} style={{ position: "absolute", maxWidth: "none", opacity: 0, pointerEvents: "none" }} data-rush-geste={coup?.part ?? "seul"} />
