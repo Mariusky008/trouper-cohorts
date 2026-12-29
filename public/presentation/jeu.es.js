@@ -87,6 +87,8 @@ const CIELS = {
 const CORPS = { 'k-vieux': [148, 317, 72, 226], 'k-bebe': [226, 317, 111, 222], 'k-zombie': [160, 318, 75, 222], 'k-diva': [191, 319, 83, 214], 'elodie-ange': [360, 318, 180, 214], 'elodie-fatigue': [360, 318, 180, 214], 'elodie-demon': [238, 300, 116, 206], 'kilian-ange': [360, 320, 180, 222], 'kilian-demon': [250, 306, 126, 208], fabiano: [216, 361, 108, 268], 'fabiano-doux': [216, 361, 108, 268] };
 // ceux des mois (envoyés par marius le 27/12) : une image plus haute qu'eux, le vide au-dessus de la tête en dernier
 Object.assign(CORPS, { 'mois-fevrier': [239, 424, 117, 301, 61], 'mois-avril': [211, 374, 105, 348, 100] });
+CORPS.super = [260, 342, 123, 222, 10]; // Kilian en Super : la première image de son envolée
+Object.assign(CORPS, { 'jp-ange': [190, 322, 95, 236], 'jp-demon': [185, 322, 90, 236] }); // Jean-Philippe : des images, pas encore filmées
 const DU_MOIS = { 'mois-fevrier': ['Febrero', 'Febrero, te quiero.'], 'mois-avril': ['Abril', 'Abril, yo bailo.'], 'k-zombie': ['Octubre', 'Octubre… hambre.'] };
 const ASSISE = { 'elodie-ange': 16, 'kilian-ange': 8, 'elodie-demon': 8, 'k-vieux': 4 }; // en grand, sur un rebord : les mains se posent dessus
 const E = .5 / 360, monde = {};
@@ -99,9 +101,9 @@ function pose(cote, qui, pouf) {
   if (!qui) { im.removeAttribute('src'); im.dataset.qui = ''; return; }
   const change = im.dataset.qui !== qui, [w, h, cx, genoux, vide = 0] = CORPS[qui], ge = genoux + (monde.grand ? ASSISE[qui] ?? 0 : 0), seul = monde.seul, e = E * (monde.grand === 2 ? (cote === 'g' ? 1.5 : 1.75) : monde.grand ? (cote === 'g' ? 1.8 : 1.5) : !seul ? 1 : innerWidth < 821 ? 1.25 : 1.6), x = monde.grand === 2 ? (cote === 'g' ? -.2 : .28) : monde.grand ? (cote === 'g' ? -.17 : .325) : seul ? 0 : cote === 'g' ? -.235 : .235; // (en grand : deux têtes de même taille, l’aile ne le touche pas)
   im.dataset.qui = qui;
-  im.src = `img/${qui}${CALME || /^mois/.test(qui) ? '' : '-calme'}.webp`;
+  im.src = `img/${qui}${CALME || /^(mois|jp)/.test(qui) ? '' : '-calme'}.webp`;
   if (/^mois/.test(qui) && !CALME) { const n = new Image(); n.onload = () => { if (im.dataset.qui === qui) im.src = n.src; }; n.src = `img/${qui}-calme.webp`; }
-  im.alt = /^mois/.test(qui) ? `El Mini-moi del mes: ${DU_MOIS[qui][0]}` : qui.startsWith('fabiano') ? 'El Mini-moi de Fabiano' : qui.startsWith('k-') ? 'Un Mini-moi divertido de Kilian' : qui === 'elodie-fatigue' ? 'El Mini-moi de Élodie, con los ojos cerrados de cansancio' : `El Mini-moi ${qui.startsWith('elodie') ? 'de Élodie' : 'de Kilian'}, de ${qui.endsWith('ange') ? 'Ángel' : 'Demonio'}`;
+  im.alt = /^jp/.test(qui) ? `El Mini-moi de Jean‑Philippe, de ${qui === 'jp-ange' ? 'Ángel' : 'Demonio'}` : /^mois/.test(qui) ? `El Mini-moi del mes: ${DU_MOIS[qui][0]}` : qui.startsWith('fabiano') ? 'El Mini-moi de Fabiano' : qui.startsWith('k-') ? 'Un Mini-moi divertido de Kilian' : qui === 'elodie-fatigue' ? 'El Mini-moi de Élodie, con los ojos cerrados de cansancio' : `El Mini-moi ${qui.startsWith('elodie') ? 'de Élodie' : 'de Kilian'}, de ${qui.endsWith('ange') ? 'Ángel' : 'Demonio'}`;
   im.style.cssText = `width:calc(var(--W)*${w * e});left:calc(50% + var(--W)*${x - cx * e});bottom:calc(22cqh - var(--W)*${(h - ge) * e});filter:${CIELS[monde.ciel]?.lum ?? ''} drop-shadow(0 4px 4px #0006)`;
   if (change && pouf) { im.classList.remove('pouf'); void im.offsetWidth; im.classList.add('pouf'); bruit('zip', .3); }
   const b = $('b' + cote);
@@ -112,9 +114,9 @@ function pose(cote, qui, pouf) {
 async function dit(cote, texte, duree = 0) {
   const im = $(cote), qui = im.dataset.qui, b = $('b' + cote), t = tour;
   $('bg').classList.remove('la'); $('bd').classList.remove('la');
-  texte = nb(texte ?? ''); const ou = im.getBoundingClientRect(); LETTRES(b, texte, ou.left + ou.width * (CORPS[qui]?.[2] / CORPS[qui]?.[0] || .5), ou.top + ou.height * (/^k-/.test(qui) ? .27 : /^mois/.test(qui) ? .36 : .32));
+  texte = nb(texte ?? ''); const ou = im.getBoundingClientRect(); LETTRES(b, texte, ou.left + ou.width * (CORPS[qui]?.[2] / CORPS[qui]?.[0] || .5), ou.top + ou.height * (/^k-/.test(qui) ? .27 : /^(mois|jp)/.test(qui) ? .37 : .32));
   if (texte) { requestAnimationFrame(() => b.classList.add('la')); bruit('pop', .4); }
-  if (!CALME && qui && !/vieux|fatigue|mois/.test(qui)) {
+  if (!CALME && qui && !/vieux|fatigue|mois|super|^jp/.test(qui)) {
     const f = await film(qui + '-parle');
     if (t !== tour || im.dataset.qui !== qui) return;
     const u = f ? URL.createObjectURL(f) : `img/${qui}-parle.webp`; im.src = u; // (les marrants : leur geste filmé, repris au moment où la bouche s'ouvre)
@@ -221,7 +223,7 @@ setInterval(() => { if (fx === 'orage' && !document.hidden) tonnerre(); }, 7000)
 const chez = (qui, note = '') => { $('tete').hidden = !qui; $('tete').children[0].src = `img/${{ Élodie: 'elodie-selfie', Fabiano: 't-fabiano', Papi: 't-papi' }[qui] ?? 'kilian-selfie'}.webp`; $('tete').children[1].textContent = qui; $('tete').children[2].textContent = note; };
 function mots(...l) { $('msgs').replaceChildren(...l.map(([c, t]) => { const p = document.createElement('p'); p.className = c; p.textContent = t; return p; })); }
 const ajoute = (c, t) => { const p = document.createElement('p'); p.className = c; p.textContent = t; $('msgs').append(p); };
-const nu = () => { document.querySelectorAll('.lueur').forEach((l) => l.remove()); $('g').classList.remove('du-ciel'); $('d').classList.remove('du-ciel'); document.querySelector('.choix-msg')?.remove(); tel.classList.remove('scene-film', 'court'); tel.style.removeProperty('--bas'); $('voile').replaceChildren(); couche.replaceChildren(); $('libre').hidden = true; tel.classList.remove('haut', 'clips', 'fil', 'envoye', 'vit', 'deroule', 'conv', 'ouvert', 'plein', 'photo', 'seuls', 'cinema'); document.body.classList.remove('projection', 'noir'); $('barre').hidden = true; tiroir(''); $('pointeur').classList.remove('la'); monde.seul = monde.grand = false; VIVRE.ferme(); $('bg').classList.remove('la'); $('bd').classList.remove('la'); };
+const nu = () => { document.querySelectorAll('.lueur').forEach((l) => l.remove()); $('g').classList.remove('du-ciel'); $('d').classList.remove('du-ciel'); document.querySelector('.choix-msg')?.remove(); vol?.abort(); vol = null; tel.classList.remove('pm-regarde'); tel.classList.remove('scene-film', 'court'); tel.style.removeProperty('--bas'); $('voile').replaceChildren(); couche.replaceChildren(); $('libre').hidden = true; tel.classList.remove('haut', 'clips', 'fil', 'envoye', 'vit', 'deroule', 'conv', 'ouvert', 'plein', 'photo', 'seuls', 'cinema'); document.body.classList.remove('projection', 'noir'); $('barre').hidden = true; tiroir(''); $('pointeur').classList.remove('la'); monde.seul = monde.grand = false; VIVRE.ferme(); $('bg').classList.remove('la'); $('bd').classList.remove('la'); };
 // le bouton jaune : caché tant qu'il ne sert à rien ; il fait « action », ou passe à la suite
 let action = null;
 /* la barre de message : ce qu'il tape, ce qu'il touche */
@@ -341,7 +343,6 @@ function classique(avant = []) {
 }
 
 /* ───── les questions : la question, la réponse, ce que montre le téléphone ───── */
-const RECU = 'a elegir, un préstamo que se devuelve o acciones de la empresa. Fijamos las condiciones juntos, por escrito.'; // (marius, 27/12 17 h 08)
 const SA_PLACE = 'https://www.clikme.fr/m?code=SU5Y-UAMN'; // (code gratuit créé par marius, 27/12 18 h 43)
 /** New York la nuit, qui vit : fenêtres, voitures, avion, vapeur. « onde » : les fenêtres s'allument de proche en proche. */
 function ville(t, onde = false) {
@@ -390,10 +391,47 @@ function ville(t, onde = false) {
   return { total, pret, calme, vise: (n) => { vise = n; } };
 }
 
+/* ───── le Super Mini-moi : le vrai jeu de l'appli (super.js). Il vole jusqu'au message, le soulève, le porte à son amie, qui reçoit des cœurs ───── */
+let vol = null;
+/** Rend vrai quand il est rassis et que le message a son liseré d'or, faux si on est parti ailleurs. */
+async function souleve(message, t = tour) {
+  vol = new AbortController(); const corps = $('d'), [w] = CORPS.super;
+  // (son corps seul, sans le vide autour de son image)
+  const image = { getBoundingClientRect: () => { const r = corps.getBoundingClientRect(), s = r.width / w; return { left: r.left + 10 * s, top: r.top + 8 * s, width: 203 * s, height: 309 * s }; } };
+  message.setAttribute('data-message-garde', '');
+  const bien = await SUPER.joue('soulever', { ecran: tel, message, corps, image, autre: $('g'), clips: {}, arret: vol.signal, part: () => { tel.querySelector('canvas.pm-super').style.filter = CIELS[monde.ciel]?.lum ?? ''; } });
+  if (t !== tour) return false; if (!bien || CALME) message.classList.add('or'); return true;
+}
+const CALCUL = `<div class="regle"><label for="part">Los que pagan<output id="o-part"></output><input id="part" type="range" min="1" max="50" value="5"></label><div class="foule" aria-hidden="true">${'<i></i>'.repeat(100)}</div><label for="panier">Lo que gasta cada uno al año<output id="o-panier"></output><input id="panier" type="range" min="6" max="120" step="1" value="48"></label><p class="sous">Un Mini-moi al mes a 3 € y ocho películas al año a 1,50 €.</p><p class="res"><b id="o-total"></b><span>al año, sin IVA, con un millón de usuarios</span></p><p class="sous">Una estimación, no un resultado. Antes de los costes de IA y las comisiones. Mueva los controles para probar la suya.</p></div>`;
+async function chiffres() {
+  nu(); mots(); outils.innerHTML = nb(CALCUL); dire('Pronto: un nuevo Mini-moi cada mes.', 'Responder es gratis. Se paga por crear.'); pret(true, '¿Y ahora?'); scrollTo(0, 0);
+  const t = ++tour, d = (ms) => attends(ms).then(() => t === tour), foule = [...document.querySelectorAll('.foule i')];
+  const compte = () => {
+    const p = +$('part').value, e = +$('panier').value, ht = 1e6 * p / 100 * e / 1.2;
+    $('o-part').textContent = nb(`${p} de cada 100`); $('o-panier').textContent = nb(euros(e)); foule.forEach((n, i) => n.classList.toggle('oui', i < p));
+    $('o-total').textContent = nb(millions(ht / 1e6));
+  };
+  $('part').oninput = $('panier').oninput = () => { reveille(); compte(); }; compte();
+  met({ ciel: 'etoiles', g: '', d: '', objet: '', air: 'lucioles', photo: null }, false); chez(''); musique('calme', .16); monde.seul = true;
+  // ceux des mois suivants attendent chacun sur son nuage, en silhouette
+  const file = Object.keys(DU_MOIS), ombre = (qui) => { const n = document.createElement('div'); n.className = 'attente-mois'; n.dataset.qui = qui; n.innerHTML = `<img src="img/${qui}-ombre.webp" alt=""><img src="img/nuage.webp" alt=""><b>${DU_MOIS[qui][0]}</b>`; return n; };
+  const range = () => couche.querySelectorAll('.attente-mois:not(.vient)').forEach((n, i) => { n.style.setProperty('--i', i); n.dataset.i = i; });
+  couche.append(...file.slice(1).map(ombre)); range();
+  const arrive = (qui) => { pose('d', qui); $('d').classList.remove('descend'); void $('d').offsetWidth; $('d').classList.add('descend'); bruit('stinger', .25); };
+  if (!await d(500)) return; arrive(file[0]);
+  const parle = (qui) => dit('d', DU_MOIS[qui][1], 3600);
+  if (!await d(1100)) return; parle(file[0]); if (CALME) return;
+  for (let k = 1; ; k++) { // un mois passe : le suivant quitte l'ombre et prend la place
+    if (!await d(5400)) return; const n = couche.querySelector('.attente-mois'); n.classList.add('vient'); range(); pose('d', '');
+    if (!await d(650)) return; n.remove(); couche.append(ombre(file[(k + 2) % 3])); range(); arrive(file[k % 3]);
+    if (!await d(1100)) return; parle(file[k % 3]);
+  }
+}
+
 const DOUTES = [
   ['¿Y si mis amigos no lo tienen?', 'Kilian envía un enlace. Élodie lo abre, dice su nombre y su mes de nacimiento, y le contesta. Nada que instalar, sin cuenta.',
     () => { met({ ciel: 'couchant', g: '', d: 'k-diva', objet: '', air: 'lucioles', photo: null }, false); $('libre').hidden = false; $('placeb').lastElementChild.textContent = 'El sitio de Élodie'; $('placeb').onclick = null; dit('d', '¿Vienes?', 4000); }],
-  ['¿Y si WhatsApp les copia?', 'Un efecto se copia. Sus Mini-moi, sus escenas y sus recuerdos a dos están aquí.',
+  ['¿Y si WhatsApp les copia?', 'Copiar un efecto, sí. Pero WhatsApp tiene que seguir siendo sencillo para todos. Nosotros solo hacemos esto.<br>Sus Mini-moi, sus gestos filmados y sus recuerdos compartidos se acumulan aquí. Y los comercios traen a sus clientes: una reseña, un Mini-moi de regalo.',
     () => { met({ ciel: 'etoiles', g: 'elodie-demon', d: 'kilian-demon', objet: '', air: '', photo: null }, false); dit('g', 'Que lo intenten.', 4000); }],
   ['¿Quién lo ha probado?', 'Unas cincuenta personas. Les gustó y nos pidieron una escena más interactiva. Hecho: ahora reacciona a lo que se escribe.<br>«Me encanta esta app, no siempre necesito escribir para decir lo que siento. ¡Genial!»<small>Jade, 21 años</small>',
     () => { met({ ciel: 'pont', g: 'elodie-ange', d: 'k-vieux', objet: '', air: '', photo: null }, false); }],
@@ -665,7 +703,7 @@ const ETAPES = [
     },
   },
   { // les questions qu'on se pose
-    t: 'Seguro que se pregunta…', p: '', b: '¿Y en cifras?',
+    t: 'Seguro que se pregunta…', p: '', b: '¿Una última sorpresa?',
     o: () => '<div class="doutes">' + DOUTES.map(([q, r], i) => `<div><button data-i="${i}" aria-expanded="false">${q}</button><p hidden>${r}</p></div>`).join('') + '</div>',
     joue() {
       chez(''); musique('calme', .14);
@@ -677,36 +715,43 @@ const ETAPES = [
       outils.querySelectorAll('.doutes button').forEach((b, i) => b.onclick = () => { bruit('clic', .4); ouvre(i); }); ouvre(0);
     },
   },
-  { // les chiffres : le Mini-moi du mois arrive sur le nuage, et c'est lui qui règle l'estimation
-    t: 'Cada mes, un nuevo Mini‑moi para coleccionar.', p: 'Responder es gratis. Se paga por crear.', b: '¿Y ahora?',
-    o: `<div class="regle"><label for="part">Los que pagan<output id="o-part"></output><input id="part" type="range" min="1" max="50" value="5"></label><div class="foule" aria-hidden="true">${'<i></i>'.repeat(100)}</div><label for="panier">Lo que gasta cada uno al año<output id="o-panier"></output><input id="panier" type="range" min="6" max="120" step="1" value="48"></label><p class="sous">Un Mini-moi al mes por 2,99 €, una película cada dos meses por 2 €.</p><p class="res"><b id="o-total"></b><span>al año, sin IVA, con un millón de usuarios</span></p><p class="sous">Una estimación, no un resultado. Antes de los costes de IA y las comisiones. Mueva los controles para probar la suya.</p></div>`,
-    async joue() {
-      const t = tour, d = (ms) => attends(ms).then(() => t === tour), foule = [...document.querySelectorAll('.foule i')];
-      const compte = () => {
-        const p = +$('part').value, e = +$('panier').value, ht = 1e6 * p / 100 * e / 1.2;
-        $('o-part').textContent = nb(`${p} de cada 100`); $('o-panier').textContent = nb(euros(e)); foule.forEach((n, i) => n.classList.toggle('oui', i < p));
-        $('o-total').textContent = nb(millions(ht / 1e6));
-      };
-      $('part').oninput = $('panier').oninput = () => { reveille(); compte(); }; compte();
-      met({ ciel: 'etoiles', g: '', d: '', objet: '', air: 'lucioles', photo: null }, false); chez(''); musique('calme', .16); monde.seul = true;
-      // ceux des mois suivants attendent chacun sur son nuage, en silhouette
-      const file = Object.keys(DU_MOIS), ombre = (qui) => { const n = document.createElement('div'); n.className = 'attente-mois'; n.dataset.qui = qui; n.innerHTML = `<img src="img/${qui}-ombre.webp" alt=""><img src="img/nuage.webp" alt=""><b>${DU_MOIS[qui][0]}</b>`; return n; };
-      const range = () => couche.querySelectorAll('.attente-mois:not(.vient)').forEach((n, i) => { n.style.setProperty('--i', i); n.dataset.i = i; });
-      couche.append(...file.slice(1).map(ombre)); range();
-      const arrive = (qui) => { pose('d', qui); $('d').classList.remove('descend'); void $('d').offsetWidth; $('d').classList.add('descend'); bruit('stinger', .25); };
-      if (!await d(500)) return; arrive(file[0]);
-      const parle = (qui) => dit('d', DU_MOIS[qui][1], 3600);
-      if (!await d(1100)) return; parle(file[0]); if (CALME) return;
-      for (let k = 1; ; k++) { // un mois passe : le suivant quitte l'ombre et prend la place
-        if (!await d(5400)) return; const n = couche.querySelector('.attente-mois'); n.classList.add('vient'); range(); pose('d', '');
-        if (!await d(650)) return; n.remove(); couche.append(ombre(file[(k + 2) % 3])); range(); arrive(file[k % 3]);
-        if (!await d(1100)) return; parle(file[k % 3]);
-      }
+  { // le Super Mini-moi soulève un message et le porte à son amie ; puis les chiffres, avec le Mini-moi du mois
+    t: 'Su mensaje se convierte en un regalo.', p: 'Élodie tiene una gran noticia. El Super Mini-moi de Kilian se encarga.', b: '¿Y en cifras?',
+    joue() {
+      converse(); musique('calme', .14); met({ ciel: 'toit', g: 'elodie-ange', d: 'super', objet: '', air: '', photo: null }, false); mots(['lui', '¿Estás ahí?'], ['moi', 'Siempre. ¿Y tu examen?']); SUPER.prepare();
+      const t = tour, d = (ms) => attends(ms).then(() => t === tour); pret(true, 'Ver las cifras', chiffres);
+      (async () => {
+        if (!await d(500) || !await recoit('¡Ya está, he aprobado el examen, síííí!', t)) return; dit('g', '¡Ya está, he aprobado el examen, síííí!', 3000);
+        const m = $('msgs').lastElementChild; m.classList.add('etroit'); if (!await d(2400) || !await touche(m, t)) return; lache();
+        if (!await souleve(m, t)) return;
+        dit('g', '¡Estoy contentísima!', 2600); dire('Kilian no ha tenido que escribir nada.', 'Ha tocado el mensaje de Élodie y su Super Mini-moi se lo ha llevado con corazones. El mensaje conserva su borde dorado.');
+      })();
     },
   },
-  { // la demande : ce qu'il faut, ce que ça doit prouver ; les fenêtres s'allument une à une
-    t: '5.000 € para demostrarlo.', p: '', b: 'Ocupar mi sitio',
-    o: '<dl class="prix"><div><dt>3.000 €</dt><dd>atraer a los primeros usuarios</dd></div><div><dt>1.500 €</dt><dd>IA y alojamiento</dd></div><div><dt>500 €</dt><dd>imprevistos</dd></div></dl><ol class="marches"><li><small>En 1 mes</small><b>1.000</b>personas</li><li><small>Luego en 2 meses</small><b>10.000</b>registrados</li><li><small>Luego en 9 meses</small><b>1 millón</b>de registrados</li></ol><p class="but"><b>Nuestros objetivos: 1 año en total. Sus 5.000 € financian el primer mes y tres respuestas:</b> ¿vuelven? ¿invitan? ¿pagan?</p>' + (RECU ? `<p class="but"><b>Lo que usted recibe:</b> ${RECU}</p>` : ''),
+  { // qui est derrière : son propre Mini-moi se présente
+    t: '¿Y quién está detrás de ClikMe?', p: 'Jean‑Philippe Roth. Ha creado siete empresas tecnológicas.', b: '¿Qué pide?',
+    o: '<p class="ici">ClikMe ya está en línea: para particulares en clikme.fr, para comercios en pro.clikme.fr.</p>',
+    joue() {
+      const t = tour, d = (ms) => attends(ms).then(() => t === tour); chez(''); musique('calme', .16);
+      met({ ciel: 'couchant', g: '', d: '', objet: '', air: 'lucioles', photo: null }, false);
+      (async () => {
+        if (!await d(500)) return; met({ d: 'jp-ange' }); if (!await d(700)) return; dit('d', 'Soy Jean‑Philippe.', 3200);
+        if (!await d(3600)) return; met({ g: 'jp-demon' }); if (!await d(700)) return; dit('g', 'Yo también.', 3200);
+      })();
+    },
+  },
+  { // la demande : à quoi sert l'argent, et ce que l'investisseur reçoit
+    t: '5.000 € para demostrarlo.', p: '', b: '¿Y después?',
+    o: '<dl class="prix"><div><dt>3.000 €</dt><dd>atraer a los primeros usuarios</dd></div><div><dt>1.500 €</dt><dd>IA y alojamiento</dd></div><div><dt>500 €</dt><dd>imprevistos</dd></div></dl><p class="but"><b>Usted elige lo que recibe:</b></p><div class="recu"><p><b>Un préstamo</b>devuelto en 2 años, al 4 % anual</p><p><b>Acciones</b>el 2 % de la sociedad</p></div><p class="but">Todo se escribe y se firma antes del pago.</p>',
+    joue() {
+      const t = tour, d = (ms) => attends(ms).then(() => t === tour); chez(''); musique('calme', .16);
+      met({ ciel: 'toit', g: 'jp-demon', d: 'jp-ange', objet: '', air: '', photo: null }, false);
+      (async () => { if (!await d(900)) return; dit('g', '¿Un préstamo al 4 %?', 2800); if (!await d(3200)) return; dit('d', '¿O el 2 %?', 3600); })();
+    },
+  },
+  { // la suite : qui paie chaque étape ; les fenêtres s'allument une à une
+    t: 'Cada etapa desbloquea la siguiente.', p: '', b: 'Ocupar mi sitio',
+    o: '<ol class="paliers"><li><p><b>1.000 personas</b><small>en 1 mes</small></p><p>Sus 5.000 €. ¿Vuelven? ¿Invitan? ¿Pagan?</p></li><li><p><b>10.000 inscritos</b><small>2 meses después</small></p><p>10.000 € más en el tercer mes, si las respuestas son buenas.</p></li><li><p><b>1 millón de inscritos</b><small>9 meses después</small></p><p>Una ronda de 300.000 €, abierta al llegar a 10.000 inscritos.</p></li></ol><p class="but">Si falla una etapa, la siguiente no se abre. Son nuestros objetivos, no una garantía.</p>',
     async joue() {
       const t = tour; met({ ciel: 'ville', g: 'elodie-ange', d: 'k-vieux', grand: true, objet: '', air: '', photo: null }); chez(''); musique('calme', .16);
       const v = ville(t); if (v.calme) return v.vise(v.total); await v.pret;
@@ -715,7 +760,7 @@ const ETAPES = [
   },
   { // la fin
     t: 'Solo falta su cara.', p: 'Un selfi, y la próxima conversación es la suya.', b: 'Ocupar mi sitio',
-    o: '<p style="margin:0"><a class="whats" href="https://wa.me/33622129675?text=Hola%20Marius%2C%20acabo%20de%20ver%20ClikMe." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.2c.3-.5 1-.5 1.2 0l.6 1.3c.1.3 0 .6-.2.8l-.5.5c.5 1.1 1.4 2 2.6 2.6l.6-.6c.2-.2.5-.3.8-.2l1.3.6c.5.3.5.9.1 1.3-.6.7-1.5 1-2.4.7-2.3-.8-4.1-2.6-4.8-4.9-.2-.7.2-1.5.7-2.1z" fill="currentColor"/></svg>Hablar con Marius</a></p><p style="margin:0"><button class="lien" id="revivre">Revivir la historia</button></p><p class="petit">Élodie, Kilian y sus mensajes están aquí para la demostración. Para comercios: <a href="https://pro.clikme.fr" target="_blank" rel="noopener">pro.clikme.fr</a></p>',
+    o: '<p style="margin:0"><a class="whats" href="https://wa.me/33622129675?text=Hola%20Jean-Philippe%2C%20acabo%20de%20ver%20ClikMe." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.2c.3-.5 1-.5 1.2 0l.6 1.3c.1.3 0 .6-.2.8l-.5.5c.5 1.1 1.4 2 2.6 2.6l.6-.6c.2-.2.5-.3.8-.2l1.3.6c.5.3.5.9.1 1.3-.6.7-1.5 1-2.4.7-2.3-.8-4.1-2.6-4.8-4.9-.2-.7.2-1.5.7-2.1z" fill="currentColor"/></svg>Hablar con Jean‑Philippe</a></p><p style="margin:0"><button class="lien" id="revivre">Revivir la historia</button></p>' + (document.documentElement.lang === 'fr' ? '' : '<p class="petit">La aplicación está en francés por ahora.</p>') + '<p class="petit">Élodie, Kilian y sus mensajes están aquí para la demostración. Para comercios: <a href="https://pro.clikme.fr" target="_blank" rel="noopener">pro.clikme.fr</a></p>',
     joue() {
       const entre = () => { bruit('ding', .5); Object.assign(document.createElement('a'), { href: SA_PLACE, target: '_blank', rel: 'noopener' }).click(); };
       met({ ciel: 'couchant', g: '', d: 'kilian-ange', objet: '', air: 'lucioles', photo: null }); chez(''); musique('calme', .16); $('libre').hidden = false; $('placeb').lastElementChild.textContent = 'Su sitio';
@@ -756,7 +801,7 @@ if (chaud?.ready) chaud.ready(part); else part(chaud?.data);
 addEventListener('load', () => setTimeout(() => {
   Object.keys(PLANCHES).forEach(planche);
   if (!CALME) FILMES.forEach(decorFilme);
-  Object.keys(CORPS).filter((q) => !/^mois/.test(q)).forEach((q) => { if (!/vieux|fatigue/.test(q)) film(q + '-parle'); new Image().src = `img/${q}-calme.webp`; });
+  Object.keys(CORPS).filter((q) => !/^(mois|jp)/.test(q)).forEach((q) => { if (!/vieux|fatigue|super/.test(q)) film(q + '-parle'); new Image().src = `img/${q}-calme.webp`; });
   Object.values(CIELS).forEach((c) => { new Image().src = `img/${c.i}.jpg`; });
 }, 400));
 }

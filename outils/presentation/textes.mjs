@@ -14,7 +14,7 @@ export const lisible = (s) => {
   const t = s.trim();
   if (["ArrowRight", "ArrowLeft", "Caveat", "Fabiano", "Papi", "millón", "millones"].includes(t) || /^\.\w|\dpx/.test(t)) return false;
   if (!/\p{L}{2}/u.test(t) || /[{}#;=]|\.(webp|jpg|mp4|mp3|js)\b|gradient|\bpx\b|translate|brightness|uniform |rgba?\(|https?:/.test(t)) return false;
-  return /[àâéèêëîïôûùçœÉÀÊŒ’«»…]/.test(t) || /^\p{Lu}/u.test(t) || /\p{L}{2,} \p{L}/u.test(t);
+  return /[àâéèêëîïôûùçœÉÀÊŒ’«»…]/.test(t) || /^\p{Lu}/u.test(t) || /^(en )?\d[\d\s]*\s\p{L}{3}/u.test(t) || /\p{L}{2,} \p{L}/u.test(t);
 };
 /** Des notes de travail de `vivre.js`, jamais affichées dans la présentation : elles restent en français. */
 const MUETTES = new Set(["quoi", "appli", "aideK", "recu", "invite", "champ"]);

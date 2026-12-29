@@ -14,8 +14,8 @@ const DICO = new Map(lit("textes.txt", ici).split("\n").filter((l) => l.trim()).
 }));
 const MEMES = new Set(["ClikMe", "Élodie", "Kilian", "New York"]); // pareils dans les trois langues
 const ENTETE = {
-  en: { description: "Three minutes with Kilian and Élodie. Turn the sound on.", locale: "en_GB", bonjour: "Hello Marius, I have just seen ClikMe." },
-  es: { description: "Tres minutos con Kilian y Élodie. Active el sonido.", locale: "es_ES", bonjour: "Hola Marius, acabo de ver ClikMe." },
+  en: { description: "Three minutes with Kilian and Élodie. Turn the sound on.", locale: "en_GB", bonjour: "Hello Jean-Philippe, I have just seen ClikMe." },
+  es: { description: "Tres minutos con Kilian y Élodie. Active el sonido.", locale: "es_ES", bonjour: "Hola Jean-Philippe, acabo de ver ClikMe." },
 };
 const manque = new Set(), servis = new Set();
 const traduit = (s, langue) => {
@@ -33,7 +33,7 @@ for (const langue of ["en", "es"]) {
     const code = lit(`${f}.js`); let r = "", fin = 0;
     for (const [a, b, s, q] of chaines(code).sort((x, y) => x[0] - y[0])) { const t = traduit(s, langue); if (q !== "`" && t !== s && t.includes(q)) throw new Error(`Guillemet dans : ${t}`); r += code.slice(fin, a) + t; fin = b; }
     r += code.slice(fin);
-    writeFileSync(new URL(`${f}.${langue}.js`, page), `// Fait par outils/presentation/traduire.mjs : ne pas modifier ici.\n${r.replace(encodeURIComponent("Bonjour Marius, je viens de voir ClikMe."), encodeURIComponent(E.bonjour))}`);
+    writeFileSync(new URL(`${f}.${langue}.js`, page), `// Fait par outils/presentation/traduire.mjs : ne pas modifier ici.\n${r.replace(encodeURIComponent("Bonjour Jean-Philippe, je viens de voir ClikMe."), encodeURIComponent(E.bonjour))}`);
   }
   const html = traduit(lit("index.html"), langue)
     .replace('lang="fr"', `lang="${langue}"`).replace("presentation/fr", `presentation/${langue}`).replaceAll("apercu.jpg", `apercu-${langue}.jpg`).replace("fr_FR", E.locale)
