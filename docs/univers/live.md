@@ -35,7 +35,7 @@ se relier après une coupure. **Pas de relais** : certains réseaux refusent la 
 **Seul un vrai téléphone le dira** : iPhone, wifi contre 4G, l'écho sans écouteurs, des écouteurs Bluetooth, la chaleur et la
 batterie. Écran verrouillé ou autre appli sur iPhone : le micro est suspendu, la page prévient l'autre et essaie de revenir.
 
-## 5. Avant d'en faire une fonction
+## 5. Ce qu'il fallait avant d'en faire une fonction (fait ou réglé au § 6, sauf le relais)
 
 - un relais (TURN), pour les réseaux qui refusent : Cloudflare donne 1 000 Go par mois, puis 0,05 $ le Go ;
 - les 24 bouches de CHAQUE Mini-moi : il faut sa prise calme et une image bouche ouverte ;
@@ -45,3 +45,23 @@ batterie. Écran verrouillé ou autre appli sur iPhone : le micro est suspendu, 
 
 Refaire les images : `python3 outils/essai-live/agrandir.py <sr.onnx> <travail>`, puis
 `python3 outils/essai-live/bouches.py <travail> public/essai-live`. Vérifier : `node scripts/verifier-live-bouche.mjs`.
+
+## 6. Dans la messagerie (28 décembre 2026, demandé par le propriétaire : « met le directement dans la messagerie »)
+
+Maquette : https://claude.ai/artifact/TMMXuGb1YU6SetR9Hqc5eN. Le bouton est validé (« parfait ») : petit rond de verre, quatre traits blancs,
+**sans mot, sans couleur, sans animation**. Aussi « Se parler en live » dans le « + ».
+
+- **Le parcours** : le bouton, « Tu y vas en qui ? », la proposition arrive dans la conversation (et une notification) ; « Accepter » ou
+  « Pas maintenant » ; personne au bout de 75 s : « voulait te parler en live ». Puis les deux Mini-moi en grand, « Une question ? » (la même
+  des deux côtés), couper le micro, changer de Mini-moi, raccrocher ; signaler et ne plus être amis dans « … ».
+- **La bouche de n'importe quel Mini-moi, sans rien payer** (`mini-bouche.ts`) : le téléphone trouve une fois sa bouche, son menton et ses
+  yeux sur l'image (MediaPipe, déjà servi), les garde, puis déforme l'image au rythme de la voix (WebGL). Ni vidéo, ni IA. Lunettes noires :
+  il ne cligne pas. Pas de visage trouvé, ou pas de WebGL : il se balance, sans bouger la bouche.
+- **Le serveur** (`mini-live-serveur.ts`) range seulement la proposition dans leur conversation. Le code de la rencontre n'est donné qu'à eux
+  deux, tant que le live dure. Mêmes règles que les vocaux : amis des deux côtés, jamais un adulte avec un mineur, date de naissance connue.
+- **Ce que l'autre téléphone envoie est vérifié** : son image doit être celle d'un Mini-moi de cet ami, dans notre stockage. Elle ne passe
+  que par la liaison chiffrée entre eux deux, jamais par l'annonce.
+- Le téléphone (micro, voix, coupures, écran allumé) : `essai-live/telephone.ts`, partagé avec l'essai. L'écran : `m/live.tsx`.
+- **Pas de relais** : deux réseaux qui se refusent (souvent deux 4G) ne se rejoignent pas, et l'appli le dit (« Essayez tous les deux en
+  wifi »). « Copier les mesures » est dans « … ».
+- Vérifié par `scripts/navigateur/mini-live.mjs`, deux pages sur le même ordinateur. Pas vérifié : deux vrais téléphones, l'écho, la 4G.
