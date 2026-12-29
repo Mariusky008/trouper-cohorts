@@ -2,13 +2,14 @@
  * 🎨 LES MINI-MOI QU'ON CRÉE (`docs/univers/onglet-mini-moi.md`, `mini-crees-serveur.ts`). Le jeton de son lien suffit.
  * POST {jeton, action} : `catalogue` ; `miens` (le tiroir d'une conversation) ;
  * `verifier` {qui, geste} rend `idee`, à payer ensuite, `double`, et `nom`, `court` (ce qui s'affichera) ; ou `refus`, avec une idée à la place ; `creer` {idee} (avec ses crédits) rend `id` ;
- * `publier` {id, oui} ; `prendre` {id} (en émoticône) ; `avec-ma-tete` {id} ; `voter` {id} ; `signaler` {id} ; `envoyer` {ami, id} rend `fil` ; `dire-age` {naissance}.
+ * `publier` {id, oui} ; `prendre` {id} (en émoticône) ; `avec-ma-tete` {id} ; `voter` {id} ; `signaler` {id} ; `envoyer` {ami, id} rend `fil` ; `dire-age` {naissance} ;
+ * `concours` rend `palmares` (le dernier résultat, les gagnants d'avant).
  */
 import { NextResponse, after } from "next/server";
 import { envoyerEmoticone } from "@/lib/direct/mini-amis-serveur";
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { carnetDuLien } from "@/lib/direct/mini-clikme-serveur";
-import { voter } from "@/lib/direct/mini-concours-serveur";
+import { palmares, voter } from "@/lib/direct/mini-concours-serveur";
 import { minisOuverts } from "@/lib/direct/mini-crees";
 import { avancer, avecMaTete, cataloguePublic, miensPublics, prendreEmoticone, publier, signalerMini, verifierIdee } from "@/lib/direct/mini-crees-serveur";
 import { creerSonMini } from "@/lib/direct/mini-creation-achat-serveur";
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
       const r = await envoyerEmoticone(supabase, c, p?.ami, p?.id);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     }
+    if (action === "concours") return NextResponse.json({ ok: true, palmares: await palmares(supabase) });
     if (action === "miens") {
       const miens = await miensPublics(supabase, c);
       tourner(miens.filter((x) => x.etat === "tourne").map((x) => x.id));

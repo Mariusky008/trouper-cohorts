@@ -149,7 +149,7 @@ du 23 décembre 2026, en six lots (AL1 à AL6), il l'emporte sur `mini-clikme.md
 **Si vous touchez au Super Mini-moi** (noir et or : il quitte sa place pour soulever, casser ou singer un message de la
 conversation), lisez d'abord `docs/univers/super-mini-moi.md` : décidé le 28 décembre 2026.
 
-**Si vous touchez à l'onglet « Mini-moi » du petit ClikMe** (créer le sien pour 40 crédits avec un geste à lui, le rendre public, le catalogue,
+**Si vous touchez à l'onglet « Mini-moi » du petit ClikMe** (créer le sien pour 40 crédits avec un geste à lui, le rendre public, le catalogue qu'on fait glisser,
 les émoticônes dans les conversations, le concours du mois ; l'interrupteur `MINIS_OUVERTS`), lisez d'abord
 `docs/univers/onglet-mini-moi.md` : décidé le 28 décembre 2026.
 
