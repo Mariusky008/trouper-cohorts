@@ -145,13 +145,11 @@ Je t’ai parlé cette nuit. | I spoke to you last night. | Te hablé esta noche
 Encore une fois. | One more time. | Otra vez.
 en ligne | online | en línea
 Message | Message | Mensaje
-au choix, un prêt remboursé ou des actions de la société. Nous fixons les conditions ensemble, par écrit. | your choice of a repaid loan or shares in the company. We set the terms together, in writing. | a elegir, un préstamo que se devuelve o acciones de la empresa. Fijamos las condiciones juntos, por escrito.
 Et si mes amis ne l’ont pas ? | What if my friends don’t have it? | ¿Y si mis amigos no lo tienen?
 Kilian envoie un lien. Élodie l’ouvre, dit son prénom et son mois de naissance, et lui répond. Rien à installer, pas de compte. | Kilian sends a link. Élodie opens it, gives her first name and birth month, and replies. Nothing to install, no account. | Kilian envía un enlace. Élodie lo abre, dice su nombre y su mes de nacimiento, y le contesta. Nada que instalar, sin cuenta.
 La place d’Élodie | Élodie’s seat | El sitio de Élodie
 Tu viens ? | Coming? | ¿Vienes?
 Et si WhatsApp vous copie ? | What if WhatsApp copies you? | ¿Y si WhatsApp les copia?
-Un effet se copie. Vos Mini-moi, vos scènes et vos souvenirs à deux, eux, sont ici. | An effect can be copied. Your Mini-moi, your scenes and your shared memories live here. | Un efecto se copia. Sus Mini-moi, sus escenas y sus recuerdos a dos están aquí.
 Qu’ils essaient. | Let them try. | Que lo intenten.
 Qui l’a essayé ? | Who has tried it? | ¿Quién lo ha probado?
 Une cinquantaine de personnes. Elles ont aimé, et nous ont demandé une scène plus interactive. C’est fait : elle réagit maintenant à ce qu’on écrit. | About fifty people. They liked it, and asked us for a more interactive scene. Done: it now reacts to what you write. | Unas cincuenta personas. Les gustó y nos pidieron una escena más interactiva. Hecho: ahora reacciona a lo que se escribe.
@@ -281,12 +279,10 @@ Chiffre WhatsApp : communiqué de Facebook, février 2014. | WhatsApp figure: Fa
 Et vous, vous venez ? | How about you, coming? | Y usted, ¿se viene?
 Vous vous demandez sûrement… | You’re probably wondering… | Seguro que se pregunta…
 Et en chiffres ? | And in numbers? | ¿Y en cifras?
-Chaque mois, un nouveau Mini-moi à collectionner. | Every month, a new Mini‑moi to collect. | Cada mes, un nuevo Mini‑moi para coleccionar.
 Répondre est gratuit. On paie pour créer. | Replying is free. You pay to create. | Responder es gratis. Se paga por crear.
 Et maintenant ? | What now? | ¿Y ahora?
 Ceux qui paient | People who pay | Los que pagan
 Ce que chacun dépense par an | What each one spends a year | Lo que gasta cada uno al año
-Un Mini-moi par mois à 2,99 €, un film tous les deux mois à 2 €. | One Mini-moi a month at €2.99, one film every two months at €2. | Un Mini-moi al mes por 2,99 €, una película cada dos meses por 2 €.
 par an, hors TVA, pour un million d’utilisateurs | per year, excluding VAT, for one million users | al año, sin IVA, con un millón de usuarios
 Estimation, pas un résultat. Avant les coûts d’IA et les commissions. Bougez les curseurs pour essayer la vôtre. | An estimate, not a result. Before AI costs and commissions. Move the sliders to try your own. | Una estimación, no un resultado. Antes de los costes de IA y las comisiones. Mueva los controles para probar la suya.
 5 000 € pour le prouver. | €5,000 to prove it. | 5.000 € para demostrarlo.
@@ -294,24 +290,11 @@ Prendre ma place | Take my seat | Ocupar mi sitio
 3 000 € | €3,000 | 3.000 €
 1 500 € | €1,500 | 1.500 €
 500 € | €500 | 500 €
-1 000 | 1,000 | 1.000
-10 000 | 10,000 | 10.000
-1 million | 1 million | 1 millón
-personnes | people | personas
-inscrits | sign-ups | registrados
 faire venir les premiers utilisateurs | bringing in the first users | atraer a los primeros usuarios
 IA et hébergement | AI and hosting | IA y alojamiento
 imprévus | contingencies | imprevistos
-En 1 mois | In 1 month | En 1 mes
-Puis en 2 mois | Then in 2 months | Luego en 2 meses
-Puis en 9 mois | Then in 9 months | Luego en 9 meses
-d’inscrits | sign-ups | de registrados
-Nos objectifs : 1 an en tout. Vos 5 000 € financent le premier mois et trois réponses : | Our goals: 1 year in all. Your €5,000 funds the first month and three answers: | Nuestros objetivos: 1 año en total. Sus 5.000 € financian el primer mes y tres respuestas:
-reviennent‑elles ? invitent‑elles ? paient‑elles ? | do people come back? do they invite? do they pay? | ¿vuelven? ¿invitan? ¿pagan?
-Ce que vous recevez : | What you receive: | Lo que usted recibe:
 Il ne manque que votre tête. | The only thing missing is your face. | Solo falta su cara.
 Un selfie, et la prochaine conversation est la vôtre. | One selfie, and the next conversation is yours. | Un selfi, y la próxima conversación es la suya.
-Parler à Marius | Talk to Marius | Hablar con Marius
 Revivre l’histoire | Relive the story | Revivir la historia
 Élodie, Kilian et leurs messages sont là pour la démonstration. Côté commerçants : | Élodie, Kilian and their messages are here for the demonstration. For businesses: | Élodie, Kilian y sus mensajes están aquí para la demostración. Para comercios:
 Votre place | Your seat | Su sitio
@@ -342,3 +325,46 @@ Ce soir, 21 h | Tonight, 9 pm | Esta noche, 21 h
 Tirez le rideau | Pull the curtain | Corra la cortina
 Pas ce soir. Garde-moi une place. | Not tonight. Save me a seat. | Esta noche no. Guárdame sitio.
 Ce soir ? | Tonight? | ¿Esta noche?
+Le Mini-moi de Jean‑Philippe, en | Jean‑Philippe’s Mini-moi, as | El Mini-moi de Jean‑Philippe, de
+Un Mini-moi par mois à 3 € et huit films par an à 1,50 €. | One Mini-moi a month at €3 and eight films a year at €1.50. | Un Mini-moi al mes a 3 € y ocho películas al año a 1,50 €.
+Bientôt : un nouveau Mini-moi chaque mois. | Coming soon: a new Mini-moi every month. | Pronto: un nuevo Mini-moi cada mes.
+Copier un effet, oui. Mais WhatsApp doit rester simple pour tout le monde. Nous, nous ne faisons que ça. | Copying an effect, yes. But WhatsApp has to stay simple for everyone. This is all we do. | Copiar un efecto, sí. Pero WhatsApp tiene que seguir siendo sencillo para todos. Nosotros solo hacemos esto.
+Vos Mini-moi, vos gestes filmés et vos souvenirs à deux s’accumulent ici. Et les commerçants font entrer leurs clients : un avis laissé, un Mini-moi offert. | Your Mini-moi, your filmed gestures and your shared memories build up here. And shops bring in their customers: leave a review, get a free Mini-moi. | Sus Mini-moi, sus gestos filmados y sus recuerdos compartidos se acumulan aquí. Y los comercios traen a sus clientes: una reseña, un Mini-moi de regalo.
+Une dernière surprise ? | One last surprise? | ¿Una última sorpresa?
+Votre message devient un cadeau. | Your message becomes a gift. | Su mensaje se convierte en un regalo.
+Élodie a une grande nouvelle. Le Super Mini-moi de Kilian s’en occupe. | Élodie has big news. Kilian’s Super Mini-moi takes care of it. | Élodie tiene una gran noticia. El Super Mini-moi de Kilian se encarga.
+Tu es là ? | Are you there? | ¿Estás ahí?
+Toujours. Alors, ton exam ? | Always. So, your exam? | Siempre. ¿Y tu examen?
+Voir les chiffres | See the numbers | Ver las cifras
+C’est bon, j’ai eu mon exam, yesss ! | I did it, I passed my exam, yesss! | ¡Ya está, he aprobado el examen, síííí!
+Je suis trop contente ! | I’m so happy! | ¡Estoy contentísima!
+Kilian n’a rien eu à écrire. | Kilian didn’t have to write a thing. | Kilian no ha tenido que escribir nada.
+Il a touché le message d’Élodie, et son Super Mini-moi le lui a rapporté avec des cœurs. Le message garde son bord doré. | He tapped Élodie’s message, and his Super Mini-moi carried it back to her with hearts. The message keeps its golden edge. | Ha tocado el mensaje de Élodie y su Super Mini-moi se lo ha llevado con corazones. El mensaje conserva su borde dorado.
+Et derrière ClikMe ? | And who is behind ClikMe? | ¿Y quién está detrás de ClikMe?
+Jean‑Philippe Roth. Il a créé sept entreprises dans la tech. | Jean‑Philippe Roth. He has founded seven tech companies. | Jean‑Philippe Roth. Ha creado siete empresas tecnológicas.
+Que demande‑t‑il ? | What is he asking for? | ¿Qué pide?
+ClikMe est déjà en ligne : les particuliers sur clikme.fr, les commerçants sur pro.clikme.fr. | ClikMe is already live: for everyone on clikme.fr, for shops on pro.clikme.fr. | ClikMe ya está en línea: para particulares en clikme.fr, para comercios en pro.clikme.fr.
+Moi, c’est Jean‑Philippe. | I’m Jean‑Philippe. | Soy Jean‑Philippe.
+Moi aussi. | So am I. | Yo también.
+Et après ? | And then? | ¿Y después?
+Vous choisissez ce que vous recevez : | You choose what you receive: | Usted elige lo que recibe:
+Un prêt | A loan | Un préstamo
+remboursé en 2 ans, à 4 % par an | repaid over 2 years, at 4% a year | devuelto en 2 años, al 4 % anual
+Des actions | Shares | Acciones
+2 % de la société | 2% of the company | el 2 % de la sociedad
+Tout est écrit et signé avant le versement. | Everything is written and signed before any payment. | Todo se escribe y se firma antes del pago.
+Un prêt à 4 % ? | A loan at 4%? | ¿Un préstamo al 4 %?
+Ou 2 % de la société ? | Or 2% of it? | ¿O el 2 %?
+Chaque étape débloque la suivante. | Each step unlocks the next. | Cada etapa desbloquea la siguiente.
+1 000 personnes | 1,000 people | 1.000 personas
+en 1 mois | in 1 month | en 1 mes
+Vos 5 000 €. Reviennent‑elles ? Invitent‑elles ? Paient‑elles ? | Your €5,000. Do they come back? Do they invite? Do they pay? | Sus 5.000 €. ¿Vuelven? ¿Invitan? ¿Pagan?
+10 000 inscrits | 10,000 users | 10.000 inscritos
+2 mois plus tard | 2 months later | 2 meses después
+10 000 € de plus au 3e mois, si les réponses sont bonnes. | €10,000 more in month 3, if the answers are good. | 10.000 € más en el tercer mes, si las respuestas son buenas.
+1 million d’inscrits | 1 million users | 1 millón de inscritos
+9 mois plus tard | 9 months later | 9 meses después
+Une levée de 300 000 €, ouverte à 10 000 inscrits. | A €300,000 funding round, opened at 10,000 users. | Una ronda de 300.000 €, abierta al llegar a 10.000 inscritos.
+Une étape manquée, et la suivante ne s’ouvre pas. Ce sont nos objectifs, pas une garantie. | Miss a step, and the next one does not open. These are our goals, not a guarantee. | Si falla una etapa, la siguiente no se abre. Son nuestros objetivos, no una garantía.
+Parler à Jean‑Philippe | Talk to Jean‑Philippe | Hablar con Jean‑Philippe
+L’appli est en français pour l’instant. | The app is in French for now. | La aplicación está en francés por ahora.
