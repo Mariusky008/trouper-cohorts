@@ -162,6 +162,16 @@ for (const [nom, p] of [["petit", r], ["ordinateur", await ouvrir({ width: 1280,
   });
   vrai(pieds <= haut + 2 && fin <= bas + 1, `${nom} : quatre plats, rien ne se chevauche (${[pieds, haut, fin, bas].map(Math.round)})`);
   await vue(p, `13-${nom}`);
+  if (nom === "ordinateur") {
+    const libres = await p.evaluate(() => [".pm-cote-liste h1", ".pm-nav [data-onglet-mini=messages]"].every((x) => {
+      const e = document.querySelector(x);
+      const c = e.getBoundingClientRect();
+      return e.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2));
+    }));
+    await p.click(".pm-nav [data-onglet-mini=messages]");
+    await p.waitForSelector(".pm-cote-liste.ici");
+    vrai(libres && !(await p.locator(".tb").count()), "ordinateur : la liste et le menu restent à gauche du menu du jour, et on en sort");
+  }
 }
 const s = await ouvrir();
 await s.goto(`${BASE}/m/${SEULE}#messages`, { waitUntil: "networkidle" });

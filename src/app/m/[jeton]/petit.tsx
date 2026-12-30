@@ -824,7 +824,7 @@ export function Petit({ jeton }: { jeton: string }) {
   const table = ouvert?.quoi === "pro" ? mesPros?.tables.find((t) => t.id === ouvert.id) : undefined;
   if (table)
     return (
-      <EcranMini plein decor={moi.cle} dessus={<TableDuPro key={table.id} t={table} moi={moi.image} erreur={erreur} retour={() => ouvrir(null)} vu={() => void appel("pro-vu", { table: table.id })} prendre={async (heure) => Boolean(await appel("pro-heure", { table: table.id, heure }))} />}>
+      <EcranMini plein decor={moi.cle} nav={nav} cote={deMessages.cote} tchat="liste table sans-nav" dessus={<TableDuPro key={table.id} t={table} moi={moi.image} erreur={erreur} retour={() => ouvrir(null)} vu={() => void appel("pro-vu", { table: table.id })} prendre={async (heure) => Boolean(await appel("pro-heure", { table: table.id, heure }))} />}>
         {null}
       </EcranMini>
     );

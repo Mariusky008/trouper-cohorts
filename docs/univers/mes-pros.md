@@ -31,6 +31,7 @@ Deux menus par jour au plus, pour que les clients gardent les notifications.
 Messages a deux onglets, « Mes amis » et « Mes pros », seulement pour qui a déjà un pro. Une notification ouvre directement le menu
 (`#pro-<id>`). Il touche la cloche, voit le plat, lit le menu en grand, choisit son heure, la change ou l'annule. Le menu disparaît
 quand le service est fini.
+- **Sur un ordinateur**, la liste et le menu restent à gauche du menu du jour ou des heures libres (30 décembre 2026), comme pour les vidéos.
 
 ## 4. Qui peut écrire à qui
 

@@ -191,5 +191,7 @@ const STYLES = `
 .tb-visage{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;display:flex;justify-content:center;background:linear-gradient(#8a5a3c,#d99a6a);font-weight:800;align-items:center}
 .tb-visage img{height:200%;max-width:none;align-self:flex-start;margin-top:4%}
 .tb-erreur{position:absolute;z-index:40;left:50%;top:calc(68px + env(safe-area-inset-top));transform:translateX(-50%);margin:0;background:#fff;color:#1c1026;border-radius:20px;padding:10px 17px;font-weight:800;font-size:15px;width:max-content;max-width:88%;text-align:center}
+/* (chez le client, sur un ordinateur : « Messages » et le menu restent à gauche) */
+@media (min-width:900px){.pm-c.table~.tb{left:404px}}
 @media (prefers-reduced-motion:reduce){.tb *{animation:none!important;transition:none!important}}
 `;
