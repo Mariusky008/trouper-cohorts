@@ -1,5 +1,5 @@
 // 🌍 LA PRÉSENTATION JOUABLE (docs/presentation.md) : ses adresses répondent dans la bonne langue, hors de Google, avec leur
-// image d'aperçu ; les 14 étapes s'ouvrent sans erreur ni fichier manquant.
+// image d'aperçu ; les 16 étapes s'ouvrent sans erreur ni fichier manquant.
 //
 //   (l'app sur :3821, avec les variables de la CI)
 //   node scripts/navigateur/presentation.mjs
@@ -27,14 +27,14 @@ await Promise.all(["fr", "en", "es"].map(async (langue) => {
   page.on("response", (x) => x.status() >= 400 && x.url().startsWith(BASE) && fautes.push(`${x.status()} ${x.url()}`));
   await page.goto(`${BASE}/presentation/${langue}`);
   const titres = new Set();
-  for (let k = 0; k < 14; k++) {
+  for (let k = 0; k < 16; k++) {
     await page.evaluate((n) => document.querySelectorAll("#pas button")[n].click(), k);
     await page.waitForTimeout(500);
     titres.add(await page.textContent("#titre"));
     const large = await page.evaluate(() => [document.documentElement.scrollWidth > innerWidth + 1, document.getElementById("aller").scrollWidth - document.getElementById("aller").clientWidth > 2]);
     if (large.some(Boolean)) fautes.push(`étape ${k + 1} : ça déborde`);
   }
-  ok(titres.size === 14 && !fautes.length, `${langue} : les 14 étapes s'ouvrent ${fautes.join(" · ")}`);
+  ok(titres.size === 16 && !fautes.length, `${langue} : les 16 étapes s'ouvrent ${fautes.join(" · ")}`);
 }));
 await nav.close();
 console.log(echecs ? `\n${echecs} échec(s)` : "\nTout est bon.");

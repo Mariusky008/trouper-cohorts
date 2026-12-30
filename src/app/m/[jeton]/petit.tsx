@@ -37,6 +37,7 @@ import { AvoirDesCredits, Boutique, STYLES_SOLDE, Solde, pourPrendre, useMesCred
 import { enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { IlEstAToi, JeReviens, Payer, PourRire, jusqua } from "./ouvrir";
 import { Naissance } from "./naissance";
+import { PlaceAmi } from "./place-ami";
 import { Inviter, MonBillet, OuvrirUnCadenas } from "./places";
 import { AccueilCreer, QuiSurLaScene, Vendre, type Rappel } from "./creer";
 import { Studio, UnSouvenir, type Depart } from "./scene";
@@ -46,7 +47,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Onglet = "jouer" | "messages" | "minis" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton }: { jeton: string }) {
@@ -526,12 +527,13 @@ export function Petit({ jeton }: { jeton: string }) {
         <AvoirDesCredits jeton={jeton} credits={credits} ilFaut={ouvert.ilFaut} pour={ouvert.pour} retour={() => ouvrir(ouvert.apres)} recu={setCredits} />
       </EcranMini>
     );
+  if (ouvert?.quoi === "place-ami" && c.placeAmi) return <PlaceAmi c={c} fini={() => apresLui("messages")} />;
   if (ouvert?.quoi === "ouvert")
     return (
       <IlEstAToi
         c={c}
         role={ouvert.role}
-        ecrire={() => apresLui("messages")}
+        ecrire={() => (ouvert.role === "normal" && c.placeAmi ? ouvrir({ quoi: "place-ami" }) : apresLui("messages"))}
         voir={() => {
           apresLui("jouer");
           setQuiSurScene(true);
@@ -690,6 +692,7 @@ export function Petit({ jeton }: { jeton: string }) {
     ouvrir: ouvrirFil,
     voirReponse: (id: string) => ouvrir({ quoi: "reponse", id }),
     voirDemande: (id: string) => ouvrir({ quoi: "demande", id }),
+    donnerSaPlace: () => ouvrir({ quoi: "place-ami" }),
     ecrire: () => {
       ouvrir(null);
       setOnglet("messages");

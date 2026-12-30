@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { metaPartage } from "@/lib/og/partage";
 import { codeDansTexte, codeLisible, miniAllumee } from "@/lib/direct/mini-clikme";
 import { venteMiniOuverte } from "@/lib/direct/mini-achat-serveur";
+import { offrePremiers } from "@/lib/direct/mini-premiers-serveur";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Entree } from "./entree";
 
 export const dynamic = "force-dynamic";
@@ -19,5 +21,8 @@ export default async function Page({ searchParams }: Props) {
   if (!miniAllumee()) notFound();
   // (🎁 le lien envoyé par le propriétaire porte son code)
   const { code } = await searchParams;
-  return <Entree vente={venteMiniOuverte()} code={typeof code === "string" ? codeLisible(codeDansTexte(code)) : ""} />;
+  const lisible = typeof code === "string" ? codeLisible(codeDansTexte(code)) : "";
+  // (🥇 les 50 premiers : son code passe d'abord, il ne prend la place de personne)
+  const offre = lisible ? null : await offrePremiers(createAdminClient()).catch(() => null);
+  return <Entree vente={venteMiniOuverte()} code={lisible} offre={offre?.reste ? offre : null} />;
 }

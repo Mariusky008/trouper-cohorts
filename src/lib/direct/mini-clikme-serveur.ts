@@ -18,7 +18,7 @@ import { FICHIERS_MOUVEMENTS, mouvementsPublics } from "./mini-mouvement-serveur
 import { mesGestes, oublierGestes, oublierVols } from "./mini-gestes-serveur";
 import { FICHIERS_SUPER, oublierAttente, pouvoirsPublics } from "./mini-super-serveur";
 import { FICHIERS_VIVANT, aFilmer, filmable, oublierVie, seFilme, viesPubliques } from "./mini-vivant-serveur";
-import { TOUS_LES_ROLES, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
+import { codeLisible, TOUS_LES_ROLES, droitsDe, droitsMouvement, fabriqueEnCours, ideeMini, ID_MINI, JETON_MINI, estRoleMini, prenomMini, villeValide, type Carnet, type CarnetPublic, type RoleMini, type Souvenir } from "./mini-clikme";
 import { rirePublic, sansEssaiFini } from "./mini-rire-serveur";
 import { oublierNotif } from "./mini-notif-serveur";
 import { oublierPros } from "./mes-pros-serveur";
@@ -33,6 +33,7 @@ import { telValide, type AvisClient } from "./serie-pro-avis";
 import { avisDuClientParId, dossierAvisClient, dossierAvis, marquerCarnet, retirerAvis } from "./serie-pro-avis-serveur";
 import type { Serie } from "./serie-pro";
 import { amisPublics, oublierAmis } from "./mini-amis-serveur";
+import { codePris } from "./mini-codes-serveur";
 import { demandesPubliques, oublierFigurant, rangerFigurant } from "./mini-figurant-serveur";
 import { venteMiniOuverte } from "./mini-achat-serveur";
 import { albumPublic } from "./mini-album-serveur";
@@ -159,6 +160,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
   const chez = c.commerces.at(-1);
   const [vies, bouton, album, lettres, places, billet, photo, revenir, amis, demandes, mouvements] = await Promise.all([viesPubliques(supabase, c), filmable(supabase, c), albumPublic(supabase, c), lettresPubliques(supabase, c), placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c), amisPublics(supabase, c), demandesPubliques(supabase, c), mouvementsPublics(supabase, c)]);
   const [gestes, pouvoirs] = await Promise.all([mesGestes(supabase, c), pouvoirsPublics(supabase, c)]);
+  const placeAmi = c.premier?.ami && !(await codePris(supabase, c.premier.ami).catch(() => true)) ? codeLisible(c.premier.ami) : "";
   const { cles, de: cleDe } = clesDe(c, places);
   const souvenirs = await Promise.all(
     [...c.souvenirs]
@@ -166,7 +168,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, gestes, pouvoirs, minis: minisOuverts(c), rire: await rirePublic(supabase, c), roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, cles, cleDe, droits: droitsDe(c), seFabriquent: fabriqueEnCours(c) ? (c.enCours?.roles ?? []).filter((r) => !c.roles[r]) : [], mouvements, droitsMouvement: droitsMouvement(c), album, lettres, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, gestes, pouvoirs, minis: minisOuverts(c), rire: await rirePublic(supabase, c), roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, placeAmi, cles, cleDe, droits: droitsDe(c), seFabriquent: fabriqueEnCours(c) ? (c.enCours?.roles ?? []).filter((r) => !c.roles[r]) : [], mouvements, droitsMouvement: droitsMouvement(c), album, lettres, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */

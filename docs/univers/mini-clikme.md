@@ -142,6 +142,9 @@ son Démon**, avec un seul selfie : trois images, ≈ 0,15 $.
   appuie sur « Leur offrir » ; rien ne se fabrique avant que chacun les ouvre (`mini-trio-serveur.ts`).
 - Le code : `TRIO`, `lotDe`, `nomLot` (`mini-clikme.ts`), `fabriquerRoles` (`mini-places-serveur.ts`).
 
+**Offert aux 50 premiers (29 décembre 2026)** : tant qu'il reste une place, l'entrée de `/m` donne le trio sans écran de paiement, puis une place
+pour un ami. Tout est dans `docs/accueil.md`, « 29 décembre 2026 » (`CLIKME_PREMIERS`, `0` pour l'arrêter).
+
 ### 3.12 Les Mini-moi pour rire (26 décembre 2026)
 
 Quatre de plus, à part des six, dans la galerie : « Moi à 80 ans » (en survêtement : lunettes, nœud papillon et canne sont refusés par

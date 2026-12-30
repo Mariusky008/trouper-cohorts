@@ -115,3 +115,17 @@ if (/(^|; )clikme_minis=1/.test(document.cookie)) un('.cree').hidden = false;
   v.onended = () => f.classList.add('fini'); un('.rejoue', f).onclick = lance; un('.partage', f).onclick = () => f.classList.add('partage'); un('.feuille', f).onclick = () => f.classList.remove('partage');
   quandVu(f, lance, () => v.pause(), .6);
 }
+
+{ // 🥇 6. Les 50 premiers : leur trio est offert, tant qu'il reste des places. Sans réponse, le prix reste.
+  const met = ({ total, reste }) => {
+    if (!(reste > 0)) return;
+    const p = un('.premiers');
+    un('.prix span', p).textContent = `aux ${total} premiers, puis 2,99 €`;
+    un('.places', p).innerHTML = Array.from({ length: total }, (_, i) => `<svg viewBox="0 0 24 26"${i < total - reste ? ' class="pris"' : ''}><circle cx="12" cy="8" r="6"/><path d="M2 25c0-7 4-9.5 10-9.5S22 18 22 25z"/></svg>`).join('');
+    un('.compte', p).textContent = `Il reste ${reste} place${reste > 1 ? 's' : ''} sur ${total}.`;
+    un('[data-offrir]').textContent = 'Et tu reçois une deuxième place, pour l’ami de ton choix.';
+    un('[data-prendre]').textContent = 'Prendre ma place offerte';
+    un('[data-prix]').hidden = true; p.hidden = false;
+  };
+  fetch('/api/mini/premiers').then((r) => r.json()).then(met).catch(() => {});
+}

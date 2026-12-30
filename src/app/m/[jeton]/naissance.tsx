@@ -9,14 +9,17 @@ import { costume, nomLot, type CarnetPublic } from "@/lib/direct/mini-clikme";
 import { appelMini } from "../appel";
 import { EcranMini, LeTrio, SurLeSocle } from "../ecrans";
 import { MonSelfie, garderSelfie, selfieGarde } from "../selfie";
+import { resteEnMots, useOffre } from "../premiers";
 import { Payer, acheterLePremier } from "./ouvrir";
 
 export function Naissance({ c, jeton, ne, effacer }: { c: CarnetPublic; jeton: string; ne: (c: CarnetPublic) => void; effacer: () => void }) {
   const [attente, setAttente] = useState("");
   const [erreur, setErreur] = useState("");
   const [selfie, setSelfie] = useState("");
+  const [sansPlace, setSansPlace] = useState(false);
   const role = c.droits[0] ?? c.role;
   const paye = c.droits.length > 0;
+  const offre = useOffre();
   const fabriquer = useCallback(
     async (image: string) => {
       setErreur("");
@@ -45,6 +48,35 @@ export function Naissance({ c, jeton, ne, effacer }: { c: CarnetPublic; jeton: s
     return () => window.clearTimeout(t);
   }, [paye, fabriquer]);
 
+  // (🥇 il était parti avant de payer : tant qu'il reste des places offertes, il n'a rien à payer)
+  if (!paye && !offre) return <EcranMini>{null}</EcranMini>;
+  if (!paye && offre?.reste && !sansPlace)
+    return (
+      <EcranMini attente={attente} erreur={erreur}>
+        <LeTrio images={{}} dit="On t’attend !" hauteur={210} />
+        <h1 style={{ marginTop: 18 }}>Toi, ton Ange et ton Démon</h1>
+        <p className="pm-sous">{`Offerts aux ${offre.total} premiers. ${resteEnMots(offre)}`}</p>
+        <div className="pm-pousse" />
+        <button
+          type="button"
+          className="pm-btn"
+          onClick={() => {
+            setErreur("");
+            setAttente("On te garde ta place…");
+            void appelMini<{ carnet: CarnetPublic }>({ jeton, action: "place-offerte" }).then((r) => {
+              setAttente("");
+              if (r.erreur === undefined && r.carnet) return ne(r.carnet);
+              setErreur(r.erreur ?? "Ça n’a pas marché. Réessaie.");
+              // (plus de place, pour lui ou pour tous : le prix)
+              if (r.erreur !== undefined && (r.statut === 409 || r.statut === 429)) setSansPlace(true);
+            });
+          }}
+          data-place-offerte
+        >
+          Prendre ma place offerte
+        </button>
+      </EcranMini>
+    );
   if (!paye)
     return (
       <Payer

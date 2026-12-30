@@ -290,7 +290,7 @@ const aVoir = (r: ReponsePublique) => r.texte === null || r.nouveaux > 0;
 /** Combien de conversations ont du nouveau : la pastille du menu. */
 export const aLire = (c: CarnetPublic) => c.amis.reduce((n, a) => n + a.nouveaux, 0) + c.demandes.filter((d) => d.etat === "attente").length + c.lettres.reponses.filter(aVoir).length;
 
-type VersMessages = { ouvrir: (a: AmiPublic) => void; voirReponse: (id: string) => void; voirDemande: (id: string) => void; ecrire: () => void };
+type VersMessages = { ouvrir: (a: AmiPublic) => void; voirReponse: (id: string) => void; voirDemande: (id: string) => void; ecrire: () => void; /** 🥇 la place à offrir à un ami */ donnerSaPlace: () => void };
 /** Toutes ses conversations, la plus récente en haut. */
 const lignesDe = (c: CarnetPublic, { ouvrir, voirReponse, voirDemande }: VersMessages) =>
   [
@@ -330,6 +330,11 @@ export function MesConversations({ c, boutons, actif, ici, onglets, pros, ...ver
       <h1 className="pm-titre">Messages</h1>
       {onglets}
       <div className="pm-caps">{boutons}</div>
+      {c.placeAmi ? (
+        <button type="button" className="pm-pilule" style={{ alignSelf: "stretch", justifyContent: "center" }} onClick={vers.donnerSaPlace} data-donner-sa-place>
+          Un trio à offrir à un ami
+        </button>
+      ) : null}
       {lignes.length > SANS_CHERCHER ? (
         <label className="pm-chercher pm-verre">
           <Trace t="louche" taille={19} />
