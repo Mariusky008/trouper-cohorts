@@ -23,7 +23,7 @@ type Supabase = ReturnType<typeof createAdminClient>;
 type Resultat<T> = T | { erreur: string; statut: number };
 /** `credits` : il offre des secondes de film (`mini-credits-serveur.ts`), pas un Mini-moi ; `pro` : il est pour un commerçant (`serie-pro-codes.ts`) ; `places` : combien de personnes peuvent s'en servir (rien : une seule) */
 type Code = { le: string; pour: string; credits?: number; pro?: OffrePro; places?: number; /** 🥇 la place que l'un des 50 premiers donne à un ami : lui (son carnet) */ ami?: string };
-type Pris = { le: string; annule?: boolean; carnet?: string; prenom?: string; ville?: string; quoi?: string };
+type Pris = { le: string; annule?: boolean; carnet?: string; prenom?: string; ville?: string; quoi?: string; /** 🥇 donnée dans une conversation : le cadeau qui la remplace */ commande?: string };
 export type CodeVu = Code & { code: string; pris: Pris | null; /** ceux qui s'en sont servis, pour un code à plusieurs */ servis: Pris[] };
 
 const CODES = "mini/_codes";
@@ -78,6 +78,10 @@ export async function codePourUnAmi(supabase: Supabase, de: string): Promise<str
   const code = unCode();
   if (!(await ecrireJson(supabase, `${CODES}/${code}.json`, { le: new Date().toISOString(), pour: "", ami: de }))) throw new Error("code refusé par le stockage");
   return code;
+}
+/** 🥇 Il la donne dans une conversation (`mini-cadeau-serveur.ts`) : elle ne sert plus ailleurs. `false` : elle a déjà servi. */
+export async function donnerSaPlace(supabase: Supabase, code: string, x: { commande: string; prenom: string }): Promise<boolean> {
+  return (await prendre(supabase, code, { le: new Date().toISOString(), ...x })) || (await lirePris(supabase, code))?.commande === x.commande;
 }
 export const effacerCode = (supabase: Supabase, code: string) => depotDans(supabase, CODES).effacer(`${code}.json`);
 export const codePris = async (supabase: Supabase, code: string) => (await lirePris(supabase, code)) !== null;

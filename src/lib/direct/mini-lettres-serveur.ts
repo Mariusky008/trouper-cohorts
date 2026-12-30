@@ -31,7 +31,7 @@ import { motsDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
 import { joindreAilleurs } from "./salons-ouverts";
-import { cadeauEnAttente, cadeauOuvert, cadeauPris, motDuCadeau, offrirEnCredits, verifierCadeau, type Cadeau } from "./mini-cadeau-serveur";
+import { cadeauEnAttente, cadeauOuvert, cadeauPris, motDuCadeau, offrirEnCredits, offrirSaPlace, verifierCadeau, type Cadeau } from "./mini-cadeau-serveur";
 import { abonneDeLaLettre, abonnerMini, apres, corpsDuMot, oublierNotif, pieceEnMots, prevenirMini } from "./mini-notif-serveur";
 import type { Moment } from "./mini-videos";
 import { momentRecu } from "./mini-videos-serveur";
@@ -310,13 +310,14 @@ async function etatCadeau(supabase: Supabase, c: Carnet, x: Envoyee, r: Reponse)
   // (il a répondu depuis le téléphone de celui qui lui écrit : ce Mini-moi-là n'est pas le sien)
   return x.lue && (!r.carnet || r.carnet === c.id) && MONDE_OUVERT && cadeauOuvert() && fichiersEntre(majeur(c), r.majeur) === "oui" ? "possible" : "non";
 }
-/** 🪙 Il le lui offre, avec ses crédits : le code se range avec la lettre, et l'ami est prévenu, une fois. */
-export async function offrirSonMiniMoi(supabase: Supabase, c: Carnet, id: unknown): Promise<{ ok: true } | Refus> {
+/** 🪙 Il le lui offre, avec ses crédits, ou `gratuit` (🥇 la place qu'il a à donner) : le code se range avec la lettre, et l'ami est prévenu, une fois. */
+export async function offrirSonMiniMoi(supabase: Supabase, c: Carnet, id: unknown, gratuit = false): Promise<{ ok: true } | Refus> {
   const x = (await lireAvantDEcrire(supabase, c.id)).envoyees.find((y) => y.e === id);
   const r = x ? await lireReponse(supabase, x.e) : null;
   if (!x?.lue || !r || r.ferme || r.efface || r.amis) return FINIE;
   if ((await etatCadeau(supabase, c, x, r)) !== "possible") return { erreur: x.cadeau?.code ? "Tu le lui as déjà offert." : "Ce n’est pas possible ici.", statut: 409 };
-  const p = await offrirEnCredits(supabase, c, x.e);
+  const p = gratuit ? await offrirSaPlace(supabase, c, x.e, r.prenom) : await offrirEnCredits(supabase, c, x.e);
+  if (!p && gratuit) return { erreur: "Ton Mini-moi gratuit a déjà été offert.", statut: 409 };
   if (!p) return { erreur: "Il te manque des crédits.", statut: 402 };
   const miennes = await lireAvantDEcrire(supabase, c.id);
   if (miennes.envoyees.some((y) => y.e === x.e && !y.cadeau?.code)) {

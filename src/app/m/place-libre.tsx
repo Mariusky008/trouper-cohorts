@@ -89,7 +89,7 @@ export function PrendreMaPlace({ de, image, code, fermer, partir }: { /** celui 
 }
 
 /** Chez celui qui lui écrit : l'inviter, ou lui offrir son Mini-moi. `offrir` rend les mots à montrer, ou rien : c'est offert. */
-export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, inviter, caisse, offrir, fermer }: { /** ce qui l'a ouverte : sa place, un film, un geste à deux */ pour: PourVenir; prenom: string; cadeau: EtatCadeau; /** il en a un, sans être encore son ami */ dejaMini: boolean; /** WhatsApp s'est déjà ouvert pour l'inviter */ invite: boolean; /** son lien, pour le lui renvoyer */ lien: string; inviter: () => void; /** 🪙 ses crédits ; `null` : pas encore lus */ caisse: { solde: number | null; enAvoir: () => void }; offrir: () => Promise<string>; fermer: () => void }) {
+export function GarderSaPlace({ pour, prenom, cadeau, gratuit, dejaMini, invite, lien, inviter, caisse, offrir, fermer }: { /** ce qui l'a ouverte : sa place, un film, un geste à deux */ pour: PourVenir; prenom: string; cadeau: EtatCadeau; /** 🥇 il lui reste le trio gratuit d'un des 50 premiers, à donner à un ami */ gratuit: boolean; /** il en a un, sans être encore son ami */ dejaMini: boolean; /** WhatsApp s'est déjà ouvert pour l'inviter */ invite: boolean; /** son lien, pour le lui renvoyer */ lien: string; inviter: () => void; /** 🪙 ses crédits ; `null` : pas encore lus */ caisse: { solde: number | null; enAvoir: () => void }; offrir: (gratuit: boolean) => Promise<string>; fermer: () => void }) {
   const offre = useOffre();
   const [paye, setPaye] = useState(false);
   const [part, setPart] = useState(false);
@@ -101,19 +101,14 @@ export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, in
         {lien ? <LuiDire texte={`Je t’offre ton Mini-moi, ta place t’attend : ${lien}`} mot={`Le dire à ${prenom}`} /> : null}
       </Feuille>
     );
+  const solde = caisse.solde;
   if (paye) {
-    const solde = caisse.solde;
-    const assez = solde !== null && solde >= CREDITS_MINI;
+    const assez = gratuit || (solde !== null && solde >= CREDITS_MINI);
     return (
       <Feuille titre={`Offrir son Mini-moi à ${prenom}`} fermer={fermer} data-garder-sa-place="payer">
         <p className="pm-sous">
-          {enCreditsEtEuros(CREDITS_MINI)}. {solde === null ? "" : assez ? `Tu en as ${solde}, il t’en restera ${solde - CREDITS_MINI}.` : `Tu en as ${solde}, il t’en manque ${CREDITS_MINI - solde}.`}
+          {gratuit ? "C’est gratuit, et c’est le seul que tu peux offrir ainsi." : `${enCreditsEtEuros(CREDITS_MINI)}. ${solde === null ? "" : assez ? `Tu en as ${solde}, il t’en restera ${solde - CREDITS_MINI}.` : `Tu en as ${solde}, il t’en manque ${CREDITS_MINI - solde}.`}`}
         </p>
-        {offre?.reste ? (
-          <p className="pm-sous" data-offre-ouverte>
-            En ce moment, c’est offert aux {offre.total} premiers. {resteEnMots(offre)} Tu peux d’abord l’inviter.
-          </p>
-        ) : null}
         {erreur ? (
           <p className="pm-erreur" role="alert" style={{ margin: 0 }}>
             {erreur}
@@ -122,35 +117,45 @@ export function GarderSaPlace({ pour, prenom, cadeau, dejaMini, invite, lien, in
         <button
           type="button"
           className="pm-btn"
-          disabled={solde === null || part}
+          disabled={(!gratuit && solde === null) || part}
           onClick={() => {
             if (!assez) return caisse.enAvoir();
             setErreur("");
             setPart(true);
-            void offrir().then((refus) => {
+            void offrir(gratuit).then((refus) => {
               setPart(false);
               setErreur(refus);
             });
           }}
-          data-payer-cadeau={assez ? "credits" : "en-avoir"}
+          data-payer-cadeau={gratuit ? "gratuit" : assez ? "credits" : "en-avoir"}
         >
-          {part ? "Un instant…" : solde === null || assez ? `Offrir pour ${enCredits(CREDITS_MINI)}` : "Avoir des crédits"}
+          {part ? "Un instant…" : gratuit ? "Offrir gratuitement" : solde === null || assez ? `Offrir pour ${enCredits(CREDITS_MINI)}` : "Avoir des crédits"}
         </button>
       </Feuille>
     );
   }
+  // (🥇 tant qu'il reste des places offertes, son ami n'a qu'à venir : rien à payer pour lui)
+  const places = !gratuit && !dejaMini && offre?.reste ? offre : null;
   return (
     <Feuille titre={pour === "film" ? `Un film avec ${prenom}` : pour === "geste" ? "Ça se joue à deux" : `Faire venir ${prenom}`} fermer={fermer} data-garder-sa-place="inviter" data-pour={pour}>
       <p className="pm-sous">
         {pour === "film" ? `${SECONDES} secondes, vous deux dedans, dès ${enEuros(creditsDuFilm("normale"))}. ` : ""}
         {dejaMini ? `${prenom} a déjà un Mini-moi : il ne manque que « Devenir amis », dans votre conversation, sur son téléphone.` : pour === "place" ? "Pour s’asseoir là, il faut un Mini-moi : un selfie suffit." : "Il faut d’abord son Mini-moi."}
       </p>
+      {places ? (
+        <p className="pm-gratuit" data-places-gratuites={places.reste}>
+          C’est gratuit en ce moment. {resteEnMots(places)}
+        </p>
+      ) : null}
       {/* (rien ne part sans lui : WhatsApp s'ouvre avec le message prêt, il le relit et l'envoie) */}
-      <LuiDire texte={lien ? `Viens t’asseoir à côté de moi sur ClikMe, ta place t’attend : ${lien}` : "Viens t’asseoir à côté de moi sur ClikMe ! Rouvre le lien que je t’avais envoyé, ta place t’attend."} mot={invite ? "Relancer par WhatsApp" : `${dejaMini ? "Le dire" : "L’inviter"} par WhatsApp`} faire={inviter} />
-      {cadeau === "possible" ? (
-        <button type="button" className="pm-btn b" onClick={() => setPaye(true)} data-offrir>
-          Lui offrir son Mini-moi, {enCreditsEtEuros(CREDITS_MINI)}
-        </button>
+      <LuiDire texte={lien ? `Viens t’asseoir à côté de moi sur ClikMe, ta place t’attend${places ? `, et ton Mini-moi est offert aux ${places.total} premiers` : ""} : ${lien}` : "Viens t’asseoir à côté de moi sur ClikMe ! Rouvre le lien que je t’avais envoyé, ta place t’attend."} mot={invite ? "Relancer par WhatsApp" : `${dejaMini ? "Le dire" : "L’inviter"} par WhatsApp`} faire={inviter} />
+      {cadeau === "possible" && !places ? (
+        <>
+          <button type="button" className="pm-btn b" disabled={!gratuit && !offre} onClick={() => setPaye(true)} data-offrir={gratuit ? "gratuit" : "credits"}>
+            Lui offrir son Mini-moi, {gratuit ? "gratuit" : enCreditsEtEuros(CREDITS_MINI)}
+          </button>
+          {gratuit ? <p className="pm-gratuit">Il t’en reste un gratuit à offrir.</p> : solde ? <p className="pm-gratuit" data-mes-credits>Tu as {enCredits(solde)}.</p> : null}
+        </>
       ) : null}
     </Feuille>
   );
@@ -185,6 +190,7 @@ export const STYLES_PLACE = `
 .pm-la-place .ferme{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .pm-la-place h2{padding:0 34px;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .pm-la-place .pm-sous{margin:0;text-align:center;text-wrap:balance}
+.pm-la-place .pm-gratuit{margin:0;text-align:center;text-wrap:balance;color:#ffe27a;font:800 15px/1.35 var(--pm-texte),sans-serif}
 .pm-la-place .pm-btn{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;text-decoration:none}
 .pm-la-place .etapes{display:flex;justify-content:center;gap:10px;margin:4px 0;padding:0;list-style:none}
 .pm-la-place .etapes li{flex:1;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:8px;font:800 14px/1.2 var(--pm-texte),sans-serif;text-align:center}

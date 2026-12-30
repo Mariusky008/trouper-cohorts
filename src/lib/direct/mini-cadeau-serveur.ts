@@ -9,7 +9,7 @@ import { MARQUE } from "@/lib/marque";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { SEAU_FIGURINES, lireJson } from "./ma-figurine-serveur";
 import { CREDITS_MINI, codeLisible, deQui, type Carnet } from "./mini-clikme";
-import { codePris, codeOffert, unCode } from "./mini-codes-serveur";
+import { codePris, codeOffert, donnerSaPlace, unCode } from "./mini-codes-serveur";
 import { payerUneFois } from "./mini-credits-serveur";
 import { boursesDe, creditsDe } from "./mini-film-serveur";
 import { venteMiniOuverte } from "./mini-achat-serveur";
@@ -39,6 +39,19 @@ export async function offrirEnCredits(supabase: Supabase, c: Carnet, lettre: str
   const commande = `credits-${lettre}`;
   await creditsDe(supabase, c);
   if (!(await payerUneFois(supabase, boursesDe(c), `cadeau-${lettre}`, CREDITS_MINI))) return null;
+  const code = await leCode(supabase, commande);
+  await codeOffert(supabase, code, c.prenom);
+  return { commande, code };
+}
+/**
+ * 🥇 Sans rien payer : la place qu'un des 50 premiers donne à un ami (`mini-premiers-serveur.ts`) devient le cadeau de cette conversation.
+ * Son lien d'avant ne sert plus. Reprise après une coupure, la même conversation retrouve son code ; `null` : elle a déjà servi ailleurs.
+ */
+export async function offrirSaPlace(supabase: Supabase, c: Carnet, lettre: string, prenom: string): Promise<{ commande: string; code: string } | null> {
+  const place = c.premier?.ami;
+  if (!place) return null;
+  const commande = `place-${lettre}`;
+  if (!(await donnerSaPlace(supabase, place, { commande, prenom }))) return null;
   const code = await leCode(supabase, commande);
   await codeOffert(supabase, code, c.prenom);
   return { commande, code };

@@ -5,7 +5,7 @@
  * (MC3) `places` (trois places prêtes) ; `place-envoyee` {place} ; `comptoir` {comptoir} ; `ouvrir` {role} (un cadenas gagné).
  * (🎬 § 21) `film` {ami, idee, haute} ; (🪙 § 22) `acheter-credits` {ami, credits, accord, renonce} rend la page de paiement ; `code-credits` {ami, code}.
  * (📅 § 22 bis) `s-abonner` {ami, formule, accord, renonce} et `changer-carte` rendent une page de Stripe ; `mon-abonnement`, `arreter-abonnement` {arrete}.
- * (🎁 § 25) `offrir` {id} : son Mini-moi, à un ami sans compte, pour 12 crédits. (🪙 § 22 ter) `mes-credits` ; `prendre` {role, tous} : payé avec ses crédits.
+ * (🎁 § 25) `offrir` {id} : son Mini-moi, à un ami sans compte, pour 12 crédits, ou {gratuit} avec la place qu'un des 50 premiers donne à un ami. (🪙 § 22 ter) `mes-credits` ; `prendre` {role, tous} : payé avec ses crédits.
  * (MC4) `acheter` {role, renonce, accord} rend la page de paiement du trio ; `utiliser-code` {role, code} : offert (`mini-codes-serveur.ts`).
  * (MC5) `preter` {role, oui} ; `demander` {ami, role} ; `fil` {ami} ; `mot` {ami, texte} ; `envoyer-scene` {ami, image} ; `surprise` {place, textes, role, amis, image} ;
  * `voir-surprise` et `retirer-surprise` {surprise} ; `quitter-ami` {ami}.
@@ -305,7 +305,7 @@ export async function POST(request: Request) {
     } else if (action === "offrir") {
       // (une page ouverte avant le 28 décembre 2026 annonce encore 2,99 € : on ne lui prend pas ses crédits)
       if (p?.accord !== undefined) return non("Les prix ont changé. Recharge la page, puis réessaie.");
-      const r = await offrirSonMiniMoi(supabase, c, p?.id);
+      const r = await offrirSonMiniMoi(supabase, c, p?.id, p?.gratuit === true);
       if ("erreur" in r) return non(r.erreur, r.statut);
     } else if (action === "film") {
       // (une page ouverte avant le 28 décembre 2026 demande encore des secondes, à l'ancien prix)

@@ -813,6 +813,7 @@ export function Petit({ jeton }: { jeton: string }) {
         {...deMessages}
         email={Boolean(c.compte.email)}
         x={reponse}
+        gratuit={Boolean(c.placeAmi)}
         brouillon={ouvert?.quoi === "reponse" ? ouvert.brouillon : undefined}
         moment={ouvert?.quoi === "reponse" ? ouvert.moment : undefined}
         matin={ouvert?.quoi === "reponse" ? ouvert.matin : undefined}

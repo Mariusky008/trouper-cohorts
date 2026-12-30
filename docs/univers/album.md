@@ -693,6 +693,9 @@ assis**, des rayons qui tombent dessus, son prénom dans le coton, et un petit b
 
 **Le cadeau** : 12 crédits (§ 22 ter ; 2,99 € par Stripe jusqu'au 28 décembre 2026). Payé, un code gratuit est créé et rangé avec la lettre ; l'ami n'a rien à taper.
 
+- **Ce qui est gratuit passe avant** (30 décembre 2026, demandé par le propriétaire), dans la feuille « Faire venir Léo » : il lui reste le trio gratuit
+  des 50 premiers à donner → « Lui offrir son Mini-moi, gratuit » (`offrir` {gratuit}, la place devient le cadeau de la conversation) ; sinon, il reste des
+  places parmi les 50 → « C'est gratuit en ce moment », et le bouton payant s'efface ; sinon, les 12 crédits, avec combien il en a.
 - Jamais entre un adulte et un mineur, ni à qui a déjà un Mini-moi, ni deux fois.
 - Remboursé sous 14 jours s'il n'a pas servi, **à la main** : annuler le code dans `/admin/humain/codes`, puis rembourser dans Stripe.
 - L'e-mail de confirmation porte le code : si la conversation s'efface, le cadeau n'est pas perdu.
