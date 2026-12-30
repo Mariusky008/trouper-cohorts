@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { metaPartage } from "@/lib/og/partage";
 import { JETON_MINI, miniAllumee } from "@/lib/direct/mini-clikme";
+import { VERSION_EN_LIGNE } from "@/lib/direct/mini-version";
 import { Petit } from "./petit";
 
 export const dynamic = "force-dynamic";
@@ -22,5 +23,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { jeton } = await params;
   if (!miniAllumee() || !JETON_MINI.test(jeton)) notFound();
-  return <Petit jeton={jeton} />;
+  return <Petit jeton={jeton} version={VERSION_EN_LIGNE} />;
 }

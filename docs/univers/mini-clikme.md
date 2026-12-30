@@ -238,3 +238,9 @@ MC1 à MC4 sont dans la même PR (#667, un commit et un essai par lot) ; ensuite
   fabrication. D'où la case et l'e-mail (`confirmerParEmail`) ; sans e-mail parti, il garde ses 14 jours.
 
 Les règles de la CNIL sur le parrainage sont suivies : l'ami est invité par le client lui-même.
+
+## 🔄 L'appli se met à jour toute seule (30 décembre 2026)
+
+Une page restée ouverte gardait l'ancienne version. En y revenant, le petit ClikMe demande la version en ligne (`/api/mini/version`) ; si elle a
+changé, il se recharge et rouvre le même onglet. Seulement depuis Messages, Mini-moi ou Moi, sans rien d'ouvert ni d'écrit : jamais dans une
+conversation, un live, « Créer », une création ou un paiement. Une fois par version. Le code : `src/app/m/a-jour.ts` ; l'essai : `mini-a-jour.mjs`.
