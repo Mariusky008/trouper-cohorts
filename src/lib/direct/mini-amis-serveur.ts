@@ -17,7 +17,7 @@ import { depotDans, signer } from "./ma-figurine-serveur";
 import { AMIS_PAR_SCENE, JETON_MINI, MOT_MAX, estRoleMini, ideeMini, type AmiPublic, type Carnet, type FilPublic, type MessagePublic, type Montre, type RoleMini, type Souvenir, type SurprisePublique } from "./mini-clikme";
 import { dossier, ecrireCarnet, imageRecue, lireCarnet, nouvelId } from "./mini-clikme-serveur";
 import { GESTES_OUVERTS, effetDe, estUnCoup, gesteMini, pourTous, rushDe, saitFaire, seFilme, type DroitCoups, type Geste, type Rush } from "./mini-gestes";
-import { pouvoirDe, pouvoirsSur, type Pouvoir } from "./mini-super";
+import { pouvoirDe, pouvoirsSur, seTouche, type Pouvoir } from "./mini-super";
 import { clipsDuPouvoir } from "./mini-super-serveur";
 import { clipsDe, clipsDuMot, filmsDuMot, oublierVols, peutEmmener, toutFaire, type Passager } from "./mini-gestes-serveur";
 import { EN_HAUT_MS, SCENE_MAX, SCENE_MIN, estStyleScene, partageDuFilm, placeParDefaut, partageEnMots, type Duree, type FilmPublic, type MotDuPartage } from "./mini-film";
@@ -41,7 +41,7 @@ import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 export type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { /** 😄 un Mini-moi inventé (`mini-crees-serveur.ts`) */ quoi: "emoticone"; mini: string; nom: string } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree; /** 🎭 leurs messages, rejoués */ scene?: SceneDuFilm } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage } | { /** 🌷 (`mini-attentions-serveur.ts`) */ quoi: "attention"; attention: CleAttention; role: RoleMini; mot?: string; trait?: Trait; voix?: { fichier: string; duree: number }; /** 🚶 le Mini-moi avec qui il marche */ cible?: RoleMini; /** l'autre l'a vécue, à quelle heure ; ce qu'il a répondu */ vecue?: string; oui?: boolean } | ({ quoi: "reponse" } & ReponseAttention) | ({ /** 🎙️ (`mini-live-serveur.ts`) */ quoi: "live" } & Omit<LiveRange, "le">));
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { /** 😄 un Mini-moi inventé (`mini-crees-serveur.ts`) */ quoi: "emoticone"; mini: string; nom: string; /** ✋ le message qu'il attrape */ sur?: string } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree; /** 🎭 leurs messages, rejoués */ scene?: SceneDuFilm } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage } | { /** 🌷 (`mini-attentions-serveur.ts`) */ quoi: "attention"; attention: CleAttention; role: RoleMini; mot?: string; trait?: Trait; voix?: { fichier: string; duree: number }; /** 🚶 le Mini-moi avec qui il marche */ cible?: RoleMini; /** l'autre l'a vécue, à quelle heure ; ce qu'il a répondu */ vecue?: string; oui?: boolean } | ({ quoi: "reponse" } & ReponseAttention) | ({ /** 🎙️ (`mini-live-serveur.ts`) */ quoi: "live" } & Omit<LiveRange, "le">));
 /** 🚫 Ce que « Plus de gestes ici » cache. */
 const estUnGeste = (m: { quoi: Message["quoi"] }) => m.quoi === "geste" || m.quoi === "emoticone";
 /** `attend` : des attentions pas encore arrivées ; l'autre n'en sait rien. */
@@ -324,7 +324,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       if (m.quoi === "film") return { ...base, quoi: "film", film: await leFilm(m) };
       if (m.quoi === "partage") return { ...base, quoi: "partage", mot: m.mot, attend: !base.moi && m.mot === "demande" && f.messages.findLast((x) => x.quoi === "partage" && x.film === m.film) === m, film: m.film };
       if (m.quoi === "ciel") return { ...base, quoi: "ciel", change: ceQuiChange(m.avant, m.monde), fond: m.monde.fond, role: m.role };
-      if (m.quoi === "emoticone") return { ...base, quoi: "emoticone", nom: m.nom, emoticone: base.moi || fichiers === "oui" ? await emoticone(m.mini) : null, ferme: !base.moi && fichiers !== "oui" ? fichiers : undefined, neuf: !base.moi && m.le > (f.lu[c.id] ?? "") };
+      if (m.quoi === "emoticone") return { ...base, quoi: "emoticone", nom: m.nom, sur: m.sur, emoticone: base.moi || fichiers === "oui" ? await emoticone(m.mini) : null, ferme: !base.moi && fichiers !== "oui" ? fichiers : undefined, neuf: !base.moi && m.le > (f.lu[c.id] ?? "") };
       if (m.quoi === "geste") {
         const pouvoir = pouvoirDe(m.geste);
         if (pouvoir) {
@@ -587,15 +587,19 @@ export async function reagir(supabase: Supabase, c: Carnet, ami: unknown, o: { g
 }
 const EMOTICONES_PAR_JOUR = 60;
 /** 😄 Un Mini-moi inventé surgit entre eux deux : le sien, ou un qu'il a pris. */
-export async function envoyerEmoticone(supabase: Supabase, c: Carnet, ami: unknown, mini: unknown): Promise<Resultat<{ fil: FilPublic }>> {
+export async function envoyerEmoticone(supabase: Supabase, c: Carnet, ami: unknown, mini: unknown, voulu?: unknown): Promise<Resultat<{ fil: FilPublic }>> {
   const a = c.amis?.find((x) => x.id === ami);
   if (!a) return PLUS_LA;
   if (droitsEntre(c, await lireCarnet(supabase, a.id)) !== "oui") return { erreur: "Ici, seulement des mots et des scènes.", statut: 403 };
   const x = await peutEnvoyer(supabase, c, mini);
   if (!x) return { erreur: "Ce Mini-moi n’est pas encore à toi.", statut: 403 };
   const jour = new Date().toISOString().slice(0, 10);
-  if ((await lireFil(supabase, c.id, a.id)).messages.filter((m) => m.quoi === "emoticone" && m.de === c.id && m.le.startsWith(jour)).length >= EMOTICONES_PAR_JOUR) return { erreur: "Ils sont fatigués ! La suite demain.", statut: 429 };
-  await dire(supabase, c.id, a.id, { quoi: "emoticone", mini: x.id, nom: x.nom });
+  const { messages } = await lireFil(supabase, c.id, a.id);
+  if (messages.filter((m) => m.quoi === "emoticone" && m.de === c.id && m.le.startsWith(jour)).length >= EMOTICONES_PAR_JOUR) return { erreur: "Ils sont fatigués ! La suite demain.", statut: 429 };
+  // (✋ le message touché, sinon le dernier de son ami, sinon le dernier tout court ; jamais un message grave)
+  const mots = x.attrape ? messages.filter((m) => m.quoi === "mot" && seTouche(m.texte)) : [];
+  const sur = (mots.find((m) => m.id === voulu) ?? mots.findLast((m) => m.de === a.id) ?? mots.at(-1))?.id;
+  await dire(supabase, c.id, a.id, { quoi: "emoticone", mini: x.id, nom: x.nom, ...(sur ? { sur } : {}) });
   return filPublic(supabase, c, a.id);
 }
 /** 🚫 « Plus de gestes ici » : il n'en voit plus aucun avec cet ami, qui n'en sait rien ; ou il les remet. */

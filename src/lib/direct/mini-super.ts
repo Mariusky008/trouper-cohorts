@@ -12,8 +12,10 @@ export const POUVOIRS = [
 ] as const;
 export type Pouvoir = (typeof POUVOIRS)[number]["cle"];
 export const pouvoirDe = (geste: unknown): Pouvoir | null => POUVOIRS.find((p) => p.cle === geste)?.cle ?? null;
+/** Un message grave : personne n'y touche. */
+export const seTouche = (texte: string) => comprendre(texte) !== "grave";
 /** Sur ce message : les siens, il les porte seulement ; un message grave, il n'y touche pas. */
-export const pouvoirsSur = (moi: boolean, texte: string): Pouvoir[] => (comprendre(texte) === "grave" ? [] : moi ? ["soulever"] : POUVOIRS.map((p) => p.cle));
+export const pouvoirsSur = (moi: boolean, texte: string): Pouvoir[] => (!seTouche(texte) ? [] : moi ? ["soulever"] : POUVOIRS.map((p) => p.cle));
 export type PouvoirsPublics = { prets: Pouvoir[]; entraine: boolean; /** il aura tout appris dans combien de jours (0 : aujourd'hui) */ jours: number };
 
 /** Ce qu'on filme (3 s, 360p, ≈ 0,076 $ chacune) ; les trois premières servent à tous ses pouvoirs. */

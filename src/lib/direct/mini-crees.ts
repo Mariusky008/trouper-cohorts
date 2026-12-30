@@ -77,6 +77,8 @@ export type CreePublic = {
   par: string;
   image: string;
   clip: string;
+  /** ✋ son geste attrape un message (`carte-attrapee.ts`) */
+  attrape: boolean;
   famille: Famille;
   aMoi: AMoi;
   etat: EtatCree;
@@ -96,7 +98,7 @@ export type CreePublic = {
 /** 🚫 Un personnage déjà pris : `mots` (les siens) sont ce qui bloque ; `qui`, `geste` : une idée à lui, sans ce qui bloque. */
 export type IdeeRefusee = { pourquoi: string; mots: string[]; qui: string; geste: string };
 /** 💬 Dans une conversation. `prenable` : celui qui le reçoit peut le prendre aussi. */
-export type EmoticonePublique = { mini: string; nom: string; par: string; image: string; clip: string; prenable: boolean };
+export type EmoticonePublique = { mini: string; nom: string; par: string; image: string; clip: string; attrape: boolean; prenable: boolean };
 export type ConcoursPublic = { cle: string; mois: string; fin: string };
 /** 🏆 Le dernier concours fini (`neuf` : il vient de finir), ses trois premiers, et les gagnants d'avant. */
 export type ResultatPublic = { mois: string; neuf: boolean; votes: number; podium: { id: string; nom: string; par: string; image: string; votes: number }[] };

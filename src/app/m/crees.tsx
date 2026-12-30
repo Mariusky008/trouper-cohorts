@@ -9,6 +9,7 @@ import { CREDITS_DU_GAGNANT, GESTE_MAX, IDEES_GESTE, IDEES_QUI, PERSONNES_POUR_U
 import { enCredits, enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { AvoirDesCredits } from "./[jeton]/credits";
 import { AvecGeste } from "./[jeton]/moi-vivant";
+import { CarteEnMain } from "./attraper";
 import { appelMini } from "./appel";
 import { DateNaissance } from "./date-naissance";
 import { EcranMini, Trace } from "./ecrans";
@@ -294,9 +295,10 @@ const combien = (n: number) => (n ? `${n} personne${n > 1 ? "s" : ""} l’${n > 
 function EnGrand({ x }: { x: CreePublic }) {
   const [tour, setTour] = useState(0);
   const [joue, setJoue] = useState(true);
+  const [carte] = useState(() => (x.attrape ? new CarteEnMain() : undefined));
   return (
     <button type="button" className="pm-mm-grand" style={{ backgroundImage: `url(${decorDuMini(x.id)})` }} onClick={() => (setTour((n) => n + 1), setJoue(true))} aria-label={`${x.nom}. ${x.geste} Revoir`} data-en-grand={joue ? "joue" : "fini"}>
-      <AvecGeste hauteur={250} geste={{ cle: `${x.id}-${tour}`, clip: x.clip, image: x.image, miroir: false, place: 292, tient: 700, fini: () => setJoue(false) }}>
+      <AvecGeste hauteur={250} geste={{ cle: `${x.id}-${tour}`, clip: x.clip, image: x.image, miroir: false, carte, place: 292, tient: 700, fini: () => setJoue(false) }}>
         {null}
       </AvecGeste>
     </button>

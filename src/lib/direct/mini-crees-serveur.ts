@@ -35,8 +35,8 @@ type Supabase = ReturnType<typeof createAdminClient>;
 export type Refus = { erreur: string; statut: number };
 type Resultat<T> = T | Refus;
 
-/** Ce qui a été vérifié avant de payer. `nom`, `geste` : courts, pour l'écran. `personnage`, `action` : en anglais, pour les moteurs. `double` : le nom de celui qui fait déjà ce geste. */
-export type Idee = { nom: string; geste: string; personnage: string; action: string; double: string; /** ce qu'on veut dire en l'envoyant (`FAMILLES`) ; absent : les tout premiers */ famille?: Famille };
+/** Ce qui a été vérifié avant de payer. `nom`, `geste` : courts, pour l'écran. `personnage`, `action` : en anglais, pour les moteurs. `attrape` : il attrape un message (filmé avec la carte rose). `double` : le nom de celui qui fait déjà ce geste. */
+export type Idee = { nom: string; geste: string; personnage: string; action: string; double: string; attrape?: boolean; /** ce qu'on veut dire en l'envoyant (`FAMILLES`) ; absent : les tout premiers */ famille?: Famille };
 export type Cree = Idee & {
   id: string;
   /** le carnet de qui il a la tête */
@@ -129,11 +129,12 @@ If you refuse for "personne" or "marque", also write:
 Otherwise write:
 - "personnage": English, 2 to 6 sentences: outfit, accessories and attitude of an ORIGINAL version of this character. Keep EVERY visible detail the user typed, in WHO or in WHAT IT DOES (colours, clothes, shoes, hair, accessories), and invent only what is missing. Never say man, woman, he or she: the face comes from a photo, and the hair too. Mention the hair ONLY if the user describes it: then give exactly that colour and shape. Never any green clothing or object (the background is green): choose another colour. No logo, no letters.
 - "action": English, 2 or 3 sentences: exactly what it does during 3 seconds, one clear, funny, readable body gesture with a beginning, a peak and an end, in place, facing the camera. Keep every step the user typed that fits in 3 seconds. An impossible cartoon gesture is welcome: say plainly how the body deforms and how far. The frame is tall and narrow: a limb that stretches goes UP, into the free space above the head, to at least three times its normal length, stays visibly long for a moment, then snaps back. Everything it needs is in its hands or comes from its pocket.
+- "attrape": true only if this gesture catches, picks up, holds, brings back, hugs or shows a message, a letter or a note that stays whole and in sight. Then "action" calls that object "the blank card", never says its colour nor what is written on it, and follows this: the blank card floats into the frame, the character catches it before the middle of the shot, and keeps holding it by its LOWER edge, in landscape orientation, flat and facing the camera, until the very last frame. If true, "personnage" has no magenta and no hot pink: use another shade. Otherwise false.
 - "nom": French, at most ${NOM_MAX} characters: a short name for this character, taken from the user's own words (« Un héros élastique »).
 - "geste": French, at most ${GESTE_COURT_MAX} characters: what it does, in one short sentence, taken from the user's own words.
 - "famille": what someone means by sending it, one of ${LES_FAMILLES.map((f) => `"${f}"`).join(", ")} (to laugh, to say I love you, to grumble or sulk, to celebrate, to be exhausted, to be shocked).
 ${autres.length ? `Gestures that already exist, one per line (id: who: gesture). If WHAT IT DOES would look the same on screen as one of them, give its id in "double"; a different gesture by a similar character is NOT a double.\n${autres.map((x) => `${x.id}: ${x.nom}: ${x.geste}`).join("\n")}` : ""}
-Answer ONLY in JSON: {"refus": "" or one of "personne", "marque", "interdit", "flou", "personnage": "…", "action": "…", "nom": "…", "geste": "…", "famille": "…", "double": "" or an id}`;
+Answer ONLY in JSON: {"refus": "" or one of "personne", "marque", "interdit", "flou", "personnage": "…", "action": "…", "nom": "…", "geste": "…", "attrape": true or false, "famille": "…", "double": "" or an id}`;
 /** Ce qu'on lui propose à la place d'un personnage déjà pris (rien d'utilisable : `null`, on le lui dit seulement). */
 function ideeALaPlace(x: Record<string, unknown>, ecrit: string): IdeeRefusee | null {
   const [qui, geste] = [court(x.qui, QUI_MAX), court(x.geste, GESTE_MAX)];
@@ -169,7 +170,7 @@ export async function verifierIdee(supabase: Supabase, c: Carnet, o: { qui: unkn
   const enCourt = pourLEcran(geste, x?.geste, GESTE_COURT_MAX);
   const double = autres.find((y) => y.id === x?.double)?.nom ?? "";
   const idee = `${jourParis()}-${nouvelId(10)}`;
-  if (!(await ecrireJson(supabase, `${jour}/${idee}.json`, { nom, geste: enCourt, personnage, action, double, ...(estFamille(x?.famille) ? { famille: x.famille } : {}) } satisfies Idee))) throw new Error("idée refusée par le stockage");
+  if (!(await ecrireJson(supabase, `${jour}/${idee}.json`, { nom, geste: enCourt, personnage, action, double, attrape: x?.attrape === true, ...(estFamille(x?.famille) ? { famille: x.famille } : {}) } satisfies Idee))) throw new Error("idée refusée par le stockage");
   return { idee, double, nom, court: enCourt };
 }
 export const lireIdee = (supabase: Supabase, c: Carnet, id: unknown) => (typeof id === "string" && /^\d{4}-\d\d-\d\d-[0-9a-f]{10}$/.test(id) ? lireJsonDe<Idee>(supabase, `${dossier(c.id)}/idees/${id}.json`) : Promise.resolve(null));
@@ -187,7 +188,9 @@ The new character, every detail matters: ${x.personnage}
 Pose: STANDING, seen from the front, looking at the camera, relaxed, just before it starts to move, both feet flat. Full body visible from hair to shoes, centered, the figurine fills about 55% of the image height, plenty of margin on every side. Background: perfectly flat uniform pure chroma-key green (#00FF00): no floor, no shadow, no text. Nothing green on the character.`;
 // (« mêmes proportions » empêchait le bras du premier héros élastique de s'étirer : le propriétaire, 29 décembre 2026)
 const STYLE_GESTE = STYLE_VERT.replace("no objects, ", "").replace("clothes, proportions.", "clothes. Its body keeps its proportions, EXCEPT where the action stretches, squashes or grows a part of it: then that part deforms like rubber, clearly and by a lot, and comes back to normal.");
-const consigneGeste = (x: Idee) => `${STYLE_GESTE} The figurine stays at the same place in the centre of the frame, same size, whole body always visible, from the first to the last frame. Fast, snappy, very lively cartoon acting with strong anticipation, real arm and shoulder movement, overshoot and follow-through. Only what the action names may appear, and nothing green.
+/** ✋ Comme le fond vert : le téléphone la reconnaît et met le vrai message à sa place (`carte-attrapee.ts`). */
+const CARTE = " The blank card is one rigid, perfectly flat rectangle with sharp corners, twice as wide as tall, about as wide as the shoulders. It ALWAYS stays in landscape orientation, its long sides horizontal: it is never turned upright. Both sides are one perfectly uniform, matte, pure MAGENTA (#FF00FF), like a second chroma-key: no text, no drawing, no fold, no shading, no gradient, no shadow on it, no magenta reflected anywhere else. It never bends, never covers the face, and only a few fingers pass in front of it, along one edge.";
+const consigneGeste = (x: Idee) => `${STYLE_GESTE} The figurine stays at the same place in the centre of the frame, same size, whole body always visible, from the first to the last frame. Fast, snappy, very lively cartoon acting with strong anticipation, real arm and shoulder movement, overshoot and follow-through. Only what the action names may appear, and nothing green.${x.attrape ? CARTE : ""}
 Action: ${x.action}`;
 
 /** 🌱 Payé (ou offert, ou en crédits) : il existe. Une seule fois ; sa fabrication est à part (`avancer`). */
@@ -317,7 +320,7 @@ const ses = async (supabase: Supabase, x: Cree) => {
 };
 async function enPublic(supabase: Supabase, x: Cree, o: { quoi: AMoi; vote: string; concours: string }): Promise<CreePublic> {
   const [fichiers, par, preneurs] = await Promise.all([ses(supabase, x), auteur(supabase, x), o.quoi === "cree" ? nomsDe(supabase, `${PRIS}/${x.id}`) : []]);
-  return { id: x.id, nom: x.nom, geste: x.geste, par, ...fichiers, famille: familleDe(x), aMoi: o.quoi, etat: x.etat, public: Boolean(x.public), concourt: Boolean(x.public && x.concours === o.concours), vote: o.vote === x.id, double: x.double, personnes: preneurs.length, rendu: x.etat === "rate" ? renduDe(x) : "" };
+  return { id: x.id, nom: x.nom, geste: x.geste, par, ...fichiers, attrape: Boolean(x.attrape), famille: familleDe(x), aMoi: o.quoi, etat: x.etat, public: Boolean(x.public), concourt: Boolean(x.public && x.concours === o.concours), vote: o.vote === x.id, double: x.double, personnes: preneurs.length, rendu: x.etat === "rate" ? renduDe(x) : "" };
 }
 /** Celui d'un autre avec sa tête : le prénom de qui l'a inventé, tant qu'il est là. */
 const auteur = async (supabase: Supabase, x: Cree) => (x.source ? ((await lireCree(supabase, x.source))?.par ?? "") : x.par);
@@ -414,7 +417,7 @@ export async function avecMaTete(supabase: Supabase, c: Carnet, id: unknown): Pr
   const bourses = boursesDe(c);
   if (!(await prendre(supabase, bourses, `tete-${nouveau}`, PRIX_AVEC_MA_TETE))) return { erreur: `Il te faut ${PRIX_AVEC_MA_TETE} crédits.`, statut: 402 };
   try {
-    await naitreCree(supabase, c, { id: nouveau, nom: x.nom, geste: x.geste, personnage: x.personnage, action: x.action, double: "", famille: familleDe(x), par: x.par, source: x.id, bourses });
+    await naitreCree(supabase, c, { id: nouveau, nom: x.nom, geste: x.geste, personnage: x.personnage, action: x.action, attrape: x.attrape, double: "", famille: familleDe(x), par: x.par, source: x.id, bourses });
   } catch (e) {
     await rendreCredits(supabase, bourses, `tete-${nouveau}`);
     throw e;
@@ -441,7 +444,7 @@ export function emoticones(supabase: Supabase, qui: Carnet) {
       const x = await lireCree(supabase, id);
       if (!x || x.etat !== "pret") return null;
       const prenable = minisOuverts(qui) && Boolean(x.public) && x.de !== qui.id && !(await (miens ??= lesMiens(supabase, qui))).some((m) => m.id === id);
-      return { mini: x.id, nom: x.nom, par: await auteur(supabase, x), ...(({ image, clip }) => ({ image, clip }))(await ses(supabase, x)), prenable };
+      return { mini: x.id, nom: x.nom, par: await auteur(supabase, x), ...(({ image, clip }) => ({ image, clip }))(await ses(supabase, x)), attrape: Boolean(x.attrape), prenable };
     })().catch(() => null);
     vues.set(id, r);
     return r;

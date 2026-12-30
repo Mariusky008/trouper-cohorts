@@ -13,6 +13,7 @@ import { ASSISE, ASSISE_REBORD } from "@/lib/direct/mini-scene";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { Cadenas, EcranMini } from "../ecrans";
 import type { Effet } from "@/lib/direct/mini-gestes";
+import type { CarteEnMain } from "../attraper";
 import { Envol, RushDuGeste } from "../gestes";
 import { Attentions, FondDuMonde, PetitMot } from "../monde";
 import { ETATS } from "@/lib/direct/mini-scene-vivante";
@@ -39,7 +40,7 @@ export function Decor({ role }: { role: RoleMini }) {
   );
 }
 
-type Part = { cle: string; clip: string; image: string; miroir: boolean; /** (ms) sa dernière image reste */ tient?: number; /** la hauteur libre au-dessus de ses pieds : au-delà, on recule */ place?: number; devant?: boolean; dit?: string; coup?: { effet: Effet; part: "agit" | "subit"; relais: EventTarget }; fini: () => void };
+type Part = { cle: string; clip: string; image: string; miroir: boolean; /** (ms) sa dernière image reste */ tient?: number; /** la hauteur libre au-dessus de ses pieds : au-delà, on recule */ place?: number; /** ✋ ce qu’il attrape */ carte?: CarteEnMain; devant?: boolean; dit?: string; coup?: { effet: Effet; part: "agit" | "subit"; relais: EventTarget }; fini: () => void };
 /** Son image assise, et son geste par-dessus, le temps qu'il le joue. */
 export function AvecGeste({ geste, hauteur, children }: { geste?: Part; hauteur: number; children: ReactNode }) {
   const [pret, setPret] = useState("");
@@ -74,6 +75,7 @@ export function AvecGeste({ geste, hauteur, children }: { geste?: Part; hauteur:
           src={geste.clip}
           hauteur={hauteur}
           place={geste.place}
+          carte={geste.carte}
           miroir={geste.miroir}
           coup={coup}
           pret={() => setPret(geste.cle)}

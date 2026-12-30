@@ -873,6 +873,13 @@ sur la messagerie, WhatsApp ou les réseaux sociaux ».
   réaction, la seconde, le titre) et la vidéo YouTube à cette seconde partent par la feuille de partage du téléphone. Sur un ordinateur :
   Facebook, X, l'image à enregistrer, le lien à copier. L'image ne reprend rien de la vidéo.
 
+### 30.11 En sortir (30 décembre 2026)
+
+Le propriétaire, sur son ordinateur : « je ne peux pas sortir » ; il n'avait pas vu la flèche, « c'est pas très pratique ».
+
+- **Sur un ordinateur**, ses conversations et le menu restent à gauche des vidéos, comme pour une conversation : un toucher, et on en sort.
+- Partout, la flèche est claire et cerclée, plus sombre sur sombre. Sur un téléphone, les vidéos gardent tout l'écran.
+
 ## 31. 🌅 La surprise du matin
 
 Maquette : https://claude.ai/artifact/7h6mz5PdU48CEH8cADPKuv (sources dans les fichiers du projet, `surprise-du-jour/v4`). Demandée par le propriétaire le 26 décembre 2026 (« à la première connexion de la journée, un effet vraiment extraordinaire ») ; son « oui pour tout » le même jour. **Rien ne se génère : 0 €.** C'est un effet joué par le téléphone (WebGL, three.js) avec les Mini-moi qu'il a déjà.
