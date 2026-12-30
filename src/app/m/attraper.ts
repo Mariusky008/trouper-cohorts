@@ -2,7 +2,7 @@
  * ✋ IL ATTRAPE UN VRAI MESSAGE (`docs/univers/onglet-mini-moi.md` § 4 bis) : le message quitte sa place, vole jusqu'à la carte que le
  * Mini-moi tient dans sa vidéo (`carte-attrapee.ts`), la suit sous ses doigts avec ses vrais mots, puis retourne à sa place.
  */
-import { doigtsDevant, repeindreCarte } from "@/lib/direct/carte-attrapee";
+import { devantLui, doigtsDevant, repeindreCarte } from "@/lib/direct/carte-attrapee";
 
 type Point = { x: number; y: number; s: number; r: number };
 const VOL_MS = 420;
@@ -44,8 +44,9 @@ export class CarteEnMain {
   peindre(c: HTMLCanvasElement, im: ImageData) {
     const suivie = this.etat !== "papier" && this.etat !== "revient";
     const devant = suivie ? doigtsDevant(im.data, im.width, im.height) : null;
-    // (la carte peut être tenue debout ou de travers : c'est le message qu'on voit, jamais elle)
-    const carte = repeindreCarte(im.data, im.width, im.height, this.couleur(), this.etat !== "papier");
+    // (la carte peut être tenue debout ou de travers : c'est le message qu'on voit, pas elle. Sauf quand elle passe devant sa
+    // tête : effacée, il n'aurait plus de tête)
+    const carte = repeindreCarte(im.data, im.width, im.height, this.couleur(), this.etat !== "papier" && !(this.etat === "tient" && devantLui(im.data, im.width, im.height)));
     if (carte) c.getContext("2d")!.putImageData(im, 0, 0);
     if (!suivie) return;
     const la = performance.now();

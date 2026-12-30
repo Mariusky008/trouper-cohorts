@@ -53,6 +53,23 @@ export function repeindreCarte(p: Uint8ClampedArray, w: number, h: number, coule
   return g < 0 || haut < 0 ? null : { g, d, haut, bas };
 }
 
+/** Elle passe devant lui : autour d'elle, plus de la moitié est lui (mesuré : 0,28 tenue à côté, 0,4 en l'air, 0,6 à 0,68 devant sa tête). À lire AVANT de la repeindre. */
+export function devantLui(p: Uint8ClampedArray, w: number, h: number): boolean {
+  const estCarte = (k: number) => p[k * 4 + 3] > 0 && Math.min(p[k * 4], p[k * 4 + 2]) - p[k * 4 + 1] >= ROSE.PLEIN;
+  let [lui, tour] = [0, 0];
+  for (let y = 5; y < h - 5; y++)
+    for (let x = 5; x < w - 5; x++) {
+      const k = y * w + x;
+      if (!estCarte(k)) continue;
+      for (const v of [k - 5, k + 5, k - 5 * w, k + 5 * w]) {
+        if (estCarte(v)) continue;
+        tour++;
+        if (p[v * 4 + 3] > 128) lui++;
+      }
+    }
+  return lui > tour * 0.56;
+}
+
 /** Ses doigts : ce qui, entre deux bords de la carte, n'est pas elle. À lire AVANT de la repeindre. */
 export function doigtsDevant(p: Uint8ClampedArray, w: number, h: number): { points: Uint8ClampedArray<ArrayBuffer>; g: number; haut: number; l: number; h: number; de: number; a: number } | null {
   const estCarte = (i: number) => p[i + 3] > 0 && Math.min(p[i], p[i + 2]) - p[i + 1] >= ROSE.PLEIN;

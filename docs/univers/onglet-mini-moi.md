@@ -83,7 +83,8 @@ https://claude.ai/artifact/FPhjPXBi5m4CeH8YZ1GRsd, validée le même jour.
 
 - La vérification de l'idée dit si le geste attrape, tient ou montre un message (`attrape`). Si oui, il est filmé avec une **carte vierge rose
   fluo** (#FF00FF), qui sert comme le fond vert. Même prix, aucune génération en plus.
-- Le téléphone la retrouve dans chaque image (`src/lib/direct/carte-attrapee.ts`) : il l'efface (le message la remplace), et sait quels
+- Le téléphone la retrouve dans chaque image (`src/lib/direct/carte-attrapee.ts`) : il l'efface (le message la remplace ; peinte
+  seulement l'instant où elle passe devant sa tête), et sait quels
   doigts passent devant. Le vrai message quitte sa place, vole jusqu'à elle, la suit, puis revient (`src/app/m/attraper.ts`).
 - Mesuré sur une vraie vidéo le 30 décembre 2026 : le rose sort moins vif que demandé, (216, 48, 158) ; les seuils `ROSE` en viennent. La
   carte s'est retrouvée tenue debout, par le côté : le message se place donc d'après les doigts, jamais d'après la forme de la carte.
