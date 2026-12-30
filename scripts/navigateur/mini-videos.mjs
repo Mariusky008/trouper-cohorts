@@ -259,6 +259,24 @@ const o = await page({ viewport: { width: 1280, height: 800 } });
 await messages(o, LINA);
 await o.click(".pm-cote-liste [data-videos-du-jour]");
 await vue(o, "21-ordinateur-trois");
+// (le propriétaire, 30 décembre 2026 : « je ne peux pas sortir », il n'avait pas vu la flèche)
+const aCote = () => o.evaluate(() => ["[data-fil]", ".pm-cote-liste [data-videos-du-jour]", ".pm-nav [data-onglet-mini=messages]"].every((x) => {
+  const e = document.querySelector(x);
+  const r = e.getBoundingClientRect();
+  return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+}));
+vrai(await aCote(), "sur un ordinateur : ses conversations et le menu restent à gauche des vidéos");
+await o.click(`[data-fil="${ID.TOM}"]`);
+await o.waitForSelector("[data-mot]");
+vrai((await o.locator(".pm-vj[role=dialog]").count()) === 0, "un toucher sur Tom : on sort des vidéos, dans sa conversation");
+await o.click(".pm-cote-liste [data-videos-du-jour]");
+await o.click("[data-video]");
+await o.waitForFunction(() => window.__yt?.some((x) => x.joue));
+vrai((await aCote()) && (await lecteurLibre(o)), "pendant une vidéo aussi, et rien devant le lecteur");
+await o.click(".pm-nav [data-onglet-mini=messages]");
+await o.waitForSelector(".pm-cote-liste.ici");
+vrai((await o.locator(".pm-vj[role=dialog]").count()) === 0, "« Messages » en bas : on est sorti");
+await o.click(".pm-cote-liste [data-videos-du-jour]");
 await o.click("[data-changer-passions]");
 await vue(o, "22-ordinateur-passions");
 await o.click("[data-retour]");

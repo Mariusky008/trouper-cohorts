@@ -68,7 +68,7 @@ export function BoutonDesVideos({ duJour, ici, ouvrir }: { duJour: VideosPubliqu
 // ─── ce que tous ces écrans partagent ────────────────────────────────────────────────────────────────────────────────────
 
 /** Par-dessus tout, dans le ciel. */
-export function CadreVideo({ nom, soir, haut, retour, droite, children }: { nom: string; soir?: boolean; haut?: ReactNode; retour?: () => void; droite?: ReactNode; children: ReactNode }) {
+export function CadreVideo({ nom, modal, soir, haut, retour, droite, children }: { nom: string; /** ouvert depuis une conversation : rien d’autre ne se touche */ modal?: boolean; soir?: boolean; haut?: ReactNode; retour?: () => void; droite?: ReactNode; children: ReactNode }) {
   const retourne = useRef(retour);
   useEffect(() => {
     retourne.current = retour;
@@ -79,7 +79,7 @@ export function CadreVideo({ nom, soir, haut, retour, droite, children }: { nom:
     return () => window.removeEventListener("keydown", touche);
   }, []);
   return (
-    <div className={soir ? "pm-dessus pm-vj soir" : "pm-dessus pm-vj"} role="dialog" aria-modal="true" aria-label={nom}>
+    <div className={soir ? "pm-dessus pm-vj soir" : "pm-dessus pm-vj"} role="dialog" aria-modal={modal} aria-label={nom}>
       <StylesDesVideos />
       <div className="ecran">
         <div className="haut">
@@ -618,7 +618,7 @@ const STYLES = `
 .pm-vj .ecran>*{flex:none}
 .pm-vj .haut{position:relative;z-index:3;min-height:56px;display:flex;align-items:center;gap:10px;padding:0 12px}
 .pm-vj .titre{flex:1;min-width:0;display:flex;align-items:center;gap:10px}.pm-vj .titre>b{font-size:19px}.pm-vj .titre>span:last-child{min-width:0}.pm-vj .titre span b,.pm-vj .titre small{display:block;line-height:1.2}.pm-vj .titre span b{font-weight:800;font-size:18px}.pm-vj .titre small{font-size:14px}.pm-vj .titre h1{font-size:clamp(18px,5.6vw,22px);line-height:1.1;text-align:left;text-wrap:balance}
-.pm-vj .rond{width:44px;height:44px;border:0;border-radius:50%;background:#160d1f73;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
+.pm-vj .rond{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff2e;box-shadow:inset 0 0 0 1px #ffffff66;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
 .pm-vj .lecteur{position:relative;width:100%;aspect-ratio:16/9;min-height:200px;max-height:46dvh;background:#000}
 .pm-vj .lecteur>div,.pm-vj .lecteur iframe{width:100%;height:100%;border:0;display:block}.pm-vj .lecteur>[hidden]{display:none}
 .pm-vj .lecteur .rate{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center}.pm-vj .lecteur .rate small{opacity:.6}
@@ -667,6 +667,8 @@ const STYLES = `
 .pm-vj-joint{margin-bottom:8px;display:flex;align-items:center;gap:10px;border-radius:20px;padding:7px;text-align:left}.pm-vj-joint img{width:92px;height:52px;object-fit:cover;border-radius:13px;flex:none;background:#2c1b3a}.pm-vj-joint span{flex:1;min-width:0;font:700 14px/1.25 var(--pm-texte),sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.pm-vj-joint b{display:block;color:#ffe27a;font-weight:800;font-size:15px}
 .pm-vj-joint button{width:44px;height:44px;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
 .pm-vj-oter .pm-oter{position:static;height:44px;padding:0 16px}
+/* (sur un ordinateur, « Messages » et le menu restent à gauche ; contain : le fond flou, fixe, ne passe pas dessus) */
+@media (min-width:900px){.pm-c.videos~.pm-dessus.pm-vj{left:404px;contain:paint}}
 @media (max-height:700px){.pm-vj .aqui{padding:9px 0 10px}.pm-vj .aqui h2{margin-bottom:6px}.pm-vj button.la{margin-bottom:14px}}
 @media (max-width:374px){.pm-vj .reactions button{padding:0 9px;font-size:16px}}
 @media (prefers-reduced-motion:reduce){.pm-vj *,.pm-vj *:after{animation:none!important}}

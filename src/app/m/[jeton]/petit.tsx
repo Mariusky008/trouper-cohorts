@@ -755,6 +755,9 @@ export function Petit({ jeton }: { jeton: string }) {
         plein
         decor={moi.cle}
         attente={attente}
+        nav={nav}
+        cote={deMessages.cote}
+        tchat="liste videos sans-nav"
         dessus={
           <VideosDuJour
             duJour={duJour}
