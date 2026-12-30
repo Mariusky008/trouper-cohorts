@@ -340,6 +340,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
         attente={attente}
         dessus={
           <CadreVideo
+            modal
             nom={`${x.prenom} te montre une vidéo`}
             haut={
               <>
