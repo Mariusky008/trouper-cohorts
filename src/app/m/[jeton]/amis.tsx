@@ -30,6 +30,7 @@ import { LigneReponse, ligneDeLettre, useAttentions } from "../attentions/carte"
 import { BoutonCiel, ChoisirCiel, FilmADeux, LigneDuCiel, StylesDuMonde, useJour, useMonde } from "../monde";
 import { Gardable, type Garder } from "../garde";
 import { StylesDuSuper, surUnMessage, usePouvoir } from "../super";
+import type { Pouvoir } from "@/lib/direct/mini-super";
 import { GarderSaPlace, PlaceLibre, type PourVenir } from "../place-libre";
 import { aProposer, useArrivee } from "../notif";
 import { usePieces, type Depot } from "../pieces";
@@ -878,10 +879,10 @@ export function Conversation({ c, a, emoticone, versMinis, brouillon, moment, ma
   useEffect(() => void (demanderAge.current = pieces.barre.demanderAge));
   const miens = useMesEmoticones(jeton, c.minis);
   const emo = useEmoticones(fil, { prendre: c.minis ? versMinis : undefined, demanderAge: pieces.barre.demanderAge });
-  const envoyerEmoticone = async (id: string) => {
+  const envoyerEmoticone = async (id: string, sur?: string) => {
     if (fil?.fichiers === "age") return pieces.barre.demanderAge();
     setRefus("");
-    const r = await appelMini<{ fil: FilPublic }>({ jeton, action: "envoyer", ami: a.id, id }, "/api/mini/crees");
+    const r = await appelMini<{ fil: FilPublic }>({ jeton, action: "envoyer", ami: a.id, id, sur }, "/api/mini/crees");
     if (r.erreur !== undefined) setRefus(r.erreur);
     else recu(r);
   };
@@ -917,12 +918,14 @@ export function Conversation({ c, a, emoticone, versMinis, brouillon, moment, ma
   };
   // (🌟 son Super Mini-moi est sur la scène : toucher un message propose ses pouvoirs)
   const sesPouvoirs = (monMini?.cle ?? moi.role) === "super" && c.gestes && fil && !fil.sansGestes && fil.coups !== "non" ? c.pouvoirs : null;
+  // (✋ ses Mini-moi inventés qui attrapent un message : toucher un message le propose aussi)
+  const attrapeurs = fil && !fil.sansGestes && fil.fichiers !== "non" ? (miens ?? []).filter((x) => x.attrape) : [];
   const ligne = (m: MessagePublic) => {
     if (m.quoi === "attention") return attentions.carte(m);
     if (m.quoi === "live") return live.ligne(m);
     if (m.quoi === "reponse") return <LigneReponse m={m} prenom={a.prenom} />;
     if (m.quoi === "mot" && aJouer) return <MotAChoisir moi={m.moi} texte={m.texte} choisi={aJouer.includes(m.id)} plein={aJouer.length >= SCENE_MAX} toucher={() => setAJouer(aJouer.includes(m.id) ? aJouer.filter((x) => x !== m.id) : [...aJouer, m.id])} />;
-    if (m.quoi === "mot") return <Gardable id={m.id} moi={m.moi} texte={m.texte} de={a.prenom} garder={garder} pouvoirs={surUnMessage(m, gestes.souleves.has(m.id), pouvoir.joue || emo.joue ? null : sesPouvoirs)} faire={(p) => reagir(p, "super", m.id)} />;
+    if (m.quoi === "mot") return <Gardable id={m.id} moi={m.moi} texte={m.texte} de={a.prenom} garder={garder} pouvoirs={surUnMessage(m, gestes.souleves.has(m.id), pouvoir.joue || emo.joue ? null : sesPouvoirs, pouvoir.joue || emo.joue ? [] : attrapeurs)} faire={(p) => (p.startsWith("attrape:") ? void envoyerEmoticone(p.slice(8), m.id) : reagir(p as Pouvoir, "super", m.id))} />;
     if (m.quoi === "scene")
       return (
         <div className={`pm-carte${m.moi ? " moi" : ""}`} data-carte-scene>

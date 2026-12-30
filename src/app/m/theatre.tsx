@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
 import { PRISES_CREATION, type CreePublic } from "@/lib/direct/mini-crees";
+import { CarteEnMain } from "./attraper";
 import { garderIci, lireIci } from "./ecrans";
 import { AvecGeste, Vivant } from "./[jeton]/moi-vivant";
 
@@ -107,6 +108,7 @@ export const jamaisVu = (id: string) => enCours.has(id) || !lireIci(vuSurScene(i
 
 /** 🎉 Le rideau s'ouvre sur lui, une seule fois : il fait son geste, puis il attend qu'on le touche. */
 export function LeverDeRideau({ x }: { x: CreePublic }) {
+  const [carte] = useState(() => (x.attrape ? new CarteEnMain() : undefined));
   const [tour, setTour] = useState(0);
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -124,7 +126,7 @@ export function LeverDeRideau({ x }: { x: CreePublic }) {
       <Theatre rideau={tour ? "ouvert" : "entrouvert"} haute dessus={tour ? <span key={tour}>{Array.from({ length: 30 }, (_, k) => <i key={k} className="conf" />)}</span> : null}>
         <span className="lui" style={{ height: 240 }}>
           {tour ? (
-            <AvecGeste hauteur={240} geste={{ cle: `${x.id}-${tour}`, clip: x.clip, image: x.image, miroir: false, place: 340, tient: 700, fini: () => undefined }}>
+            <AvecGeste hauteur={240} geste={{ cle: `${x.id}-${tour}`, clip: x.clip, image: x.image, miroir: false, carte, place: 340, tient: 700, fini: () => undefined }}>
               {null}
             </AvecGeste>
           ) : (

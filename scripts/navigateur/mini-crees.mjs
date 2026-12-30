@@ -2,20 +2,21 @@
 // Stripe (0 $).
 //
 // Rose invente un pirate : vérifié, payé 40 crédits, filmé, à elle. Elle le rend public. Tom n'a pas de crédit : il en achète, le prend en
-// émoticône et l'envoie à Rose : il surgit entre eux deux. Le propriétaire le prend avec sa tête. Puis le concours, et les gardes.
+// émoticône et l'envoie à Rose : il surgit entre eux deux. Le propriétaire le prend avec sa tête, puis en crée un qui attrape un vrai message. Puis le concours, et les gardes.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
 import { FAUX, ia, mini, poser, poserCarnet, poster, tournerRush, vrai } from "./mini-commun.mjs";
 
 const le = new Date(Date.now() - 60_000).toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
-const [ROSE, TOM, LEA, PROPRIO] = ["rose", "tomm", "leaa", "prop"].map((x) => `essai-cree-${x}-0123456789abcdef`);
-const ID = { ROSE: "5e5e5e5e5e5e", TOM: "6e6e6e6e6e6e", LEA: "7e7e7e7e7e7e", PROPRIO: "8e8e8e8e8e8e" };
+const [ROSE, TOM, LEA, PROPRIO, ZOE] = ["rose", "tomm", "leaa", "prop", "zoee"].map((x) => `essai-cree-${x}-0123456789abcdef`);
+const ID = { ROSE: "5e5e5e5e5e5e", TOM: "6e6e6e6e6e6e", LEA: "7e7e7e7e7e7e", PROPRIO: "8e8e8e8e8e8e", ZOE: "9e9e9e9e9e9e" };
 const carnet = (jeton, id, prenom, plus = {}) => poserCarnet(jeton, { id, prenom, ville: "Dax", role: "normal", roles: { normal: { le, par: "achat" } }, naissance: "1990-04", ...plus }, { normal: costume("normal") });
 await carnet(ROSE, ID.ROSE, "Rose", { amis: [{ id: ID.TOM, prenom: "Tom", le }], naissance: undefined });
 await carnet(TOM, ID.TOM, "Tom", { amis: [{ id: ID.ROSE, prenom: "Rose", le }] });
 await carnet(LEA, ID.LEA, "Léa", { naissance: `${new Date().getFullYear() - 16}-01` });
-await carnet(PROPRIO, ID.PROPRIO, "Max", { essaiGestes: true });
+await carnet(PROPRIO, ID.PROPRIO, "Max", { essaiGestes: true, amis: [{ id: ID.ZOE, prenom: "Zoé", le }] });
+await carnet(ZOE, ID.ZOE, "Zoé", { amis: [{ id: ID.PROPRIO, prenom: "Max", le }] });
 const crees = (jeton, action, plus = {}) => poster("/api/mini/crees", { jeton, action, ...plus });
 const catalogue = async (j) => (await crees(j, "catalogue")).catalogue;
 const compter = async (debut) => (await ia()).filter((x) => x.startsWith(debut)).length;
@@ -239,6 +240,57 @@ const reculs = await p.evaluate(async () => {
   return lus;
 });
 vrai(Math.min(...reculs) < 0.75 && reculs.at(-1) > 0.95, `son bras qui s'étire se voit en entier, puis il revient (${Math.min(...reculs).toFixed(2)}, ${reculs.at(-1)?.toFixed(2)})`);
+
+// ─── ✋ il attrape un vrai message de la conversation ───
+vrai(heros.attrape && /pure MAGENTA/.test((await ia()).filter((x) => x.startsWith("OMNI")).at(-1)) && !/MAGENTA/.test(film), "son geste attrape un message : il est filmé avec la carte rose, et seulement lui");
+await poser(`_crees/${HEROS}/video.mp4`, await tournerRush(p, "normal", true, true), "video/mp4");
+await mini(ZOE, "mot", { ami: ID.PROPRIO, texte: "T'es ENCORE en retard ??" });
+await mini(PROPRIO, "mot", { ami: ID.ZOE, texte: "J'arrive dans 5 minutes" });
+const magenta = () =>
+  p.evaluate(() => {
+    const c = document.querySelector("[data-rush-geste]");
+    if (!c?.width) return 0;
+    const { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200 && Math.min(data[i], data[i + 2]) - data[i + 1] > 70) n++;
+    return n;
+  });
+await ouvrir(PROPRIO, `#mini-${HEROS}`);
+await p.waitForSelector(`[data-fiche="${HEROS}"] .pm-joue.la`, { timeout: 20_000 });
+await p.waitForTimeout(900);
+vrai((await magenta()) === 0, "sur sa fiche, il attrape du papier blanc : jamais de rose");
+/** Suit le message attrapé, image par image. */
+const suivre = (page) =>
+  page.evaluate(async () => {
+    const lus = [];
+    for (const debut = Date.now(); Date.now() - debut < 9000; await new Promise((ok) => setTimeout(ok, 40))) {
+      const c = document.querySelector("[data-attrape] .pm-mot");
+      if (c) {
+        const r = c.getBoundingClientRect();
+        lus.push({ y: r.top, g: r.left, d: r.right, mots: c.textContent, vide: document.querySelector(".pm-mot.parti")?.getBoundingClientRect().top ?? 0, doigts: c.nextElementSibling.style.opacity });
+      } else if (lus.length) break;
+    }
+    return { lus, reste: document.querySelectorAll(".pm-mot.parti,[data-attrape]").length };
+  });
+await ouvrir(PROPRIO);
+await p.click("main button:has-text('Zoé')");
+await p.click("[data-message-garde]:has-text('dans 5 minutes')");
+await p.click("[data-pouvoirs] [data-pouvoir^=attrape]");
+await p.waitForSelector("[data-attrape]", { timeout: 20_000 });
+const vol = suivre(p);
+await p.waitForTimeout(1500);
+await vue("15-il-attrape-le-message");
+vrai((await magenta()) === 0, "dans la conversation non plus, jamais de rose");
+const v1 = await vol;
+vrai(v1.lus.every((x) => /arrive dans 5/.test(x.mots) && x.vide) && v1.lus.some((x) => x.doigts === "1"), "le message touché part avec ses vrais mots, sa place reste vide, ses doigts passent devant");
+vrai(Math.min(...v1.lus.map((x) => x.y)) < v1.lus[0].vide - 120 && v1.lus.every((x) => x.g > -12 && x.d < 402) && Math.abs(v1.lus.at(-1).y - v1.lus.at(-1).vide) < 40 && !v1.reste, "il monte jusqu'à sa main, sans sortir de l'écran, puis retourne à sa place");
+await p.click("[data-reagir]");
+await p.click(`[data-emoticone="${HEROS}"]`);
+await p.waitForSelector("[data-attrape]", { timeout: 20_000 });
+vrai(/ENCORE en retard/.test(await p.innerText("[data-attrape]")), "sans rien toucher : le dernier message de son ami");
+f = (await mini(ZOE, "fil", { ami: ID.PROPRIO })).fil.messages;
+const [e1, e2] = f.filter((m) => m.quoi === "emoticone");
+vrai(f.find((m) => m.id === e1.sur)?.texte === "J'arrive dans 5 minutes" && /ENCORE/.test(f.find((m) => m.id === e2.sur)?.texte), "chez son ami, il attrapera les mêmes");
 
 // ─── le même geste ; l'essai offert ; les gardes ───
 r = await crees(PROPRIO, "verifier", { qui: "un robot", geste: "Il perd son chapeau et le rattrape du pied" });
