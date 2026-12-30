@@ -51,7 +51,10 @@ await p.click("[data-ecrire-ailleurs]");
 vrai(await p.locator("[data-envoyer-a-un-ami]").isDisabled(), "rien d'écrit : rien à envoyer");
 vrai(!(await p.locator("[data-ouvrir-choix=mini]").count()), "un seul Mini-moi : rien à choisir");
 await p.click("[data-ouvrir-choix=decor]");
+await p.click("[data-prendre=soleil]");
 await p.click("[data-prendre=toit]");
+// (30 décembre 2026 : sur ordinateur, le ciel restait sous le nouveau décor, et cachait le muret)
+vrai(await p.waitForFunction(() => [...document.querySelectorAll(".pm-bord [data-fond]")].map((x) => x.dataset.fond).join() === "toit", null, { timeout: 5000 }).then(() => true, () => false), "un autre décor : l'ancien s'en va");
 await p.fill("[data-ma-phrase]", "On se voit dimanche ?");
 await p.waitForSelector("[data-envoyer-a-un-ami]:enabled", { timeout: 20_000 });
 await p.click("[data-envoyer-a-un-ami]");

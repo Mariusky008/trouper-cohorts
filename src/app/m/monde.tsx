@@ -40,7 +40,14 @@ export function FondDuMonde({ cle, decor }: { cle: string; decor: ReactNode }) {
   const [pile, setPile] = useState([{ n: 0, cle }]);
   const dessus = pile[pile.length - 1];
   if (dessus.cle !== cle) setPile([...(cle ? [dessus] : []), { n: dessus.n + 1, cle }]);
-  return pile.map((x) => (x.cle ? <UnFond key={x.n} cle={x.cle} arrive={x.n > 0} fini={() => setPile((p) => p.slice(-1))} /> : <div key={x.n} style={{ display: "contents" }}>{decor}</div>));
+  return (
+    <>
+      <style href="pm-fonds" precedence="default">
+        {STYLES_FONDS}
+      </style>
+      {pile.map((x) => (x.cle ? <UnFond key={x.n} cle={x.cle} arrive={x.n > 0} fini={() => setPile((p) => p.slice(-1))} /> : <div key={x.n} style={{ display: "contents" }}>{decor}</div>))}
+    </>
+  );
 }
 
 const Tasse = () => (
@@ -379,7 +386,8 @@ export function ChoisirCiel({ depart = "ciel", la, pose, prenom, voir, fermer, e
 // ─── les styles ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const ETOILES = "radial-gradient(1.5px 1.5px at 20% 30%,#fff,#0000),radial-gradient(2px 2px at 70% 18%,#fff,#0000),radial-gradient(1px 1px at 45% 55%,#fff,#0000),radial-gradient(1.5px 1.5px at 85% 65%,#fff,#0000),radial-gradient(1px 1px at 10% 70%,#fff,#0000)";
-const STYLES = `
+/** (le fond les emporte partout où il se montre : sans elles, le nouveau fond ne « se lève » pas, et l'ancien reste dessous) */
+const STYLES_FONDS = `
 .pm-decor.monde i{position:absolute;inset:0}
 .pm-decor.monde.arrive{animation:pm-se-leve 1.4s ease both}
 @keyframes pm-se-leve{from{opacity:0}}
@@ -396,6 +404,9 @@ const STYLES = `
 @keyframes pm-eclair{0%,90%,93%,97%,100%{opacity:0}91.5%{opacity:.35}95%{opacity:.5}}
 .pm-decor.monde.neige .tombe{inset:-260px -20px 0;background:radial-gradient(3px 3px at 20% 30%,#fff,#0000),radial-gradient(4px 4px at 70% 18%,#fff,#0000),radial-gradient(2px 2px at 45% 62%,#fff,#0000),radial-gradient(3px 3px at 85% 80%,#fff,#0000),radial-gradient(2.5px 2.5px at 8% 85%,#fff,#0000);background-size:130px 130px;animation:pm-neige 5s linear infinite}
 @keyframes pm-neige{to{transform:translate(18px,260px)}}
+@media (prefers-reduced-motion:reduce){.pm-decor.monde i,.pm-decor.monde i:after{animation:none!important}.monde.arrive{animation-duration:.01s!important}}
+`;
+const STYLES = `
 .pm-air{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
 .pm-air>*{position:absolute}
 .pm-air .ballon{width:42px;animation:pm-ballon 3.2s ease-in-out infinite alternate}
@@ -453,6 +464,6 @@ const STYLES = `
 .pm-pastille.dessin>b{font-size:28px;line-height:1}
 .pm-choisir .pm-champ{width:auto;margin:0 12px;height:48px}
 .pm-choisir .pm-pilule{margin:0 12px}
-@media (prefers-reduced-motion:reduce){.pm-decor.monde i,.pm-decor.monde i:after,.pm-air>*,.pm-objet,.pm-objet .fume,.pm .pm-petit-mot{animation:none!important}.pm .pm-petit-mot{transform:translateX(-50%)}.pm-air .monte{opacity:1}.monde.arrive{animation-duration:.01s!important}}
+@media (prefers-reduced-motion:reduce){.pm-air>*,.pm-objet,.pm-objet .fume,.pm .pm-petit-mot{animation:none!important}.pm .pm-petit-mot{transform:translateX(-50%)}.pm-air .monte{opacity:1}}
 `;
-export const StylesDuMonde = () => <style>{STYLES + STYLES_FILM + STYLES_ACHAT + STYLES_PLACE + STYLES_SCENE + STYLES_ATTENTIONS}</style>;
+export const StylesDuMonde = () => <style>{STYLES_FONDS + STYLES + STYLES_FILM + STYLES_ACHAT + STYLES_PLACE + STYLES_SCENE + STYLES_ATTENTIONS}</style>;
