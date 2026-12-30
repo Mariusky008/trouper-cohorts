@@ -495,6 +495,7 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 .pm-c.tchat .pm-bord{position:relative;width:auto;bottom:auto;flex:none;height:min(400px,46dvh);margin:0;padding-top:56px}
 .pm-c.tchat.grand .pm-bord,.pm-c.tchat.liste .pm-bord{flex:1;height:auto;margin-bottom:min(230px,26dvh)}
 .pm-c.tchat :is(.pm-decor,.pm-muret){left:50%;right:auto;width:min(calc(100vw - var(--col)),1000px);max-width:none;transform:translateX(-50%);-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
+.pm-c.tchat:not(.fil) .pm-muret{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 45%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 45%,#0000);-webkit-mask-composite:source-in;mask-composite:intersect}
 .pm-c.tchat.fil .pm-muret{-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 50px,#0000 120px);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000),linear-gradient(#000 50px,#0000 120px);-webkit-mask-composite:source-in;mask-composite:intersect}
 .pm-c.tchat .pm-decor.ciel{position:fixed;inset:0;width:auto;transform:none;-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}
 .pm-c.tchat .pm-pose{zoom:1.1}
