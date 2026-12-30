@@ -5,11 +5,14 @@
  * « Garder ». Ici : quand le jeu se lance (`super-jeu.ts`, chargé seulement ce jour-là), et ses styles.
  */
 import { useEffect, useRef, useState } from "react";
-import { POUVOIRS, pouvoirDe, pouvoirsSur, type Pouvoir, type PouvoirsPublics } from "@/lib/direct/mini-super";
+import { POUVOIRS, pouvoirDe, pouvoirsSur, seTouche, type Pouvoir, type PouvoirsPublics } from "@/lib/direct/mini-super";
 import type { useGestes } from "./gestes";
 
+/** Un pouvoir du Super, ou ✋ un Mini-moi inventé qui l'attrape (`attrape:<id>`). */
+export type Acte = Pouvoir | `attrape:${string}`;
+
 /** Ce que `Gardable` montre sous un message. `recoller` : il était cassé, il se recolle. */
-export type SurUnMessage = { actes: { cle: Pouvoir; nom: string }[]; /** pas encore */ mot?: string; /** quelqu'un l'a soulevé */ or: boolean; recoller: (message: HTMLElement) => boolean };
+export type SurUnMessage = { actes: { cle: Acte; nom: string }[]; /** pas encore */ mot?: string; /** quelqu'un l'a soulevé */ or: boolean; recoller: (message: HTMLElement) => boolean };
 
 const recoller = (message: HTMLElement) => {
   const ecran = message.closest<HTMLElement>(".pm-c");
@@ -17,12 +20,12 @@ const recoller = (message: HTMLElement) => {
   void import("./super-jeu").then((j) => j.recollerMessage(ecran, message));
   return true;
 };
-/** `pouvoirs` : ceux de son Super Mini-moi, s'il est sur la scène. */
-export function surUnMessage(m: { moi: boolean; texte: string }, or: boolean, pouvoirs: PouvoirsPublics | null): SurUnMessage {
+/** `pouvoirs` : ceux de son Super Mini-moi, s'il est sur la scène. `attrapeurs` : ses Mini-moi dont le geste attrape un message. */
+export function surUnMessage(m: { moi: boolean; texte: string }, or: boolean, pouvoirs: PouvoirsPublics | null, attrapeurs: { id: string; nom: string }[] = []): SurUnMessage {
   const la = pouvoirs ? pouvoirsSur(m.moi, m.texte) : [];
   const prets = la.filter((p) => pouvoirs?.prets.includes(p));
   return {
-    actes: prets.map((cle) => ({ cle, nom: POUVOIRS.find((p) => p.cle === cle)!.nom })),
+    actes: [...prets.map((cle) => ({ cle, nom: POUVOIRS.find((p) => p.cle === cle)!.nom })), ...(seTouche(m.texte) ? attrapeurs.slice(0, 2) : []).map((x) => ({ cle: `attrape:${x.id}` as const, nom: attrapeurs.length > 1 ? x.nom : "L’attraper" }))],
     mot: pouvoirs?.entraine && prets.length < la.length ? (prets.length ? "Il en apprend d’autres…" : "Ses pouvoirs arrivent…") : undefined,
     or,
     recoller,
@@ -79,10 +82,12 @@ const STYLES = `
 .pm-regarde .pm-defile>*{transition:filter .3s}
 .pm-regarde .pm-defile :is([data-message-garde]:not(.vise),.pm-jour,.pm-carte,.pm-sous,.pm-reaction,.pm-piece){filter:brightness(.55)}
 .pm-regarde .pm-bas{opacity:.35;transition:opacity .3s}
-.pm-mot.brise,.pm-mot.parti{background:#0000;color:#0000;box-shadow:inset 0 0 0 1.500px #ffffff59}
+p.pm-mot.brise,p.pm-mot.parti{background:#0000;color:#0000;box-shadow:inset 0 0 0 1.500px #ffffff59}
 .pm-mot.brise:after{content:"Recoller";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:15px;text-shadow:0 1px 5px #1d1229}
 .pm-mot.or{box-shadow:0 0 0 2px #ffcf56,0 0 22px #ffb52e8c}
 .pm-mot.porte{position:absolute;left:0;top:0;max-width:none;transform-origin:50% 100%;filter:drop-shadow(0 8px 14px #0007)}
+.pm-mot.attrape{position:absolute;left:0;top:0;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;filter:drop-shadow(0 6px 10px #0006)}
+.pm-mot.attrape~canvas{position:absolute;left:0;top:0;max-width:none;opacity:0;transform-origin:0 0}
 .pm-fissure{position:absolute;overflow:hidden}
 .pm-fissure path{fill:none;stroke:#1c1026;stroke-width:1.100}
 .pm-tomate{position:absolute;left:0;top:0;width:48px;height:48px;max-width:none;filter:drop-shadow(0 6px 8px #0006)}

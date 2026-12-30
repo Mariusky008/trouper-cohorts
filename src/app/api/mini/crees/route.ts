@@ -2,7 +2,7 @@
  * 🎨 LES MINI-MOI QU'ON CRÉE (`docs/univers/onglet-mini-moi.md`, `mini-crees-serveur.ts`). Le jeton de son lien suffit.
  * POST {jeton, action} : `catalogue` ; `miens` (le tiroir d'une conversation) ;
  * `verifier` {qui, geste} rend `idee`, à payer ensuite, `double`, et `nom`, `court` (ce qui s'affichera) ; ou `refus`, avec une idée à la place ; `creer` {idee} (avec ses crédits) rend `id` ;
- * `publier` {id, oui} ; `prendre` {id} (en émoticône) ; `avec-ma-tete` {id} ; `voter` {id} ; `signaler` {id} ; `envoyer` {ami, id} rend `fil` ; `dire-age` {naissance} ;
+ * `publier` {id, oui} ; `prendre` {id} (en émoticône) ; `avec-ma-tete` {id} ; `voter` {id} ; `signaler` {id} ; `envoyer` {ami, id, sur ?} (`sur` : le message à attraper) rend `fil` ; `dire-age` {naissance} ;
  * `concours` rend `palmares` (le dernier résultat, les gagnants d'avant).
  */
 import { NextResponse, after } from "next/server";
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, ...r });
     }
     if (action === "envoyer") {
-      const r = await envoyerEmoticone(supabase, c, p?.ami, p?.id);
+      const r = await envoyerEmoticone(supabase, c, p?.ami, p?.id, p?.sur);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
     }
     if (action === "concours") return NextResponse.json({ ok: true, palmares: await palmares(supabase) });

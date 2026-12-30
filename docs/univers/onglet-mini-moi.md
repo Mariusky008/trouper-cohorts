@@ -80,6 +80,23 @@ Maquette validée : https://claude.ai/artifact/SxJNE62GEZR52AZAmrZe2Q
 - Signalés : `/admin/humain/signales` (« L'effacer pour tout le monde »).
 - Les essais, à 0 $ : `scripts/navigateur/mini-crees.mjs` et `mini-pile.mjs`.
 
+## 4 bis. Il attrape un vrai message
+
+Le propriétaire, 29 décembre 2026 : son héros élastique doit aller chercher un message de la conversation, pas une lettre. Maquette
+https://claude.ai/artifact/FPhjPXBi5m4CeH8YZ1GRsd, validée le même jour.
+
+- La vérification de l'idée dit si le geste attrape, tient ou montre un message (`attrape`). Si oui, il est filmé avec une **carte vierge rose
+  fluo** (#FF00FF), qui sert comme le fond vert. Même prix, aucune génération en plus.
+- Le téléphone la retrouve dans chaque image (`src/lib/direct/carte-attrapee.ts`) : il l'efface (le message la remplace ; peinte
+  seulement l'instant où elle passe devant sa tête), et sait quels
+  doigts passent devant. Le vrai message quitte sa place, vole jusqu'à elle, la suit, puis revient (`src/app/m/attraper.ts`).
+- Mesuré sur une vraie vidéo le 30 décembre 2026 : le rose sort moins vif que demandé, (216, 48, 158) ; les seuils `ROSE` en viennent. La
+  carte s'est retrouvée tenue debout, par le côté : le message se place donc d'après les doigts, jamais d'après la forme de la carte.
+- Quel message : toucher un message propose « L'attraper » (le nom des Mini-moi s'il en a plusieurs, deux au plus). Depuis le tiroir : le
+  dernier message de son ami, sinon le dernier. Son ami voit le même (`sur`, gardé avec l'émoticône). Jamais un message grave.
+- Hors d'une conversation (sa fiche, le lever de rideau), ou si le message n'est plus là : la carte est du papier blanc.
+- Ceux créés avant ne changent pas : ils gardent leur vidéo, il faut les refaire.
+
 ## 5. L'ouvrir
 
 Ouvert à tous depuis le 28 décembre 2026, à la demande du propriétaire : `MINIS_OUVERTS` dans `mini-crees.ts` (`false` le referme). Ses

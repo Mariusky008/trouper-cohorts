@@ -75,7 +75,8 @@ const bougent = (p) =>
   p.evaluate(async () => {
     const max = [0, 0];
     const min = [1, 1];
-    for (let i = 0; i < 60; i++) {
+    // (sans carte graphique, 7 images par seconde : un bip du faux micro tombe parfois entre deux ; on regarde jusqu'à 20 s)
+    for (let i = 0; i < 400 && (i < 60 || max.some((x, k) => x - min[k] <= 0.15)); i++) {
       document.querySelectorAll(".lv-tuile canvas").forEach((c, k) => {
         const v = Number(c.dataset.ouverture ?? 0);
         max[k] = Math.max(max[k], v);

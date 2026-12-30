@@ -9,6 +9,7 @@ import { FAMILLES, LES_FAMILLES, PRIX_AVEC_MA_TETE, PRIX_EMOTICONE, type Catalog
 import { enCredits } from "@/lib/direct/mini-film";
 import { AvecGeste } from "./[jeton]/moi-vivant";
 import { appelMini } from "./appel";
+import { CarteEnMain } from "./attraper";
 import { Trace, garderIci, lireIci } from "./ecrans";
 import { calme } from "./super-jeu";
 
@@ -361,6 +362,7 @@ function Choix({ titre, dessous, prix, ferme, faire, cle }: { titre: string; des
 /** Il fait son geste quand il est devant, quelques fois ; le toucher le rejoue. */
 function Carte({ x, joue, tour, taille, auBord, plus }: { x: CreePublic; joue: boolean; tour: number; taille: { large: number; haut: number; ligne: number }; auBord?: (ligne: number) => void; plus: () => void }) {
   const [forme, setForme] = useState(0);
+  const [carte] = useState(() => (x.attrape ? new CarteEnMain() : undefined));
   const [fois, setFois] = useState(0);
   const [attend, setAttend] = useState(false);
   const fini = useCallback(() => setAttend(true), []);
@@ -398,7 +400,7 @@ function Carte({ x, joue, tour, taille, auBord, plus }: { x: CreePublic; joue: b
       <img className="mur" src={`${d}-muret.webp`} alt="" draggable={false} style={{ top: ligne, height: haut - ligne }} />
       <div className="ombre" style={{ "--ligne": `${ligne}px` } as CSSProperties} />
       <div className="lui" style={{ top: pieds + 8 - hauteur, height: hauteur }}>
-        <AvecGeste hauteur={hauteur} geste={bouge ? { cle: `${x.id}-${tour}-${fois}`, clip: x.clip, image: x.image, miroir: false, place: pieds - 60, tient: 500, fini } : undefined}>
+        <AvecGeste hauteur={hauteur} geste={bouge ? { cle: `${x.id}-${tour}-${fois}`, clip: x.clip, image: x.image, miroir: false, carte, place: pieds - 60, tient: 500, fini } : undefined}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={x.image} alt="" draggable={false} style={{ height: hauteur, display: "block", maxWidth: "none" }} onLoad={(e) => setForme(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
         </AvecGeste>
