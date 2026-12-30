@@ -55,6 +55,8 @@ export type Cree = Idee & {
   publieLe?: string;
   /** le concours où il s'est inscrit en devenant public */
   concours?: string;
+  /** il est filmé ASSIS : où est son assise, de 0 (sa tête) à 1 (ses pieds) */
+  assise?: number;
 };
 
 export const ID_CREE = /^[0-9a-f]{16}$/;
@@ -201,6 +203,14 @@ export async function naitreCree(supabase: Supabase, c: Carnet, x: Idee & Pick<C
   return (await lireCree(supabase, x.id)) ?? fiche;
 }
 
+/** 🎁 Déjà filmé, ses fichiers rangés (`mini-offerts-serveur.ts`) : il est à lui, et au catalogue. */
+export async function offrirCree(supabase: Supabase, c: Carnet, x: Idee & Pick<Cree, "id" | "assise">): Promise<void> {
+  const le = new Date().toISOString();
+  await poserUneFois(supabase, `${chez(x.id)}/fiche.json`, { ...x, de: c.id, par: c.prenom, le, etat: "pret", public: true, publieLe: le } satisfies Cree);
+  await poserUneFois(supabase, `${siens(c.id)}/${x.id}_cree.json`, { le });
+  await poserUneFois(supabase, `${PUBLICS}/${x.id}.json`, {});
+}
+
 /** 🎬 Où il en est, et la suite : l'image, la commande, l'attente. Deux appels en même temps n'en paient qu'une. */
 export async function avancer(supabase: Supabase, id: string, patience = PATIENCE): Promise<void> {
   const d = depotDans(supabase, chez(id));
@@ -320,7 +330,7 @@ const ses = async (supabase: Supabase, x: Cree) => {
 };
 async function enPublic(supabase: Supabase, x: Cree, o: { quoi: AMoi; vote: string; concours: string }): Promise<CreePublic> {
   const [fichiers, par, preneurs] = await Promise.all([ses(supabase, x), auteur(supabase, x), o.quoi === "cree" ? nomsDe(supabase, `${PRIS}/${x.id}`) : []]);
-  return { id: x.id, nom: x.nom, geste: x.geste, par, ...fichiers, attrape: Boolean(x.attrape), famille: familleDe(x), aMoi: o.quoi, etat: x.etat, public: Boolean(x.public), concourt: Boolean(x.public && x.concours === o.concours), vote: o.vote === x.id, double: x.double, personnes: preneurs.length, rendu: x.etat === "rate" ? renduDe(x) : "" };
+  return { id: x.id, nom: x.nom, geste: x.geste, par, ...fichiers, attrape: Boolean(x.attrape), famille: familleDe(x), ...(x.assise ? { assise: x.assise } : {}), aMoi: o.quoi, etat: x.etat, public: Boolean(x.public), concourt: Boolean(x.public && x.concours === o.concours), vote: o.vote === x.id, double: x.double, personnes: preneurs.length, rendu: x.etat === "rate" ? renduDe(x) : "" };
 }
 /** Celui d'un autre avec sa tête : le prénom de qui l'a inventé, tant qu'il est là. */
 const auteur = async (supabase: Supabase, x: Cree) => (x.source ? ((await lireCree(supabase, x.source))?.par ?? "") : x.par);

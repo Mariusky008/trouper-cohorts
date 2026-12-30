@@ -76,6 +76,8 @@ export function Pile({ tout, pile, changer, erreur, enCours, gestes }: { tout: C
   const id = liste[i];
   const x = tout.minis.find((y) => y.id === id);
   const boite = useRef<HTMLDivElement>(null);
+  /** le bord où il se tient, sur la carte de devant : les flèches s'y posent */
+  const [bord, setBord] = useState(0);
   const bas = useRef<HTMLDivElement>(null);
   const [taille, setTaille] = useState({ large: 0, haut: 0, ligne: 0 });
   const [dit, setDit] = useState({ mot: "", n: 0 });
@@ -242,7 +244,7 @@ export function Pile({ tout, pile, changer, erreur, enCours, gestes }: { tout: C
             const place = de === 0 ? "ici" : de > 0 ? "apres" : "avant";
             return (
               <article key={y} className={mini ? place : `${place} special`} data-place={place} inert={de !== 0} {...(de === 0 ? { "data-carte-mini": y } : {})}>
-                {mini ? <Carte x={mini} joue={de === 0 && !feuille} tour={tour} taille={taille} plus={() => gestes.fiche(mini.id)} /> : <Speciale quoi={y} tout={tout} enLice={enLice} filtre={filtre} />}
+                {mini ? <Carte x={mini} joue={de === 0 && !feuille} tour={tour} taille={taille} auBord={de === 0 ? setBord : undefined} plus={() => gestes.fiche(mini.id)} /> : <Speciale quoi={y} tout={tout} enLice={enLice} filtre={filtre} />}
               </article>
             );
           })}
@@ -268,10 +270,10 @@ export function Pile({ tout, pile, changer, erreur, enCours, gestes }: { tout: C
             <span className="vers"><Trace t="retour" taille={18} /></span>
           </button>
         ) : null}
-        <button type="button" className="fleche g" onClick={() => aller(-1)} disabled={!liste[i - 1]} style={{ top: taille.ligne - 56 }} aria-label="Le précédent" data-precedent>
+        <button type="button" className="fleche g" onClick={() => aller(-1)} disabled={!liste[i - 1]} style={{ top: (x && bord ? bord : taille.ligne) - 56 }} aria-label="Le précédent" data-precedent>
           <Trace t="retour" />
         </button>
-        <button type="button" className="fleche d" onClick={() => aller(1)} disabled={!liste[i + 1]} style={{ top: taille.ligne - 56 }} aria-label="Le suivant" data-suivant>
+        <button type="button" className="fleche d" onClick={() => aller(1)} disabled={!liste[i + 1]} style={{ top: (x && bord ? bord : taille.ligne) - 56 }} aria-label="Le suivant" data-suivant>
           <Trace t="retour" />
         </button>
         {montrer ? <p className="geste">Glisse pour voir le suivant</p> : null}
@@ -358,7 +360,7 @@ function Choix({ titre, dessous, prix, ferme, faire, cle }: { titre: string; des
 }
 
 /** Il fait son geste quand il est devant, quelques fois ; le toucher le rejoue. */
-function Carte({ x, joue, tour, taille, plus }: { x: CreePublic; joue: boolean; tour: number; taille: { large: number; haut: number; ligne: number }; plus: () => void }) {
+function Carte({ x, joue, tour, taille, auBord, plus }: { x: CreePublic; joue: boolean; tour: number; taille: { large: number; haut: number; ligne: number }; auBord?: (ligne: number) => void; plus: () => void }) {
   const [forme, setForme] = useState(0);
   const [carte] = useState(() => (x.attrape ? new CarteEnMain() : undefined));
   const [fois, setFois] = useState(0);
@@ -370,9 +372,25 @@ function Carte({ x, joue, tour, taille, plus }: { x: CreePublic; joue: boolean; 
     return () => window.clearTimeout(t);
   }, [attend, joue, fois]);
   const d = `/mini/${decorDe(x.id)[1]}`;
-  const { large, haut, ligne } = taille;
+  const { large, haut } = taille;
+  // (un nom et un geste sur deux lignes montent plus haut : il monte avec eux, ses pieds ne touchent jamais les mots)
+  const mots = useRef<HTMLDivElement>(null);
+  const [libre, setLibre] = useState(0);
+  useLayoutEffect(() => {
+    const e = mots.current;
+    if (!e) return;
+    const mesurer = () => setLibre(e.offsetTop);
+    mesurer();
+    const o = new ResizeObserver(mesurer);
+    o.observe(e);
+    return () => o.disconnect();
+  }, [haut]);
+  const pieds = Math.min(taille.ligne, libre ? libre - 30 : Infinity);
   // (rien ne dépasse de l'écran, et sa tête reste sous les boutons du haut)
-  const hauteur = Math.round(Math.min(haut * 0.5, ligne - 74, forme ? (large * 0.94) / forme : Infinity));
+  const hauteur = Math.round(Math.max(0, Math.min(haut * 0.5, pieds - 74, forme ? (large * 0.94) / forme : Infinity)));
+  // (assis, ses jambes pendent devant le muret : c'est le muret qui monte)
+  const ligne = Math.round(pieds - (x.assise ? hauteur * (1 - x.assise) : 0));
+  useLayoutEffect(() => auBord?.(pieds), [auBord, pieds]);
   const bouge = joue && forme > 0 && hauteur > 0 && (tour > 0 || !calme());
   return (
     <>
@@ -381,13 +399,13 @@ function Carte({ x, joue, tour, taille, plus }: { x: CreePublic; joue: boolean; 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="mur" src={`${d}-muret.webp`} alt="" draggable={false} style={{ top: ligne, height: haut - ligne }} />
       <div className="ombre" style={{ "--ligne": `${ligne}px` } as CSSProperties} />
-      <div className="lui" style={{ top: ligne + 8 - hauteur, height: hauteur }}>
-        <AvecGeste hauteur={hauteur} geste={bouge ? { cle: `${x.id}-${tour}-${fois}`, clip: x.clip, image: x.image, miroir: false, carte, place: ligne - 60, tient: 500, fini } : undefined}>
+      <div className="lui" style={{ top: pieds + 8 - hauteur, height: hauteur }}>
+        <AvecGeste hauteur={hauteur} geste={bouge ? { cle: `${x.id}-${tour}-${fois}`, clip: x.clip, image: x.image, miroir: false, carte, place: pieds - 60, tient: 500, fini } : undefined}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={x.image} alt="" draggable={false} style={{ height: hauteur, display: "block", maxWidth: "none" }} onLoad={(e) => setForme(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
         </AvecGeste>
       </div>
-      <div className="mots">
+      <div className="mots" ref={mots}>
         <h1>{x.nom}</h1>
         <p>{x.geste}</p>
         <button type="button" onClick={plus} data-sa-page={x.id}>

@@ -80,6 +80,8 @@ export type CreePublic = {
   /** ✋ son geste attrape un message (`carte-attrapee.ts`) */
   attrape: boolean;
   famille: Famille;
+  /** il est assis : la part de lui au-dessus de son siège */
+  assise?: number;
   aMoi: AMoi;
   etat: EtatCree;
   /** 🎬 pendant qu'on le filme : la combientième prise (`image` : son costume, dès qu'il existe) */

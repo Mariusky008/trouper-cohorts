@@ -13,6 +13,7 @@ import { palmares, voter } from "@/lib/direct/mini-concours-serveur";
 import { minisOuverts } from "@/lib/direct/mini-crees";
 import { avancer, avecMaTete, cataloguePublic, miensPublics, prendreEmoticone, publier, signalerMini, verifierIdee } from "@/lib/direct/mini-crees-serveur";
 import { creerSonMini } from "@/lib/direct/mini-creation-achat-serveur";
+import { poserLesOfferts } from "@/lib/direct/mini-offerts-serveur";
 import { direAge } from "@/lib/direct/mini-lettres-serveur";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -68,7 +69,8 @@ export async function POST(request: Request) {
       await signalerMini(supabase, c, p?.id);
       return NextResponse.json({ ok: true });
     } else if (action !== "catalogue") return non("Action inconnue.");
-    const catalogue = await cataloguePublic(supabase, c);
+    let catalogue = await cataloguePublic(supabase, c);
+    if (action === "catalogue" && (await poserLesOfferts(supabase, c, catalogue.miens, new URL(request.url).origin).catch((e) => (console.warn("[mini] offerts", e instanceof Error ? e.message : String(e)), false)))) catalogue = await cataloguePublic(supabase, c);
     tourner(catalogue.miens.filter((x) => x.etat === "tourne").map((x) => x.id));
     return NextResponse.json({ ok: true, catalogue, ...(id ? { id } : {}) });
   } catch (e) {

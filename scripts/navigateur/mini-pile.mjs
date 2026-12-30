@@ -183,6 +183,42 @@ await p.waitForSelector("[data-carte-mini] .pm-joue.la", { timeout: 30_000 });
 vrai((await catalogue(TOM)).minis.length === 300 && (await p.locator(".pm-pile article").count()) <= 3, `300 au catalogue, trois cartes au plus dans la page (${Date.now() - debut} ms)`);
 await p.waitForTimeout(300);
 await vue("9-petit");
+
+// ─── le propriétaire : un nom et un geste sur deux lignes, la diva et le héros refait qui arrivent tout seuls ───
+const MAX = "essai-pile-maxx-0123456789abcdef";
+const HEROS = "e1a5e1a5e1a5e1a5";
+await carnet(MAX, "4c4c4c4c4c4c", "Max", { essaiGestes: true });
+vrai(!(await catalogue(MAX)).minis.some((x) => x.nom === "La diva" && x.par === "Max"), "rien n'arrive tant qu'il n'a personne au catalogue");
+await poser(`_crees/${HEROS}/fiche.json`, { id: HEROS, de: "4c4c4c4c4c4c", par: "Max", le, etat: "pret", public: true, publieLe: le, nom: "Un héros de manga élastique", geste: "Cheveux bleus, veste orange. Son bras s'étire, attrape le message et le ramène", personnage: "x", action: "x", double: "" });
+await poser(`_crees/${HEROS}/mini.webp`, costume("normal"), "image/webp");
+await poser(`_crees/${HEROS}/video.mp4`, film, "video/mp4");
+await poser(`_crees-publics/${HEROS}.json`, {});
+await poser("4c4c4c4c4c4c/crees/" + HEROS + "_cree.json", {});
+const { miens } = await catalogue(MAX);
+const [diva, refait] = ["La diva", "Le héros élastique"].map((n) => miens.find((x) => x.nom === n));
+vrai(diva?.par === "Max" && diva.public && !diva.concourt && diva.assise > 0.5, "la diva est à lui, au catalogue, hors concours");
+vrai(refait?.par === "Max" && refait.public && refait.attrape && !refait.assise, "le héros refait aussi, et il attrape les messages");
+vrai((await catalogue(TOM)).minis.filter((x) => [diva.id, refait.id].includes(x.id)).length === 2, "et tout le monde les voit");
+const h264 = await p.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') !== "");
+for (const [large, haut] of [[442, 902], [390, 844], [360, 640]]) {
+  await p.setViewportSize({ width: large, height: haut });
+  for (const [qui, nom] of [[HEROS, "heros"], [diva.id, "diva"], [refait.id, "refait"]]) {
+    await p.goto("about:blank");
+    await p.goto(`${BASE}/m/${MAX}#messages`, { waitUntil: "networkidle" });
+    await p.click("[data-onglet-mini=minis]");
+    await p.click("[data-chercher]");
+    await p.click(`[data-tuile-mini="${qui}"]`);
+    // (la diva et le héros refait sont de vraies vidéos H.264 : le Chromium de la CI ne les lit pas, il s'arrête alors à leur image)
+    await p.waitForSelector(`[data-carte-mini="${qui}"] ${qui === HEROS || h264 ? ".pm-joue.la" : ".lui img"}`, { timeout: 30_000 });
+    await p.waitForFunction(() => document.querySelector(".ici .lui")?.getBoundingClientRect().height > 100);
+    const m = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { pieds: r(".ici .lui").bottom, mots: r(".ici .mots h1").top, tete: r(".ici .lui").top, boutons: r(".pm-pile .haut").bottom, fleche: r("[data-suivant]").bottom }; });
+    vrai(m.pieds <= m.mots - 12 && m.tete >= m.boutons && m.fleche <= m.mots, `${nom}, ${large} × ${haut} : ses pieds, sa tête et les flèches ne touchent ni les mots ni les boutons (${Math.round(m.mots - m.pieds)} px)`);
+    await vue(`10-${nom}-${large}`);
+  }
+}
+await fetch(`${FAUX}/storage/v1/object/figurines-clients`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ prefixes: [`mini/_crees/${diva.id}/fiche.json`, `mini/_crees-publics/${diva.id}.json`, `mini/4c4c4c4c4c4c/crees/${diva.id}_cree.json`] }) });
+await catalogue(MAX);
+vrai(!(await catalogue(MAX)).miens.some((x) => x.id === diva.id), "effacée, elle ne revient pas");
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.join(" | ").slice(0, 300)})`);
 await b.close();
 console.log("✅ Les Mini-moi un par un : tout passe.");
