@@ -252,7 +252,7 @@ const magenta = () =>
     if (!c?.width) return 0;
     const { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
     let n = 0;
-    for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200 && data[i] > 170 && data[i + 2] > 170 && data[i + 1] < 90) n++;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200 && Math.min(data[i], data[i + 2]) - data[i + 1] > 70) n++;
     return n;
   });
 await ouvrir(PROPRIO, `#mini-${HEROS}`);
@@ -283,7 +283,7 @@ await vue("15-il-attrape-le-message");
 vrai((await magenta()) === 0, "dans la conversation non plus, jamais de rose");
 const v1 = await vol;
 vrai(v1.lus.every((x) => /arrive dans 5/.test(x.mots) && x.vide) && v1.lus.some((x) => x.doigts === "1"), "le message touché part avec ses vrais mots, sa place reste vide, ses doigts passent devant");
-vrai(Math.min(...v1.lus.map((x) => x.y)) < v1.lus[0].y - 120 && v1.lus.every((x) => x.g > -12 && x.d < 402) && Math.abs(v1.lus.at(-1).y - v1.lus.at(-1).vide) < 40 && !v1.reste, "il monte jusqu'à sa main, sans sortir de l'écran, puis retourne à sa place");
+vrai(Math.min(...v1.lus.map((x) => x.y)) < v1.lus[0].vide - 120 && v1.lus.every((x) => x.g > -12 && x.d < 402) && Math.abs(v1.lus.at(-1).y - v1.lus.at(-1).vide) < 40 && !v1.reste, "il monte jusqu'à sa main, sans sortir de l'écran, puis retourne à sa place");
 await p.click("[data-reagir]");
 await p.click(`[data-emoticone="${HEROS}"]`);
 await p.waitForSelector("[data-attrape]", { timeout: 20_000 });

@@ -78,7 +78,7 @@ export const surScene = async (p, qui = "") => {
   if (qui) await p.click(`[data-coffre=${qui}]`);
 };
 
-/** Une vraie petite vidéo : son costume assis sur le vert, qui se balance. `etire` : puis son bras monte tout en haut de l'image, et redescend. `carte` : il y attrape la carte rose, et la ramène contre lui, un doigt devant. */
+/** Une vraie petite vidéo : son costume assis sur le vert, qui se balance. `etire` : puis son bras monte tout en haut de l'image, et redescend. `carte` : il y attrape la carte rose, la ramène contre lui et la tourne debout, un doigt devant. */
 export const tournerRush = async (page, role, etire = false, carte = false) =>
   Buffer.from(
     await page.evaluate(async ([src, etire, carte]) => {
@@ -106,10 +106,14 @@ export const tournerRush = async (page, role, etire = false, carte = false) =>
         }
         if (carte && t > 500) {
           const y = t < 1200 ? 40 : 40 + Math.min(1, (t - 1200) / 400) * 330;
-          g.fillStyle = "#ff00ff";
-          g.fillRect(120, y, 120, 60);
+          // (le rose que le moteur vidéo rend vraiment ; ramenée, il la tient debout, par le côté)
+          const debout = t >= 1600;
+          g.fillStyle = "#d8309e";
+          if (debout) g.fillRect(200, y - 60, 90, 140);
+          else g.fillRect(120, y, 120, 60);
           g.fillStyle = "#c06020";
-          g.fillRect(170, y - 6, 20, 24);
+          if (debout) g.fillRect(276, y - 6, 24, 30);
+          else g.fillRect(170, y - 6, 20, 24);
         }
       };
       dessiner();

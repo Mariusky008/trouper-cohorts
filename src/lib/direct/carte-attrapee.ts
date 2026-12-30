@@ -4,12 +4,26 @@
  * (#FF00FF). Comme le fond vert, ce rose se retrouve dans l'image : on le repeint de la couleur du message, on sait où il est, et ce
  * qui passe devant lui, ce sont ses doigts. Rien n'est calculé sur le serveur.
  */
-/** Le rose fluo qui dépasse le vert : au-delà de `PLEIN`, c'est la carte. (Un vêtement rose vif reste en dessous.) */
-export const ROSE = { DEBUT: 90, PLEIN: 140 } as const;
+/** Le rose qui dépasse le vert : au-delà de `PLEIN`, c’est la carte. Mesuré sur une vraie vidéo (30 décembre 2026) : demandée en #FF00FF, elle sort en (216, 48, 158), entre 74 et 118. Sans carte, rien ne passe 12. */
+export const ROSE = { DEBUT: 35, PLEIN: 72 } as const;
 /** Moins que ça dans l'image : pas de carte. */
 const PART = 0.003;
 
 export type Carte = { g: number; d: number; haut: number; bas: number };
+/** Là où la carte touchait le vert, les deux se mêlent en un trait gris : une fois tous les deux partis, il part aussi. */
+function sansLisere(p: Uint8ClampedArray, w: number, h: number) {
+  const vide = new Uint8Array(w * h);
+  for (let k = 0; k < vide.length; k++) vide[k] = p[k * 4 + 3] < 40 ? 1 : 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const k = y * w + x;
+      if (vide[k]) continue;
+      // (du vide des deux côtés, à trois points au plus : trop fin pour être lui)
+      const [g, d] = [Math.max(0, x - 3), Math.min(w - 1, x + 3)];
+      const [a, b] = [Math.max(0, y - 3), Math.min(h - 1, y + 3)];
+      if ((vide[y * w + g] && vide[y * w + d]) || (vide[a * w + x] && vide[b * w + x])) p[k * 4 + 3] = 0;
+    }
+}
 /** Repeint la carte (RGBA, sur place) et dit où elle est. `cachee` : le message n'est pas encore arrivé, sa main est vide. */
 export function repeindreCarte(p: Uint8ClampedArray, w: number, h: number, couleur: readonly [number, number, number], cachee = false): Carte | null {
   const { DEBUT, PLEIN } = ROSE;
@@ -33,6 +47,7 @@ export function repeindreCarte(p: Uint8ClampedArray, w: number, h: number, coule
       if (cachee) p[i + 3] *= 1 - t;
     }
   if (n < PART * w * h) return null;
+  if (cachee) sansLisere(p, w, h);
   // (quelques points perdus ne font pas une carte plus grande)
   const [g, d, haut, bas] = [colonnes.findIndex((c) => c > 3), colonnes.findLastIndex((c) => c > 3), lignes.findIndex((c) => c > 3), lignes.findLastIndex((c) => c > 3)];
   return g < 0 || haut < 0 ? null : { g, d, haut, bas };
@@ -51,8 +66,8 @@ export function doigtsDevant(p: Uint8ClampedArray, w: number, h: number): { poin
         if (h0[x] < 0) h0[x] = y;
         b0[x] = y;
       }
-  let [g, d, haut, bas] = [w, -1, h, -1];
   const devant: number[] = [];
+  const la = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       // (un doigt qui vient du bord coupe la carte dans un seul sens)
@@ -60,17 +75,28 @@ export function doigtsDevant(p: Uint8ClampedArray, w: number, h: number): { poin
       const i = (y * w + x) * 4;
       if (p[i + 3] < 60 || estCarte(i)) continue;
       devant.push(i);
-      if (x < g) g = x;
-      if (x > d) d = x;
-      if (y < haut) haut = y;
-      if (y > bas) bas = y;
+      la[i / 4] = 1;
     }
   }
-  if (devant.length < 12) return null;
+  // (le bord flou de la carte fait un trait fin : un doigt est plus épais)
+  let [g, d, haut, bas] = [w, -1, h, -1];
+  let epais = 0;
+  for (const i of devant) {
+    const k = i / 4;
+    const [x, y] = [k % w, Math.floor(k / w)];
+    if (x < 2 || y < 2 || x > w - 3 || y > h - 3 || !la[k - 2] || !la[k + 2] || !la[k - 2 * w] || !la[k + 2 * w]) continue;
+    epais++;
+    if (x - 2 < g) g = x - 2;
+    if (x + 2 > d) d = x + 2;
+    if (y - 2 < haut) haut = y - 2;
+    if (y + 2 > bas) bas = y + 2;
+  }
+  if (epais < 6) return null;
   const [l, hh] = [d - g + 1, bas - haut + 1];
   const points = new Uint8ClampedArray(l * hh * 4);
   for (const i of devant) {
     const [x, y] = [(i / 4) % w, Math.floor(i / 4 / w)];
+    if (x < g || x > d || y < haut || y > bas) continue;
     const k = ((y - haut) * l + x - g) * 4;
     const m = Math.max(0, Math.min(p[i], p[i + 2]) - p[i + 1] - ROSE.DEBUT);
     points.set([p[i] - m, p[i + 1], p[i + 2] - m, m ? 255 * (1 - m / (ROSE.PLEIN - ROSE.DEBUT)) : p[i + 3]], k);

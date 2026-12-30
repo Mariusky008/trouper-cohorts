@@ -26,8 +26,9 @@ export class CarteEnMain {
   private depuis = 0;
   private vue = 0;
   private ici: Point = { x: 0, y: 0, s: 1, r: 0 };
-  /** de combien il glisse pour que ses doigts ne cachent pas les mots */
-  private glisse = 0;
+  /** le bord que ses doigts pincent, et de combien le message s'écarte du milieu de la carte pour y être (points d'écran) */
+  private pince: "large" | "haut" = "haut";
+  private ecart = { x: 0, y: 0 };
 
   /** Le message à attraper (`null` : il n'est plus là, ce sera du papier). */
   sur(message: HTMLElement | null) {
@@ -43,7 +44,8 @@ export class CarteEnMain {
   peindre(c: HTMLCanvasElement, im: ImageData) {
     const suivie = this.etat !== "papier" && this.etat !== "revient";
     const devant = suivie ? doigtsDevant(im.data, im.width, im.height) : null;
-    const carte = repeindreCarte(im.data, im.width, im.height, this.couleur(), this.etat === "attend" || this.etat === "vole" || this.etat === "revient");
+    // (la carte peut être tenue debout ou de travers : c'est le message qu'on voit, jamais elle)
+    const carte = repeindreCarte(im.data, im.width, im.height, this.couleur(), this.etat !== "papier");
     if (carte) c.getContext("2d")!.putImageData(im, 0, 0);
     if (!suivie) return;
     const la = performance.now();
@@ -59,17 +61,22 @@ export class CarteEnMain {
     const [l, h] = [copie.offsetWidth, copie.offsetHeight];
     const s = Math.min(1, LARGE / l, HAUT / h);
     const milieu = r.top - ecran.top + ((carte.haut + carte.bas) / 2) * k;
-    // (ses doigts en haut de la carte : les mots passent dessous ; en bas : au-dessus)
-    let vers = 0;
+    const centre = r.left - ecran.left + ((carte.g + carte.d) / 2) * k;
     if (devant) {
-      const [de, a] = [r.top - ecran.top + devant.de * k, r.top - ecran.top + devant.a * k];
-      const marge = (h * s) / 2 - 9 * s;
-      vers = (de + a) / 2 <= milieu ? Math.max(0, a - (milieu - marge)) : -Math.max(0, milieu + marge - de);
-      vers = Math.max(-h * s * 0.7, Math.min(h * s * 0.7, vers));
+      // (ses doigts sur un côté : le message part de là ; en haut ou en bas : ils pincent ce bord. Ils ne couvrent que sa marge, pas les mots ;
+      // tenu de côté, il pend un peu : on voit son visage)
+      const [fx, fy] = [((devant.g + devant.l / 2) * 2 - carte.g - carte.d) / (carte.d - carte.g + 1), (devant.de + devant.a - carte.haut - carte.bas) / (carte.bas - carte.haut + 1)];
+      if (Math.abs(Math.abs(fx) - Math.abs(fy)) > 0.2) this.pince = Math.abs(fx) > Math.abs(fy) ? "large" : "haut";
+      const [x, y] = [r.left - ecran.left, r.top - ecran.top];
+      const vers =
+        this.pince === "large"
+          ? { x: (fx > 0 ? x + devant.g * k + 12 * s - (l * s) / 2 : x + (devant.g + devant.l) * k - 12 * s + (l * s) / 2) - centre, y: y + ((devant.de + devant.a) / 2) * k + h * s * 0.45 - milieu }
+          : { x: 0, y: (fy > 0 ? y + devant.de * k + 9 * s - (h * s) / 2 : y + devant.a * k - 9 * s + (h * s) / 2) - milieu };
+      this.ecart.x += (vers.x - this.ecart.x) * 0.3;
+      this.ecart.y += (vers.y - this.ecart.y) * 0.3;
     }
-    this.glisse += (vers - this.glisse) * 0.3;
     const demi = (l * s) / 2 + 8;
-    const main: Point = { x: Math.max(demi, Math.min(ecran.width - demi, r.left - ecran.left + ((carte.g + carte.d) / 2) * k)), y: milieu + this.glisse, s, r: -3 };
+    const main: Point = { x: Math.max(demi, Math.min(ecran.width - demi, centre + this.ecart.x)), y: milieu + this.ecart.y, s, r: -3 };
     const t = doux((la - this.depuis) / VOL_MS);
     if (this.etat === "vole") {
       const m = this.place();
@@ -113,7 +120,7 @@ export class CarteEnMain {
     calque.append(copie, doigts);
     this.ecran!.append(calque);
     m.classList.add("parti");
-    Object.assign(this, { calque, copie, doigts, depuis: performance.now(), etat: "vole", glisse: 0 });
+    Object.assign(this, { calque, copie, doigts, depuis: performance.now(), etat: "vole", pince: "haut", ecart: { x: 0, y: 0 } });
     this.poser(this.place());
     return true;
   }
