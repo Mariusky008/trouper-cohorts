@@ -67,6 +67,10 @@ Maquette validée : https://claude.ai/artifact/SxJNE62GEZR52AZAmrZe2Q
   fin** ; dès le 25, le gagnant et les votes des trois premiers, rangés une fois dans `gagnant.json` ; puis les gagnants d'avant.
 - Vus, gardés et passés restent **sur ce téléphone** (`pm-minis-…`), pas dans son carnet. Trois cartes au plus dans la page ; 500 au catalogue au plus
   (`AU_CATALOGUE`).
+- **Les mots ne touchent jamais ses pieds** (le propriétaire, 30 décembre 2026) : un nom et un geste sur deux lignes le font monter. Un
+  Mini-moi filmé assis (`assise`) a ses jambes devant le muret, et c'est le muret qui monte.
+- **La diva** (le même jour) : un Mini-moi déjà filmé (Kilian), posé une seule fois au catalogue sur le compte du propriétaire quand il ouvre
+  l'onglet, hors concours : `mini-offerts-serveur.ts`, `public/mini/offerts/`. Effacée, elle ne revient pas.
 
 ## 4. Où c'est
 

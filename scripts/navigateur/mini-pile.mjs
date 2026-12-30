@@ -183,6 +183,37 @@ await p.waitForSelector("[data-carte-mini] .pm-joue.la", { timeout: 30_000 });
 vrai((await catalogue(TOM)).minis.length === 300 && (await p.locator(".pm-pile article").count()) <= 3, `300 au catalogue, trois cartes au plus dans la page (${Date.now() - debut} ms)`);
 await p.waitForTimeout(300);
 await vue("9-petit");
+
+// ─── le propriétaire : un nom et un geste sur deux lignes, et la diva qui arrive toute seule ───
+const MAX = "essai-pile-maxx-0123456789abcdef";
+const HEROS = "e1a5e1a5e1a5e1a5";
+await carnet(MAX, "4c4c4c4c4c4c", "Max", { essaiGestes: true });
+vrai(!(await catalogue(MAX)).minis.some((x) => x.nom === "La diva" && x.par === "Max"), "rien n'arrive tant qu'il n'a personne au catalogue");
+await poser(`_crees/${HEROS}/fiche.json`, { id: HEROS, de: "4c4c4c4c4c4c", par: "Max", le, etat: "pret", public: true, publieLe: le, nom: "Un héros de manga élastique", geste: "Cheveux bleus, veste orange. Son bras s'étire, attrape le message et le ramène", personnage: "x", action: "x", double: "" });
+await poser(`_crees/${HEROS}/mini.webp`, costume("normal"), "image/webp");
+await poser(`_crees/${HEROS}/video.mp4`, film, "video/mp4");
+await poser(`_crees-publics/${HEROS}.json`, {});
+await poser("4c4c4c4c4c4c/crees/" + HEROS + "_cree.json", {});
+const diva = (await catalogue(MAX)).miens.find((x) => x.nom === "La diva");
+vrai(diva?.par === "Max" && diva.public && !diva.concourt && diva.assise > 0.5, "la diva est à lui, au catalogue, hors concours");
+vrai((await catalogue(TOM)).minis.some((x) => x.id === diva.id), "et tout le monde la voit");
+for (const [large, haut] of [[442, 902], [390, 844], [360, 640]]) {
+  await p.setViewportSize({ width: large, height: haut });
+  for (const [qui, nom] of [[HEROS, "heros"], [diva.id, "diva"]]) {
+    await p.goto("about:blank");
+    await p.goto(`${BASE}/m/${MAX}#messages`, { waitUntil: "networkidle" });
+    await p.click("[data-onglet-mini=minis]");
+    await p.click("[data-chercher]");
+    await p.click(`[data-tuile-mini="${qui}"]`);
+    await p.waitForSelector(`[data-carte-mini="${qui}"] .pm-joue.la`, { timeout: 30_000 });
+    const m = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { pieds: r(".ici .lui").bottom, mots: r(".ici .mots h1").top, tete: r(".ici .lui").top, boutons: r(".pm-pile .haut").bottom, fleche: r("[data-suivant]").bottom }; });
+    vrai(m.pieds <= m.mots - 12 && m.tete >= m.boutons && m.fleche <= m.mots, `${nom}, ${large} × ${haut} : ses pieds, sa tête et les flèches ne touchent ni les mots ni les boutons (${Math.round(m.mots - m.pieds)} px)`);
+    await vue(`10-${nom}-${large}`);
+  }
+}
+await fetch(`${FAUX}/storage/v1/object/figurines-clients`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ prefixes: [`mini/_crees/${diva.id}/fiche.json`, `mini/_crees-publics/${diva.id}.json`, `mini/4c4c4c4c4c4c/crees/${diva.id}_cree.json`] }) });
+await catalogue(MAX);
+vrai(!(await catalogue(MAX)).miens.some((x) => x.id === diva.id), "effacée, elle ne revient pas");
 vrai(!erreurs.length, `aucune erreur dans la page (${erreurs.join(" | ").slice(0, 300)})`);
 await b.close();
 console.log("✅ Les Mini-moi un par un : tout passe.");
