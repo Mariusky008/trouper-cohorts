@@ -199,6 +199,7 @@ const [diva, refait] = ["La diva", "Le héros élastique"].map((n) => miens.find
 vrai(diva?.par === "Max" && diva.public && !diva.concourt && diva.assise > 0.5, "la diva est à lui, au catalogue, hors concours");
 vrai(refait?.par === "Max" && refait.public && refait.attrape && !refait.assise, "le héros refait aussi, et il attrape les messages");
 vrai((await catalogue(TOM)).minis.filter((x) => [diva.id, refait.id].includes(x.id)).length === 2, "et tout le monde les voit");
+const h264 = await p.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"') !== "");
 for (const [large, haut] of [[442, 902], [390, 844], [360, 640]]) {
   await p.setViewportSize({ width: large, height: haut });
   for (const [qui, nom] of [[HEROS, "heros"], [diva.id, "diva"], [refait.id, "refait"]]) {
@@ -207,7 +208,9 @@ for (const [large, haut] of [[442, 902], [390, 844], [360, 640]]) {
     await p.click("[data-onglet-mini=minis]");
     await p.click("[data-chercher]");
     await p.click(`[data-tuile-mini="${qui}"]`);
-    await p.waitForSelector(`[data-carte-mini="${qui}"] .pm-joue.la`, { timeout: 30_000 });
+    // (la diva et le héros refait sont de vraies vidéos H.264 : le Chromium de la CI ne les lit pas, il s'arrête alors à leur image)
+    await p.waitForSelector(`[data-carte-mini="${qui}"] ${qui === HEROS || h264 ? ".pm-joue.la" : ".lui img"}`, { timeout: 30_000 });
+    await p.waitForFunction(() => document.querySelector(".ici .lui")?.getBoundingClientRect().height > 100);
     const m = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { pieds: r(".ici .lui").bottom, mots: r(".ici .mots h1").top, tete: r(".ici .lui").top, boutons: r(".pm-pile .haut").bottom, fleche: r("[data-suivant]").bottom }; });
     vrai(m.pieds <= m.mots - 12 && m.tete >= m.boutons && m.fleche <= m.mots, `${nom}, ${large} × ${haut} : ses pieds, sa tête et les flèches ne touchent ni les mots ni les boutons (${Math.round(m.mots - m.pieds)} px)`);
     await vue(`10-${nom}-${large}`);
