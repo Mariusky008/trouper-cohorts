@@ -295,7 +295,7 @@ export function usePieces(o: {
       }
     />
   ) : x.p.quoi === "moment" ? (
-    <CadreVideo nom={x.p.titre} retour={fermer} droite={x.fixe ? undefined : <span className="pm-vj-oter">{oter(x.id)}</span>}>
+    <CadreVideo modal nom={x.p.titre} retour={fermer} droite={x.fixe ? undefined : <span className="pm-vj-oter">{oter(x.id)}</span>}>
       <LeMoment m={x.p} mot={x.p.mot ?? ""} lui={{ role: x.p.role, image: x.p.image }} voisin={(x.mienne ? o.lui : o.moi)?.image ? { image: (x.mienne ? o.lui : o.moi)!.image } : OMBRE} />
     </CadreVideo>
   ) : x.p.quoi === "matin" ? (
