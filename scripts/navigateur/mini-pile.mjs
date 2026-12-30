@@ -184,7 +184,7 @@ vrai((await catalogue(TOM)).minis.length === 300 && (await p.locator(".pm-pile a
 await p.waitForTimeout(300);
 await vue("9-petit");
 
-// ─── le propriétaire : un nom et un geste sur deux lignes, et la diva qui arrive toute seule ───
+// ─── le propriétaire : un nom et un geste sur deux lignes, la diva et le héros refait qui arrivent tout seuls ───
 const MAX = "essai-pile-maxx-0123456789abcdef";
 const HEROS = "e1a5e1a5e1a5e1a5";
 await carnet(MAX, "4c4c4c4c4c4c", "Max", { essaiGestes: true });
@@ -194,12 +194,14 @@ await poser(`_crees/${HEROS}/mini.webp`, costume("normal"), "image/webp");
 await poser(`_crees/${HEROS}/video.mp4`, film, "video/mp4");
 await poser(`_crees-publics/${HEROS}.json`, {});
 await poser("4c4c4c4c4c4c/crees/" + HEROS + "_cree.json", {});
-const diva = (await catalogue(MAX)).miens.find((x) => x.nom === "La diva");
+const { miens } = await catalogue(MAX);
+const [diva, refait] = ["La diva", "Le héros élastique"].map((n) => miens.find((x) => x.nom === n));
 vrai(diva?.par === "Max" && diva.public && !diva.concourt && diva.assise > 0.5, "la diva est à lui, au catalogue, hors concours");
-vrai((await catalogue(TOM)).minis.some((x) => x.id === diva.id), "et tout le monde la voit");
+vrai(refait?.par === "Max" && refait.public && refait.attrape && !refait.assise, "le héros refait aussi, et il attrape les messages");
+vrai((await catalogue(TOM)).minis.filter((x) => [diva.id, refait.id].includes(x.id)).length === 2, "et tout le monde les voit");
 for (const [large, haut] of [[442, 902], [390, 844], [360, 640]]) {
   await p.setViewportSize({ width: large, height: haut });
-  for (const [qui, nom] of [[HEROS, "heros"], [diva.id, "diva"]]) {
+  for (const [qui, nom] of [[HEROS, "heros"], [diva.id, "diva"], [refait.id, "refait"]]) {
     await p.goto("about:blank");
     await p.goto(`${BASE}/m/${MAX}#messages`, { waitUntil: "networkidle" });
     await p.click("[data-onglet-mini=minis]");

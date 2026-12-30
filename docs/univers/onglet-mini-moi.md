@@ -69,8 +69,8 @@ Maquette validée : https://claude.ai/artifact/SxJNE62GEZR52AZAmrZe2Q
   (`AU_CATALOGUE`).
 - **Les mots ne touchent jamais ses pieds** (le propriétaire, 30 décembre 2026) : un nom et un geste sur deux lignes le font monter. Un
   Mini-moi filmé assis (`assise`) a ses jambes devant le muret, et c'est le muret qui monte.
-- **La diva** (le même jour) : un Mini-moi déjà filmé (Kilian), posé une seule fois au catalogue sur le compte du propriétaire quand il ouvre
-  l'onglet, hors concours : `mini-offerts-serveur.ts`, `public/mini/offerts/`. Effacée, elle ne revient pas.
+- **La diva et le héros élastique refait** (le même jour) : deux Mini-moi déjà filmés (Kilian), posés une seule fois au catalogue sur le
+  compte du propriétaire quand il ouvre l'onglet, hors concours : `mini-offerts-serveur.ts`, `public/mini/offerts/`. Effacés, ils ne reviennent pas.
 
 ## 4. Où c'est
 
