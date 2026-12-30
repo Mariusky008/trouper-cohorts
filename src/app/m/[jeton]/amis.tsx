@@ -533,7 +533,7 @@ export function NouveauMessage({ jeton, moi: depart, minis, droit, email, appel,
 /** 🎭 Ce que ce Mini-moi sait déjà faire en vidéo. */
 const clipsDe = (gestes: CarnetPublic["gestes"], role: RoleMini): ClipsDuMot => Object.fromEntries((gestes ?? []).filter((g) => g.role === role).map((g) => [g.geste === "louche" || g.geste === "vu" ? "loupe" : g.geste === "bravo" ? "fete" : g.geste, g.clip]));
 /** 💬 Sa conversation avec un ami sans compte : il accepte d'abord de le lire (ou refuse), puis ils se parlent. */
-export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment, matin, decider, retour, jeton, email, previens, moi, appel, garder, ...ecran }: Commun & { /** 😆 ses gestes déjà filmés */ gestes: CarnetPublic["gestes"]; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; /** ses Mini-moi */ roles: CarnetPublic["roles"]; /** ce qu'il voulait lui envoyer */ brouillon?: string; email: boolean; x: ReponsePublique; decider: (quoi: Decision) => void; retour: () => void }) {
+export function UneReponse({ x, gestes: filmes, payer, gratuit, roles, brouillon, moment, matin, decider, retour, jeton, email, previens, moi, appel, garder, ...ecran }: Commun & { /** 😆 ses gestes déjà filmés */ gestes: CarnetPublic["gestes"]; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** 🥇 il a encore un trio gratuit à offrir */ gratuit: boolean; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; /** ses Mini-moi */ roles: CarnetPublic["roles"]; /** ce qu'il voulait lui envoyer */ brouillon?: string; email: boolean; x: ReponsePublique; decider: (quoi: Decision) => void; retour: () => void }) {
   const lue = x.texte !== null;
   const [joint, setJoint] = useState(moment);
   const [surprise, setSurprise] = useState(matin);
@@ -645,6 +645,7 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
             pour={place}
             prenom={x.prenom}
             cadeau={x.cadeau}
+            gratuit={gratuit}
             dejaMini={x.dejaMini}
             invite={invite}
             lien={x.lien ? `${window.location.origin}/m/mot/${x.lien}` : ""}
@@ -653,8 +654,8 @@ export function UneReponse({ x, gestes: filmes, payer, roles, brouillon, moment,
               setInvite(true);
             }}
             caisse={{ solde: bourse.credits?.solde ?? null, enAvoir: () => setAvoir(true) }}
-            offrir={async () => {
-              const r = await appelMini({ jeton, action: "offrir", id });
+            offrir={async (sansPayer) => {
+              const r = await appelMini({ jeton, action: "offrir", id, ...(sansPayer ? { gratuit: true } : {}) });
               void bourse.relire();
               if (r.erreur !== undefined) return r.erreur;
               await appel("etat");

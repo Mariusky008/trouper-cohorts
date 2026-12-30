@@ -122,7 +122,7 @@ export default async function PageCodes({ searchParams }: { searchParams: Promis
             <p key={x.place} style={{ margin: 0, padding: "8px 0", borderTop: "1px solid #eee" }} data-premier={x.place}>
               {x.place}. {x.prenom ? `${x.prenom} (${x.ville})` : "Compte effacé"}
               {x.le ? <small style={{ color: "#555" }}> · le {quand(x.le)}</small> : null}
-              {amis.get(x.ami) ? <small style={{ color: "#555" }}> · son ami : {amis.get(x.ami)?.prenom} ({amis.get(x.ami)?.ville})</small> : null}
+              {amis.get(x.ami) ? <small style={{ color: "#555" }}> · son ami : {amis.get(x.ami)?.prenom}{amis.get(x.ami)?.ville ? ` (${amis.get(x.ami)?.ville})` : ""}</small> : null}
             </p>
           ))}
         </details>
