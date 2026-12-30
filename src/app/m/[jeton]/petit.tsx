@@ -31,6 +31,7 @@ import { ChoisirQuiJoue } from "./moi-vivant";
 import { MonAbonnement, RegleAbonnement } from "../abonnement";
 import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
+import { useAJour } from "../a-jour";
 import { OngletMinis } from "../crees";
 import { Conversation, LaSurprise, MesConversations, Messages, NouveauMessage, aLire, UneReponse, Preter, SurprisePartie, UnAmi } from "./amis";
 import { AvoirDesCredits, Boutique, STYLES_SOLDE, Solde, pourPrendre, useMesCredits } from "./credits";
@@ -50,7 +51,7 @@ type Onglet = "jouer" | "messages" | "minis" | "moi";
 type Ouvert = { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
-export function Petit({ jeton }: { jeton: string }) {
+export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cette page (`a-jour.ts`) */ version: string }) {
   const [c, setC] = useState<CarnetPublic | null | undefined>(undefined);
   const [onglet, setOnglet] = useState<Onglet>("messages");
   const [erreur, setErreur] = useState("");
@@ -316,6 +317,8 @@ export function Petit({ jeton }: { jeton: string }) {
       }
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
       if (/^#(messages|fil-|reponse-|pro-|mini-|creer-mini)/.test(suite)) suivreNotif(suite, j.carnet);
+      // (🔄 elle vient de se mettre à jour : le même onglet)
+      if (suite === "#onglet-minis" || suite === "#onglet-moi") setOnglet(suite === "#onglet-moi" ? "moi" : "minis");
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
       const previens = !suite && estInstallee() && aProposer(jeton, true);
       // (🌅 sa première visite du jour : la surprise d'abord, le reste après)
@@ -356,6 +359,7 @@ export function Petit({ jeton }: { jeton: string }) {
 
   /** 🌅 L'appli est restée ouverte depuis hier : la surprise du jour l'attend quand il y revient (s'il n'était pas en train de faire autre chose). */
   const libre = ouvert === null && !ecrire && ne;
+  useAJour(version, onglet, libre && !attente && !boutique && !quiSurScene && Boolean(c?.roles.length));
   const jourOuvert = useRef("");
   useEffect(() => {
     jourOuvert.current ||= jourParis();
