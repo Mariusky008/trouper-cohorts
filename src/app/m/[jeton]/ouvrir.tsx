@@ -185,7 +185,7 @@ export function PourRire({ c, role, retour, essayer, garder, attente, erreur }: 
 }
 
 /** 🎉 Il est sorti ; un du trio : les trois, et ceux qui enfilent encore leur costume (le serveur les finit sans lui : on le dit). Puis la messagerie. */
-export function IlEstAToi({ c, role, ecrire, voir }: { c: CarnetPublic; role: RoleMini; ecrire: () => void; voir: () => void }) {
+export function IlEstAToi({ c, role, retrouver, ecrire, voir }: { c: CarnetPublic; role: RoleMini; /** 🔗 il parlait à quelqu'un avant de le créer : il y retourne d'abord */ retrouver?: { prenom: string; faire: () => void }; ecrire: () => void; voir: () => void }) {
   const r = c.roles.find((x) => x.cle === role) ?? c.roles[0];
   const images = imagesDe(c);
   const trio = TRIO.includes(r.cle) && TRIO.every((x) => images[x] || c.seFabriquent.includes(x));
@@ -224,7 +224,12 @@ export function IlEstAToi({ c, role, ecrire, voir }: { c: CarnetPublic; role: Ro
           Il t’accompagne dans ta messagerie. <b>Communique différemment avec tes amis.</b>
         </p>
       </div>
-      <button type="button" className="pm-cr-btn" onClick={ecrire} data-vers-messages>
+      {retrouver ? (
+        <button type="button" className="pm-cr-btn" onClick={retrouver.faire} data-retrouver-son-ami>
+          Retrouver {retrouver.prenom}
+        </button>
+      ) : null}
+      <button type="button" className={retrouver ? "pm-cr-btn verre" : "pm-cr-btn"} onClick={ecrire} data-vers-messages>
         Ouvrir ma messagerie
       </button>
       <button type="button" className="pm-cr-lien" onClick={voir} data-voir-mes-mini-moi>

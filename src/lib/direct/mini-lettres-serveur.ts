@@ -48,7 +48,7 @@ type Mots = { mots: Mot[]; retires?: string[]; /** 🌷 celles de l'autre qu'il 
 /** Un mot, avec ce que l'autre côté en dit. */
 type MotVu = Mot & { vecue?: { oui?: boolean } };
 type Cote = "elle" | "lui";
-type Envoyee = { e: string; le: string; phrase: string; fond?: CleFond; moment?: Moment; matin?: Matin; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string; /** 🎁 (`mini-cadeau-serveur.ts`) */ cadeau?: Cadeau };
+type Envoyee = { e: string; le: string; phrase: string; fond?: CleFond; moment?: Moment; matin?: Matin; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string; /** 🎁 (`mini-cadeau-serveur.ts`) */ cadeau?: Cadeau; /** 🔳 ouverte par son QR code */ qr?: boolean };
 type MesLettres = { envoyees: Envoyee[]; /** appareils et petits ClikMe qu'il ne veut plus lire */ bloques: string[] };
 type Signalement = { id: string; le: string; quoi: "reponse" | "lettre" | "ami" | "mini"; /** 🎨 le Mini-moi signalé, au catalogue */ mini?: string; texte: string; prenom: string; /** qui l'a écrit, qui l'a signalé */ auteur: string; par: string; /** ses photos, vidéos et voix, recopiées ici */ fichiers?: string[] };
 
@@ -56,6 +56,8 @@ const LETTRES = "mini/_lettres";
 const SIGNALEMENTS = "mini/_signalements";
 const LETTRES_PAR_JOUR = 20;
 const REPONSES_PAR_JOUR = 20;
+/** conversations ouvertes par un même QR code */
+const QR_PAR_JOUR = 20;
 /** (chacun, dans une même conversation) */
 const MOTS_PAR_JOUR = 100;
 const MOTS_MAX = 200;
@@ -236,7 +238,8 @@ const refus = (t: string): string => {
 
 // ─── celui qui envoie ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const droit = (c: Carnet): DroitLettres => {
+/** 🎂 Peut-il parler à quelqu'un de nouveau ? (dès 15 ans) */
+export const droitLettres = (c: Carnet): DroitLettres => {
   if (!LETTRES_OUVERTES) return "non";
   const age = ageDuMois(c.naissance);
   return age === null ? "demander" : age >= AGE_LETTRES ? "oui" : "non";
@@ -253,7 +256,7 @@ export async function direAge(supabase: Supabase, c: Carnet, naissance: unknown)
 }
 /** 💌 Son Mini-moi part : un lien neuf, pour une seule réponse. */
 export async function envoyerLettre(supabase: Supabase, c: Carnet, o: { phrase: unknown; role: unknown; image: unknown; /** 🌇 */ fond?: unknown; /** 📺 une vidéo du jour, à sa seconde */ moment?: unknown; /** 🌅 la surprise du matin */ matin?: unknown }): Promise<{ jeton: string } | Refus> {
-  if (droit(c) !== "oui") return { erreur: "Pas encore ouvert.", statut: 409 };
+  if (droitLettres(c) !== "oui") return { erreur: "Pas encore ouvert.", statut: 409 };
   const role = estRoleMini(o.role) ? o.role : c.role;
   const phrase = court(o.phrase, PHRASE_MAX);
   if (!c.roles[role]) return { erreur: "Ce Mini-moi est encore fermé.", statut: 400 };
@@ -268,29 +271,58 @@ export async function envoyerLettre(supabase: Supabase, c: Carnet, o: { phrase: 
   const fond = fondDuMonde(o.fond)?.cle;
   const avec = { ...(fond ? { fond } : {}), ...(matin ? { matin } : m ? { moment: m.moment } : {}) };
   const miennes = await lireAvantDEcrire(supabase, c.id);
-  if (miennes.envoyees.filter((x) => !vieille(x.le, 1)).length >= LETTRES_PAR_JOUR) return { erreur: "Il est fatigué ! Il repart demain.", statut: 429 };
+  if (miennes.envoyees.filter((x) => !x.qr && !vieille(x.le, 1)).length >= LETTRES_PAR_JOUR) return { erreur: "Il est fatigué ! Il repart demain.", statut: 429 };
   const image = await imageRecue(o.image);
   if (!image) return { erreur: "L’image n’est pas arrivée. Réessaie.", statut: 400 };
+  return poster(supabase, c, miennes, { phrase, role, ...avec }, await sharp(image).resize(630, 788).jpeg({ quality: 80 }).toBuffer());
+}
+/** (un lien neuf, rangé avec les siens) */
+async function poster(supabase: Supabase, c: Carnet, miennes: MesLettres, o: Pick<Envoyee, "phrase" | "role" | "fond" | "moment" | "matin" | "qr">, image: Buffer): Promise<{ jeton: string }> {
+  const { qr, ...dit } = o;
   const jeton = randomBytes(24).toString("base64url");
   const e = empreinte(jeton);
   const le = new Date().toISOString();
-  if (!(await depotDans(supabase, LETTRES).ecrire(`${e}.jpg`, await sharp(image).resize(630, 788).jpeg({ quality: 80 }).toBuffer(), "image/jpeg"))) throw new Error("lettre refusée par le stockage");
-  await ecrire(supabase, `${LETTRES}/${e}.json`, { version: 1, de: c.id, prenom: c.prenom, role, phrase, ...avec, le, majeur: majeur(c) } satisfies Lettre);
+  if (!(await depotDans(supabase, LETTRES).ecrire(`${e}.jpg`, image, "image/jpeg"))) throw new Error("lettre refusée par le stockage");
+  await ecrire(supabase, `${LETTRES}/${e}.json`, { version: 1, de: c.id, prenom: c.prenom, ...dit, le, majeur: majeur(c) } satisfies Lettre);
   // (celles d'il y a plus d'une semaine, jamais répondues : elles s'effacent)
   const gardees: Envoyee[] = [];
   for (const x of miennes.envoyees) {
     if (vieille(x.le, LETTRE_JOURS) && !(await lireReponse(supabase, x.e))) await detruire(supabase, x.e);
     else gardees.push(x);
   }
-  await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: [...gardees, { e, le, phrase, ...avec, role, jeton }] });
+  await ecrire(supabase, cheminMiennes(c.id), { ...miennes, envoyees: [...gardees, { e, le, ...dit, jeton, ...(qr ? { qr } : {}) }] });
   return { jeton };
+}
+/** 🔳 Quelqu'un sans Mini-moi scanne son QR code (`mini-qr-serveur.ts`) : une conversation s'ouvre, à eux deux. */
+export async function lettreDuQr(supabase: Supabase, c: Carnet): Promise<{ jeton: string } | Refus> {
+  const miennes = await lireAvantDEcrire(supabase, c.id);
+  if (miennes.envoyees.filter((x) => x.qr && !vieille(x.le, 1)).length >= QR_PAR_JOUR) return { erreur: "Son code a beaucoup servi aujourd’hui. Reviens demain.", statut: 429 };
+  const mini = await depotDans(supabase, `${dossier(c.id)}/roles/${c.role}`).lire("mini.webp").catch(() => null);
+  if (!mini || !c.roles[c.role]) return { erreur: "Son Mini-moi n’est pas encore prêt.", statut: 409 };
+  // (l'image que montre leur lien, s'il le lui renvoie dans WhatsApp)
+  const lui = await sharp(mini).resize({ height: 560, width: 560, fit: "inside" }).toBuffer();
+  const image = await sharp({ create: { width: 630, height: 788, channels: 3, background: "#4a2a63" } }).composite([{ input: lui, gravity: "south" }]).jpeg({ quality: 80 }).toBuffer();
+  return poster(supabase, c, miennes, { phrase: "On se parle ici ?", role: c.role, qr: true }, image);
+}
+/** (il ne veut plus rien lire de lui) */
+export const estBloque = async (supabase: Supabase, id: string, carnet: string) => (await lireMiennes(supabase, id)).bloques.includes(carnet);
+/** 🔳 Il dit oui à quelqu'un avec qui il parlait déjà par un lien : leurs mots les suivent. `null` : ils ne se parlaient pas. */
+export async function reprendreSaLettre(supabase: Supabase, c: Carnet, ami: string): Promise<Carnet | null> {
+  for (const x of (await lireMiennes(supabase, c.id)).envoyees.filter((y) => y.lue).reverse()) {
+    const r = await lireReponse(supabase, x.e);
+    if (r?.carnet !== ami || !r.ami || r.ferme || r.efface || r.amis) continue;
+    const y = await deciderReponse(supabase, c, x.e, "amis");
+    if ("carnet" in y && y.carnet) return y.carnet;
+  }
+  return null;
 }
 /** 📬 Les réponses qui l'attendent, et celles qu'il a acceptées, la plus récente d'abord. */
 export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<LettresPubliques> {
   if (!LETTRES_OUVERTES) return { droit: "non", reponses: [] };
   const { envoyees } = await lireMiennes(supabase, c.id);
   const reponses = await Promise.all(
-    envoyees.slice(-60).map(async (x) => {
+    // (celles qu'il lit d'abord : des liens restés sans réponse ne les font pas disparaître)
+    [...envoyees.filter((x) => x.lue).slice(-60), ...envoyees.filter((x) => !x.lue).slice(-60)].map(async (x) => {
       const r = await lireReponse(supabase, x.e);
       if (!r || r.ferme || r.efface || r.amis || (!x.lue && vieille(r.le, REPONSE_JOURS))) return null;
       if (x.lue) await livrer(supabase, x.e, "elle");
@@ -300,7 +332,7 @@ export async function lettresPubliques(supabase: Supabase, c: Carnet): Promise<L
       return { id: x.e, phrase: x.phrase, fond: x.fond, moment: x.moment && (await momentPublic(supabase, c.id, x.moment)), matin: x.matin && (await matinPublic(supabase, c.id, x.matin)), role: x.role, prenom: r.prenom, le: r.le, majeur: r.majeur && !majeur(c), texte: x.lue ? r.texte : null, ami: Boolean(r.ami && r.carnet && r.carnet !== c.id && !c.amis?.some((a) => a.id === r.carnet)), mots: await enPublic(supabase, mots, c.id, fichiersEntre(majeur(c), r.majeur), x.vu ?? ""), fichiers: fichiersEntre(majeur(c), r.majeur), coups: coupsEntre(c, fichiersEntre(majeur(c), r.majeur)), nouveaux: x.lue ? mots.filter((m) => !m.moi && m.le > (x.vu ?? "")).length : 1, lien: x.jeton ?? "", monde: leurMonde(mots, x.vu ?? ""), ciel: Boolean(x.lue) && MONDE_OUVERT, cadeau: await etatCadeau(supabase, c, x, r), dejaMini: Boolean(x.lue && !r.ami && r.carnet && r.carnet !== c.id) };
     }),
   );
-  return { droit: droit(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => (b.mots.at(-1)?.le ?? b.le).localeCompare(a.mots.at(-1)?.le ?? a.le)) };
+  return { droit: droitLettres(c), reponses: reponses.filter((r) => r !== null).sort((a, b) => (b.mots.at(-1)?.le ?? b.le).localeCompare(a.mots.at(-1)?.le ?? a.le)) };
 }
 /**
  * 🎁 Peut-il lui offrir son Mini-moi ? Comme leurs photos, jamais entre un adulte et un mineur ; et pas à qui en a déjà un.

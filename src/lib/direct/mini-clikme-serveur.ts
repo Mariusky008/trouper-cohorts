@@ -39,6 +39,7 @@ import { venteMiniOuverte } from "./mini-achat-serveur";
 import { albumPublic } from "./mini-album-serveur";
 import { lettresPubliques, oublierLettres } from "./mini-lettres-serveur";
 import { oublierCompte } from "./mini-compte-serveur";
+import { quiVeut } from "./mini-qr-serveur";
 import { billetPublic, clesDe, oublierPlaces, photoDuPro, placesDuCarnet, revenirPublic } from "./mini-places-serveur";
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -158,7 +159,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
     }),
   );
   const chez = c.commerces.at(-1);
-  const [vies, bouton, album, lettres, places, billet, photo, revenir, amis, demandes, mouvements] = await Promise.all([viesPubliques(supabase, c), filmable(supabase, c), albumPublic(supabase, c), lettresPubliques(supabase, c), placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c), amisPublics(supabase, c), demandesPubliques(supabase, c), mouvementsPublics(supabase, c)]);
+  const [vies, bouton, album, lettres, places, billet, photo, revenir, amis, demandes, mouvements, veulent] = await Promise.all([viesPubliques(supabase, c), filmable(supabase, c), albumPublic(supabase, c), lettresPubliques(supabase, c), placesDuCarnet(supabase, c), billetPublic(supabase, c), chez ? photoDuPro(supabase, chez.site) : Promise.resolve(""), revenirPublic(supabase, c), amisPublics(supabase, c), demandesPubliques(supabase, c), mouvementsPublics(supabase, c), quiVeut(supabase, c)]);
   const [gestes, pouvoirs] = await Promise.all([mesGestes(supabase, c), pouvoirsPublics(supabase, c)]);
   const placeAmi = c.premier?.ami && !(await codePris(supabase, c.premier.ami).catch(() => true)) ? codeLisible(c.premier.ami) : "";
   const { cles, de: cleDe } = clesDe(c, places);
@@ -168,7 +169,7 @@ export async function carnetPublic(supabase: Supabase, c: Carnet): Promise<Carne
       .slice(0, 60)
       .map(async (x) => ({ ...x, photo: await signer(supabase, `${dossier(c.id)}/souvenirs/${x.id}.jpg`, 86_400).catch(() => "") })),
   );
-  return { prenom: c.prenom, ville: c.ville, role: c.role, gestes, pouvoirs, minis: minisOuverts(c), rire: await rirePublic(supabase, c), roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, placeAmi, cles, cleDe, droits: droitsDe(c), seFabriquent: fabriqueEnCours(c) ? (c.enCours?.roles ?? []).filter((r) => !c.roles[r]) : [], mouvements, droitsMouvement: droitsMouvement(c), album, lettres, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
+  return { prenom: c.prenom, ville: c.ville, role: c.role, gestes, pouvoirs, minis: minisOuverts(c), rire: await rirePublic(supabase, c), roles, figurant: c.figurant?.oui ?? null, commerce: c.commerces.at(-1)?.nom ?? c.billet?.commerce ?? "", photo, ne: c.cree, souvenirs, placeAmi, cles, cleDe, droits: droitsDe(c), seFabriquent: fabriqueEnCours(c) ? (c.enCours?.roles ?? []).filter((r) => !c.roles[r]) : [], mouvements, droitsMouvement: droitsMouvement(c), album, lettres, vies, aFilmer: aFilmer(c), filmable: bouton, seFilme: seFilme(c), compte: { email: c.email ?? "", tel: c.tel }, amis, veulent, pretes: c.pretes ?? [], demandes, vente: venteMiniOuverte(), revenir, places, billet };
 }
 
 /** Qui joue : un rôle déjà ouvert. */
@@ -282,7 +283,7 @@ export async function effacerDossier(supabase: Supabase, id: string): Promise<vo
   await oublierAttente(supabase, id);
   const fichiers = [...TOUS_LES_ROLES.flatMap((r) => ["base.png", "mini.webp", "mini.json", ...FICHIERS_MOUVEMENTS, ...FICHIERS_VIVANT].map((n) => `${dossier(id)}/roles/${r.cle}/${n}`)), ...FICHIERS_SUPER.map((n) => `${dossier(id)}/roles/super/${n}`)];
   fichiers.push(`${dossier(id)}/album.json`, `${dossier(id)}/lettres.json`, `${dossier(id)}/garde.json`, `${dossier(id)}/passions.json`, `${dossier(id)}/chaines.json`, `${dossier(id)}/chaines-cherchees.json`);
-  for (const d of ["souvenirs", "garde"]) {
+  for (const d of ["souvenirs", "garde", "qr"]) {
     const { data } = await supabase.storage.from(SEAU_FIGURINES).list(`${dossier(id)}/${d}`, { limit: 1000 });
     for (const f of (Array.isArray(data) ? data : []) as { name?: string }[]) if (f.name) fichiers.push(`${dossier(id)}/${d}/${f.name}`);
   }

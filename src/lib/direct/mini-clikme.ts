@@ -314,6 +314,13 @@ export const chezQui = (commerce: string) => `chez ${commerce.replace(/^chez\s+/
 export const deQui = (nom: string) => (/^[aeiouyhâàäéèêëîïôöûüœ]/i.test(nom) ? `d’${nom}` : `de ${nom}`);
 
 /** Ce que voit son téléphone (jamais les numéros des commerces ni l'avis : ils restent au serveur). */
+/** 🔳 Quelqu'un a scanné son QR code et attend son oui ; `majeur` : dit seulement à qui n'a pas dit avoir 18 ans. */
+export type VeutEtreAmi = { id: string; prenom: string; image: string; majeur: boolean };
+/** Celui dont on vient de scanner le code ; `qui` : le même d'un code à l'autre, sans dire qui ; `bon` : il sert encore. */
+export type QrPublic = { qui: string; prenom: string; role: RoleMini; image: string; bon: boolean };
+/** Où en est sa demande (`age` : sa date de naissance d'abord ; `adulte` : l'autre a 18 ans ou plus, il confirme ; `moi` : son propre code). */
+export type EtatQr = "amis" | "demande" | "age" | "jeune" | "adulte" | "moi";
+
 export type CarnetPublic = {
   prenom: string;
   ville: string;
@@ -358,6 +365,8 @@ export type CarnetPublic = {
   /** 🔑 (AL2) son compte : lui seul le voit */
   compte: { email: string; tel: string };
   amis: AmiPublic[];
+  /** 🔳 ceux qui ont scanné son QR code (`mini-qr-serveur.ts`) */
+  veulent: VeutEtreAmi[];
   pretes: RoleMini[];
   demandes: DemandeFigurant[];
   /** le paiement est branché */
