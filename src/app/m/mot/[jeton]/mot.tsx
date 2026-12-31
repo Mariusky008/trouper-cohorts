@@ -14,7 +14,7 @@ import { ligneDeLettre, useAttentions } from "../../attentions/carte";
 import { SceneMoi } from "../../[jeton]/moi-vivant";
 import { appelMini } from "../../appel";
 import { DateNaissance } from "../../date-naissance";
-import { DEVENIR_AMIS, EcranMini, garderIci, lireIci, miniDuTelephone } from "../../ecrans";
+import { DEVENIR_AMIS, EcranMini, ajouterEnRoute, cleDuMot, garderIci, lireIci, miniDuTelephone } from "../../ecrans";
 import { useGestesDeLaLettre } from "../../gestes";
 import { useArrivee } from "../../notif";
 import { usePieces, type Depot } from "../../pieces";
@@ -27,7 +27,6 @@ import { Sons } from "../../matin/sons";
 import { CadreVideo, LeMoment } from "../../videos";
 import { Barre, Bulle, EcranFil, Points, Tete, enBref, type Choix } from "../../messagerie";
 
-const cleDe = (jeton: string) => `clikme-mot-${jeton}`;
 /** Ce téléphone, sans rien dire de lui : de quoi le bloquer. */
 const appareil = () => {
   const deja = lireIci("clikme-appareil");
@@ -75,14 +74,16 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
       const mini = miniDuTelephone();
       setAMini(mini);
       if (mini) void appelMini<{ carnet: CarnetPublic }>({ jeton: mini, action: "etat" }).then((r) => r.erreur === undefined && setSien((r.carnet?.roles.find((y) => y.cle === r.carnet?.role) ?? r.carnet?.roles[0])?.image ?? ""));
-      const gardee = lireIci(cleDe(jeton));
+      const gardee = lireIci(cleDuMot(jeton));
       if (!gardee) return;
       setCle(gardee);
       setVue("suite");
+      // (🔗 il crée son Mini-moi plus tard, même sans repasser par ici : elle l'y attendra)
+      if (x) ajouterEnRoute({ lettre: jeton, cle: gardee, prenom: x.prenom });
       void relire(gardee);
     }, 0);
     return () => window.clearTimeout(t);
-  }, [jeton, relire]);
+  }, [jeton, relire, x]);
   const suit = vue === "suite" && cle && !suite?.amis;
   useEffect(() => {
     if (!suit) return;
@@ -105,7 +106,8 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     if (r.erreur !== undefined) return void (r.statut === 403 && setVue("jeune"));
     if (r.adulte) return setVue("adulte");
     if (!r.cle) return;
-    garderIci(cleDe(jeton), r.cle);
+    garderIci(cleDuMot(jeton), r.cle);
+    if (x) ajouterEnRoute({ lettre: jeton, cle: r.cle, prenom: x.prenom });
     setCle(r.cle);
     setSuite({ lui: null, texte: f.texte, lue: false, amis: false, propose: false, mots: [], fichiers: "non", monde: null, ciel: false, prenom: f.prenom, cadeau: "" });
     setVue("suite");
@@ -184,7 +186,7 @@ export function UnMot({ jeton, lettre: x }: { jeton: string; lettre: LettrePubli
     faire: () =>
       void agir("effacer-reponse", { cle }, "On efface…").then((r) => {
         if (r.erreur !== undefined) return;
-        garderIci(cleDe(jeton), "");
+        garderIci(cleDuMot(jeton), "");
         setVue("effacee");
       }),
   };

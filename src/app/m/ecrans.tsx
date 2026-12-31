@@ -33,6 +33,21 @@ export const garderIci = (cle: string, v: string) => {
 };
 /** 🤝 Il crée son Mini-moi depuis une conversation : à qui proposer d'être amis, une fois né. */
 export const DEVENIR_AMIS = "clikme-devenir-amis";
+/** 💌 La clé de sa conversation avec quelqu'un qui lui a écrit, sans compte (`/m/mot/<lettre>`). */
+export const cleDuMot = (lettre: string) => `clikme-mot-${lettre}`;
+/** 🔗 Ses conversations commencées sans Mini-moi : son petit ClikMe les lui montre, jusqu'à ce qu'ils soient amis (`petit.tsx`). */
+export type EnRoute = { lettre: string; cle: string; prenom: string };
+const EN_ROUTE = "clikme-conversations";
+export const lireEnRoute = (): EnRoute[] => {
+  try {
+    const x = JSON.parse(lireIci(EN_ROUTE) || "[]") as unknown;
+    return Array.isArray(x) ? (x as EnRoute[]).filter((y) => y?.lettre && y.cle && y.prenom) : [];
+  } catch {
+    return [];
+  }
+};
+export const garderEnRoute = (l: EnRoute[]) => garderIci(EN_ROUTE, l.length ? JSON.stringify(l.slice(-10)) : "");
+export const ajouterEnRoute = (x: EnRoute) => garderEnRoute([...lireEnRoute().filter((y) => y.lettre !== x.lettre), x]);
 /** Où ce téléphone garde le lien de son petit ClikMe. */
 export const CLE_MINI = "clikme-mini";
 export const miniDuTelephone = (): string => lireIci(CLE_MINI);
@@ -579,6 +594,7 @@ const TRACES = {
   soulever: "M4 4.500h16M12 20.500V9M6.500 14.500L12 9l5.500 5.500",
   casser: "M13.500 3L8 11.500h7L10 21M4 8l2 1M4 16l2.500-1M20 6l-2 1.500M20 17l-2.500-1",
   gnagnagna: "M12 21.2a9.2 9.2 0 1 0 0-18.4 9.2 9.2 0 0 0 0 18.4zM7.500 13.500h9M10 13.500v3a2 2 0 0 0 4 0v-3M7.800 9.500l2-1M16.200 9.500l-2-1",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500M20 14v2M14 20h2.500M20 20h.01",
   euro: "M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9",
 } as const;
 export type NomDeTrace = keyof typeof TRACES;

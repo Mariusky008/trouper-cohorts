@@ -17,6 +17,7 @@
  * `profil` {prenom, ville, tel}.
  * (💌 § 12, `mini-lettres-serveur.ts`) `dire-age` {naissance} ; `lettre` {phrase, role, image} ; `reponse` {id, quoi} ; `mot-lettre` {id, texte}.
  * Sans petit ClikMe : `voir-lettre`, `repondre-lettre` {texte, prenom, naissance, appareil, confirme}, `effacer-reponse` {cle}, `suite-lettre` {cle}, `continuer-lettre` {cle, texte}, `proposer-amis` {cle}, `signaler-lettre` (toutes : {lettre}).
+ * (🔳 § 38, `mini-qr-serveur.ts`) `qr` rend l’adresse de son QR code ; `qr-demander` {qr, confirme} : il l’a scanné, et a un Mini-moi ; `qr-repondre` {id, oui}. Sans petit ClikMe : `qr-ouvrir` {qr} rend `lettre`, leur conversation.
  * (📎 § 17, `mini-pieces-serveur.ts`) `piece` {piece}, `ou-deposer` {type} (une vidéo, avant de l'envoyer), `retirer-piece` {message} : à un ami
  * {ami}, à un ami sans compte {id}, ou par lui {lettre, cle} ; `signaler-ami` {ami}.
  * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role, sur?} (🌟 `sur` : le message, pour un pouvoir du Super Mini-moi) ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
@@ -59,6 +60,7 @@ import { essayerGestes, filmerGeste, reactionFilmee } from "@/lib/direct/mini-ge
 import { deposerDansLeCoin, effacerGarde, garder, gardePublique, nommerGarde } from "@/lib/direct/mini-garde-serveur";
 import { choisirYoutubeurs, trouverYoutubeur, youtubeursConnus } from "@/lib/direct/mini-youtubeurs-serveur";
 import { choisirPassions, signalerVideo, videosPubliques } from "@/lib/direct/mini-videos-serveur";
+import { demanderParQr, monQr, ouvrirParQr, repondreQr } from "@/lib/direct/mini-qr-serveur";
 import { choisirPro, prosPublics, repondreTable } from "@/lib/direct/mes-pros-serveur";
 import { photoDe } from "@/lib/direct/serie-pro-serveur";
 
@@ -110,6 +112,10 @@ export async function POST(request: Request) {
         if ("erreur" in place) return non(place.erreur, place.statut);
       }
       return NextResponse.json({ ok: true, mini: r.jeton });
+    }
+    if (action === "qr-ouvrir") {
+      const r = await ouvrirParQr(supabase, p?.qr);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, lettre: r.jeton });
     }
     if (action === "voir-lettre") {
       const lettre = await lettrePublique(supabase, p?.lettre);
@@ -418,6 +424,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, histoire: r.id, carnet: await carnetPublic(supabase, c) });
     } else if (action === "dire-age") {
       const r = await direAge(supabase, c, p?.naissance);
+      if ("erreur" in r) return non(r.erreur, r.statut);
+      c = r.carnet;
+    } else if (action === "qr") {
+      const r = monQr(c);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, qr: r.qr });
+    } else if (action === "qr-demander") {
+      const r = await demanderParQr(supabase, c, p?.qr, p?.confirme === true);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, etat: r.etat, ami: r.ami, ne: Object.keys(c.roles).length > 0 });
+    } else if (action === "qr-repondre") {
+      const r = await repondreQr(supabase, c, p?.id, p?.oui === true);
       if ("erreur" in r) return non(r.erreur, r.statut);
       c = r.carnet;
     } else if (action === "lettre") {

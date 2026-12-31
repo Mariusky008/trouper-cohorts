@@ -1068,3 +1068,33 @@ film est muet de paroles, l'appli pose chaque message dans sa bulle.
 - Comme l'idée d'un film, les messages choisis (ceux de l'ami aussi) partent chez Google pour écrire la scène.
 - **Essai** : `mini-en-scene.mjs`. **Reste** : tribunal et espace n'ont jamais été tournés pour de vrai, ni les Mini-moi en Ange et en
   Démon ; un essai sur un vrai iPhone.
+
+## 38. 🔳 Ajouter un ami par QR code (31 décembre 2026)
+
+Le propriétaire a demandé s'il fallait une recherche de personnes : non au départ (§ 6.1, « aucune recherche de personnes »). À la place, un QR
+code dans « Moi », pour quelqu'un qui est à côté. Sa crainte, le même jour : « si elle veut créer son Mini-moi, est-ce qu'elle va pas perdre le
+lien si elle sort de la page ? »
+
+**Chez celui qui montre** (« Moi », « Ajouter un ami ») : son code, dessiné dans le téléphone. Dès que l'autre a scanné, l'écran change : dire oui, ou lire son premier message.
+
+| Qui scanne | Ce qui se passe |
+|---|---|
+| Sans Mini-moi | une conversation avec lui (une lettre, § 12), toutes ses protections ; il répond sans compte |
+| Avec son Mini-moi | « Devenir amis », l'autre dit oui, leur conversation s'ouvre des deux côtés |
+| Déjà amis | leur conversation, même avec un vieux code |
+
+**Le lien n'est pas perdu.** Le téléphone de celui qui a scanné garde la conversation. Il ferme, rescanne, part en plein paiement, revient plus tard :
+la même. Son Mini-moi né, le premier bouton est « Retrouver Kilian », et « Ta conversation avec Kilian » reste en haut de Messages tant
+qu'ils ne sont pas amis (avant, il arrivait dans une messagerie vide). La demande d'ami repart si le réseau a coupé. Vaut aussi pour les liens WhatsApp.
+**Reste perdu** : un autre téléphone, une navigation privée ou un navigateur vidé avant d'être amis ; il suffit de rescanner. Une fois amis, tout suit avec son e-mail.
+
+| Protection | Comment |
+|---|---|
+| Un code photographié | il sert quinze minutes et change tout seul ; ce n'est jamais son lien secret |
+| Rien sans un oui | une demande refusée ne le dit pas, et ne revient pas avec le même code |
+| Moins de 15 ans | ni montrer, ni ajouter ; âge inconnu : demandé une fois |
+| Un adulte et un mineur | le mineur lit « 18 ans ou plus » avant de demander ou de dire oui ; l'adulte n'apprend rien |
+| Bloqué | sa demande n'arrive pas, il n'en sait rien |
+| Trop | vingt conversations par code et par jour |
+
+Code : `mini-qr-serveur.ts`, `[jeton]/mon-qr.tsx`, `src/app/m/ami/`, `ecrans.tsx` (`EnRoute`). Essai : `mini-qr.mjs`. **Pas encore** : un pseudo exact, quand il y aura du monde.
