@@ -172,8 +172,8 @@ export function dessinerGrande(g: CanvasRenderingContext2D, L: Lettres, s: Scene
   g.shadowColor = "#000";
   g.shadowBlur = 10;
   g.textAlign = "right";
-  g.font = `800 36px ${L.texte}`;
-  g.fillText("clikme.fr", LARGE - 40, GRANDE - 48);
+  g.font = `800 32px ${L.texte}`;
+  g.fillText("Fait sur clikme.fr", LARGE - 40, GRANDE - 48);
   g.textAlign = "left";
   g.font = `800 32px ${L.texte}`;
   g.fillText(raccourci(g, s.badge, 640), 40, GRANDE - 48);

@@ -4,7 +4,7 @@
 // son Mini-moi se fabrique. La garde : rien sans payer, une seule image, son selfie reste sur le téléphone avant de payer, et il
 // se retrouve par l'e-mail du paiement. Puis l'ancienne appli, mise de côté : `/collection` mène à la nouvelle, sauf pour ses gens.
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, SELFIE, ia, mini, poster, selfie, surScene, vrai } from "./mini-commun.mjs";
+import { FAUX, SELFIE, ia, mini, poster, selfie, surScene, vrai, versCreer } from "./mini-commun.mjs";
 import { lancerSecondeApp } from "../seconde-app.mjs";
 
 const images = async () => (await ia()).filter((x) => /^G?IMAGE /.test(x)).length;
@@ -102,10 +102,9 @@ vrai((await images()) === n + 3 && (await mini(J, "etat")).carnet.role === "norm
 await p.click("[data-vers-messages]");
 vrai((await p.getAttribute("[data-onglet-mini=messages]", "aria-current")) === "page", "« Ouvrir ma messagerie » : il est dans Messages");
 await p.goto(`${BASE}/m/${J}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await vue("7-chez-lui");
 vrai(!/chez\s*[,.]|chez $/i.test(await p.innerText("body")), "pas de « chez » sans personne");
-await p.click("[data-onglet-mini=jouer]");
 await surScene(p, "heros");
 await p.waitForSelector("[data-a-ouvrir=heros]");
 vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "achat", "un autre : 12 crédits, ni comptoir ni ami sans commerçant");

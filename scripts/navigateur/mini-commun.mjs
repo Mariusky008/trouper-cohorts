@@ -66,6 +66,12 @@ export async function kilianPret() {
   return J;
 }
 
+/** 🎬 « Créer » s'ouvre depuis « Messages », à côté d'« Écrire » (§ 38). */
+export const versCreer = async (p) => {
+  await p.click("[data-onglet-mini=messages]");
+  await p.click("[data-creer]:visible");
+  await p.waitForSelector("[data-c-est-parti]");
+};
 /** ✨ « Créer » : il touche l'idée, elle vient en plein écran, puis son gros bouton. */
 export const creer = async (p, idee) => {
   await p.click(`[data-idee=${idee}]`);

@@ -6,7 +6,7 @@
 // rôle au même carnet, le jeton n'est écrit nulle part, le pro ne voit rien du carnet, et « Tout effacer » efface vraiment.
 import { createHash } from "node:crypto";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, SELFIE, ia, kilianPret, mini, poser, poster, pro, selfie, surScene, vrai } from "./mini-commun.mjs";
+import { FAUX, SELFIE, ia, kilianPret, mini, poser, poster, pro, selfie, surScene, vrai, versCreer } from "./mini-commun.mjs";
 
 const J = await kilianPret();
 
@@ -92,10 +92,10 @@ await p.waitForSelector("[data-vers-messages]");
 vrai((await p.textContent("[data-mot-places]")).trim() === "Tu as 3 places à offrir", "(7) il arrive sur ses trois places à offrir");
 await p.click("[data-vers-messages]");
 await p.waitForSelector("[data-banc]");
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await p.waitForSelector("[data-c-est-parti=photo]");
 const jeton = p.url().split("/").pop();
-vrai((await p.textContent("h1")) === "Salut Fabiano, on crée quoi ?", "(15) son petit ClikMe : « Salut Fabiano, on crée quoi ? »");
+vrai((await p.textContent(".pm-cr h1")) === "On crée quoi ?", "(15) son petit ClikMe : « On crée quoi ? »");
 await sansDeborder("(15) Créer");
 await surScene(p);
 const rires = await p.locator(".pm-cr-six.quatre [data-coffre]").count();
@@ -105,6 +105,7 @@ await p.waitForSelector("[data-a-ouvrir=heros]");
 vrai(true, "(15) un rôle fermé : on le voit, puis comment l'avoir");
 await p.screenshot({ path: `${D}/mini-6-jouer.png` });
 await sansDeborder("(15) le Héros, fermé");
+await p.getByRole("button", { name: "Retour" }).click();
 await p.getByRole("button", { name: "Retour" }).click();
 await p.click("[data-onglet-mini=moi]");
 await p.waitForSelector("[data-souvenir]");

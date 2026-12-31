@@ -4,7 +4,7 @@
 // gros bouton sous ses jambes, sans rien cacher : sur un téléphone, un petit téléphone, un ordinateur.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { creer, ia, poserCarnet, surScene, vrai } from "./mini-commun.mjs";
+import { creer, ia, poserCarnet, surScene, vrai, versCreer } from "./mini-commun.mjs";
 
 const ZOE = "essai-jouer-zoe-00123456789abcde";
 const le = new Date().toISOString();
@@ -24,9 +24,10 @@ const vue = async (nom) => {
   const m = await p.evaluate(() => {
     const vu = [...document.querySelectorAll("[data-toile]")].find((t) => !t.closest("[aria-hidden=true]"));
     const [bouton, menu, titre] = ["[data-c-est-parti]", ".pm-nav", ".pm-cr h1"].map((s) => document.querySelector(s).getBoundingClientRect());
-    return { large: document.documentElement.scrollWidth, haut: document.documentElement.scrollHeight, ecart: Number(vu.dataset.ecart), menu: menu.top - bouton.bottom, titre: titre.top };
+    const bas = innerHeight;
+    return { large: document.documentElement.scrollWidth, haut: document.documentElement.scrollHeight, ecart: Number(vu.dataset.ecart), menu: bas - bouton.bottom, cache: menu.height === 0 || menu.right < bouton.left, titre: titre.top };
   });
-  vrai(m.large <= width && m.haut <= height + 1 && m.ecart >= 0 && m.ecart < 60 && m.menu >= 0 && m.titre >= 0, `${nom} (${width}×${height}) : tout tient, la bulle sur sa tête, le gros bouton au-dessus du menu ${JSON.stringify(m)}`);
+  vrai(m.large <= width && m.haut <= height + 1 && m.ecart >= 0 && m.ecart < 60 && m.menu >= 0 && m.cache && m.titre >= 0, `${nom} (${width}×${height}) : tout tient, la bulle sur sa tête, le gros bouton en bas, le menu jamais dessous ${JSON.stringify(m)}`);
   await p.screenshot({ path: `${D}/creer-${nom}.png` });
 };
 const IDEES = ["photo", "video", "balade", "dispute", "verdict", "pensee", "question", "choix"];
@@ -37,9 +38,9 @@ const devant = async (idee) => {
 };
 
 await p.goto(`${BASE}/m/${ZOE}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await p.waitForSelector("[data-c-est-parti=photo]");
-vrai((await p.innerText("[data-onglet-mini=jouer]")).trim() === "Créer" && !/jouer/i.test(await p.innerText("body")), "« Créer », et plus aucun « Jouer » à l'écran");
+vrai((await p.locator("[data-onglet-mini]").evaluateAll((x) => x.map((y) => y.dataset.ongletMini).join())) === "messages,minis,moi" && !/jouer/i.test(await p.innerText("body")), "trois onglets : « Créer » est dans Messages ; plus aucun « Jouer » à l'écran");
 vrai((await p.locator("[data-idee]").evaluateAll((x) => x.map((y) => y.dataset.idee).join())) === IDEES.join() && (await p.locator("[data-idee][data-ferme]").count()) === 1, "huit idées ; seule la balade attend son mouvement");
 for (const [l, h, nom] of [[390, 844, "telephone"], [360, 640, "petit"], [1264, 830, "ordinateur"]]) {
   await p.setViewportSize({ width: l, height: h });

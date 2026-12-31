@@ -144,7 +144,7 @@ son Mini-moi et joue avec ; la place réservée, les cadenas, les surprises, les
 
 **Si vous touchez à l'onglet Moi ou Messages du petit ClikMe** (l'album que les amis remplissent avec leurs questions, le lien
 public, le Mini-moi qui répond, la conversation à trois, le compte par e-mail), lisez d'abord `docs/univers/album.md` : cahier
-du 23 décembre 2026, en six lots (AL1 à AL6), il l'emporte sur `mini-clikme.md` pour ces deux onglets. Votre monde à deux (le ciel partagé, les films, les crédits) : ses § 20 à 23. « Créer », l'ancien « Jouer » : son § 33. La scène qui joue ce qui s'écrit : son § 35. Les attentions à vivre (fleurs, café, buée, « quand ») : son § 36. Transformer ses messages en scène (western, policier…) : son § 37.
+du 23 décembre 2026, en six lots (AL1 à AL6), il l'emporte sur `mini-clikme.md` pour ces deux onglets. Votre monde à deux (le ciel partagé, les films, les crédits) : ses § 20 à 23. « Créer », l'ancien « Jouer » : ses § 33 et 38 (il est dans Messages). La scène qui joue ce qui s'écrit : son § 35. Les attentions à vivre (fleurs, café, buée, « quand ») : son § 36. Transformer ses messages en scène (western, policier…) : son § 37.
 
 **Si vous touchez au Super Mini-moi** (noir et or : il quitte sa place pour soulever, casser ou singer un message de la
 conversation), lisez d'abord `docs/univers/super-mini-moi.md` : décidé le 28 décembre 2026.

@@ -59,7 +59,7 @@ const payerDesCredits = async (n) => {
 await ouvrir(ROSE);
 await p.click("[data-onglet-mini=minis]");
 await p.waitForSelector("[data-catalogue-vide]");
-vrai((await p.locator("[data-onglet-mini]").evaluateAll((x) => x.map((y) => y.innerText.trim()).join())) === "Créer,Messages,Mini-moi,Moi", "quatre onglets");
+vrai((await p.locator("[data-onglet-mini]").evaluateAll((x) => x.map((y) => y.innerText.trim()).join())) === "Messages,Mini-moi,Moi", "trois onglets");
 await vue("1-vide");
 await p.click("[data-creer-le-mien]");
 /** Sur la scène : qui il devient, puis son geste. */

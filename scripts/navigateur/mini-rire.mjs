@@ -5,7 +5,7 @@
 // passe : il s'en va, et le garder ne refabrique rien. Les quatre d'un coup : 28 crédits. Puis les gardes.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ia, mini, poser, poserCarnet, surScene, tournerRush, vrai } from "./mini-commun.mjs";
+import { FAUX, ia, mini, poser, poserCarnet, surScene, tournerRush, vrai, versCreer } from "./mini-commun.mjs";
 
 const le = new Date(Date.now() - 60_000).toISOString();
 const costume = (r) => fs.readFileSync(`public/mini/costumes/${r}.webp`);
@@ -40,9 +40,8 @@ const vue = async (nom) => {
 };
 const ouvrir = async (j) => {
   await p.goto(`${BASE}/m/${j}`, { waitUntil: "networkidle" });
-  await p.click("[data-onglet-mini=jouer]");
   await p.evaluate((x) => localStorage.setItem("clikme-mini", x), j);
-  await p.click("[data-onglet-mini=jouer]");
+  await versCreer(p);
   await p.waitForSelector("[data-qui-joue]");
 };
 

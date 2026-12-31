@@ -2,8 +2,9 @@
 
 /**
  * 🎭 LE PETIT CLIKME (maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 15 et 44) :
- *   · Créer : huit idées en plein écran (`creer.tsx`), puis l'atelier (`scene.tsx`) ;
- *   · Messages : ses amis, leurs surprises (`amis.tsx`) ;
+ *   · Messages : ses amis, leurs surprises (`amis.tsx`), et « Créer » (§ 38) : huit idées en plein écran (`creer.tsx`), puis l'atelier
+ *     (`scene.tsx`) ;
+ *   · Mini-moi : le catalogue (`crees.tsx`), ses crédits, ce qu'il a à ouvrir ;
  *   · Moi : son Mini-moi, ses souvenirs, son lien, le réglage du figurant, tout effacer.
  */
 import Link from "next/link";
@@ -24,7 +25,7 @@ import { aProposer, rafraichir, useArrivee } from "../notif";
 import type { Depot } from "../pieces";
 import { Previens, RegleNotif } from "../previens";
 import { estInstallee } from "@/lib/direct/appli-collection";
-import { AVEC_MES_AMIS, enDonnees, partagerLien } from "../partage";
+import { AVEC_MES_AMIS, enDonnees, partagerLien, type Conversation as Pour } from "../partage";
 import { DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderIci, garderSurLeTelephone, lireIci } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
 import { ChoisirQuiJoue } from "./moi-vivant";
@@ -34,7 +35,7 @@ import { UneDemande } from "./figurant";
 import { useAJour } from "../a-jour";
 import { OngletMinis } from "../crees";
 import { Conversation, LaSurprise, MesConversations, Messages, NouveauMessage, aLire, UneReponse, Preter, SurprisePartie, UnAmi } from "./amis";
-import { AvoirDesCredits, Boutique, STYLES_SOLDE, Solde, pourPrendre, useMesCredits } from "./credits";
+import { AvoirDesCredits, Boutique, pourPrendre, useMesCredits } from "./credits";
 import { enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { IlEstAToi, JeReviens, Payer, PourRire, jusqua } from "./ouvrir";
 import { Naissance } from "./naissance";
@@ -46,7 +47,8 @@ import type { MesPros } from "@/lib/direct/mes-pros";
 import { ListeDesPros, OngletsMessages, TableDuPro, prosALire, prosAssis } from "./mes-pros";
 import { createClient } from "@/lib/supabase/client";
 
-type Onglet = "jouer" | "messages" | "minis" | "moi";
+/** (`creer` n'est pas dans le menu : il s'ouvre depuis « Messages ») */
+type Onglet = "creer" | "messages" | "minis" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
 type Ouvert = { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
@@ -60,11 +62,13 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   /** 🎬 « Créer » : l'idée où il est, et « Qui est sur la scène ? » ouvert */
   const [idee, setIdee] = useState<IdeeMini>("photo");
   const [quiSurScene, setQuiSurScene] = useState(false);
+  /** 💬 la conversation d'où il crée : sa scène est pour cet ami (`null` : pour qui il voudra) */
+  const [pour, setPour] = useState<Pour | null>(null);
   /** 💌 « Écrire à quelqu’un d’autre » */
   const [ecrire, setEcrire] = useState(false);
   /** 🪙 la boutique est ouverte */
   const [boutique, setBoutique] = useState(false);
-  const { credits, setCredits, relire: relireCredits } = useMesCredits(jeton, onglet === "jouer" && Boolean(c?.vente), ouvert?.quoi === "payer" ? ouvert.role : boutique ? "boutique" : "");
+  const { credits, setCredits, relire: relireCredits } = useMesCredits(jeton, (onglet === "minis" || onglet === "creer") && Boolean(c?.vente), ouvert?.quoi === "payer" ? ouvert.role : boutique ? "boutique" : "");
   /** 🔖 ce que garde son Ange gardien ; `null` : pas encore lu */
   const [garde, setGarde] = useState<ChosePublique[] | null>(null);
   /** 📺 les vidéos du jour (`undefined` : pas encore lues) */
@@ -123,7 +127,8 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         if (!j) return;
         setOuvert(null);
         setIdee("balade");
-        setOnglet("jouer");
+        setPour(null);
+        setOnglet("creer");
         setAttendu(mouvement);
         window.scrollTo(0, 0);
       }),
@@ -332,10 +337,11 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       }
       void rafraichir(jeton);
       const role = suite.startsWith("#ouvrir-") ? suite.slice(8) : "";
-      if (role) setOnglet("jouer");
+      const boutiqueIci = j.carnet.minis ? "minis" : "creer";
+      if (role) setOnglet(boutiqueIci);
       // (🪙 il revient de la page de paiement avec ses crédits : ce qu'il allait prendre l'attend)
       const [, veut, tous] = /^#prendre-([a-z]+)(-tous)?$/.exec(suite) ?? [];
-      if (veut || suite === "#boutique") setOnglet("jouer");
+      if (veut || suite === "#boutique") setOnglet(boutiqueIci);
       if (suite === "#boutique") setBoutique(true);
       if ((estRoleMini(veut) && (!j.carnet.roles.some((r) => r.cle === veut) || j.carnet.rire.essai?.role === veut) && !j.carnet.droits.includes(veut)) || (mouvementMini(veut) && !j.carnet.mouvements.some((m) => m.cle === veut))) setOuvert({ quoi: "payer", role: veut as Cible, tous: Boolean(tous) });
       if (estRoleMini(role) && j.carnet.droits.includes(role)) void fabriquer(role);
@@ -344,7 +350,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       else if (suite.startsWith("#surprise-")) void voirSurprise(suite.slice(10));
       else if (suite === "#amis") {
         // (il vient de prendre la place d'un ami : il le voit parmi les siens)
-        setOnglet("jouer");
+        setOnglet("creer");
         setQuiSurScene(true);
       }
       else if (suite === "#cadenas" && j.carnet.cles > 0) setOuvert({ quoi: "cadenas", role: null });
@@ -426,6 +432,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   const ouvrir = (o: Ouvert) => {
     setErreur("");
     setQuiSurScene(false);
+    if (o?.quoi === "fil" || o?.quoi === "reponse") setPour(null);
     setOuvert(o);
     window.scrollTo(0, 0);
   };
@@ -444,6 +451,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   if (ouvert?.quoi === "billet" && c.billet) return <MonBillet c={c} billet={c.billet} erreur={erreur} attente={attente} retour={() => ouvrir(null)} />;
   /** (en quittant « Il est à toi » ou ses places à offrir : ses conversations, ou ses Mini-moi) */
   const apresLui = (o: Onglet) => {
+    setPour(null);
     setOnglet(o);
     ouvrir(null);
   };
@@ -539,7 +547,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         role={ouvert.role}
         ecrire={() => (ouvert.role === "normal" && c.placeAmi ? ouvrir({ quoi: "place-ami" }) : apresLui("messages"))}
         voir={() => {
-          apresLui("jouer");
+          apresLui("creer");
           setQuiSurScene(true);
         }}
       />
@@ -554,16 +562,32 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         erreur={erreur}
         retour={() => ouvrir(null)}
         refaire={() => {
-          if (x.scene && x.scene.idee !== "jour") return ouvrir({ quoi: "scene", depart: x.scene, no: 0 });
-          setOnglet("jouer");
+          if (x.scene && x.scene.idee !== "jour") return (setPour(null), ouvrir({ quoi: "scene", depart: x.scene, no: 0 }));
+          setPour(null);
+          setOnglet("creer");
           ouvrir(null);
         }}
         retirer={() => void appel("retirer-souvenir", { id: x.id }, "On le retire…").then((j) => j && ouvrir(null))}
       />
     );
+  /** 💬 Ce que « Créer » doit savoir d'un ami de « Messages ». */
+  const pourLui = (id: string): Pour | null => {
+    const a = c.amis.find((y) => y.id === id);
+    if (a) return { quoi: "fil", id, prenom: a.prenom, image: a.montre?.image ?? "" };
+    const r = c.lettres.reponses.find((y) => y.id === id);
+    return r ? { quoi: "reponse", id, prenom: r.prenom, image: "" } : null;
+  };
+  /** 🎬 « Créer », pour cet ami, ou pour qui il voudra. */
+  const creer = (id = "") => {
+    setPour(pourLui(id));
+    setEcrire(false);
+    setOnglet("creer");
+    ouvrir(null);
+  };
   /** 😈 Faire parler un ami : dans la photo, avec ce qu'il prête (sinon, lui demander). */
   const surprendre = (id: string, role?: RoleMini) => {
     const a = c.amis.find((y) => y.id === id);
+    if (a?.prets.length && !pour) setPour(pourLui(id));
     if (a?.prets.length) ouvrir({ quoi: "scene", depart: { idee: "photo", avec: [{ ami: id, role: role ?? a.prets[0].cle }] }, no: Date.now() });
     else ouvrir({ quoi: "ami", id });
   };
@@ -582,6 +606,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   const ouvrirFil = (a: AmiPublic) => void (a.surprise ? voirSurprise(a.surprise) : a.vue ? voirSurprise(a.vue).then(() => appel("fil", { ami: a.id })) : ouvrir({ quoi: "fil", id: a.id }));
   /** (en sortant d'une conversation : les pastilles à jour) */
   const versMessages = () => {
+    setPour(null);
     setEcrire(false);
     setOnglet("messages");
     ouvrir(null);
@@ -589,10 +614,9 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   };
   const nouveaux = aLire(c) + prosALire(mesPros);
   const nav = (
-    <nav className={c.minis ? "pm-nav quatre" : "pm-nav"} aria-label="Menu">
+    <nav className="pm-nav trois" aria-label="Menu">
       {(
         [
-          ["jouer", "Créer"],
           ["messages", "Messages"],
           ...(c.minis ? ([["minis", "Mini-moi"]] as const) : []),
           ["moi", "Moi"],
@@ -601,10 +625,12 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         <button
           key={cle}
           type="button"
-          aria-current={onglet === cle ? "page" : undefined}
+          aria-current={(onglet === "creer" ? "messages" : onglet) === cle ? "page" : undefined}
           onClick={() => {
             ouvrir(null);
             setOnglet(cle);
+            setPour(null);
+            setBoutique(false);
             setNeuf("");
             setEcrire(false);
             if (cle === "minis") setMini((x) => ({ id: "", tour: x.tour + 1 }));
@@ -631,7 +657,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
             </i>
           ) : null}
           {/* (l'appli s'ouvre sur Messages : un cadenas à ouvrir ou un rendez-vous l'attend à côté) */}
-          {cle === "jouer" && onglet !== "jouer" && (c.cles > 0 || (c.droits.length > 0 && !c.seFabriquent.length) || c.billet) ? <i className="pm-point" role="img" aria-label="Du nouveau" data-a-ouvrir /> : null}
+          {cle === "minis" && onglet !== "minis" && (c.cles > 0 || (c.droits.length > 0 && !c.seFabriquent.length) || c.billet) ? <i className="pm-point" role="img" aria-label="Du nouveau" data-a-ouvrir /> : null}
           <span>{nom}</span>
         </button>
       ))}
@@ -693,6 +719,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   );
   /** 💬 Ses conversations : la page, et le côté gauche de chacune sur un ordinateur. */
   const vers = {
+    creer: () => creer(),
     ouvrir: ouvrirFil,
     voirReponse: (id: string) => ouvrir({ quoi: "reponse", id }),
     voirDemande: (id: string) => ouvrir({ quoi: "demande", id }),
@@ -814,6 +841,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         roles={c.roles}
         gestes={c.gestes}
         payer={payerLeReste}
+        creer={() => creer(reponse.id)}
         {...deMessages}
         email={Boolean(c.compte.email)}
         x={reponse}
@@ -900,7 +928,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     );
   if (ami && ouvert?.quoi === "fil")
     return (
-      <Conversation key={ami.id} {...deMessages} c={c} a={ami} brouillon={ouvert.brouillon} emoticone={ouvert.emoticone} versMinis={(id) => suivreNotif(`#mini-${id}`, c)} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} meVenger={() => surprendre(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
+      <Conversation key={ami.id} {...deMessages} c={c} a={ami} brouillon={ouvert.brouillon} emoticone={ouvert.emoticone} versMinis={(id) => suivreNotif(`#mini-${id}`, c)} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} creer={() => creer(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
     );
   /** « Qui est sur la scène ? » : à l'accueil, et dans l'atelier. */
   const quiEstLa = quiSurScene ? (
@@ -919,13 +947,23 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       inviter={c.commerce ? inviter : undefined}
     />
   ) : null;
+  /** (sur un ordinateur, « Messages » et le menu restent à gauche) */
+  const chez = { nav, cote: liste(pour?.id ?? "") };
+  /** En sortant de « Créer » : la conversation d'où il vient, ou « Messages ». */
+  const sortir = () => {
+    if (!pour || pour.quoi === "garde") return versMessages();
+    setOnglet("messages");
+    ouvrir({ quoi: pour.quoi, id: pour.id });
+  };
   if (ouvert?.quoi === "scene")
     return (
       <Studio
+        chez={chez}
+        pour={pour ?? undefined}
         key={`${ouvert.depart.idee} ${ouvert.no}`}
         c={c}
         depart={ouvert.depart}
-        retour={() => ouvrir(null)}
+        retour={() => (onglet === "creer" || !pour ? ouvrir(null) : sortir())}
         changer={() => setQuiSurScene(true)}
         feuille={quiEstLa}
         garder={async (scene) => Boolean(await appel("scene", scene))}
@@ -933,17 +971,45 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         surprendre={async (o) => {
           const j = await appel("surprise", o);
           if (!j?.surprise) return false;
+          // (💬 pour lui, et avec lui dedans : elle l'attend déjà dans leur conversation)
+          if (pour && o.amis.length === 1 && o.amis[0].id === pour.id) return (sortir(), true);
           ouvrir({ quoi: "partie", jeton: j.surprise, pour: o.amis.map((a) => c.amis.find((y) => y.id === a.id)?.prenom ?? "Ton ami") });
           return true;
         }}
         encore={() => {
-          setOnglet("jouer");
+          setOnglet("creer");
           ouvrir(null);
         }}
         erreur={erreur}
       />
     );
 
+  const essai = c.rire.essai?.role === moi.cle ? c.rire.essai : null;
+  /** Ce qui l'attend, une chose à la fois (dans « Mini-moi » : ses surprises, elles, sont déjà dans « Messages »). */
+  const rappel: Rappel | null = sait
+        ? { mot: "Il sait marcher !", ouvrir: () => (setAttendu(null), toucherMouvement(sait.cle)), attributs: { "data-il-sait-marcher": sait.cle } }
+      : c.cles > 0
+        ? { mot: `Ouvrir ${c.cles > 1 ? `${c.cles} cadenas` : "un cadenas"}`, ouvrir: () => ouvrir({ quoi: "cadenas", role: null }), attributs: { "data-j-ouvre": "" } }
+        : c.droits.length && !c.seFabriquent.length
+          ? { mot: c.droits.length > 1 ? `${c.droits.length} Mini-moi à ouvrir` : "Un Mini-moi à ouvrir", ouvrir: () => ouvrir({ quoi: "facons", role: c.droits[0] }), attributs: { "data-droits": "" } }
+          : essai
+            ? { mot: `Jusqu’à ${jusqua(essai.fin)}${c.vente ? `. Le garder : ${enCreditsEtEuros(CREDITS_RIRE)}` : ""}`, ouvrir: () => c.vente && ouvrir({ quoi: "payer", role: moi.cle }), attributs: { "data-garder-l-essai": "" } }
+            : c.billet
+              ? { mot: `${c.billet.ami} t’attend : ${c.billet.commerce}`, ouvrir: () => ouvrir({ quoi: "billet" }), attributs: { "data-voir-billet": "" } }
+              : null;
+  const laBoutique = boutique ? (
+    <Boutique
+      c={c}
+      credits={credits}
+      fermer={() => setBoutique(false)}
+      acheter={() => ouvrir({ quoi: "credits", pour: "boutique", apres: null })}
+      prendre={(role, tous) => (tous || estRoleRire(role) ? ouvrir({ quoi: "payer", role, tous }) : ouvrir({ quoi: "facons", role }))}
+      films={() => {
+        setBoutique(false);
+        versMessages();
+      }}
+    />
+  ) : null;
   if (onglet === "minis" && c.minis)
     return (
       <OngletMinis
@@ -953,6 +1019,9 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         nav={nav}
         amis={c.amis}
         depart={mini.id}
+        rappel={rappel}
+        boutique={c.vente ? () => setBoutique(true) : undefined}
+        feuille={laBoutique}
         envoyer={(ami, id) => {
           setOnglet("messages");
           ouvrir({ quoi: "fil", id: ami, emoticone: id });
@@ -1084,61 +1153,30 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     );
   }
 
-  const surpris = c.amis.find((a) => a.surprise);
-  const aVu = c.amis.find((a) => a.vue);
   const clip = estRoleRire(moi.cle) ? (c.gestes?.find((g) => g.role === moi.cle && g.geste === "numero")?.clip ?? "") : "";
   const joue = Boolean(clip) && !(numeros.role === moi.cle && numeros.fini);
-  const essai = c.rire.essai?.role === moi.cle ? c.rire.essai : null;
-  /** Ce qui l'attend, une chose à la fois. */
-  const rappel: Rappel | null = surpris
-    ? { mot: `${surpris.prenom} te fait parler !`, ouvrir: () => ouvrirFil(surpris), attributs: { "data-nouvelle": "surprise" } }
-    : aVu
-      ? { mot: `${aVu.prenom} a vu ta surprise`, ouvrir: () => ouvrirFil(aVu), attributs: { "data-nouvelle": "vue" } }
-      : sait
-        ? { mot: "Il sait marcher !", ouvrir: () => (setAttendu(null), toucherMouvement(sait.cle)), attributs: { "data-il-sait-marcher": sait.cle } }
-      : c.cles > 0
-        ? { mot: `Ouvrir ${c.cles > 1 ? `${c.cles} cadenas` : "un cadenas"}`, ouvrir: () => ouvrir({ quoi: "cadenas", role: null }), attributs: { "data-j-ouvre": "" } }
-        : c.droits.length && !c.seFabriquent.length
-          ? { mot: c.droits.length > 1 ? `${c.droits.length} Mini-moi à ouvrir` : "Un Mini-moi à ouvrir", ouvrir: () => ouvrir({ quoi: "facons", role: c.droits[0] }), attributs: { "data-droits": "" } }
-          : essai
-            ? { mot: `Jusqu’à ${jusqua(essai.fin)}${c.vente ? `. Le garder : ${enCreditsEtEuros(CREDITS_RIRE)}` : ""}`, ouvrir: () => c.vente && ouvrir({ quoi: "payer", role: moi.cle }), attributs: { "data-garder-l-essai": "" } }
-            : c.billet
-              ? { mot: `${c.billet.ami} t’attend : ${c.billet.commerce}`, ouvrir: () => ouvrir({ quoi: "billet" }), attributs: { "data-voir-billet": "" } }
-              : null;
+  const preteur = pour && c.pretes.length ? c.amis.find((a) => a.id === pour.id)?.prets[0] : undefined;
   return (
     <AccueilCreer
       c={c}
       depart={idee}
-      nav={nav}
+      pour={pour ?? undefined}
+      ami={preteur?.image}
+      chez={chez}
+      retour={sortir}
       attente={attente}
       erreur={erreur}
-      rappel={rappel}
+      rappel={!c.minis || (rappel && ("data-il-sait-marcher" in rappel.attributs || "data-garder-l-essai" in rappel.attributs)) ? rappel : null}
       numero={joue ? { id: `numero-${moi.cle}-${numeros.tour}`, clip, image: moi.image, fini: () => setNumeros((n) => ({ role: moi.cle, tour: n.tour, fini: true })) } : undefined}
       creer={(x) => {
         setIdee(x);
-        ouvrir({ quoi: "scene", depart: { idee: x }, no: 0 });
+        // (💬 son ami prête son Mini-moi : il est déjà dans la photo)
+        ouvrir({ quoi: "scene", depart: { idee: x, avec: x === "photo" && pour && preteur ? [{ ami: pour.id, role: preteur.cle }] : undefined }, no: 0 });
       }}
       changer={() => setQuiSurScene(true)}
-      solde={c.vente ? <><style>{STYLES_SOLDE}</style><Solde credits={credits} faire={() => setBoutique(true)} /></> : null}
       ouvrirRole={(role) => ouvrir({ quoi: "facons", role })}
       ouvrirMouvement={toucherMouvement}
-      feuille={
-        boutique ? (
-          <Boutique
-            c={c}
-            credits={credits}
-            fermer={() => setBoutique(false)}
-            acheter={() => ouvrir({ quoi: "credits", pour: "boutique", apres: null })}
-            prendre={(role, tous) => (tous || estRoleRire(role) ? ouvrir({ quoi: "payer", role, tous }) : ouvrir({ quoi: "facons", role }))}
-            films={() => {
-              setBoutique(false);
-              versMessages();
-            }}
-          />
-        ) : (
-          quiEstLa
-        )
-      }
+      feuille={laBoutique ?? quiEstLa}
     />
   );
 }

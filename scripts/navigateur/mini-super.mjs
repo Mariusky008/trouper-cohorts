@@ -5,7 +5,7 @@
 // gardes. `ESSAI_RUSHES=<dossier>` : avec de vraies vidéos (envolee, vole, atterrit, porte, poing, gna, splatch .mp4) et `super.webp`.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ia, mini, poser, poserCarnet, surScene, vrai } from "./mini-commun.mjs";
+import { FAUX, ia, mini, poser, poserCarnet, surScene, vrai, versCreer } from "./mini-commun.mjs";
 import { tournerSuper } from "./mini-rushes.mjs";
 
 const le = new Date(Date.now() - 60_000).toISOString();
@@ -48,7 +48,7 @@ const jourS = new Date().toISOString().slice(0, 10);
 const tournees = Array.from({ length: 8 }, (_, k) => `_super/${jourS}/essai-${k}.json`);
 // ─── la vente : à part, seul ───
 await p.goto(`${BASE}/m/${ROSE}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await surScene(p);
 vrai((await p.locator(".pm-cr-six.super [data-coffre]").evaluateAll((x) => x.map((y) => y.dataset.coffre).join())) === "super", "il est à part, tout en haut");
 await vue(p, "1-galerie");
@@ -68,7 +68,7 @@ const maintenant = new Date().toISOString();
 await poser("_super/attente/0f0f0f0f0f0f.json", { le: maintenant, vu: maintenant, reste: 14 });
 vrai((await mini(ROSE, "super-delai")).jours === 2, "et deux personnes devant : dans deux jours");
 await p.reload({ waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await surScene(p);
 await p.click("[data-coffre=super]");
 await delai(2);
@@ -78,7 +78,7 @@ await delai(2);
 await vue(p, "3-payer-plus-tard");
 await oter([...tournees, "_super/attente/0f0f0f0f0f0f.json"]);
 await p.reload({ waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await surScene(p);
 await p.click("[data-coffre=super]");
 await p.click("[data-facon=achat]");
@@ -86,7 +86,7 @@ await delai(0);
 vrai((await p.getAttribute("[data-payer]", "data-payer")) === "en-avoir" && (await mini(ROSE, "prendre", { role: "super" })).statut === 402, "sans crédits, il ne se prend pas");
 await poser(`_credits/${ID.ROSE}/offre-essai_40.json`, {});
 await p.reload({ waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await surScene(p);
 await p.click("[data-coffre=super]");
 await p.click("[data-facon=achat]");

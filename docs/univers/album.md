@@ -628,7 +628,7 @@ crédits ». Maquette validée : https://claude.ai/artifact/BmCvbqVqnBitTZ9XSRej
 - **Prendre** (`mini-boutique-serveur.ts`, action `prendre`) : pas de page de paiement, le solde est déjà là. Le nom de la dépense dit ce qu'il
   prend : deux touchers au même instant, ou une coupure, ne paient qu'une fois (`payerUneFois`). Le Mini-moi se fabrique quand il l'ouvre.
 - **Dans son carnet** (`achats`) : `centimes: 0` et `credits: 12`. L'argent est compté une seule fois, à l'achat des crédits.
-- **La boutique** : dans « Créer », en haut, son solde ; touché, la liste des prix, sans ce qu'il a déjà (`src/app/m/[jeton]/credits.tsx`).
+- **La boutique** : dans l'onglet « Mini-moi », en haut, son solde (dans « Créer » jusqu'au 30 décembre 2026 : § 38) ; touché, la liste des prix, sans ce qu'il a déjà (`src/app/m/[jeton]/credits.tsx`).
 - Les commandes d'avant, payées en euros, se vérifient toujours. Une page ouverte avant le changement ne prend aucun crédit.
 - Essais : `mini-achat.mjs`, `mini-balade.mjs`, `mini-rire.mjs`, `mini-place.mjs`, `mini-film.mjs`, `mini-abonnement.mjs`.
 
@@ -923,7 +923,7 @@ voies à égalité, l'e-mail d'abord. L'iPhone : UN geste à l'écran à la fois
 milieu avant iOS 26, le menu ··· ensuite), et ce qu'il verra après, en haut, car la feuille de l'iPhone recouvre le bas. « Je ne le
 vois pas » montre l'autre place. Pas vérifié sur un vrai iPhone : ce qui s'affiche juste après « Ajouter ».
 
-**L'appli s'ouvre sur Messages**, plus sur « Créer » (§ 33). Un point rose sur « Créer » dit qu'un cadenas ou un rendez-vous y attend. Une seule
+**L'appli s'ouvre sur Messages**, plus sur « Créer » (§ 33). Un point rose sur « Mini-moi » (§ 38) dit qu'un cadenas ou un rendez-vous y attend. Une seule
 ligne à changer pour revenir : l'onglet de départ dans `[jeton]/petit.tsx`.
 
 **« Il est à toi »** (`[jeton]/ouvrir.tsx`). « On ne sait pas trop s'il faut attendre le Démon et l'Ange, ou partir » : la page dit de ne
@@ -933,6 +933,8 @@ pas attendre, même s'il ferme la page (c'est le serveur qui les finit). « Joue
 Essais : `mini-notif.mjs`, `mini-garde.mjs`, `mini-videos.mjs`, `mini-matin.mjs`, `mini-entree.mjs`.
 
 ## 33. ✨ « Créer » (ex « Jouer ») (26 décembre 2026)
+
+> Depuis le 31 décembre 2026, « Créer » n'est plus un onglet : il est **dans Messages** (§ 38, qui l'emporte sur ce qui suit).
 
 Maquette : https://claude.ai/artifact/2q9FouQD5sML5UFM45ysUo. Validée par le propriétaire le 26 décembre 2026 (« Oui, code-la »). Elle
 remplace le § 13 et les écrans (15) à (29) et (52) à (55) de `mini-clikme.md`.
@@ -1068,3 +1070,27 @@ film est muet de paroles, l'appli pose chaque message dans sa bulle.
 - Comme l'idée d'un film, les messages choisis (ceux de l'ami aussi) partent chez Google pour écrire la scène.
 - **Essai** : `mini-en-scene.mjs`. **Reste** : tribunal et espace n'ont jamais été tournés pour de vrai, ni les Mini-moi en Ange et en
   Démon ; un essai sur un vrai iPhone.
+
+## 38. 🎬 « Créer », dans Messages (31 décembre 2026)
+
+Idée du propriétaire (30 décembre) : « mettre "créer" dans la messagerie, puisque c'est effectivement pour mettre dans la messagerie, et
+aussi avec la possibilité de le partager sur WhatsApp ou les RS ». Maquette : https://claude.ai/artifact/NX5PAFTvdhkyAAL3ij2Af4, validée le
+31 décembre. Vendre autour de soi est mis de côté.
+
+- **Trois onglets** : Messages, Mini-moi, Moi. « Créer » s'ouvre par une pastille en verre : à côté d'« Écrire », et au-dessus de quoi
+  écrire dans chaque conversation. Sur un téléphone, il prend tout l'écran et la flèche ramène d'où l'on vient ; sur un ordinateur, la
+  liste et le menu restent à gauche (`PleineScene`, `chez`).
+- **Depuis une conversation** : « Pour Élodie ». S'ils se prêtent leurs Mini-moi, le sien est déjà dans la photo (c'est alors une surprise,
+  § 14). **Un gros bouton**, « Envoyer à Élodie » : la scène part et la conversation s'ouvre. À côté, un petit rond : la partager ailleurs.
+- **Depuis l'accueil** : « Envoyer », puis « Tu l'envoies à qui ? » : ses conversations d'abord, WhatsApp et les réseaux dessous.
+- **Ailleurs** (`partage.tsx`, `partagerAilleurs`) : un site ne publie pas à la place de quelqu'un. Sur un téléphone, sa fenêtre de partage
+  (WhatsApp, Instagram…) ; sur un ordinateur, WhatsApp comme avant, ou « Réseaux » : l'image s'enregistre, le site choisi s'ouvre. L'image
+  porte « Fait sur clikme.fr ». Une scène à lui, dans une conversation, a le même petit rond.
+- **Avec un ami sans compte** : la pastille n'est pas là quand les photos ne passent pas entre eux (un adulte et un mineur).
+- **L'onglet « Mini-moi »** reprend ce qui se prend et ce qui s'ouvre : ses crédits et la boutique, en haut ; dessous, ce qui l'attend (un
+  cadenas, un Mini-moi à ouvrir, un essai qui se termine, une place gardée) ; le point rose du menu. Les surprises des amis ne sont plus que
+  dans Messages, où elles étaient déjà. « Il sait marcher ! » se dit aux deux endroits.
+- **Le menu « + »** : « X dans ma photo » est parti dans « Créer ». La petite scène à trois répliques reste, renommée « Un dialogue à deux »
+  (deux « Créer » au même endroit, on s'y perdait).
+- **Le code** : l'écran s'appelle `creer` (`petit.tsx`), `pour` est la conversation d'où l'on vient. **Essais** : `mini-jouer.mjs`,
+  `mini-amis.mjs`, `mini-achat.mjs`. **Reste** : un essai sur un vrai iPhone.

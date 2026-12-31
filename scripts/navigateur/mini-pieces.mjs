@@ -52,7 +52,7 @@ const [l, t] = [await telephone(), await telephone()];
 await ouvrir(l, LINA, ID.TOM);
 await l.waitForSelector("[data-micro]");
 await l.click("[data-plus]");
-vrai((await l.locator("[data-tiroir] [data-chose]").evaluateAll((x) => x.map((y) => y.dataset.chose).join())) === "photo,scene,live,attention,film,surprendre,reagir", "le « + » : photo ou vidéo, jouer une scène, se parler en live, une attention, le film, Tom dans ma photo, réagir");
+vrai((await l.locator("[data-tiroir] [data-chose]").evaluateAll((x) => x.map((y) => y.dataset.chose).join())) === "photo,scene,live,attention,film,reagir", "le « + » : photo ou vidéo, un dialogue à deux, se parler en live, une attention, le film, réagir");
 await vue(l, "1-tiroir");
 await l.click("[data-chose=scene]");
 vrai(await l.isDisabled("[data-jouer-la-scene]"), "rien d'écrit : rien à jouer");

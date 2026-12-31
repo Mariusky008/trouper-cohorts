@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { FAMILLES, LES_FAMILLES, PRIX_AVEC_MA_TETE, PRIX_EMOTICONE, type CataloguePublic, type CreePublic, type Famille, type PalmaresPublic } from "@/lib/direct/mini-crees";
 import { enCredits } from "@/lib/direct/mini-film";
+import type { Rappel } from "./[jeton]/creer";
 import { AvecGeste } from "./[jeton]/moi-vivant";
 import { appelMini } from "./appel";
 import { CarteEnMain } from "./attraper";
@@ -71,7 +72,7 @@ type Gestes = {
 };
 const TEMPS = 300;
 
-export function Pile({ tout, pile, changer, erreur, enCours, gestes }: { tout: CataloguePublic; pile: EtatPile; changer: (p: EtatPile) => void; erreur: string; /** 🎬 l'un des siens se filme */ enCours?: string; gestes: Gestes }) {
+export function Pile({ tout, pile, changer, erreur, enCours, gestes, rappel, boutique }: { tout: CataloguePublic; pile: EtatPile; changer: (p: EtatPile) => void; erreur: string; /** 🎬 l'un des siens se filme */ enCours?: string; gestes: Gestes; /** ce qui l'attend */ rappel?: Rappel | null; /** 🪙 */ boutique?: () => void }) {
   const { filtre, liste, i } = pile;
   const id = liste[i];
   const x = tout.minis.find((y) => y.id === id);
@@ -252,8 +253,14 @@ export function Pile({ tout, pile, changer, erreur, enCours, gestes }: { tout: C
         <div className="haut">
           <button type="button" className="pil" onClick={gestes.chercher} aria-label="Chercher un Mini-moi" data-chercher>
             <Trace t="louche" taille={21} />
-            {filtre ? null : "Chercher"}
+            {filtre ? null : <span className={boutique ? "large" : undefined}>Chercher</span>}
           </button>
+          {boutique && !filtre ? (
+            <button type="button" className="pil or" onClick={boutique} aria-label={`Tu as ${enCredits(tout.credits)}, voir la boutique`} data-mon-solde={tout.credits}>
+              {enCredits(tout.credits)}
+              <Trace t="plus" taille={16} />
+            </button>
+          ) : null}
           {filtre ? (
             <button type="button" className="pil jaune" onClick={() => changer(nouvellePile(tout, null, x?.id))} aria-label={`${filtre === "concours" ? "Concours" : FAMILLES[filtre].nom} : revoir tous les Mini-moi`} data-sans-filtre>
               {filtre === "concours" ? "Concours" : FAMILLES[filtre].nom}
@@ -264,8 +271,14 @@ export function Pile({ tout, pile, changer, erreur, enCours, gestes }: { tout: C
             Créer le mien
           </button>
         </div>
+        {rappel ? (
+          <button type="button" className="pil encours" onClick={rappel.ouvrir} {...rappel.attributs}>
+            <i className="pm-neuf" />
+            {rappel.mot}
+          </button>
+        ) : null}
         {enCours ? (
-          <button type="button" className="pil encours" onClick={() => gestes.fiche(enCours)} data-se-filme>
+          <button type="button" className={rappel ? "pil encours dessous" : "pil encours"} onClick={() => gestes.fiche(enCours)} data-se-filme>
             On filme le tien
             <span className="vers"><Trace t="retour" taille={18} /></span>
           </button>
@@ -674,6 +687,9 @@ export const STYLES_PILE = `
 .pm-pile .pil{min-height:44px;border-radius:999px;border:1px solid #ffffff38;padding:0 14px;display:flex;align-items:center;gap:7px;background:#1d1229d9;color:#fff;cursor:pointer;font:800 15px var(--pm-texte),sans-serif;white-space:nowrap}
 .pm-pile .pil.jaune{background:#ffe27a;color:#1c1026;border-color:#111}
 .pm-pile .encours{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top))}
+.pm-pile .encours.dessous{top:calc(114px + env(safe-area-inset-top))}
+.pm-pile .pil.or{color:#ffe27a;border-color:#ffe6a8a6}.pm-pile .pm-neuf{width:10px;height:10px;border-radius:50%;background:#ffd23f;flex:none}
+@media (max-width:899px){.pm-pile .pil .large{display:none}}
 .pm-pile .fleche{position:absolute;z-index:5;width:48px;height:48px;border-radius:50%;border:1.5px solid #ffffff80;background:#160d1fb3;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .pm-pile .fleche.g{left:12px}.pm-pile .fleche.d{right:12px}.pm-pile .fleche.d svg{transform:scaleX(-1)}
 .pm-pile .fleche:disabled{visibility:hidden}

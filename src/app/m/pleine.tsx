@@ -36,14 +36,16 @@ const STYLES = `
 .pm-cr-rappel{position:absolute;z-index:3;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100% - 24px);min-height:44px;border:1px solid #ffffff3d;border-radius:99px;background:#1d1229c7;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#fff;cursor:pointer;padding:6px 18px;font:800 15px/1.15 var(--pm-texte),sans-serif;display:flex;align-items:center;gap:8px;width:max-content}
 .pm-cr-rappel i{width:10px;height:10px;border-radius:50%;background:#ffd23f;flex:none}
 .pm-cr-bas{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:54px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#160d1f00,#160d1fcc 40%,#160d1ff2)}
-.pm-cr.nav .pm-cr-bas{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .pm-cr-outils{display:flex;flex-direction:column;gap:10px}
 .pm-cr-outils>.pm-cr-btn{align-self:stretch}
 .pm-cr-btn{min-height:54px;border:0;border-radius:99px;padding:8px 26px;font:800 18px/1.15 var(--pm-texte),sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;gap:9px;text-align:center;text-decoration:none;background:linear-gradient(180deg,#e8278a,#c41468);box-shadow:0 8px 22px #0006;cursor:pointer;flex:none}
 .pm-cr-btn.or{background:linear-gradient(180deg,#fff3d6,#ffd98a);color:#1c1026}
 .pm-cr-btn.verre{min-height:48px;background:#160d1f99;border:1.5px solid #ffffff4d;box-shadow:none;font-size:16px}
 .pm-cr-btn:disabled{opacity:.5;cursor:default}
-.pm-cr.nav .pm-cr-outils>.pm-cr-btn{align-self:center}
+.pm-cr.idees .pm-cr-outils>.pm-cr-btn{align-self:center}
+.pm-cr-rangee{display:flex;align-items:center;gap:10px}.pm-cr-rangee>.pm-cr-btn{flex:1;min-width:0}
+.pm-cr-rangee>.pm-cr-rond,.pm-cr-rond.fin{width:54px;height:54px;border:1.5px solid #ffffff4d}
+.pm-cr-pour{border-radius:50%;flex:none;width:40px;height:40px;overflow:hidden;border:2px solid #ffe6a8;background:#4a1740;color:#ffd23f;font:800 18px/36px var(--pm-texte),sans-serif;text-align:center}.pm-cr-pour img{display:block;height:200%;max-width:none;margin-top:4%;position:relative;left:50%;transform:translateX(-50%)}
 .pm-cr-lien{align-self:center;border:0;background:none;color:#ffffffd9;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 14px;font:700 15px var(--pm-texte),sans-serif}
 .pm-cr-bande{display:flex;align-items:flex-start;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:4px 14px;flex:none}
 .pm-cr-bande.centre{justify-content:safe center}
@@ -120,20 +122,21 @@ const STYLES = `
 .pm-cr-dehors{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;border-top:1px solid #ffffff26;padding-top:14px}
 .pm-cr-dehors button{min-height:52px;border:0;border-radius:18px;background:#ffffff1f;color:#fff;cursor:pointer;font:800 14px/1.1 var(--pm-texte),sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;padding:4px 6px}
 .pm-eclats i{position:absolute;z-index:2;left:50%;top:34%;width:9px;height:14px;pointer-events:none;animation:pm-jaillit 1.3s cubic-bezier(.1,.7,.4,1) both}@keyframes pm-jaillit{to{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}
-@media (max-height:690px) and (max-width:899px){.pm-cr.nav .pm-cr-bas{padding-bottom:calc(80px + env(safe-area-inset-bottom))}.pm-cr-outils{gap:8px}.pm-cr-bande button{width:58px;font-size:12.5px}.pm-cr-bande button>.v{height:52px;border-radius:15px;margin-bottom:3px}.pm-cr-btn{min-height:48px;font-size:17px}.pm-cr-mots h1{font-size:25px}.pm-cr-panneau{gap:8px;padding-top:14px}}
+@media (max-height:690px) and (max-width:899px){.pm-cr-outils{gap:8px}.pm-cr-bande button{width:58px;font-size:12.5px}.pm-cr-bande button>.v{height:52px;border-radius:15px;margin-bottom:3px}.pm-cr-btn{min-height:48px;font-size:17px}.pm-cr-mots h1{font-size:25px}.pm-cr-panneau{gap:8px;padding-top:14px}}
 @media (min-width:900px){
 .pm-cr{background:none;display:flex;align-items:center;justify-content:center;gap:clamp(40px,6vw,96px);padding:24px 40px}
-.pm-cr.nav{padding-bottom:96px}
+.pm-cr.chez{left:404px;padding:24px;gap:clamp(20px,3vw,72px);contain:paint}
+.pm-cr.chez .pm-cr-vue{height:auto;width:min(54%,calc((100dvh - 48px)*.5625),495px)}.pm-cr.chez .pm-cr-tete h1{font-size:clamp(20px,2vw,30px)}.pm-cr.chez .pm-cr-cote{width:auto;flex:0 1 440px;min-width:0}
 .pm-cr-vue{position:relative;inset:auto;flex:none;height:min(100%,880px);aspect-ratio:9/16;border-radius:34px;box-shadow:0 24px 70px #0009;background:#160d1f}
 .pm-cr-cote{width:min(440px,44vw);max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:20px;padding:6px}
 .pm-cr-tete,.pm-cr-bas,.pm-cr-rappel{position:static;transform:none}
 .pm-cr-tete{padding:0;min-height:48px}.pm-cr-tete h1{font-size:30px}
 .pm-cr-rappel{align-self:flex-start}
-.pm-cr-bas,.pm-cr.nav .pm-cr-bas{background:none;padding:0}
+.pm-cr-bas{background:none;padding:0}
 .pm-cr-outils{gap:16px}
-.pm-cr.nav .pm-cr-outils>.pm-cr-btn{align-self:stretch;order:2}
+.pm-cr.idees .pm-cr-outils>.pm-cr-btn{align-self:stretch;order:2}
 .pm-cr-bande{flex-wrap:wrap;margin:0;padding:3px;gap:12px}
-.pm-cr.nav .pm-cr-bande{display:grid;grid-template-columns:repeat(4,1fr)}.pm-cr.nav .pm-cr-bande button{width:auto}.pm-cr.nav .pm-cr-bande button>.v{height:auto;aspect-ratio:1}
+.pm-cr.idees .pm-cr-bande{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.pm-cr.idees .pm-cr-bande button{width:auto}.pm-cr.idees .pm-cr-bande button>.v{height:auto;aspect-ratio:1}
 .pm-cr-mots,.pm-cr-mots h1{text-align:left}.pm-cr-mots h1{font-size:38px}
 .pm-cr-bande.centre{justify-content:flex-start}
 .pm-cr small{text-align:left}
@@ -155,22 +158,28 @@ type Pleine = {
   children: ReactNode;
   /** où commencent ses boutons (la scène remonte juste au-dessus) */
   outils?: RefObject<HTMLDivElement | null>;
-  nav?: ReactNode;
+  /** 💬 sur un ordinateur, « Messages » et le menu restent à gauche (sur un téléphone, la scène prend tout) */
+  chez?: { nav: ReactNode; cote: ReactNode };
+  /** l’accueil de « Créer » : ses idées en grand */
+  idees?: boolean;
   attente?: string;
   erreur?: string;
   feuille?: ReactNode;
 };
-export function PleineScene({ decor, vue, retour, titre, droite, rappel, children, outils, nav, attente, erreur, feuille }: Pleine) {
+export function PleineScene({ decor, vue, retour, titre, droite, rappel, children, outils, chez, idees, attente, erreur, feuille }: Pleine) {
   return (
     <EcranMini
       plein
       decor={decor}
-      nav={nav}
+      titre={<span />}
+      nav={chez?.nav}
+      cote={chez?.cote}
+      tchat={chez ? "liste creer sans-nav" : undefined}
       attente={attente}
       dessus={
         <>
           <style>{STYLES}</style>
-          <div className={nav ? "pm-cr nav" : "pm-cr"}>
+          <div className={`pm-cr${chez ? " chez" : ""}${idees ? " idees" : ""}`}>
             <div className="pm-cr-vue">
               {vue}
               <i className="pm-cr-ombre" />
