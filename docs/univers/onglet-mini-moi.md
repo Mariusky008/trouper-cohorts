@@ -52,6 +52,8 @@ propriétaire : l'ancien écran était « pas très immersif et gamifié »). C'
 
 ## 3 bis. Les parcourir : un par un
 
+(Depuis le 31 décembre 2026, l'onglet s'ouvre sur l'immeuble : la pile est derrière « Tout le catalogue », `ma-collection.md`.)
+
 Demandé par le propriétaire le 29 décembre 2026 : « si on en a 500 ça risque d'être confus, il faudrait peut-être faire quelque chose comme
 Tinder où on swipe, mais on peut quand même revenir en arrière avec le menu », puis « deux flèches […] et une croix pour passer au suivant ».
 Maquette validée : https://claude.ai/artifact/SxJNE62GEZR52AZAmrZe2Q

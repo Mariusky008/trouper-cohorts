@@ -58,7 +58,7 @@ const payerDesCredits = async (n) => {
 // ─── Rose invente le sien ───
 await ouvrir(ROSE);
 await p.click("[data-onglet-mini=minis]");
-await p.waitForSelector("[data-catalogue-vide]");
+await p.waitForSelector("[data-immeuble]");
 vrai((await p.locator("[data-onglet-mini]").evaluateAll((x) => x.map((y) => y.innerText.trim()).join())) === "Messages,Mini-moi,Moi", "trois onglets");
 await vue("1-vide");
 await p.click("[data-creer-le-mien]");
@@ -137,6 +137,7 @@ vrai((await crees(TOM, "prendre", { id: PIRATE })).statut === 402 && (await cree
 await ouvrir(TOM);
 await p.evaluate((x) => localStorage.setItem("clikme-mini", x), TOM);
 await p.click("[data-onglet-mini=minis]");
+await p.click("[data-tout-le-catalogue]");
 await p.waitForSelector(`[data-carte-mini="${PIRATE}"]`);
 await vue("6-catalogue");
 await p.click("[data-chercher]");
@@ -327,6 +328,7 @@ await fetch(`${FAUX}/storage/v1/object/figurines-clients`, { method: "DELETE", h
 vrai((await catalogue(TOM)).gagnant?.id === PIRATE && (await catalogue(ROSE)).credits === 41 && (await catalogue(ROSE)).credits === 41, "le mois fini : Rose gagne, 40 crédits, une seule fois");
 await ouvrir(TOM);
 await p.click("[data-onglet-mini=minis]");
+await p.click("[data-tout-le-catalogue]");
 await p.click("[data-chercher]");
 await p.click("[data-vers-concours]");
 await p.waitForSelector(`[data-resultat="${PIRATE}"]`);

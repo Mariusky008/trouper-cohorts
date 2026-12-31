@@ -17,7 +17,7 @@ import { Decor, OmbreAssise, Vivant } from "./moi-vivant";
 export type Assis = { id: string; nom: string; mot: string; image: string; rond?: boolean; faire: () => void };
 const HAUTEUR = 136;
 
-export function MuretDesAmis({ role, image, vie, dit, assis, inviter }: { role: RoleMini; image: string; vie?: ViePublique; dit: string; assis: Assis[]; inviter: () => void }) {
+export function MuretDesAmis({ role, image, vie, dit, assis, inviter, changer }: { /** 🎭 « Qui s’assoit ? » */ changer: () => void; role: RoleMini; image: string; vie?: ViePublique; dit: string; assis: Assis[]; inviter: () => void }) {
   const { muret, lumiere } = decorDe(role);
   const surNuage = role === "ange";
   // (ce qui pend sous l'arête : leurs jambes)
@@ -57,14 +57,14 @@ export function MuretDesAmis({ role, image, vie, dit, assis, inviter }: { role: 
         }}
         data-banc={assis.length}
       >
-        <div className="pm-siege">
+        <button type="button" className="pm-siege" onClick={changer} aria-label="Changer de Mini-moi" data-changer-sur-le-muret>
           {dit ? <div className="pm-bulle">{dit}</div> : null}
           <div className="pm-vivant" style={{ height: HAUTEUR, filter: lumiere }}>
             {nuage}
             <Vivant image={image} alt="Ton Mini-moi, assis" vie={vie} parle={false} hauteur={HAUTEUR} />
           </div>
           <b>Moi</b>
-        </div>
+        </button>
         {assis.map((a) => (
           <button key={a.id} type="button" className="pm-siege" onClick={a.faire} data-sur-le-muret={a.id}>
             <span className="pm-bulle">

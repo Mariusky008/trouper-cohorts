@@ -30,14 +30,14 @@ vrai(typeof vraie.version === "string" && vraie.version.length > 2, "le serveur 
 
 await p.goto(`${BASE}/m/${ZOE}#messages`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=minis]");
-await p.waitForSelector("[data-pile]");
+await p.waitForSelector("[data-immeuble]");
 chargements = 0;
 await revenir();
 vrai(demandes === 1 && chargements === 0, "la même version : rien ne bouge");
 
 enLigne = "v2";
 await p.click("[data-creer-le-mien]");
-await p.waitForSelector("[data-pile]", { state: "detached" });
+await p.waitForSelector("[data-immeuble]", { state: "detached" });
 await revenir();
 vrai(chargements === 0, "il crée un Mini-moi : elle attend");
 await p.click(".pm-ret");
@@ -59,10 +59,11 @@ vrai(chargements === 0 && (await p.inputValue("[data-mot]")) === "J'arrive dans 
 await p.goto("about:blank");
 await p.goto(`${BASE}/m/${ZOE}#messages`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=minis]");
-await p.waitForSelector("[data-pile]");
+await p.waitForSelector("[data-immeuble]");
 chargements = 0;
 await revenir();
-await p.waitForSelector("[data-pile]");
-vrai(chargements === 1 && !(await p.evaluate(() => location.hash)), "sur la pile : à jour, et de retour sur le même onglet");
+for (let k = 0; k < 60 && !chargements; k++) await p.waitForTimeout(100);
+await p.waitForSelector("[data-immeuble]");
+vrai(chargements === 1 && !(await p.evaluate(() => location.hash)), "dans la collection : à jour, et de retour sur le même onglet");
 await b.close();
 console.log("✅ Le petit ClikMe se met à jour tout seul : tout passe.");

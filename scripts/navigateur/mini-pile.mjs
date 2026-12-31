@@ -57,6 +57,7 @@ vrai(c.minis.length === 12 && c.minis.find((x) => x.id === IDS[1]).famille === "
 // ─── il glisse ───
 await p.goto(`${BASE}/m/${TOM}#messages`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=minis]");
+await p.click("[data-tout-le-catalogue]");
 const ici = () => p.getAttribute("[data-carte-mini]", "data-carte-mini");
 const devient = (x) => p.waitForSelector(`[data-carte-mini="${x}"]`);
 const glisser = async (de, pas = 6) => {
@@ -98,6 +99,7 @@ await vue("2-concours-dans-la-pile");
 await p.goto("about:blank");
 await p.goto(`${BASE}/m/${TOM}#messages`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=minis]");
+await p.click("[data-tout-le-catalogue]");
 await p.waitForSelector("[data-carte-mini]");
 const revus = [];
 for (;;) {
@@ -166,6 +168,7 @@ await fetch(`${FAUX}/storage/v1/object/figurines-clients`, { method: "DELETE", h
 await p.goto("about:blank");
 await p.goto(`${BASE}/m/${TOM}#messages`, { waitUntil: "networkidle" });
 await p.click("[data-onglet-mini=minis]");
+await p.click("[data-tout-le-catalogue]");
 await p.click("[data-chercher]");
 await p.click("[data-vers-concours]");
 await p.waitForSelector(`[data-resultat="${IDS[1]}"]`);
@@ -179,6 +182,7 @@ await p.goto("about:blank");
 await p.goto(`${BASE}/m/${TOM}#messages`, { waitUntil: "networkidle" });
 const debut = Date.now();
 await p.click("[data-onglet-mini=minis]");
+await p.click("[data-tout-le-catalogue]");
 await p.waitForSelector("[data-carte-mini] .pm-joue.la", { timeout: 30_000 });
 vrai((await catalogue(TOM)).minis.length === 300 && (await p.locator(".pm-pile article").count()) <= 3, `300 au catalogue, trois cartes au plus dans la page (${Date.now() - debut} ms)`);
 await p.waitForTimeout(300);
@@ -206,6 +210,7 @@ for (const [large, haut] of [[442, 902], [390, 844], [360, 640]]) {
     await p.goto("about:blank");
     await p.goto(`${BASE}/m/${MAX}#messages`, { waitUntil: "networkidle" });
     await p.click("[data-onglet-mini=minis]");
+    await p.click("[data-tout-le-catalogue]");
     await p.click("[data-chercher]");
     await p.click(`[data-tuile-mini="${qui}"]`);
     // (la diva et le héros refait sont de vraies vidéos H.264 : le Chromium de la CI ne les lit pas, il s'arrête alors à leur image)
