@@ -28,13 +28,13 @@ import { estInstallee } from "@/lib/direct/appli-collection";
 import { AVEC_MES_AMIS, enDonnees, partagerLien, type Conversation as Pour } from "../partage";
 import { DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderEnRoute, garderIci, garderSurLeTelephone, lireEnRoute, lireIci, type EnRoute } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
-import { ChoisirQuiJoue } from "./moi-vivant";
 import { MonQr } from "./mon-qr";
 import { MonAbonnement, RegleAbonnement } from "../abonnement";
 import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
 import { useAJour } from "../a-jour";
 import { OngletMinis } from "../crees";
+import { BoutonCollection, Facade, QuiSAssoit, type Facon } from "../collection";
 import { Conversation, LaSurprise, MesConversations, Messages, NouveauMessage, aLire, UneReponse, Preter, SurprisePartie, UnAmi } from "./amis";
 import { AvoirDesCredits, Boutique, pourPrendre, useMesCredits } from "./credits";
 import { enCreditsEtEuros } from "@/lib/direct/mini-film";
@@ -51,7 +51,7 @@ import { createClient } from "@/lib/supabase/client";
 /** (`creer` n'est pas dans le menu : il s'ouvre depuis « Messages ») */
 type Onglet = "creer" | "messages" | "minis" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { /** 🔳 son QR code, et ceux qui viennent de le scanner */ quoi: "qr" } | { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { /** 🔳 son QR code, et ceux qui viennent de le scanner */ quoi: "qr" } | { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cette page (`a-jour.ts`) */ version: string }) {
@@ -69,7 +69,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   const [ecrire, setEcrire] = useState(false);
   /** 🪙 la boutique est ouverte */
   const [boutique, setBoutique] = useState(false);
-  const { credits, setCredits, relire: relireCredits } = useMesCredits(jeton, (onglet === "minis" || onglet === "creer") && Boolean(c?.vente), ouvert?.quoi === "payer" ? ouvert.role : boutique ? "boutique" : "");
+  const { credits, setCredits, relire: relireCredits } = useMesCredits(jeton, (onglet === "minis" || onglet === "creer" || ouvert?.quoi === "payer") && Boolean(c?.vente), ouvert?.quoi === "payer" ? ouvert.role : boutique ? "boutique" : "");
   /** 🔖 ce que garde son Ange gardien ; `null` : pas encore lu */
   const [garde, setGarde] = useState<ChosePublique[] | null>(null);
   /** 📺 les vidéos du jour (`undefined` : pas encore lues) */
@@ -79,6 +79,10 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   const [chezLesPros, setChezLesPros] = useState(false);
   /** 🎨 le Mini-moi que montre l'onglet « Mini-moi » en s'ouvrant (`tour` : le même, une autre fois) */
   const [mini, setMini] = useState({ id: "", tour: 0 });
+  /** 🎭 « Qui s’assoit ? », sur « Messages » et « Moi » */
+  const [quiSAssoit, setQuiSAssoit] = useState(false);
+  /** celui qu’il a essayé dans une conversation : en l’ayant, il y retourne avec lui */
+  const [essaye, setEssaye] = useState<{ role: RoleMini; ami: string } | null>(null);
   /** 📒 l'histoire qu'il vient de coller */
   const [neuf, setNeuf] = useState("");
 
@@ -293,7 +297,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     (ou: string, avec: CarnetPublic) => {
       // (🪙 `#creer-mini` : il revient d'acheter ses crédits, son idée l'attend)
       if ((ou.startsWith("#mini-") || ou === "#creer-mini") && avec.minis) {
-        setMini((x) => ({ id: ou === "#creer-mini" ? "creer" : ou.slice(6), tour: x.tour + 1 }));
+        setMini((x) => ({ id: ou === "#creer-mini" ? "creer" : ou.slice(6) || "catalogue", tour: x.tour + 1 }));
         setOuvert(null);
         return setOnglet("minis");
       }
@@ -456,10 +460,28 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   const ouvrir = (o: Ouvert) => {
     setErreur("");
     setQuiSurScene(false);
+    setQuiSAssoit(false);
     if (o?.quoi === "fil" || o?.quoi === "reponse") setPour(null);
     setOuvert(o);
     window.scrollTo(0, 0);
   };
+  /** 🏙️ L’immeuble ; `id` : ce qu’il montre (`vueDuDepart`, dans `crees.tsx`). */
+  const aLaCollection = (id = "") => {
+    setMini((x) => ({ id, tour: x.tour + 1 }));
+    setBoutique(false);
+    setEcrire(false);
+    setPour(null);
+    setOnglet("minis");
+    ouvrir(null);
+  };
+  /** Un Mini-moi qu’il n’a pas : ce qui le fait venir. */
+  const avoir = (role: RoleMini, f: Facon) => {
+    if (f === "ouvrir") void fabriquer(role);
+    else if (f === "cadenas") ouvrir({ quoi: "cadenas", role });
+    else if (f === "payer") ouvrir({ quoi: "payer", role });
+    else if (f === "voir") ouvrir({ quoi: "facons", role });
+  };
+  const essayerRire = (role: RoleMini) => void appel("essayer-rire", { role }, "Il se déguise. Une petite minute…").then((j) => j && ouvrir({ quoi: "ouvert", role }));
   const inviter = () => {
     ouvrir({ quoi: "inviter" });
     void appel("places");
@@ -517,7 +539,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         erreur={erreur}
         retour={() => ouvrir(null)}
         garder={() => ouvrir({ quoi: "payer", role })}
-        essayer={() => void appel("essayer-rire", { role }, "Il se déguise. Une petite minute…").then((j) => j && ouvrir({ quoi: "ouvert", role }))}
+        essayer={() => essayerRire(role)}
       />
     );
   }
@@ -529,7 +551,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         role={ouvert.role}
         attente={attente}
         erreur={erreur}
-        retour={() => ouvrir(!estRoleRire(ouvert.role) ? { quoi: "facons", role: ouvert.role } : c.roles.some((r) => r.cle === ouvert.role) ? null : { quoi: "rire", role: ouvert.role })}
+        retour={() => ouvrir(essaye?.role === ouvert.role ? { quoi: "fil", id: essaye.ami } : onglet === "minis" && mini.id === `pres-${ouvert.role}` ? null : !estRoleRire(ouvert.role) ? { quoi: "facons", role: ouvert.role } : c.roles.some((r) => r.cle === ouvert.role) ? null : { quoi: "rire", role: ouvert.role })}
         offrir={(code) =>
           void appel("utiliser-code", { role: ouvert.role, code }, "On regarde ton code…").then((j) => {
             // (🤡 celui de son essai est déjà fait : il est à lui tout de suite)
@@ -564,14 +586,16 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       </EcranMini>
     );
   if (ouvert?.quoi === "place-ami" && c.placeAmi) return <PlaceAmi c={c} fini={() => apresLui("messages")} />;
+  const amiEssaye = ouvert?.quoi === "ouvert" && essaye?.role === ouvert.role ? c.amis.find((a) => a.id === essaye.ami) : undefined;
   if (ouvert?.quoi === "ouvert")
     return (
       <IlEstAToi
         c={c}
         role={ouvert.role}
-        retrouver={ouvert.role === "normal" && enRoute.length ? { prenom: enRoute.at(-1)!.prenom, faire: () => window.location.assign(`/m/mot/${enRoute.at(-1)!.lettre}`) } : undefined}
+        retrouver={amiEssaye ? { prenom: amiEssaye.prenom, faire: () => void appel("role", { role: ouvert.role }).then(() => (setEssaye(null), setOnglet("messages"), ouvrir({ quoi: "fil", id: amiEssaye.id }))) } : ouvert.role === "normal" && enRoute.length ? { prenom: enRoute.at(-1)!.prenom, faire: () => window.location.assign(`/m/mot/${enRoute.at(-1)!.lettre}`) } : undefined}
         ecrire={() => (ouvert.role === "normal" && c.placeAmi ? ouvrir({ quoi: "place-ami" }) : apresLui("messages"))}
         voir={() => {
+          if (c.minis) return (setEssaye(null), aLaCollection(`neuf-${ouvert.role}`));
           apresLui("creer");
           setQuiSurScene(true);
         }}
@@ -654,6 +678,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
           onClick={() => {
             ouvrir(null);
             setOnglet(cle);
+            setEssaye(null);
             setPour(null);
             setBoutique(false);
             setNeuf("");
@@ -775,7 +800,20 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   );
   const onglets = mesPros?.pros.length ? <OngletsMessages pros={Boolean(prosIci)} neufs={prosALire(mesPros)} changer={(p) => (setChezLesPros(p), setEcrire(false), setOnglet("messages"), ouvrir(null))} /> : null;
   const liste = (actif: string, ici = false) => <MesConversations c={c} onglets={enHaut ? <>{onglets}{enHaut}</> : onglets} pros={prosIci ? <ListeDesPros m={prosIci} actif={actif} ouvrir={ouvrirPro} ecrire={(cle, oui) => void appel("pro-ecrire", { cle, oui })} /> : undefined} boutons={boutons} actif={actif} ici={ici} {...vers} />;
-  const deMessages = { jeton, previens, moi: { role: moi.cle, image: moi.image, vie }, appel, erreur, attente, nav, garder: async (texte: string, de?: string) => Boolean(await appel("garder", { texte, de })), cote: liste(ouvert && "id" in ouvert ? (ouvert.id ?? "") : "") };
+  const versCollection = c.minis ? () => aLaCollection() : null;
+  const quiSAssoitIci = quiSAssoit ? (
+    <QuiSAssoit
+      c={c}
+      fermer={() => setQuiSAssoit(false)}
+      choisir={(role) => {
+        setQuiSAssoit(false);
+        if (!c.roles.some((r) => r.cle === role)) return c.minis ? aLaCollection(`pres-${role}`) : ouvrir({ quoi: "facons", role });
+        if (role !== c.role) void appel("role", { role });
+      }}
+      inventer={c.minis ? () => aLaCollection("creer") : undefined}
+    />
+  ) : null;
+  const deMessages = { collection: versCollection ? <BoutonCollection c={c} faire={versCollection} /> : undefined, collectionSerree: versCollection ? <BoutonCollection serre c={c} faire={versCollection} /> : undefined, jeton, previens, moi: { role: moi.cle, image: moi.image, vie }, appel, erreur, attente, nav, garder: async (texte: string, de?: string) => Boolean(await appel("garder", { texte, de })), cote: liste(ouvert && "id" in ouvert ? (ouvert.id ?? "") : "") };
   const payerLeReste = () => ouvrir({ quoi: "facons", role: TRIO.find((r) => !c.roles.some((x) => x.cle === r)) ?? "normal" });
   if (ouvert?.quoi === "qr")
     return (
@@ -947,17 +985,6 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       />
     );
   }
-  if (ouvert?.quoi === "qui-joue")
-    return (
-      <ChoisirQuiJoue
-        c={c}
-        attente={attente}
-        erreur={erreur}
-        retour={() => ouvrir(null)}
-        choisir={(role) => void appel("role", { role })}
-        ouvrir={(role) => (c.droits.includes(role) ? void fabriquer(role) : ouvrir({ quoi: c.cles > 0 ? "cadenas" : "facons", role }))}
-      />
-    );
   if (ouvert?.quoi === "preter") return <Preter c={c} erreur={erreur} retour={() => ouvrir(null)} preter={(role, oui) => void appel("preter", { role, oui })} />;
   if (ouvert?.quoi === "partie") return <SurprisePartie jeton={ouvert.jeton} pour={ouvert.pour} encore={avecUnAmi} retour={versMessages} />;
   if (ouvert?.quoi === "surprise") {
@@ -990,7 +1017,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     );
   if (ami && ouvert?.quoi === "fil")
     return (
-      <Conversation key={ami.id} {...deMessages} c={c} a={ami} brouillon={ouvert.brouillon} emoticone={ouvert.emoticone} versMinis={(id) => suivreNotif(`#mini-${id}`, c)} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} creer={() => creer(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
+      <Conversation key={ami.id} {...deMessages} avoir={(role, f) => (setEssaye({ role, ami: ami.id }), avoir(role, f))} inventer={c.minis ? () => aLaCollection("creer") : undefined} c={c} a={ami} brouillon={ouvert.brouillon} emoticone={ouvert.emoticone} versMinis={(id) => suivreNotif(`#mini-${id}`, c)} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} creer={() => creer(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
     );
   /** « Qui est sur la scène ? » : à l'accueil, et dans l'atelier. */
   const quiEstLa = quiSurScene ? (
@@ -1081,6 +1108,17 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         nav={nav}
         amis={c.amis}
         depart={mini.id}
+        c={c}
+        chez={{
+          attente,
+          erreur,
+          devant: (role) => setMini((x) => ({ ...x, id: role && `pres-${role}` })),
+          partout: (role) => void appel("role", { role }),
+          scene: (role) => void (role === c.role ? Promise.resolve(true) : appel("role", { role })).then((j) => j && creer()),
+          avoir,
+          autrement: (role) => ouvrir({ quoi: "facons", role }),
+          essayer: essayerRire,
+        }}
         rappel={rappel}
         boutique={c.vente ? () => setBoutique(true) : undefined}
         feuille={laBoutique}
@@ -1090,7 +1128,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         }}
       />
     );
-  if (onglet === "messages") return <Messages {...deMessages} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} />;
+  if (onglet === "messages") return <Messages {...deMessages} changer={() => setQuiSAssoit(true)} feuille={quiSAssoitIci} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} />;
   if (ouvert?.quoi === "abonnement") return <MonAbonnement jeton={jeton} retour={() => ouvrir({ quoi: "compte" })} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
@@ -1176,7 +1214,10 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
           a={a}
           image={moi.image}
           vie={vie}
-          quiJoue={() => ouvrir({ quoi: "qui-joue" })}
+          quiJoue={() => setQuiSAssoit(true)}
+          collection={deMessages.collection}
+          facade={versCollection ? <Facade c={c} ouvrir={versCollection} /> : undefined}
+          feuille={quiSAssoitIci}
           donnerVie={() => void appel("donner-vie", {}, "Il se prépare…")}
           nav={nav}
           neuf={neuf}

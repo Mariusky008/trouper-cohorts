@@ -59,6 +59,8 @@ export function nouvellePile(tout: CataloguePublic, filtre: Filtre = null, depui
 }
 
 type Gestes = {
+  /** 🏙️ l’immeuble */
+  maCollection: () => void;
   creer: () => void;
   chercher: () => void;
   concours: () => void;
@@ -251,6 +253,9 @@ export function Pile({ tout, pile, changer, erreur, enCours, gestes, rappel, bou
           })}
         </div>
         <div className="haut">
+          <button type="button" className="pil" onClick={gestes.maCollection} aria-label="Revenir à ma collection" data-a-ma-collection>
+            <Trace t="retour" taille={21} />
+          </button>
           <button type="button" className="pil" onClick={gestes.chercher} aria-label="Chercher un Mini-moi" data-chercher>
             <Trace t="louche" taille={21} />
             {filtre ? null : <span className={boutique ? "large" : undefined}>Chercher</span>}

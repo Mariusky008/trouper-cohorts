@@ -200,13 +200,6 @@ a.pm-btn{display:flex;align-items:center;justify-content:center;text-align:cente
 .pm-donner-vie{position:absolute;left:10px;bottom:12px;z-index:4;min-height:46px;border:0;border-radius:999px;background:#e0187c;color:#fff;cursor:pointer;font:800 15px var(--pm-texte),sans-serif;padding:3px 16px}
 .pm-donner-vie:disabled{background:#160d1fd9;cursor:default}
 .pm-change-role .pm-rond{width:36px;height:36px}
-.pm-qui{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;flex:none}
-.pm-qui button{position:relative;height:126px;border-radius:20px;border:1px solid #ffffff3d;background:linear-gradient(155deg,#ffffff26,#ffffff0d);color:#fff;cursor:pointer;overflow:hidden;padding:0 0 6px;display:flex;align-items:flex-end;justify-content:center;font:800 14px var(--pm-texte),sans-serif}
-.pm-qui button[aria-pressed=true]{border:2px solid var(--lueur);background:linear-gradient(155deg,color-mix(in srgb,var(--lueur) 40%,transparent),#ffffff1a)}
-.pm-qui img{position:absolute;left:50%;top:6px;height:160px;max-width:none;transform:translateX(-50%)}
-.pm-qui .ferme{opacity:.6}
-.pm-qui span:not(.pm-cadenas){position:relative;background:#160d1fd9;border-radius:99px;padding:2px 9px}
-.pm-qui .pm-cadenas{top:5px;right:5px;bottom:auto}
 .pm .pm-sous-lui{margin-top:76px}
 .pm-al-tete{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:20px;flex:none}
 .pm-al-tete h2{font-size:22px;line-height:1.05}
@@ -506,8 +499,6 @@ button.pm-mot{border:0;cursor:pointer;text-align:left;font-family:inherit}
 .pm-c.moi:not(.nav) .pm-haut{padding-left:46px}
 .pm.pm .moi .pm-sous-lui{margin-top:0}
 .pm.pm .moi .pm-btn.pm-sous-lui~.pm-al-tete{margin-top:26px}
-.pm-c.moi .pm-qui button{height:170px}
-.pm-c.moi .pm-qui img{height:212px}
 .pm-c.moi .pm-cases button{min-height:128px}
 .pm-c.moi .pm-souvenir{height:176px}
 .pm-c.tchat{--col:404px;padding:0 max(32px,calc(50vw - 482px)) 0 calc(var(--col) + max(32px,calc(50vw - 482px)));height:100dvh;min-height:0;overflow:hidden;justify-content:flex-start}

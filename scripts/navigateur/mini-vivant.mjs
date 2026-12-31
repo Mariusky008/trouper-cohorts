@@ -75,23 +75,16 @@ await vue("1-moi");
 
 // ─── « Changer » ───
 await p.click("[data-qui-joue]");
-await p.waitForSelector("[data-qui=normal][aria-pressed=true]");
-await p.click("[data-qui=ange]");
+await p.waitForSelector("[data-qui-s-assoit] [data-piece=normal][aria-pressed=true]");
+await p.click("[data-qui-s-assoit] [data-piece=ange]");
 await p.waitForSelector("[data-decor=ange]");
 vrai((await p.locator(".pm-nuage").count()) === 1 && !(await p.locator(".pm-muret").count()), "l'Ange : son ciel, assis sur son nuage");
 await vue("2-ange");
-await p.click("[data-qui=heros]");
-await p.waitForSelector("[data-decor=heros]");
-vrai((await p.innerText("[data-bulle]")).includes("Débloque-moi") && !(await p.locator("[data-c-est-moi]").count()), "le Héros, fermé : on voit sa ville avant de l'ouvrir");
+await p.click("[data-qui-joue]");
+await p.click("[data-qui-s-assoit] [data-piece=heros]");
+await p.waitForSelector("[data-de-pres=heros]");
+vrai(!(await p.locator("[data-partout]").count()) && (await p.locator("[data-l-avoir]").count()) === 1, "le Héros, pas encore chez lui : on le voit de près, et comment l'avoir");
 await vue("3-heros");
-for (const r of ["demon", "detective", "showman"]) {
-  await p.click(`[data-qui=${r}]`);
-  await p.waitForSelector(`[data-decor=${r}]`);
-  await vue(`4-${r}`);
-}
-await p.click("[data-debloquer]");
-await p.waitForSelector("[data-facon]");
-vrai(true, "« L'ouvrir » mène aux façons d'ouvrir un cadenas");
 vrai((await mini(KILIAN, "etat")).carnet.role === "ange", "l'Ange joue maintenant ; un rôle fermé ne se choisit pas");
 await p.reload({ waitUntil: "load" });
 await p.click("[data-onglet-mini=moi]");

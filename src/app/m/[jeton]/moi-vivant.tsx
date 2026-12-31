@@ -6,12 +6,11 @@
  */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { RushEnBoucle } from "@/app/univers/visage/figurine-vivante";
-import { rolesMontres, costume, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
+import type { RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import { fondDuMonde, fondDuRole, type Monde } from "@/lib/direct/mini-monde";
 import { ASSISE, ASSISE_REBORD } from "@/lib/direct/mini-scene";
 import type { ViePublique } from "@/lib/direct/mini-vivant";
-import { Cadenas, EcranMini } from "../ecrans";
 import type { Effet } from "@/lib/direct/mini-gestes";
 import type { CarteEnMain } from "../attraper";
 import { Envol, RushDuGeste } from "../gestes";
@@ -204,52 +203,5 @@ export function SceneMoi({ role, image, alt = "Ton Mini-moi, assis", vie, dit, h
       </div>
       {children}
     </section>
-  );
-}
-
-const DIT: Record<RoleMini, string> = { normal: "Tout simplement moi.", ange: "J’ai rien fait, promis.", demon: "C’était mon idée.", heros: "J’arrive !", super: "Montre-moi un message.", detective: "Je sais tout.", showman: "Mon public m’attend.", vieux: "De mon temps, c’était mieux !", bebe: "OUIIIN !", zombie: "Cafééé…", diva: "Je ne m’en remets pas." };
-
-/** (2, 12 à 14) « Qui joue ton rôle ? » : chacun arrive avec son décor ; un cadenas montre le sien avant de s'ouvrir. */
-export function ChoisirQuiJoue({ c, attente, erreur, retour, choisir, ouvrir }: { c: CarnetPublic; attente: string; erreur: string; retour: () => void; choisir: (r: RoleMini) => void; ouvrir: (r: RoleMini) => void }) {
-  const [vu, setVu] = useState<RoleMini>(c.role);
-  const sien = c.roles.find((r) => r.cle === vu);
-  return (
-    <EcranMini retour={retour} attente={attente} erreur={erreur} plein decor={vu}>
-      <SceneMoi role={vu} image={sien?.image ?? costume(vu)} vie={c.vies.find((v) => v.role === vu)} cache={!sien} dit={sien ? DIT[vu] : "Débloque-moi !"} hauteur={226} />
-      <h1 className="pm-sous-lui">Qui joue ton rôle ?</h1>
-      <div className="pm-qui">
-        {rolesMontres(c.roles.map((r) => r.cle)).map((r) => {
-          const o = c.roles.find((x) => x.cle === r.cle);
-          return (
-            <button
-              key={r.cle}
-              type="button"
-              aria-pressed={vu === r.cle}
-              aria-label={o ? r.nom : `${r.nom}, fermé`}
-              onClick={() => {
-                setVu(r.cle);
-                if (o && r.cle !== c.role) choisir(r.cle);
-              }}
-              data-qui={r.cle}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={o?.image ?? costume(r.cle)} alt="" className={o ? "" : "ferme"} />
-              <span>{r.nom.replace(/^Mon /, "")}</span>
-              {o ? null : <Cadenas />}
-            </button>
-          );
-        })}
-      </div>
-      <div className="pm-pousse" />
-      {sien ? (
-        <button type="button" className="pm-btn pm-jaune" onClick={retour} data-c-est-moi>
-          C’est moi !
-        </button>
-      ) : (
-        <button type="button" className="pm-btn" onClick={() => ouvrir(vu)} data-debloquer>
-          L’ouvrir
-        </button>
-      )}
-    </EcranMini>
   );
 }

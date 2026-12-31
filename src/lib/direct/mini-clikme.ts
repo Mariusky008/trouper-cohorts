@@ -53,8 +53,6 @@ export const estRoleSuper = (v: unknown): v is RoleSuper => SUPER_MINI.some((r) 
 export const estAPart = (v: unknown): v is RoleAPart => estRoleRire(v) || estRoleSuper(v);
 export const estRoleMini = (v: unknown): v is RoleMini => TOUS_LES_ROLES.some((r) => r.cle === v);
 export const roleMini = (cle: RoleMini) => TOUS_LES_ROLES.find((r) => r.cle === cle)!;
-/** Les six, et ceux à part qu'il a : ce qu'on lui montre là où il choisit qui joue. */
-export const rolesMontres = (aLui: readonly RoleMini[]) => [...ROLES_MINI, ...[...SUPER_MINI, ...RIRE_MINI].filter((r) => aLui.includes(r.cle))];
 /** Le costume sans visage (avant le selfie, et tant que le rôle est fermé). */
 export const costume = (cle: RoleMini) => `/mini/costumes/${cle}.webp`;
 

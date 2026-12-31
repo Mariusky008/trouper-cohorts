@@ -4,13 +4,14 @@
  * 🎨 L'ONGLET « MINI-MOI » (`docs/univers/onglet-mini-moi.md`, maquette https://claude.ai/artifact/Fcgf12Cu5fMvdfEuhy6ypG) : créer le sien, décider qui s'en sert, prendre celui d'un autre. Les parcourir, chercher, le concours : `pile.tsx`. Les émoticônes d'une conversation : `emoticones.tsx`.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { AmiPublic } from "@/lib/direct/mini-clikme";
+import { estRoleMini, type AmiPublic, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { CREDITS_DU_GAGNANT, GESTE_MAX, IDEES_GESTE, IDEES_QUI, PERSONNES_POUR_UN_FILM, PRIX_AVEC_MA_TETE, PRIX_CREATION, PRIX_EMOTICONE, QUI_MAX, type CataloguePublic, type CreePublic, type IdeeRefusee } from "@/lib/direct/mini-crees";
 import { enCredits, enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { AvoirDesCredits } from "./[jeton]/credits";
 import type { Rappel } from "./[jeton]/creer";
 import { AvecGeste } from "./[jeton]/moi-vivant";
 import { CarteEnMain } from "./attraper";
+import { DePres, Immeuble, type Facon } from "./collection";
 import { appelMini } from "./appel";
 import { DateNaissance } from "./date-naissance";
 import { EcranMini, Trace } from "./ecrans";
@@ -40,12 +41,28 @@ const sonIdee = (): MonIdee => {
   return { qui: "", geste: "" };
 };
 
-type Vue = { quoi: "catalogue" } | { quoi: "chercher" } | { quoi: "concours" } | { quoi: "mini"; id: string } | { quoi: "creer" } | { quoi: "decider"; id: string } | { quoi: "prendre"; id: string; tete: boolean } | { quoi: "a-moi"; id: string } | { quoi: "a-qui"; id: string };
+type Vue = { /** 🏙️ l’immeuble (`collection.tsx`) */ quoi: "collection" } | { quoi: "role"; role: RoleMini } | { quoi: "catalogue" } | { quoi: "chercher" } | { quoi: "concours" } | { quoi: "mini"; id: string } | { quoi: "creer" } | { quoi: "decider"; id: string } | { quoi: "prendre"; id: string; tete: boolean } | { quoi: "a-moi"; id: string } | { quoi: "a-qui"; id: string };
 type Reponse = { catalogue: CataloguePublic; miens: CreePublic[]; id: string; idee: string; double: string; nom: string; court: string; refus: IdeeRefusee };
 
-export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, boutique, feuille }: { jeton: string; moi: SurScene; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void; /** ce qui l'attend : un cadenas, un Mini-moi à ouvrir… */ rappel?: Rappel | null; /** 🪙 ses crédits ouvrent la boutique */ boutique?: () => void; /** la boutique, ouverte par-dessus */ feuille?: ReactNode }) {
+/** `creer`, `catalogue`, `pres-<rôle>` (de près), `neuf-<rôle>` (il vient d'arriver), ou l'un des inventés. */
+function vueDuDepart(depart = ""): Vue {
+  if (depart === "creer" || depart === "catalogue") return { quoi: depart };
+  const role = depart.startsWith("pres-") ? depart.slice(5) : "";
+  if (estRoleMini(role)) return { quoi: "role", role };
+  return depart && !depart.startsWith("neuf-") ? { quoi: "mini", id: depart } : { quoi: "collection" };
+}
+/** 🏙️ Ce que `petit.tsx` fait pour l'immeuble : acheter, montrer partout, créer une scène. `devant` : il s'en souvient, pour y revenir. */
+export type Chez = { attente: string; erreur: string; devant: (r: RoleMini | "") => void; partout: (r: RoleMini) => void; scene: (r: RoleMini) => void; avoir: (r: RoleMini, f: Facon) => void; autrement: (r: RoleMini) => void; essayer: (r: RoleMini) => void };
+
+export function OngletMinis({ c, chez, jeton, moi, nav, amis, depart, envoyer, rappel, boutique, feuille }: { c: CarnetPublic; chez: Chez; jeton: string; moi: SurScene; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void; /** ce qui l'attend : un cadenas, un Mini-moi à ouvrir… */ rappel?: Rappel | null; /** 🪙 ses crédits ouvrent la boutique */ boutique?: () => void; /** la boutique, ouverte par-dessus */ feuille?: ReactNode }) {
   const [tout, setTout] = useState<CataloguePublic | null>(null);
-  const [vue, setVue] = useState<Vue>(depart === "creer" ? { quoi: "creer" } : depart ? { quoi: "mini", id: depart } : { quoi: "catalogue" });
+  const [vue, setVue] = useState<Vue>(vueDuDepart(depart));
+  /** 🏙️ celui qui vient d’arriver ; où l’immeuble était défilé ; la fenêtre d’où il grandit */
+  const [arrive, setArrive] = useState(depart?.startsWith("neuf-") ? depart.slice(5) : "");
+  const [hauteur, setHauteur] = useState(0);
+  const [clip, setClip] = useState("");
+  /** d’où il est parti : il y revient */
+  const [dou, setDou] = useState<"collection" | "catalogue">("collection");
   /** 👆 où il en est dans la pile (il la retrouve en revenant d'une page) */
   const [pile, setPile] = useState<EtatPile | null>(null);
   if (tout && !pile) setPile(nouvellePile(tout));
@@ -77,13 +94,22 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, bo
   }, [tourne, suivre]);
   const aller = (v: Vue) => {
     setErreur("");
+    if (vue.quoi === "collection") {
+      setHauteur(window.scrollY);
+      setArrive("");
+    }
+    if (v.quoi === "collection") chez.devant("");
+    if (v.quoi === "collection" || v.quoi === "catalogue") setDou(v.quoi);
     setVue(v);
   };
-  const auCatalogue = () => aller({ quoi: "catalogue" });
+  const aLaCollection = () => aller({ quoi: "collection" });
+  // (rien au catalogue : l'immeuble)
+  const auCatalogue = () => aller({ quoi: tout?.minis.length ? "catalogue" : "collection" });
+  const retour = () => aller({ quoi: dou });
   const cle = `${vue.quoi} ${"id" in vue ? vue.id : ""}`;
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-  }, [cle]);
+    window.scrollTo(0, vue.quoi === "collection" ? hauteur : 0);
+  }, [cle, vue.quoi, hauteur]);
 
   const ecran = (dedans: ReactNode, o: { titre?: string; retour?: () => void; sansMenu?: boolean; plein?: boolean } = {}) => (
     <EcranMini nav={o.sansMenu ? undefined : nav} titre={o.titre ? <span>{o.titre}</span> : undefined} retour={o.retour} plein={o.plein} erreur={erreur} attente={attente}>
@@ -91,6 +117,35 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, bo
       {dedans}
     </EcranMini>
   );
+  if (vue.quoi === "role") {
+    const { role } = vue;
+    return <DePres c={c} depart={role} clip={clip} attente={attente || chez.attente} erreur={erreur || chez.erreur} retour={aLaCollection} changer={chez.devant} partout={chez.partout} scene={chez.scene} avoir={chez.avoir} autrement={chez.autrement} essayer={chez.essayer} />;
+  }
+  if (vue.quoi === "collection" && !enAvoir)
+    return (
+      <Immeuble
+        c={c}
+        miens={tout?.miens ?? []}
+        catalogue={(tout?.minis ?? []).filter((x) => x.image && !x.aMoi).concat((tout?.minis ?? []).filter((x) => x.image && x.aMoi)).slice(0, 3).map((x) => x.image)}
+        credits={tout?.credits ?? null}
+        neuf={arrive}
+        rappel={rappel}
+        nav={nav}
+        feuille={feuille}
+        erreur={erreur || chez.erreur}
+        attente={attente || chez.attente}
+        boutique={boutique}
+        voir={(role) => {
+          const r = document.querySelector(`[data-piece=${role}]`)?.getBoundingClientRect();
+          setClip(r ? `inset(${Math.max(0, r.top)}px ${window.innerWidth - r.right}px ${Math.max(0, window.innerHeight - r.bottom)}px ${r.left}px round 14px)` : "");
+          chez.devant(role);
+          aller({ quoi: "role", role });
+        }}
+        voirCree={(id) => aller({ quoi: "mini", id })}
+        inventer={() => aller({ quoi: "creer" })}
+        toutLeCatalogue={auCatalogue}
+      />
+    );
   if (!tout) return ecran(erreur ? null : <p className="pm-sous" role="status" style={{ marginTop: "30dvh" }}>Ils arrivent…</p>);
 
   if (enAvoir)
@@ -111,7 +166,7 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, bo
       </button>
     ) : null;
 
-  if (vue.quoi === "creer") return <Creer tout={tout} moi={moi} appel={appel} enAvoir={() => setEnAvoir({ ilFaut: PRIX_CREATION, pour: "creer-mini" })} fait={(id) => aller({ quoi: "mini", id })} ecran={ecran} retour={auCatalogue} />;
+  if (vue.quoi === "creer") return <Creer tout={tout} moi={moi} appel={appel} enAvoir={() => setEnAvoir({ ilFaut: PRIX_CREATION, pour: "creer-mini" })} fait={(id) => aller({ quoi: "mini", id })} ecran={ecran} retour={retour} />;
 
   if ("id" in vue && !x)
     return ecran(
@@ -123,7 +178,7 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, bo
           Voir le catalogue
         </button>
       </>,
-      { retour: auCatalogue },
+      { retour },
     );
 
   if (x && vue.quoi === "a-qui")
@@ -180,18 +235,18 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, bo
     // (le rideau s'ouvre une fois ; c'est noté quand on quitte sa page)
     const enScene = (x.aMoi === "cree" || x.aMoi === "tete") && x.etat === "pret" && jamaisVu(x.id);
     if (x.etat === "tourne")
-      return ecran(<EnCoulisses x={x} moi={moi} voir={auCatalogue} />, { retour: auCatalogue, plein: true });
+      return ecran(<EnCoulisses x={x} moi={moi} voir={auCatalogue} />, { retour, plein: true });
     if (x.etat === "rate")
       return ecran(
         <div data-mini-rate={x.id} style={{ display: "contents" }}>
           <h1 style={{ marginTop: "24dvh" }}>Il n’est pas sorti</h1>
           <p className="pm-sous">On a essayé trois fois : {x.nom}. {x.rendu === "credits" ? "Tes crédits te sont rendus." : x.rendu ? "Tu es remboursé." : "Rien n’a été payé."}</p>
           <div className="pm-pousse" />
-          <button type="button" className="pm-btn" onClick={() => aller(x.aMoi === "tete" ? { quoi: "catalogue" } : { quoi: "creer" })}>
+          <button type="button" className="pm-btn" onClick={() => (x.aMoi === "tete" ? auCatalogue() : aller({ quoi: "creer" }))}>
             {x.aMoi === "tete" ? "Voir le catalogue" : "Essayer une autre idée"}
           </button>
         </div>,
-        { retour: auCatalogue },
+        { retour },
       );
     return ecran(
       <div style={{ display: "contents" }} data-fiche={x.id}>
@@ -231,7 +286,7 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, bo
         ) : null}
         {x.aMoi === "" || x.aMoi === "pris" ? <Signaler faire={() => appel("signaler", { id: x.id })} /> : null}
       </div>,
-      { retour: auCatalogue, plein: enScene },
+      { retour: enScene ? () => (aLaCollection(), setArrive(x.id)) : retour, plein: enScene },
     );
   }
 
@@ -245,34 +300,7 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, bo
   if (vue.quoi === "chercher")
     return ecran(<Chercher tout={tout} voir={(id) => montrer(id)} concours={() => aller({ quoi: "concours" })} famille={(f) => (setPile(nouvellePile(tout, f)), auCatalogue())} />, { titre: "Chercher", retour: auCatalogue });
   if (vue.quoi === "concours") return ecran(<LeConcours jeton={jeton} tout={tout} creer={creer} voir={(id, candidat) => montrer(id, candidat ? "concours" : null)} />, { titre: "Concours", retour: auCatalogue });
-  if (!pile || !(tout.minis.length + tout.miens.length))
-    return ecran(
-      <>
-        <div className="pm-mm-tete">
-          <h1>Mini-moi</h1>
-          <button type="button" className="pm-pilule" onClick={creer} data-creer-le-mien>
-            Créer le mien
-          </button>
-        </div>
-        <p className="pm-mm-vide" data-catalogue-vide>
-          Tu choisis le personnage et son geste. On le filme avec ta tête, et il est à toi. Le tout premier peut être le tien.
-        </p>
-        <div className="pm-pilules">
-          {boutique ? (
-            <button type="button" className="pm-pilule b pm-verre" onClick={boutique} aria-label={`Tu as ${enCredits(tout.credits)}, voir la boutique`} data-mon-solde={tout.credits}>
-              {enCredits(tout.credits)}
-              <Trace t="plus" taille={16} />
-            </button>
-          ) : null}
-          {rappel ? (
-            <button type="button" className="pm-pilule b pm-verre" onClick={rappel.ouvrir} {...rappel.attributs}>
-              {rappel.mot}
-            </button>
-          ) : null}
-        </div>
-        {feuille}
-      </>,
-    );
+  if (!pile) return null;
   return ecran(
     <>
     <Pile
@@ -284,6 +312,7 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, bo
       erreur={erreur}
       enCours={tout.miens.find((y) => y.etat === "tourne")?.id}
       gestes={{
+        maCollection: aLaCollection,
         creer,
         chercher: () => aller({ quoi: "chercher" }),
         concours: () => aller({ quoi: "concours" }),

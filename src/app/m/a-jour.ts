@@ -18,12 +18,12 @@ const dejaFaite = (v: string) => {
     return true;
   }
 };
-/** Rien d'écrit, aucune feuille ouverte, aucune caméra, et (onglet « Mini-moi ») la pile, pas une création ni un achat. */
+/** Rien d'écrit, aucune feuille ouverte, aucune caméra, et (onglet « Mini-moi ») l’immeuble ou la pile, pas une création ni un achat. */
 function rienEnCours(onglet: string): boolean {
   const champs = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range])")];
   if (champs.some((x) => x.value || x === document.activeElement) || document.querySelector("[role=dialog]")) return false;
   if ([...document.querySelectorAll("video")].some((v) => v.srcObject)) return false;
-  return onglet !== "minis" || Boolean(document.querySelector("[data-pile]"));
+  return onglet !== "minis" || Boolean(document.querySelector("[data-pile],[data-immeuble]"));
 }
 
 /** `nu` : aucun écran par-dessus ses onglets, aucune attente. */

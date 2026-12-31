@@ -153,6 +153,9 @@ conversation), lisez d'abord `docs/univers/super-mini-moi.md` : décidé le 28 d
 les émoticônes dans les conversations, le concours du mois ; l'interrupteur `MINIS_OUVERTS`), lisez d'abord
 `docs/univers/onglet-mini-moi.md` : décidé le 28 décembre 2026.
 
+**Si vous touchez à « Ma collection »** (l'immeuble sur lequel s'ouvre l'onglet Mini-moi, le bouton aux visages en haut à droite, « Qui
+s'assoit ? » dans une conversation), lisez d'abord `docs/univers/ma-collection.md` : décidé le 31 décembre 2026.
+
 **Si vous touchez à « Mes pros »** (le pro envoie son menu du jour, ou ses heures libres, à ses clients, qui les reçoivent dans Messages, à côté de « Mes
 amis » : la cloche, le réveil, l'heure, qui peut m'écrire), lisez d'abord `docs/univers/mes-pros.md` : décidé le 27 décembre 2026.
 
