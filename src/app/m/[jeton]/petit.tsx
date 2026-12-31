@@ -2,7 +2,7 @@
 
 /**
  * 🎭 LE PETIT CLIKME (maquette https://claude.ai/artifact/JZvwP3zqYU1fTMP5GMCbkW, écrans 15 et 44) :
- *   · Messages : ses amis, leurs surprises (`amis.tsx`), et « Créer » (§ 38) : huit idées en plein écran (`creer.tsx`), puis l'atelier
+ *   · Messages : ses amis, leurs surprises (`amis.tsx`), et « Créer » (§ 39) : huit idées en plein écran (`creer.tsx`), puis l'atelier
  *     (`scene.tsx`) ;
  *   · Mini-moi : le catalogue (`crees.tsx`), ses crédits, ce qu'il a à ouvrir ;
  *   · Moi : son Mini-moi, ses souvenirs, son lien, le réglage du figurant, tout effacer.
@@ -26,9 +26,10 @@ import type { Depot } from "../pieces";
 import { Previens, RegleNotif } from "../previens";
 import { estInstallee } from "@/lib/direct/appli-collection";
 import { AVEC_MES_AMIS, enDonnees, partagerLien, type Conversation as Pour } from "../partage";
-import { DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderIci, garderSurLeTelephone, lireIci } from "../ecrans";
+import { DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderEnRoute, garderIci, garderSurLeTelephone, lireEnRoute, lireIci, type EnRoute } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
 import { ChoisirQuiJoue } from "./moi-vivant";
+import { MonQr } from "./mon-qr";
 import { MonAbonnement, RegleAbonnement } from "../abonnement";
 import { MonCompte } from "../compte";
 import { UneDemande } from "./figurant";
@@ -50,7 +51,7 @@ import { createClient } from "@/lib/supabase/client";
 /** (`creer` n'est pas dans le menu : il s'ouvre depuis « Messages ») */
 type Onglet = "creer" | "messages" | "minis" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { /** 🔳 son QR code, et ceux qui viennent de le scanner */ quoi: "qr" } | { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" | "qui-joue" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cette page (`a-jour.ts`) */ version: string }) {
@@ -257,14 +258,36 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   useEffect(() => {
     const garde = ne ? lireIci(DEVENIR_AMIS) : "";
     if (!garde) return;
-    garderIci(DEVENIR_AMIS, "");
     try {
       const { lettre, cle } = JSON.parse(garde) as { lettre: string; cle: string };
-      void appelMini({ jeton, action: "proposer-amis", lettre, cle });
+      // (le réseau coupe : la demande reste, elle repart à sa prochaine visite)
+      void appelMini({ jeton, action: "proposer-amis", lettre, cle }).then((r) => (r.erreur === undefined || r.statut === 410) && garderIci(DEVENIR_AMIS, ""));
     } catch {
-      /* (rien de lisible : tant pis) */
+      garderIci(DEVENIR_AMIS, "");
     }
   }, [ne, jeton]);
+  /** 🔗 Ses conversations commencées avant d'avoir un Mini-moi : elles l'attendent ici tant qu'ils ne sont pas amis. */
+  const [enRoute, setEnRoute] = useState<EnRoute[]>([]);
+  const nbAmis = c?.amis.length ?? 0;
+  useEffect(() => {
+    if (!ne) return;
+    const t = window.setTimeout(() => {
+      const la = lireEnRoute();
+      setEnRoute(la);
+      void Promise.all(
+        la.map(async (x) => {
+          const r = await appelMini<{ suite: { amis: boolean } | null }>({ action: "suite-lettre", lettre: x.lettre, cle: x.cle });
+          return r.erreur === undefined ? !r.suite?.amis : r.statut !== 410;
+        }),
+      ).then((garder) => {
+        const reste = la.filter((_, k) => garder[k]);
+        if (reste.length === la.length) return;
+        garderEnRoute(reste);
+        setEnRoute(reste);
+      });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [ne, nbAmis]);
   /** 🔔 Une notification touchée : la bonne conversation (`mini-notif-serveur.ts` écrit ces adresses). */
   const suivreNotif = useCallback(
     (ou: string, avec: CarnetPublic) => {
@@ -277,6 +300,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       setOnglet("messages");
       setEcrire(false);
       setChezLesPros(ou.startsWith("#pro-"));
+      if (ou === "#amis-qr") return setOuvert({ quoi: "qr" });
       if (ou.startsWith("#pro-")) return void appel("pros").then(() => (setOuvert({ quoi: "pro", id: ou.slice(5) }), window.scrollTo(0, 0)));
       const ami = avec.amis.find((a) => ou === `#fil-${a.id}`);
       const reponse = avec.lettres.reponses.find((r) => ou === `#reponse-${r.id}`);
@@ -321,7 +345,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         return;
       }
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
-      if (/^#(messages|fil-|reponse-|pro-|mini-|creer-mini)/.test(suite)) suivreNotif(suite, j.carnet);
+      if (/^#(messages|amis-qr|fil-|reponse-|pro-|mini-|creer-mini)/.test(suite)) suivreNotif(suite, j.carnet);
       // (🔄 elle vient de se mettre à jour : le même onglet)
       if (suite === "#onglet-minis" || suite === "#onglet-moi") setOnglet(suite === "#onglet-moi" ? "moi" : "minis");
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
@@ -545,6 +569,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       <IlEstAToi
         c={c}
         role={ouvert.role}
+        retrouver={ouvert.role === "normal" && enRoute.length ? { prenom: enRoute.at(-1)!.prenom, faire: () => window.location.assign(`/m/mot/${enRoute.at(-1)!.lettre}`) } : undefined}
         ecrire={() => (ouvert.role === "normal" && c.placeAmi ? ouvrir({ quoi: "place-ami" }) : apresLui("messages"))}
         voir={() => {
           apresLui("creer");
@@ -612,7 +637,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     ouvrir(null);
     void appel("etat");
   };
-  const nouveaux = aLire(c) + prosALire(mesPros);
+  const nouveaux = aLire(c) + prosALire(mesPros) + c.veulent.length;
   const nav = (
     <nav className="pm-nav trois" aria-label="Menu">
       {(
@@ -733,10 +758,47 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   const ouvrirPro = (id: string) => ouvrir({ quoi: "pro", id });
   // (sans pro qu'il connaisse, Messages reste comme avant)
   const prosIci = chezLesPros && mesPros?.pros.length ? mesPros : null;
+  /** 🔳🔗 Au-dessus de ses conversations : qui veut être son ami, et celles d'avant son Mini-moi. */
+  const enHaut = prosIci || (!c.veulent.length && !enRoute.length) ? null : (
+    <>
+      {c.veulent.length ? (
+        <button type="button" className="pm-pilule" style={{ alignSelf: "stretch" }} onClick={() => ouvrir({ quoi: "qr" })} data-qui-veut={c.veulent.length}>
+          {c.veulent.length > 1 ? `${c.veulent.length} personnes veulent t’ajouter` : `${c.veulent[0].prenom} veut t’ajouter`}
+        </button>
+      ) : null}
+      {enRoute.map((x) => (
+        <a key={x.lettre} className="pm-pilule b pm-verre" style={{ alignSelf: "stretch" }} href={`/m/mot/${x.lettre}`} data-en-route={x.lettre}>
+          Ta conversation avec {x.prenom}
+        </a>
+      ))}
+    </>
+  );
   const onglets = mesPros?.pros.length ? <OngletsMessages pros={Boolean(prosIci)} neufs={prosALire(mesPros)} changer={(p) => (setChezLesPros(p), setEcrire(false), setOnglet("messages"), ouvrir(null))} /> : null;
-  const liste = (actif: string, ici = false) => <MesConversations c={c} onglets={onglets} pros={prosIci ? <ListeDesPros m={prosIci} actif={actif} ouvrir={ouvrirPro} ecrire={(cle, oui) => void appel("pro-ecrire", { cle, oui })} /> : undefined} boutons={boutons} actif={actif} ici={ici} {...vers} />;
+  const liste = (actif: string, ici = false) => <MesConversations c={c} onglets={enHaut ? <>{onglets}{enHaut}</> : onglets} pros={prosIci ? <ListeDesPros m={prosIci} actif={actif} ouvrir={ouvrirPro} ecrire={(cle, oui) => void appel("pro-ecrire", { cle, oui })} /> : undefined} boutons={boutons} actif={actif} ici={ici} {...vers} />;
   const deMessages = { jeton, previens, moi: { role: moi.cle, image: moi.image, vie }, appel, erreur, attente, nav, garder: async (texte: string, de?: string) => Boolean(await appel("garder", { texte, de })), cote: liste(ouvert && "id" in ouvert ? (ouvert.id ?? "") : "") };
   const payerLeReste = () => ouvrir({ quoi: "facons", role: TRIO.find((r) => !c.roles.some((x) => x.cle === r)) ?? "normal" });
+  if (ouvert?.quoi === "qr")
+    return (
+      <MonQr
+        c={c}
+        jeton={jeton}
+        image={moi.image}
+        vie={vie}
+        appel={appel}
+        erreur={erreur}
+        attente={attente}
+        retour={() => ouvrir(null)}
+        versFil={(id) => {
+          setOnglet("messages");
+          ouvrir({ quoi: "fil", id });
+        }}
+        versReponse={(id) => {
+          setOnglet("messages");
+          ouvrir({ quoi: "reponse", id });
+        }}
+        donnerSaPlace={() => ouvrir({ quoi: "place-ami" })}
+      />
+    );
   if (ouvert?.quoi === "previens") return <Previens {...deMessages} email={c.compte.email} fini={() => ouvrir(null)} />;
   const sesAmis = [...c.amis.map((a) => ({ id: a.id, prenom: a.prenom, image: a.prets[0]?.image, quoi: "fil" as const })), ...c.lettres.reponses.filter((r) => r.texte !== null).map((r) => ({ id: r.id, prenom: r.prenom, image: undefined, quoi: "reponse" as const }))];
   const enScene = (role: RoleMini) => {
@@ -1121,6 +1183,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
           erreur={erreur}
           attente={attente}
           monCompte={() => ouvrir({ quoi: "compte" })}
+          ajouter={() => ouvrir({ quoi: "qr" })}
           repondre={() => a.demande && ouvrir({ quoi: "raconter", de: { cle: a.demande.cle, question: a.demande.texte, dit: a.demande.dit, texte: "", public: "amis" } })}
           raconter={() => ouvrir({ quoi: "raconter", de: { question: "", dit: "Je t’écoute.", texte: "", public: "amis" } })}
           changer={(h) => ouvrir({ quoi: "raconter", de: { id: h.id, question: h.question, dit: "On change quoi ?", texte: h.texte, public: h.public } })}

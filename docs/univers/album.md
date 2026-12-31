@@ -628,7 +628,7 @@ crédits ». Maquette validée : https://claude.ai/artifact/BmCvbqVqnBitTZ9XSRej
 - **Prendre** (`mini-boutique-serveur.ts`, action `prendre`) : pas de page de paiement, le solde est déjà là. Le nom de la dépense dit ce qu'il
   prend : deux touchers au même instant, ou une coupure, ne paient qu'une fois (`payerUneFois`). Le Mini-moi se fabrique quand il l'ouvre.
 - **Dans son carnet** (`achats`) : `centimes: 0` et `credits: 12`. L'argent est compté une seule fois, à l'achat des crédits.
-- **La boutique** : dans l'onglet « Mini-moi », en haut, son solde (dans « Créer » jusqu'au 30 décembre 2026 : § 38) ; touché, la liste des prix, sans ce qu'il a déjà (`src/app/m/[jeton]/credits.tsx`).
+- **La boutique** : dans l'onglet « Mini-moi », en haut, son solde (dans « Créer » jusqu'au 30 décembre 2026 : § 39) ; touché, la liste des prix, sans ce qu'il a déjà (`src/app/m/[jeton]/credits.tsx`).
 - Les commandes d'avant, payées en euros, se vérifient toujours. Une page ouverte avant le changement ne prend aucun crédit.
 - Essais : `mini-achat.mjs`, `mini-balade.mjs`, `mini-rire.mjs`, `mini-place.mjs`, `mini-film.mjs`, `mini-abonnement.mjs`.
 
@@ -923,7 +923,7 @@ voies à égalité, l'e-mail d'abord. L'iPhone : UN geste à l'écran à la fois
 milieu avant iOS 26, le menu ··· ensuite), et ce qu'il verra après, en haut, car la feuille de l'iPhone recouvre le bas. « Je ne le
 vois pas » montre l'autre place. Pas vérifié sur un vrai iPhone : ce qui s'affiche juste après « Ajouter ».
 
-**L'appli s'ouvre sur Messages**, plus sur « Créer » (§ 33). Un point rose sur « Mini-moi » (§ 38) dit qu'un cadenas ou un rendez-vous y attend. Une seule
+**L'appli s'ouvre sur Messages**, plus sur « Créer » (§ 33). Un point rose sur « Mini-moi » (§ 39) dit qu'un cadenas ou un rendez-vous y attend. Une seule
 ligne à changer pour revenir : l'onglet de départ dans `[jeton]/petit.tsx`.
 
 **« Il est à toi »** (`[jeton]/ouvrir.tsx`). « On ne sait pas trop s'il faut attendre le Démon et l'Ange, ou partir » : la page dit de ne
@@ -934,7 +934,7 @@ Essais : `mini-notif.mjs`, `mini-garde.mjs`, `mini-videos.mjs`, `mini-matin.mjs`
 
 ## 33. ✨ « Créer » (ex « Jouer ») (26 décembre 2026)
 
-> Depuis le 31 décembre 2026, « Créer » n'est plus un onglet : il est **dans Messages** (§ 38, qui l'emporte sur ce qui suit).
+> Depuis le 31 décembre 2026, « Créer » n'est plus un onglet : il est **dans Messages** (§ 39, qui l'emporte sur ce qui suit).
 
 Maquette : https://claude.ai/artifact/2q9FouQD5sML5UFM45ysUo. Validée par le propriétaire le 26 décembre 2026 (« Oui, code-la »). Elle
 remplace le § 13 et les écrans (15) à (29) et (52) à (55) de `mini-clikme.md`.
@@ -1071,7 +1071,37 @@ film est muet de paroles, l'appli pose chaque message dans sa bulle.
 - **Essai** : `mini-en-scene.mjs`. **Reste** : tribunal et espace n'ont jamais été tournés pour de vrai, ni les Mini-moi en Ange et en
   Démon ; un essai sur un vrai iPhone.
 
-## 38. 🎬 « Créer », dans Messages (31 décembre 2026)
+## 38. 🔳 Ajouter un ami par QR code (31 décembre 2026)
+
+Le propriétaire a demandé s'il fallait une recherche de personnes : non au départ (§ 6.1, « aucune recherche de personnes »). À la place, un QR
+code dans « Moi », pour quelqu'un qui est à côté. Sa crainte, le même jour : « si elle veut créer son Mini-moi, est-ce qu'elle va pas perdre le
+lien si elle sort de la page ? »
+
+**Chez celui qui montre** (« Moi », « Ajouter un ami ») : son code, dessiné dans le téléphone. Dès que l'autre a scanné, l'écran change : dire oui, ou lire son premier message.
+
+| Qui scanne | Ce qui se passe |
+|---|---|
+| Sans Mini-moi | une conversation avec lui (une lettre, § 12), toutes ses protections ; il répond sans compte |
+| Avec son Mini-moi | « Devenir amis », l'autre dit oui, leur conversation s'ouvre des deux côtés |
+| Déjà amis | leur conversation, même avec un vieux code |
+
+**Le lien n'est pas perdu.** Le téléphone de celui qui a scanné garde la conversation. Il ferme, rescanne, part en plein paiement, revient plus tard :
+la même. Son Mini-moi né, le premier bouton est « Retrouver Kilian », et « Ta conversation avec Kilian » reste en haut de Messages tant
+qu'ils ne sont pas amis (avant, il arrivait dans une messagerie vide). La demande d'ami repart si le réseau a coupé. Vaut aussi pour les liens WhatsApp.
+**Reste perdu** : un autre téléphone, une navigation privée ou un navigateur vidé avant d'être amis ; il suffit de rescanner. Une fois amis, tout suit avec son e-mail.
+
+| Protection | Comment |
+|---|---|
+| Un code photographié | il sert quinze minutes et change tout seul ; ce n'est jamais son lien secret |
+| Rien sans un oui | une demande refusée ne le dit pas, et ne revient pas avec le même code |
+| Moins de 15 ans | ni montrer, ni ajouter ; âge inconnu : demandé une fois |
+| Un adulte et un mineur | le mineur lit « 18 ans ou plus » avant de demander ou de dire oui ; l'adulte n'apprend rien |
+| Bloqué | sa demande n'arrive pas, il n'en sait rien |
+| Trop | vingt conversations par code et par jour |
+
+Code : `mini-qr-serveur.ts`, `[jeton]/mon-qr.tsx`, `src/app/m/ami/`, `ecrans.tsx` (`EnRoute`). Essai : `mini-qr.mjs`. **Pas encore** : un pseudo exact, quand il y aura du monde.
+
+## 39. 🎬 « Créer », dans Messages (31 décembre 2026)
 
 Idée du propriétaire (30 décembre) : « mettre "créer" dans la messagerie, puisque c'est effectivement pour mettre dans la messagerie, et
 aussi avec la possibilité de le partager sur WhatsApp ou les RS ». Maquette : https://claude.ai/artifact/NX5PAFTvdhkyAAL3ij2Af4, validée le

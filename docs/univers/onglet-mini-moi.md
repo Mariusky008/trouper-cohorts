@@ -61,7 +61,7 @@ Maquette validée : https://claude.ai/artifact/SxJNE62GEZR52AZAmrZe2Q
 - **La croix** : le suivant, et celui-ci ne revient plus tout seul (« Recommencer », à la fin, les ramène). **Le cœur** : gardé de côté.
 - **L'ordre** : les jamais vus d'abord, puis ceux vus il y a le plus longtemps. Il ne bouge pas pendant qu'on glisse.
 - **« Le prendre »** ouvre une feuille : émoticône, ou avec ma tête. La ligne « Créé par… » ouvre sa page (signaler, voter, décider).
-- **En haut** (31 décembre 2026, `album.md` § 38) : ses crédits, qui ouvrent la boutique, entre « Chercher » et « Créer le mien » ; dessous, ce qui
+- **En haut** (31 décembre 2026, `album.md` § 39) : ses crédits, qui ouvrent la boutique, entre « Chercher » et « Créer le mien » ; dessous, ce qui
   l'attend (un cadenas, un Mini-moi à ouvrir…). Ils étaient dans « Créer », qui est passé dans Messages.
 - **Chercher** : un mot, ou ce qu'on veut dire (`FAMILLES` : Rire, Dire je t'aime, Râler, Fêter, Trop fatigué, Quoi ?!). La famille est donnée par
   le moteur de texte à la vérification de l'idée ; les tout premiers sont devinés à leur geste (`familleDe`). Puis les siens, les gardés, les derniers vus.

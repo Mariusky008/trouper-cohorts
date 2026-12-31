@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 🎬 CRÉER, DANS MESSAGES (`docs/univers/album.md` § 33 et § 38, maquette https://claude.ai/artifact/2q9FouQD5sML5UFM45ysUo) :
+ * 🎬 CRÉER, DANS MESSAGES (`docs/univers/album.md` § 33 et § 39, maquette https://claude.ai/artifact/2q9FouQD5sML5UFM45ysUo) :
  *   · huit idées, en plein écran, déjà jouées par son Mini-moi : on glisse, on touche le gros bouton ;
  *   · « Qui est sur la scène ? » : ses Mini-moi, ceux pour rire, ses mouvements, ses amis ;
  *   · ce qui s'achète se montre : il marche dans une vraie rue, le Héros est assis au-dessus de sa ville.

@@ -53,7 +53,7 @@ export const enFichier = async (adresse: string, nom = "mon-mini-moi.jpg") => ne
 export async function partagerImage(adresse: string, nom?: string): Promise<void> {
   await partagerFichier(await enFichier(adresse, nom));
 }
-/** 📤 « Partager ailleurs » (§ 38) : pas ses amis d'ici, WhatsApp, ses réseaux ou son téléphone. */
+/** 📤 « Partager ailleurs » (§ 39) : pas ses amis d'ici, WhatsApp, ses réseaux ou son téléphone. */
 export const partagerAilleurs = (fichier: File) => demander({ fichier, url: URL.createObjectURL(fichier), dehors: true, ailleurs: true });
 /** Une image ou un clip (enregistré, si le téléphone ne sait pas partager). `dehors` : une vraie photo ne passe pas par les scènes de ses amis. */
 export async function partagerFichier(fichier: File, dehors = false): Promise<Partage> {

@@ -290,7 +290,7 @@ const aVoir = (r: ReponsePublique) => r.texte === null || r.nouveaux > 0;
 /** Combien de conversations ont du nouveau : la pastille du menu. */
 export const aLire = (c: CarnetPublic) => c.amis.reduce((n, a) => n + a.nouveaux, 0) + c.demandes.filter((d) => d.etat === "attente").length + c.lettres.reponses.filter(aVoir).length;
 
-/** 🎬 « Créer », dans Messages (§ 38) : à côté d'« Écrire », et au-dessus de quoi écrire, dans chaque conversation. */
+/** 🎬 « Créer », dans Messages (§ 39) : à côté d'« Écrire », et au-dessus de quoi écrire, dans chaque conversation. */
 const BoutonCreer = ({ faire, pour }: { faire: () => void; pour?: string }) => (
   <button type="button" className="pm-pilule b pm-verre pm-creer" onClick={faire} aria-label={pour ? `Créer une scène pour ${pour}` : "Créer une scène"} {...(pour ? { "data-creer-pour": pour } : { "data-creer": "" })}>
     <Trace t="clap" taille={19} />

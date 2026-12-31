@@ -66,7 +66,7 @@ export async function kilianPret() {
   return J;
 }
 
-/** 🎬 « Créer » s'ouvre depuis « Messages », à côté d'« Écrire » (§ 38). */
+/** 🎬 « Créer » s'ouvre depuis « Messages », à côté d'« Écrire » (§ 39). */
 export const versCreer = async (p) => {
   await p.click("[data-onglet-mini=messages]");
   await p.click("[data-creer]:visible");
