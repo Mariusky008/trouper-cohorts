@@ -124,7 +124,7 @@ export function Boutique({ c, credits, fermer, acheter, prendre, films }: { c: C
   );
 }
 
-export const STYLES_SOLDE = `
+const STYLES_SOLDE = `
 .pm-solde{flex:none;min-height:44px;padding:0 14px 0 16px;border:0;border-radius:999px;background:#ffe27a;color:#160d1f;font:800 16px var(--pm-texte),sans-serif;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 `;
 const STYLES_BOUTIQUE = `${STYLES_SOLDE}

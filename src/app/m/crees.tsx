@@ -8,6 +8,7 @@ import type { AmiPublic } from "@/lib/direct/mini-clikme";
 import { CREDITS_DU_GAGNANT, GESTE_MAX, IDEES_GESTE, IDEES_QUI, PERSONNES_POUR_UN_FILM, PRIX_AVEC_MA_TETE, PRIX_CREATION, PRIX_EMOTICONE, QUI_MAX, type CataloguePublic, type CreePublic, type IdeeRefusee } from "@/lib/direct/mini-crees";
 import { enCredits, enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { AvoirDesCredits } from "./[jeton]/credits";
+import type { Rappel } from "./[jeton]/creer";
 import { AvecGeste } from "./[jeton]/moi-vivant";
 import { CarteEnMain } from "./attraper";
 import { appelMini } from "./appel";
@@ -42,7 +43,7 @@ const sonIdee = (): MonIdee => {
 type Vue = { quoi: "catalogue" } | { quoi: "chercher" } | { quoi: "concours" } | { quoi: "mini"; id: string } | { quoi: "creer" } | { quoi: "decider"; id: string } | { quoi: "prendre"; id: string; tete: boolean } | { quoi: "a-moi"; id: string } | { quoi: "a-qui"; id: string };
 type Reponse = { catalogue: CataloguePublic; miens: CreePublic[]; id: string; idee: string; double: string; nom: string; court: string; refus: IdeeRefusee };
 
-export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton: string; moi: SurScene; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void }) {
+export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer, rappel, boutique, feuille }: { jeton: string; moi: SurScene; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void; /** ce qui l'attend : un cadenas, un Mini-moi à ouvrir… */ rappel?: Rappel | null; /** 🪙 ses crédits ouvrent la boutique */ boutique?: () => void; /** la boutique, ouverte par-dessus */ feuille?: ReactNode }) {
   const [tout, setTout] = useState<CataloguePublic | null>(null);
   const [vue, setVue] = useState<Vue>(depart === "creer" ? { quoi: "creer" } : depart ? { quoi: "mini", id: depart } : { quoi: "catalogue" });
   /** 👆 où il en est dans la pile (il la retrouve en revenant d'une page) */
@@ -256,10 +257,27 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton:
         <p className="pm-mm-vide" data-catalogue-vide>
           Tu choisis le personnage et son geste. On le filme avec ta tête, et il est à toi. Le tout premier peut être le tien.
         </p>
+        <div className="pm-pilules">
+          {boutique ? (
+            <button type="button" className="pm-pilule b pm-verre" onClick={boutique} aria-label={`Tu as ${enCredits(tout.credits)}, voir la boutique`} data-mon-solde={tout.credits}>
+              {enCredits(tout.credits)}
+              <Trace t="plus" taille={16} />
+            </button>
+          ) : null}
+          {rappel ? (
+            <button type="button" className="pm-pilule b pm-verre" onClick={rappel.ouvrir} {...rappel.attributs}>
+              {rappel.mot}
+            </button>
+          ) : null}
+        </div>
+        {feuille}
       </>,
     );
   return ecran(
+    <>
     <Pile
+      rappel={rappel}
+      boutique={boutique}
       tout={tout}
       pile={pile}
       changer={setPile}
@@ -284,7 +302,9 @@ export function OngletMinis({ jeton, moi, nav, amis, depart, envoyer }: { jeton:
           return Boolean(r) && !tete;
         },
       }}
-    />,
+    />
+    {feuille}
+    </>,
     { plein: true },
   );
 }

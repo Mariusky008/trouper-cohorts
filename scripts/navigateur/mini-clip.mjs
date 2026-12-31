@@ -4,7 +4,7 @@
 // téléphone avec l'image et le son, envoyé dans « Mon Ange gardien » ; le verdict : ils débattent, il tranche.
 import fs from "node:fs";
 import { D, BASE, lancer } from "./commun.mjs";
-import { creer, ID_K, ia, mini, poserCarnet, vrai } from "./mini-commun.mjs";
+import { creer, ID_K, ia, mini, poserCarnet, vrai, versCreer } from "./mini-commun.mjs";
 
 const JETON = "essai-mini-clip-0123456789abcdef";
 const le = new Date().toISOString();
@@ -39,7 +39,7 @@ const leClip = () =>
   });
 
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await p.waitForSelector("[data-idee=video]");
 await vue("1-creer");
 
@@ -72,7 +72,7 @@ await p.waitForSelector("video", { state: "attached", timeout: 20_000 });
 vrai((await mini(JETON, "garde")).garde[0]?.quoi === "video", "son clip est dans une conversation de Messages");
 await vue("3b-dans-messages");
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 
 // ─── sa vidéo ───
 await creer(p, "video");

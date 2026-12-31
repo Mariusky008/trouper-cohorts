@@ -4,29 +4,27 @@
  * 🎬 L'ATELIER DE « CRÉER » (`docs/univers/album.md` § 33) : la scène en grand, dessinée dans un canvas (`mini-scene-grande.ts`) ;
  * c'est l'image exacte qu'il envoie. Puis le clip prêt, et un souvenir rouvert.
  */
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AMIS_PAR_SCENE, PHOTOS_MINI, deQui, ideeMini, ilYA, mouvementMini, nomCible, roleMini, type CarnetPublic, type IdeeMini, type MouvementMini, type PlaceMini, type RoleMini } from "@/lib/direct/mini-clikme";
 import type { Pose } from "@/lib/direct/mini-scene";
 import { poseDansLaGrande } from "@/lib/direct/mini-scene-grande";
 import { reduireImage } from "@/lib/direct/reduire-image";
 import { Trace } from "../ecrans";
 import { CLIP_MAX, filmer, formatDuClip } from "../film";
-import { partagerFichier, partagerImage } from "../partage";
+import { AVEC_MES_AMIS, enFichier, partagerAilleurs, partagerFichier, partagerImage, type Conversation } from "../partage";
 import { PleineScene, Tete } from "../pleine";
 import { Toile, ToileGrande, offertPar } from "../toile";
 import { Rond } from "./amis";
-import { EN_BALADE, Film, fondsDe, imageDuRole, photoDuCatalogue, useMarche } from "./creer";
+import { EN_BALADE, Film, IL_DIT, PourQui, aCote, fondsDe, imageDuRole, photoDuCatalogue, useMarche } from "./creer";
 import { J_ECOUTE, MaVoix } from "./voix";
 
 export type SouvenirVu = CarnetPublic["souvenirs"][number];
 /** Ce avec quoi la scène s'ouvre (une idée, ou un souvenir à refaire). */
 export type Depart = { idee: IdeeMini; place?: PlaceMini; textes?: string[]; /** 👯 avec les Mini-moi qu'ils prêtent */ avec?: Avec[]; /** 🚶 en balade : ce mouvement */ mouvement?: MouvementMini };
 export type Avec = { ami: string; role: RoleMini };
-/** Ce qu'un ami dit, avant qu'on l'écrive à sa place. */
-const IL_DIT = ["C’est moi qui ai tout mangé.", "J’ai peur des fourmis."];
 
 type Garder = (o: { idee: IdeeMini; place: PlaceMini; textes: string[]; role: RoleMini; image: string }) => Promise<boolean>;
-export function Studio({ c, depart, retour, changer, garder, encore, erreur, surprendre, preter, feuille }: { c: CarnetPublic; depart: Depart; retour: () => void; /** « Qui est sur la scène ? » */ changer: () => void; garder: Garder; encore: () => void; erreur: string; surprendre: (o: { place: PlaceMini; textes: string[]; role: RoleMini; amis: { id: string; role: RoleMini }[]; image: string }) => Promise<boolean>; preter: (r: RoleMini) => void; feuille?: React.ReactNode }) {
+export function Studio({ c, pour: qui, chez, depart, retour, changer, garder, encore, erreur, surprendre, preter, feuille }: { c: CarnetPublic; /** 💬 pour qui il crée : un seul bouton le lui envoie */ pour?: Conversation; chez: { nav: ReactNode; cote: ReactNode }; depart: Depart; retour: () => void; /** « Qui est sur la scène ? » */ changer: () => void; garder: Garder; encore: () => void; erreur: string; surprendre: (o: { place: PlaceMini; textes: string[]; role: RoleMini; amis: { id: string; role: RoleMini }[]; image: string }) => Promise<boolean>; preter: (r: RoleMini) => void; feuille?: ReactNode }) {
   const idee = ideeMini(depart.idee)!;
   const [avec, setAvec] = useState<Avec[]>(depart.avec ?? []);
   const [textes, setTextes] = useState<string[]>(() => {
@@ -53,6 +51,7 @@ export function Studio({ c, depart, retour, changer, garder, encore, erreur, sur
   const [adresseFilm, setAdresseFilm] = useState("");
   const [voix, setVoix] = useState<AudioBuffer | null>(null);
   const [force, setForce] = useState(0);
+  const [part, setPart] = useState(false);
   const [clip, setClip] = useState<{ fichier: File; url: string } | null>(null);
   const [gagne, setGagne] = useState<0 | 1 | null>(null);
   const clipVideo = useRef<HTMLInputElement | null>(null);
@@ -77,8 +76,7 @@ export function Studio({ c, depart, retour, changer, garder, encore, erreur, sur
     return ami && image ? [{ ...a, ami, image }] : [];
   });
   const laPose = balade ? (poseMarche ?? EN_BALADE[marcheur?.cle ?? "dos"]) : pose;
-  const cote = laPose.x < 540 ? 1 : -1;
-  const poses = libre ? [laPose, ...amis.map((_, k) => posesAmis[k] ?? poseDansLaGrande({ ...laPose, x: Math.min(860, Math.max(220, laPose.x + (k ? -cote : cote) * 420)), y: laPose.y + k * 60 }))] : [];
+  const poses = libre ? [laPose, ...amis.map((_, k) => posesAmis[k] ?? aCote(laPose, k))] : [];
   const pretables = c.amis.filter((a) => a.prets.length);
   const images = [...(idee.roles.length ? [...idee.roles] : [roleJoue]).map((r) => imageDuRole(c, r) || c.roles[0].image), ...amis.map((a) => a.image)];
   const bouger = (p: Pose) => (balade ? setPoseMarche(p) : setPose(p));
@@ -145,6 +143,13 @@ export function Studio({ c, depart, retour, changer, garder, encore, erreur, sur
       if (!(await surprendre({ place: "photo", textes, role: c.role, amis: amis.map((a) => ({ id: a.ami.id, role: a.role })), image }))) setEnvoi("");
       return;
     }
+    if (qui) {
+      setMot("");
+      setEnvoi("part");
+      if (envoi !== "fait") void garder({ idee: idee.cle, place: "photo", textes, role: c.role, image });
+      if (!(await chezLui(await enFichier(image)))) setEnvoi("");
+      return;
+    }
     if (envoi === "fait") return partagerImage(image);
     setEnvoi("part");
     // (le partage d'abord : le téléphone le refuse s'il ne suit pas tout de suite le geste)
@@ -152,6 +157,19 @@ export function Studio({ c, depart, retour, changer, garder, encore, erreur, sur
     const ok = await garder({ idee: idee.cle, place: "photo", textes, role: c.role, image });
     setEnvoi(ok ? "fait" : "");
     await part;
+  };
+  /** 💬 Dans sa conversation, qui s'ouvre. */
+  const chezLui = async (f: File) => {
+    const rate = await (AVEC_MES_AMIS.current?.envoyer(qui!, f) ?? Promise.resolve("Ça n’a pas marché. Réessaie.")).catch(() => "Ça n’a pas marché. Réessaie.");
+    if (rate) setMot(rate);
+    else AVEC_MES_AMIS.current?.aller(qui!);
+    return !rate;
+  };
+  /** 📤 WhatsApp, ses réseaux, ou son téléphone. */
+  const ailleurs = () => {
+    const image = toile.current!.toDataURL("image/jpeg", 0.88);
+    if (envoi !== "fait") void garder({ idee: idee.cle, place: "photo", textes, role: c.role, image }).then((ok) => ok && setEnvoi("fait"));
+    void enFichier(image).then(partagerAilleurs);
   };
   const ecrire = (k: number, t: string) => {
     setTextes((x) => x.map((y, i) => (i === k ? t : y)));
@@ -166,8 +184,9 @@ export function Studio({ c, depart, retour, changer, garder, encore, erreur, sur
           setClip(null);
           setEnvoi("");
         }}
-        erreur={erreur}
-        titre={<h1>Ton clip est prêt !</h1>}
+        chez={chez}
+        erreur={mot || erreur}
+        titre={qui ? <PourQui a={qui} /> : <h1>Ton clip est prêt !</h1>}
         vue={<LeClip src={clip.url} />}
       >
         {envoi === "fait" ? (
@@ -175,10 +194,28 @@ export function Studio({ c, depart, retour, changer, garder, encore, erreur, sur
             C’est dans tes souvenirs
           </p>
         ) : null}
-        <button type="button" className="pm-cr-btn" onClick={() => void partagerFichier(clip.fichier)} data-partager-clip>
-          <Trace t="envoi" taille={22} />
-          Envoyer
-        </button>
+        <div className="pm-cr-rangee">
+          <button
+            type="button"
+            className="pm-cr-btn"
+            disabled={part}
+            onClick={() => {
+              if (!qui) return void partagerFichier(clip.fichier);
+              setMot("");
+              setPart(true);
+              void chezLui(clip.fichier).then(() => setPart(false));
+            }}
+            data-partager-clip
+          >
+            <Trace t="envoi" taille={22} />
+            {part ? "Ça part…" : qui ? `Envoyer à ${qui.prenom}` : "Envoyer"}
+          </button>
+          {qui ? (
+            <button type="button" className="pm-cr-rond" onClick={() => void partagerAilleurs(clip.fichier)} aria-label="Partager ailleurs" data-partager-ailleurs>
+              <Trace t="partager" taille={23} />
+            </button>
+          ) : null}
+        </div>
         <button type="button" className="pm-cr-lien" onClick={encore} data-encore>
           Une autre
         </button>
@@ -195,7 +232,8 @@ export function Studio({ c, depart, retour, changer, garder, encore, erreur, sur
       erreur={mot && mot !== J_ECOUTE ? mot : erreur}
       outils={outils}
       feuille={feuille}
-      titre={<span style={{ flex: 1 }} />}
+      chez={chez}
+      titre={qui ? <PourQui a={qui} petit={libre} /> : <span style={{ flex: 1 }} />}
       droite={
         tourne ? null : (
           <>
@@ -433,10 +471,17 @@ export function Studio({ c, depart, retour, changer, garder, encore, erreur, sur
           {balade ? "Filmer ma rue" : "Choisir ma vidéo"}
         </button>
       ) : (
+        <div className="pm-cr-rangee">
         <button type="button" className="pm-cr-btn" disabled={!prete || envoi === "part" || (balade && !marche) || (idee.cle === "verdict" && gagne === null) || !textes.some((t) => t.trim()) || (amis.length > 0 && !c.pretes.length)} onClick={() => void envoyer()} data-partager>
           {tourne || envoi === "part" || (idee.cle === "verdict" && gagne === null) ? null : <Trace t="envoi" taille={22} />}
-          {tourne ? "Ça filme…" : envoi === "part" ? "Un instant…" : deFilm || (voix && !amis.length) ? "Faire mon clip" : idee.cle === "verdict" && gagne === null ? "Qui a raison ?" : amis.length ? "Envoyer la surprise" : "Envoyer"}
+          {tourne ? "Ça filme…" : envoi === "part" ? "Un instant…" : deFilm || (voix && !amis.length) ? "Faire mon clip" : idee.cle === "verdict" && gagne === null ? "Qui a raison ?" : amis.length && !(qui && amis.length === 1 && amis[0].ami.id === qui.id) ? "Envoyer la surprise" : qui ? `Envoyer à ${qui.prenom}` : "Envoyer"}
         </button>
+        {qui && !amis.length && !deFilm && !voix ? (
+          <button type="button" className="pm-cr-rond" disabled={!prete || envoi === "part" || (idee.cle === "verdict" && gagne === null)} onClick={ailleurs} aria-label="Partager ailleurs" data-partager-ailleurs>
+            <Trace t="partager" taille={23} />
+          </button>
+        ) : null}
+        </div>
       )}
       {envoi === "fait" ? (
         <button type="button" className="pm-cr-lien" onClick={encore} data-encore>

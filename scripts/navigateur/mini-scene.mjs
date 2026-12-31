@@ -6,7 +6,7 @@
 // ressort une semaine après. Et la route : un rôle fermé, un gros mot, une fausse image.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { creer, ID_K, mini, poser, poserCarnet, surScene, vrai } from "./mini-commun.mjs";
+import { creer, ID_K, mini, poser, poserCarnet, surScene, vrai, versCreer } from "./mini-commun.mjs";
 
 const sharp = (await import("sharp")).default;
 const JETON = "essai-mini-scene-0123456789abcde";
@@ -44,7 +44,7 @@ const idee = async (cle) => {
 const retour = () => p.getByRole("button", { name: "Retour" }).click();
 
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await p.waitForSelector("[data-c-est-parti=photo]");
 vrai(!(await p.innerText("body")).includes("Il y a une semaine"), "ses anciennes scènes sont dans « Moi », pas ici");
 vrai((await p.locator("[data-idee]").count()) === 8 && (await p.locator("[data-idee][data-ferme]").count()) === 1, "(16) huit idées ; il a son Ange et son Démon : seule la balade attend un mouvement");
@@ -104,6 +104,7 @@ for (const [cle, n] of [["pensee", 1], ["question", 1], ["choix", 1], ["dispute"
 }
 
 // ─── rouvrir un souvenir ───
+await retour();
 await p.click("[data-onglet-mini=moi]");
 await p.click(`[data-souvenir='${neuf.id}']`);
 await p.waitForSelector("[data-refaire]");

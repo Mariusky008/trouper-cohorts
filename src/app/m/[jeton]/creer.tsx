@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 🎬 CRÉER (`docs/univers/album.md` § 33, maquette https://claude.ai/artifact/2q9FouQD5sML5UFM45ysUo) :
+ * 🎬 CRÉER, DANS MESSAGES (`docs/univers/album.md` § 33 et § 39, maquette https://claude.ai/artifact/2q9FouQD5sML5UFM45ysUo) :
  *   · huit idées, en plein écran, déjà jouées par son Mini-moi : on glisse, on touche le gros bouton ;
  *   · « Qui est sur la scène ? » : ses Mini-moi, ceux pour rire, ses mouvements, ses amis ;
  *   · ce qui s'achète se montre : il marche dans une vraie rue, le Héros est assis au-dessus de sa ville.
@@ -12,10 +12,11 @@ import { enCreditsEtEuros } from "@/lib/direct/mini-film";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import { fondDuMonde } from "@/lib/direct/mini-monde";
 import { ASSISE, type Pose } from "@/lib/direct/mini-scene";
-import { AU_REBORD, GRANDE } from "@/lib/direct/mini-scene-grande";
+import { AU_REBORD, GRANDE, poseDansLaGrande } from "@/lib/direct/mini-scene-grande";
 import { Cadenas, Trace } from "../ecrans";
 import { chargerDemo, chargerMarche, type Marche } from "../marche";
 import { DelaiSuper, useDelaiSuper } from "./delai-super";
+import type { Conversation } from "../partage";
 import { FeuilleEnBas, PleineScene, Tete } from "../pleine";
 import { ToileGrande } from "../toile";
 import { RangeeAmis } from "./amis";
@@ -29,6 +30,23 @@ export const EN_BALADE: Record<MouvementMini, Pose> = { dos: debout(790), recule
 function debout(h: number): Pose {
   return { x: 540, y: GRANDE * 0.71 - h * (1 - ASSISE), h };
 }
+/** Ce qu'un ami dit, avant qu'on l'écrive à sa place. */
+export const IL_DIT = ["C’est moi qui ai tout mangé.", "J’ai peur des fourmis."];
+/** 👯 Son ami, à côté de lui dans la photo (`k` : le premier, ou le second). */
+export const aCote = (lui: Pose, k: number): Pose => {
+  const cote = (lui.x < 540 ? 1 : -1) * (k ? -1 : 1);
+  return poseDansLaGrande({ ...lui, x: Math.min(860, Math.max(220, lui.x + cote * 420)), y: lui.y + k * 60 });
+};
+/** 💬 Celui pour qui il crée : sa tête, en haut. */
+export const PourQui = ({ a, petit }: { a: Conversation; /** sa tête seulement : les boutons prennent la place */ petit?: boolean }) => (
+  <>
+    <span className="pm-cr-pour" aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {a.image ? <img src={a.image} alt="" /> : a.prenom.slice(0, 1).toUpperCase()}
+    </span>
+    <h1 data-pour={a.id} aria-label={`Pour ${a.prenom}`}>{petit ? null : `Pour ${a.prenom}`}</h1>
+  </>
+);
 /** Ce qu'il y a derrière lui (et sous lui), quand il est assis sur un rebord ou un nuage. */
 export function fondsDe(idee: IdeeMini, role: RoleMini, photos: [string, string?]): string[] {
   const d = decorDe(role);
@@ -132,7 +150,7 @@ const IDEES: { cle: IdeeMini; nom: string; bouton: string; signe?: "image"; /** 
 const DUO: readonly RoleMini[] = ["demon", "ange"];
 export type Rappel = { mot: ReactNode; ouvrir: () => void; attributs: Record<string, string> };
 export type Numero = { id: string; clip: string; image: string; fini: () => void };
-export function AccueilCreer({ c, depart, nav, attente, erreur, rappel, numero, solde, creer, ouvrirRole, ouvrirMouvement, feuille, changer }: { c: CarnetPublic; /** l'idée où il était */ depart: IdeeMini; nav: ReactNode; attente: string; erreur: string; rappel: Rappel | null; numero?: Numero; /** 🪙 ses crédits, et la boutique */ solde?: ReactNode; creer: (i: IdeeMini) => void; ouvrirRole: (r: RoleMini) => void; ouvrirMouvement: (m: MouvementMini) => void; feuille?: ReactNode; changer: () => void }) {
+export function AccueilCreer({ c, depart, pour, ami, chez, retour, attente, erreur, rappel, numero, creer, ouvrirRole, ouvrirMouvement, feuille, changer }: { c: CarnetPublic; /** l'idée où il était */ depart: IdeeMini; /** 💬 il vient de cette conversation */ pour?: Conversation; /** le Mini-moi qu'il lui prête : déjà dans la photo */ ami?: string; chez: { nav: ReactNode; cote: ReactNode }; /** vers « Messages », ou sa conversation */ retour: () => void; attente: string; erreur: string; rappel: Rappel | null; numero?: Numero; creer: (i: IdeeMini) => void; ouvrirRole: (r: RoleMini) => void; ouvrirMouvement: (m: MouvementMini) => void; feuille?: ReactNode; changer: () => void }) {
   const bande = useRef<HTMLDivElement | null>(null);
   const defile = useRef<HTMLDivElement | null>(null);
   const outils = useRef<HTMLButtonElement | null>(null);
@@ -171,13 +189,14 @@ export function AccueilCreer({ c, depart, nav, attente, erreur, rappel, numero, 
     const deux = cle === "dispute" || cle === "verdict";
     const pose: Pose = cle === "photo" ? PHOTOS_MINI[0].pose : AU_REBORD;
     const enNumero = joue && numero && !deux ? numero : undefined;
+    const avecLui = cle === "photo" && ami && !enNumero ? ami : "";
     return (
       <ToileGrande
         idee={cle}
-        textes={enNumero ? [] : [...idee.textes]}
-        images={deux ? DUO.map((r) => imageDuRole(c, r) || costume(r)) : [image]}
+        textes={enNumero ? [] : [...idee.textes, ...(avecLui ? [IL_DIT[0]] : [])]}
+        images={deux ? DUO.map((r) => imageDuRole(c, r) || costume(r)) : avecLui ? [image, avecLui] : [image]}
         photos={fondsDe(cle, c.role, [cle === "choix" || cle === "verdict" ? photoDuCatalogue("burger") : photoDuCatalogue(cle === "photo" ? "cafe" : "rooftop"), photoDuCatalogue("canape")])}
-        poses={cle === "photo" ? [pose] : []}
+        poses={cle === "photo" ? [pose, ...(avecLui ? [aCote(pose, 0)] : [])] : []}
         badge={null}
         vit={joue}
         sansLui={Boolean(enNumero)}
@@ -201,7 +220,9 @@ export function AccueilCreer({ c, depart, nav, attente, erreur, rappel, numero, 
   return (
     <PleineScene
       decor={c.role}
-      nav={nav}
+      chez={chez}
+      idees
+      retour={retour}
       attente={attente}
       erreur={erreur}
       vue={
@@ -230,14 +251,11 @@ export function AccueilCreer({ c, depart, nav, attente, erreur, rappel, numero, 
           ))}
         </div>
       }
-      titre={<h1>Salut {c.prenom}, on crée quoi ?</h1>}
+      titre={pour ? <PourQui a={pour} /> : <h1>On crée quoi ?</h1>}
       droite={
-        <>
-        {solde}
         <button type="button" className="pm-cr-rond" onClick={changer} aria-label="Changer de Mini-moi" data-qui-joue={c.role}>
           <Tete src={image} role={c.role} />
         </button>
-        </>
       }
       rappel={
         rappel ? (

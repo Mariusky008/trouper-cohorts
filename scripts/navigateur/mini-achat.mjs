@@ -5,7 +5,7 @@
 // pas de Mini-moi ; payé puis la page fermée, on le retrouve ; un achat ne compte qu'une fois ; son lien privé jamais chez Stripe.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { FAUX, ID_K, ia, kilianPret, mini, poser, poserCarnet, pro, surScene, vrai } from "./mini-commun.mjs";
+import { FAUX, ID_K, ia, kilianPret, mini, poser, poserCarnet, pro, surScene, vrai, versCreer } from "./mini-commun.mjs";
 
 await kilianPret();
 const jours = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
@@ -33,7 +33,7 @@ const vue = async (nom) => {
 
 // ─── les trois façons ───
 await p.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await surScene(p, "heros");
 await p.waitForSelector("[data-a-ouvrir=heros]");
 vrai((await p.locator("[data-facon]").evaluateAll((x) => x.map((y) => y.dataset.facon).join())) === "achat,ami,retour" && (await p.textContent("[data-facon=achat]")).match(/12\scrédits \(3\s€\)/), "(52) 12 crédits, ou gratuit avec un ami, ou en y retournant");
@@ -64,7 +64,7 @@ vrai((await mini(THOMAS, "acheter", { role: "heros", renonce: true, accord: "maj
 vrai((await sansSous()) === 402 && (await sansSous({ role: "ange" })) === 409 && (await sansSous({ role: "normal" })) === 400, "sans crédits : non ; l'Ange est déjà à lui ; le trio reste en euros");
 let n = await images();
 await p.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await surScene(p, "heros");
 await p.click("[data-facon=retour]");
 vrai((await p.textContent("[data-je-reviens]")).includes("À partir de"), "revenir : il dit quand");
@@ -98,9 +98,9 @@ const courriels = async () => (await (await fetch(`${FAUX}/__courriels`)).json()
 
 // ─── la boutique : la liste des prix, et son solde ───
 await p.goto(`${BASE}/m/${THOMAS}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await p.click("[data-onglet-mini=minis]");
 await p.waitForSelector("[data-mon-solde='8']");
-await vue("5e-creer");
+await vue("5e-mini-moi");
 await p.click("[data-mon-solde]");
 await p.waitForSelector("[data-boutique]");
 vrai((await p.locator("[data-article]").evaluateAll((x) => x.map((y) => y.dataset.article).join())) === "mini,mouvement,super,rire,quatre,film-normale,film-haute", "tout ce qui se prend, avec son prix ; « tous » n'y est plus : il n'y gagnerait rien");
@@ -121,7 +121,7 @@ const ROSE = "essai-mini-rose-0123456789abcdef";
 await poserCarnet(ROSE, { id: "cccccccccccc", prenom: "Rose", ville: "Dax", role: "demon", roles: { demon: { le: jours(0), par: "avis" } }, commerces: chez(0) }, { demon: costume("demon") });
 await p.evaluate((j) => localStorage.setItem("clikme-mini", j), ROSE);
 await p.goto(`${BASE}/m/${ROSE}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await surScene(p, "ange");
 vrai((await p.textContent("[data-a-ouvrir=ange]")).includes("Toi et ton Ange"), "après un avis : les deux autres ensemble");
 await vue("5b-les-deux-autres");
@@ -155,9 +155,11 @@ vrai((await mini(LEA, "etat")).carnet.droits.length === 2 && (await courriels())
 n = await images();
 await p.evaluate((j) => localStorage.setItem("clikme-mini", j), LEA);
 await p.goto(`${BASE}/m/${LEA}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await p.waitForSelector("[data-onglet-mini=minis] [data-a-ouvrir]");
+await p.click("[data-onglet-mini=minis]");
 await p.waitForSelector("[data-droits]");
 await vue("7-deux-a-ouvrir");
+await versCreer(p);
 await surScene(p, "demon");
 await p.click("[data-ouvrir-paye]");
 await p.waitForSelector("[data-il-est-a-toi=demon]", { timeout: 40_000 });

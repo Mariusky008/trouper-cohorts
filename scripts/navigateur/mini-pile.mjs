@@ -69,7 +69,7 @@ const glisser = async (de, pas = 6) => {
 await p.waitForSelector("[data-carte-mini] .pm-joue.la", { timeout: 20_000 });
 const un = await ici();
 await vue("1-la-pile");
-vrai((await p.locator("[data-onglet-mini]").count()) === 4 && !(await p.isVisible("[data-precedent]")), "le menu reste ; rien avant le premier");
+vrai((await p.locator("[data-onglet-mini]").count()) === 3 && !(await p.isVisible("[data-precedent]")), "le menu reste ; rien avant le premier");
 vrai(await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return r(".ici .mots").bottom <= r(".pm-pile .bas").top + 1 && r(".pm-pile .bas").bottom <= r(".pm-nav").top && r(".ici .lui").bottom <= r(".ici .mots").top && r(".ici .lui").top >= r(".pm-pile .haut").bottom; }), "rien ne se chevauche : boutons, Mini-moi, nom, gros bouton, menu");
 await glisser(-200);
 const deux = await ici();

@@ -6,7 +6,7 @@
 // cadenas, pas de mouvement ; raté, le cadenas revient.
 import fs from "node:fs";
 import { BASE, D, lancer } from "./commun.mjs";
-import { creer, ID_K, ia, mini, poser, poserCarnet, surScene, vrai } from "./mini-commun.mjs";
+import { creer, ID_K, ia, mini, poser, poserCarnet, surScene, vrai, versCreer } from "./mini-commun.mjs";
 
 const JETON = "essai-mini-bala-0123456789abcdef";
 const ID = "ffffffffffff";
@@ -58,7 +58,7 @@ const tourner = (vert, ms) =>
 
 // ─── un cadenas gagné : il apprend à courir ───
 await p.goto(`${BASE}/m/${JETON}`, { waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await surScene(p);
 vrai((await p.locator("[data-mouvement][data-etat=ferme]").count()) === 3, "ses trois mouvements sont fermés");
 await vue("1-fermes");
@@ -95,7 +95,7 @@ vrai(f.filter((x) => x.startsWith("OMNI")).length === 1 && f.filter((x) => x.sta
 await poser(`${ID}/roles/demon/loin/video.mp4`, await tourner(true, 2500), "video/mp4");
 const rue = await tourner(false, 2000);
 await p.reload({ waitUntil: "networkidle" });
-await p.click("[data-onglet-mini=jouer]");
+await versCreer(p);
 await creer(p, "balade");
 await p.waitForSelector("[data-toile][data-prete]");
 await p.setInputFiles("[data-fichier-video]", { name: "rue.webm", mimeType: "video/webm", buffer: rue });
