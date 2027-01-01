@@ -245,7 +245,7 @@ export type EtatEchanges = {
     du: number;
   };
   /** Sa ville, avec son seuil d'ouverture et ceux qui y sont déjà (visages). */
-  maVille: VilleDuReseau & { seuil: number; deja: Array<{ commerce: string; metier: string; branche: string; photo: string }> };
+  maVille: VilleDuReseau & { seuil: number; deja: Array<{ id: string; commerce: string; metier: string; branche: string; photo: string }> };
   /** Les villes ouvertes, la sienne comprise si elle l'est. */
   villes: VilleDuReseau[];
   offres: OffreReelle[];

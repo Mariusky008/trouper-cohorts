@@ -14,7 +14,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { CLE_ACCES_COMPTOIR } from "@/lib/echanges/echanges";
 import { debloquerSon, jouer, vibrer } from "@/app/autour-de-moi/assistante/echanges-magie";
 
-type Acces = { slug: string; token?: string; membre?: string; nom: string };
+type Acces = { slug: string; token?: string; membre?: string; nom: string; /** Il est sur ClikMe Pro : son code se tape dans l’onglet « Troc ». */ pro?: boolean };
 
 const lireAcces = () => {
   try {
@@ -45,7 +45,7 @@ export function ValiderBon({ code }: { code: string }) {
       const a = JSON.parse(brut ?? "null") as Partial<Acces> | null;
       if (!a?.slug) return null;
       if (a.membre) return { slug: a.slug, membre: a.membre, nom: a.nom || "ton commerce" };
-      return a.token ? { slug: a.slug, token: a.token, nom: a.nom || "ton commerce" } : null;
+      return a.token ? { slug: a.slug, token: a.token, nom: a.nom || "ton commerce", pro: a.pro === true } : null;
     } catch {
       return null;
     }
@@ -115,7 +115,7 @@ export function ValiderBon({ code }: { code: string }) {
                 <b>Tu es le commerçant qui a pris ce bon ?</b> Présente ce code chez celui qui le fournit : il le scanne avec son téléphone.
               </p>
               <p>
-                <b>Tu es le commerçant qui le fournit ?</b> {acces?.membre ? "Ouvre ton accès ClikMe › Valider un bon, et tape ce code." : "Ouvre ton comptoir ClikMe › Échanger › À valider, et tape ce code."}
+                <b>Tu es le commerçant qui le fournit ?</b> {acces?.membre ? "Ouvre ton accès ClikMe › Valider un bon, et tape ce code." : acces?.pro ? "Ouvre ClikMe Pro › Troc › Mes trocs, et tape ce code." : "Ouvre ton comptoir ClikMe › Échanger › À valider, et tape ce code."}
               </p>
               {acces && (
                 <p>
@@ -123,10 +123,10 @@ export function ValiderBon({ code }: { code: string }) {
                     href={
                       acces.membre
                         ? `/e/${encodeURIComponent(acces.membre)}`
-                        : `/autour-de-moi/assistante?site=${encodeURIComponent(acces.slug)}&k=${encodeURIComponent(acces.token ?? "")}`
+                        : `/autour-de-moi/assistante${acces.pro ? "/serie" : ""}?site=${encodeURIComponent(acces.slug)}&k=${encodeURIComponent(acces.token ?? "")}`
                     }
                   >
-                    Ouvrir mon comptoir
+                    {acces.pro ? "Ouvrir ClikMe Pro" : "Ouvrir mon comptoir"}
                   </a>
                 </p>
               )}
