@@ -9,6 +9,7 @@
 //                                 → ajoute (sans id) ou modifie sa 2e ou 3e offre
 //   autre_retirer { id }          → retire sa 2e ou 3e offre (les bons déjà pris dessus restent)
 //   pause { actif }               → met ses offres en pause ou les réactive — pas tant qu'il doit
+//   minis { sites }               → les Mini-moi de ces commerces du réseau (12 au plus), pour l'onglet « Troc » de ClikMe Pro
 //   prendre { fournisseur, offre?, mode }
 //                                 → réserve une offre d'un autre, pour lui (fonction `echanges_prendre`) :
 //                                   avec ses crédits (`credits`), ou à moitié prix (`moitie`)
@@ -66,6 +67,7 @@ import { lireLeSite } from "@/lib/site-internet/fiche-du-site";
 import { villeSlug } from "@/lib/direct/ville";
 import { aPied, distanceM, type Point } from "@/lib/direct/voisins";
 import { paysDuCommerce } from "@/lib/site-internet/pays";
+import { miniMoiDuPro } from "@/lib/direct/mes-pros-serveur";
 import { enregistrerInfos, facturer, lireFactures } from "@/lib/echanges/factures-serveur";
 import {
   ALPHABET_CODE,
@@ -91,6 +93,9 @@ import {
 } from "@/lib/echanges/echanges";
 
 export const dynamic = "force-dynamic";
+
+/** Combien de Mini-moi par demande : une ville qui s'ouvre montre ses 12 pros. */
+const MINIS_MAX = 12;
 
 /** Une raison de signalement telle que la base la rend, ramenée aux quatre connues. */
 const motifLu = (m: string): MotifSignalement => (MOTIFS_SIGNALEMENT.find((x) => x.cle === m)?.cle ?? "autre");
@@ -472,7 +477,7 @@ async function lireEtat(supabase: ReturnType<typeof createAdminClient>, moi: Moi
       deja: offresLues
         .filter((o) => o.actif && o.ville_slug === maVilleSlug)
         .slice(0, seuil)
-        .map((o) => ({ commerce: o.commerce, metier: o.metier, branche: o.branche, photo: photoMontrable(o.photo) })),
+        .map((o) => ({ id: o.site_id, commerce: o.commerce, metier: o.metier, branche: o.branche, photo: photoMontrable(o.photo) })),
     },
     villes: [...parVille.values()].filter((v) => v.ouverte).sort((a, b) => Number(b.slug === maVilleSlug) - Number(a.slug === maVilleSlug) || b.offres - a.offres),
     offres,
@@ -563,6 +568,15 @@ export async function POST(request: Request) {
   const refus = (etat: EtatEchanges, message: string, extra: Record<string, unknown> = {}) => NextResponse.json({ ok: false, message, ...extra, etat });
 
   if (action === "etat") return repondre();
+
+  /* ── LES MINI-MOI DE SES VOISINS (l'onglet « Troc » de ClikMe Pro) : ceux qui ont une offre en ligne, et le sien ── */
+  if (action === "minis") {
+    const demandes = [...new Set((Array.isArray(p?.sites) ? p.sites : []).map(str).filter((x) => UUID.test(x)))].slice(0, MINIS_MAX);
+    const { data } = demandes.length ? await supabase.from("human_echanges_offres").select("site_id").in("site_id", demandes).eq("actif", true) : { data: [] };
+    const visibles = new Set([moi.id, ...((data ?? []) as { site_id: string }[]).map((o) => o.site_id)]);
+    const minis = await Promise.all([...visibles].map(async (id) => [id, await miniMoiDuPro(supabase, id).catch(() => "")] as const));
+    return NextResponse.json({ ok: true, moi: moi.id, minis: Object.fromEntries(minis) });
+  }
 
   /* ── SON OFFRE ─────────────────────────────────────────────────────────── */
   if (action === "offre") {

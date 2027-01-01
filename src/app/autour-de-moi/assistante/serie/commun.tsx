@@ -413,7 +413,7 @@ export const STYLES_SERIE = `
 .sp .scene .bord{position:absolute;left:0;right:0;bottom:0;height:18%;background:linear-gradient(180deg,#2a1d55,#140f2a);border-top:2px solid #4b3d85}
 .sp .scene .assis{position:absolute;bottom:4%;width:34%;aspect-ratio:9/16}
 .sp .barre{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:520px;bottom:0;padding:9px 0 calc(env(safe-area-inset-bottom) + 8px);background:#120d24ee;backdrop-filter:blur(10px);border-top:1px solid #2e2554;display:flex;justify-content:space-around;align-items:flex-start;z-index:20}
-.sp .barre button{background:none;border:none;color:var(--doux);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;width:72px}
+.sp .barre button{background:none;border:none;color:var(--doux);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;width:72px;flex:0 1 72px;min-width:0;padding:0;white-space:nowrap}
 .sp .barre button span{font-size:22px}
 .sp .barre button.on{color:#fff}
 .sp .barre .plus span{width:50px;height:38px;border-radius:14px;background:linear-gradient(135deg,var(--violet),var(--rose));color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
