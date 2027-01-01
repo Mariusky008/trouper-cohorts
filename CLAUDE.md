@@ -161,7 +161,7 @@ les émoticônes dans les conversations, le concours du mois ; l'interrupteur `M
 s'assoit ? » dans une conversation), lisez d'abord `docs/univers/ma-collection.md` : décidé le 31 décembre 2026.
 
 **Si vous touchez à « Mes pros »** (le pro envoie son menu du jour, ou ses heures libres, à ses clients, qui les reçoivent dans Messages, à côté de « Mes
-amis » : la cloche, le réveil, l'heure, qui peut m'écrire), lisez d'abord `docs/univers/mes-pros.md` : décidé le 27 décembre 2026.
+amis » : la cloche, le réveil, l’heure, qui peut m’écrire ; et son plat du jour en trois stories pour ses réseaux, § 9), lisez d'abord `docs/univers/mes-pros.md` : décidé le 27 décembre 2026.
 
 **Si vous touchez au live entre deux Mini-moi** (le bouton de la conversation, et l'essai `/essai-live` : se parler en direct, la bouche du Mini-moi qui suit la vraie
 voix), lisez d'abord `docs/univers/live.md` : essai puis messagerie, 28 décembre 2026.

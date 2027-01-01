@@ -251,7 +251,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
       {ecran.ou === "app" && creer !== null && <SemaineEcran serie={serie} appel={appel as unknown as Parameters<typeof SemaineEcran>[0]["appel"]} depart={creer} onFermer={() => setCreer(null)} />}
       {ecran.ou === "app" && creer === null && !annonce && avis && <AvisEcran serie={serie} appel={appel as unknown as Parameters<typeof AvisEcran>[0]["appel"]} onFermer={() => setAvis(false)} />}
       {ecran.ou === "app" && creer === null && annonce && <AnnonceEcran serie={serie} appel={appel as unknown as Parameters<typeof AnnonceEcran>[0]["appel"]} depart={departAnnonce} onFermer={() => (setAnnonce(false), setDepartAnnonce("liste"))} />}
-      {ecran.ou === "app" && table && <TableEcran rdv={surRendezVous(serie.commerce.metier)} appel={appel as unknown as Parameters<typeof TableEcran>[0]["appel"]} erreur={erreur} onFermer={() => (setErreur(""), setTable(false))} onAvis={() => (setTable(false), setAvis(true))} />}
+      {ecran.ou === "app" && table && <TableEcran rdv={surRendezVous(serie.commerce.metier)} commerce={serie.commerce.nom || nom} rushes={serie.personnages.find((p) => p.role === "patron")?.rushes} appel={appel as unknown as Parameters<typeof TableEcran>[0]["appel"]} erreur={erreur} onFermer={() => (setErreur(""), setTable(false))} onAvis={() => (setTable(false), setAvis(true))} />}
       {ecran.ou === "app" && creer === null && !annonce && !avis && (
         <>
           {ecran.onglet === "serie" && <OngletSerie serie={serie} appel={appel} onCreer={(n = 0) => setCreer(n)} onAnnonces={() => setAnnonce(true)} onAvis={() => setAvis(true)} onMenu={() => setTable(true)} onAjouter={() => setEcran({ ou: "ajouter" })} />}
@@ -1147,7 +1147,7 @@ function OngletSerie({ serie, appel, onCreer, onAnnonces, onAvis, onMenu, onAjou
             <button type="button" onClick={onMenu} data-carte-menu>
               <span>🍽️</span>
               <b>Mon menu du jour</b>
-              <small>Sous une cloche, chez tes clients</small>
+              <small>Ton plat en story, en un instant</small>
             </button>
           ) : surRendezVous(serie.commerce.metier) ? (
             <button type="button" onClick={onMenu} data-carte-heures>
@@ -1199,7 +1199,7 @@ function OngletCreer({
   const restantsAvis = serie.avis?.restants;
   const cartes: { v: Vise; ic: string; titre: string; texte: string; tag: string; ouvre: () => void; attr: string }[] = [
     { v: "express", ic: "⚡", titre: "L’annonce express", texte: "Une phrase, ton Mini-moi la dit, c’est prêt à partager.", tag: "3 gestes · illimitée", ouvre: onExpress, attr: "data-creer-express" },
-    ...(onYMange(serie.commerce.metier) ? [{ v: "menu" as const, ic: "🍽️", titre: "Mon menu du jour", texte: "Sous une cloche, dans la messagerie de tes clients. Ils choisissent leur heure.", tag: "2 par jour", ouvre: onMenu, attr: "data-creer-menu" }] : []),
+    ...(onYMange(serie.commerce.metier) ? [{ v: "menu" as const, ic: "🍽️", titre: "Mon menu du jour", texte: "Ton plat en photo, et tu as trois belles stories à partager.", tag: "9 secondes · illimité", ouvre: onMenu, attr: "data-creer-menu" }] : []),
     ...(surRendezVous(serie.commerce.metier) ? [{ v: "heures" as const, ic: "⏰", titre: "Mes heures libres", texte: "Dans la messagerie de tes clients. Une heure prise, c’est une seule personne.", tag: "2 par jour", ouvre: onMenu, attr: "data-creer-heures" }] : []),
     { v: "semaine", ic: "📸", titre: "L’épisode de la semaine", texte: "Une photo, et ta troupe en fait 4 épisodes.", tag: JOURS.join(" · "), ouvre: onSemaine, attr: "data-creer-semaine" },
     { v: "annonce", ic: "📣", titre: "Une annonce complète", texte: "Plusieurs Mini-moi, dans la scène, animée : tes Mini-moi le disent.", tag: "Au bord : illimité", ouvre: onAnnonce, attr: "data-creer-annonce" },
