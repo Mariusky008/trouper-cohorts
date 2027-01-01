@@ -260,7 +260,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
               vise={vise}
               setVise={setVise}
               onSemaine={() => (setEcran({ ou: "app", onglet: "serie" }), setCreer(0))}
-              onMenu={(quoi = "metier") => setTable(quoi)}
+              onMenu={(quoi) => setTable(quoi ?? "metier")}
               onAnnonce={() => (setEcran({ ou: "app", onglet: "serie" }), setDepartAnnonce("complete"), setAnnonce(true))}
               onExpress={() => (setEcran({ ou: "app", onglet: "serie" }), setDepartAnnonce("express"), setAnnonce(true))}
               onAvis={() => (setEcran({ ou: "app", onglet: "serie" }), setAvis(true))}
@@ -1186,7 +1186,7 @@ function OngletCreer({
   vise: Vise | null;
   setVise: (v: Vise) => void;
   onSemaine: () => void;
-  onMenu: (quoi?: "menu") => void;
+  onMenu: (quoi?: "metier" | "menu") => void;
   onAnnonce: () => void;
   onExpress: () => void;
   onAvis: () => void;
