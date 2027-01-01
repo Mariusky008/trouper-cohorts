@@ -122,6 +122,8 @@ import {
 import { miniAllumee } from "@/lib/direct/mini-clikme";
 import { chercherFigurants, demanderFigurant } from "@/lib/direct/mini-figurant-serveur";
 import { direComplet, envoyerTable, fermerHeure, mesTables, tablesDuPro } from "@/lib/direct/mes-pros-serveur";
+import { onYMange } from "@/lib/direct/mes-pros";
+import { estLeProprietaire } from "@/lib/direct/serie-pro-fondateur-serveur";
 import { placesDuPro } from "@/lib/direct/mini-places-serveur";
 import { MINI_MOI_PAR_PACK, MINI_MOI_OFFERTS_PARRAINAGE, PRIX_OPTION_AVIS_CENTIMES } from "@/lib/direct/serie-pro-avis";
 import {
@@ -186,7 +188,12 @@ export async function POST(request: Request) {
   const site = (data as Record<string, unknown> | null) ?? null;
   if (!site || !site.pro_token || s(site.pro_token) !== token) return non("Accès refusé.", 403);
   const siteId = s(site.id);
-  const rendre = async (serie: Serie | null, plus: Record<string, unknown> = {}) => NextResponse.json({ ok: true, serie: serie ? await seriePublique(supabase, siteId, serie) : null, ...plus });
+  const rendre = async (serie: Serie | null, plus: Record<string, unknown> = {}) => {
+    if (!serie) return NextResponse.json({ ok: true, serie: null, ...plus });
+    // (🍽️ le propriétaire de ClikMe essaie la carte des restaurants, quel que soit son métier)
+    const [publique, menuAussi] = await Promise.all([seriePublique(supabase, siteId, serie), !onYMange(serie.commerce.metier) && estLeProprietaire(supabase, siteId)]);
+    return NextResponse.json({ ok: true, serie: { ...publique, ...(menuAussi ? { menuAussi } : {}) }, ...plus });
+  };
 
   try {
     let serie = await lireSerie(supabase, siteId);

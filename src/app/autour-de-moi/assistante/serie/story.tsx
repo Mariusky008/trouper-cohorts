@@ -107,7 +107,7 @@ const nomDeFichier = (commerce: string) =>
 
 type Pret = { d: DansLaStory; sons: Record<CleStory, AudioBuffer | null> };
 
-export function MesStories({ nom, quand, plat, plats, rushes, image, retour, clients }: { nom: string; quand: string; plat: string; plats: Plat[]; rushes?: Rushes; image: string; retour: () => void; /** à ses clients ClikMe, sous la cloche */ clients: () => void }) {
+export function MesStories({ nom, quand, plat, plats, rushes, image, retour, clients }: { nom: string; quand: string; plat: string; plats: Plat[]; rushes?: Rushes; image: string; retour: () => void; /** à ses clients ClikMe, sous la cloche */ clients?: () => void }) {
   const [pret, setPret] = useState<Pret | null>(null);
   const [style, setStyle] = useState<CleStory>("cloche");
   const [films, setFilms] = useState<Partial<Record<CleStory, File>>>({});
@@ -306,9 +306,11 @@ export function MesStories({ nom, quand, plat, plats, rushes, image, retour, cli
                 Enregistrer
               </button>
             ) : null}
-            <button type="button" onClick={clients} data-choisir-mes-clients>
-              Envoyer à mes clients
-            </button>
+            {clients ? (
+              <button type="button" onClick={clients} data-choisir-mes-clients>
+                Envoyer à mes clients
+              </button>
+            ) : null}
           </div>
         </footer>
       </div>

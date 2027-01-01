@@ -2,8 +2,9 @@
 //
 // Kilian, hypnothérapeute, touche ses heures libres et les envoie ; Élodie en prend une, elle est barrée chez Thomas sans dire par qui.
 // Et la garde : une heure, une personne, même demandée deux fois à la même seconde ; prise au téléphone ; rendue ; tout effacé.
+import sharp from "sharp";
 import fs from "node:fs";
-import { BASE, D, lancer } from "./commun.mjs";
+import { BASE, D, F, lancer } from "./commun.mjs";
 import { FAUX, ID_K, K, ia, kilianPret, mini, poser, poserCarnet, pro, vrai } from "./mini-commun.mjs";
 
 await kilianPret();
@@ -132,6 +133,28 @@ const reste = perdant;
 await o.goto(`${BASE}/m/${reste}#pro-${id}`, { waitUntil: "networkidle" });
 await o.waitForSelector("[data-heure='14:00']");
 await vue(o, "9-ordinateur");
+// ─── 🍽️ le propriétaire de ClikMe : la carte des restaurants en plus (ses stories, rien pour ses clients) ───
+const ADMIN = "00000000-0000-4000-8000-0000000ad001";
+await fetch(`${F}/admins`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify([{ user_id: ADMIN }]) });
+await pro("email", { email: "autre@essai.invalid" });
+vrai(!(await pro("etat")).serie.menuAussi, "un autre hypnothérapeute, avec son adresse : pas de menu du jour");
+await pro("email", { email: "admin@example.invalid" });
+vrai((await pro("etat")).serie.menuAussi === true, "le propriétaire est reconnu à l'adresse de son compte");
+await pro("email", { email: "" });
+const session = { access_token: "faux-admin", token_type: "bearer", expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: "faux", user: { id: ADMIN, aud: "authenticated", role: "authenticated", email: "admin@example.invalid", app_metadata: {}, user_metadata: {} } };
+const moi = await ouvrir();
+await moi.context().addCookies([{ name: "sb-127-auth-token", value: `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`, url: BASE }]);
+await moi.goto(`${BASE}/autour-de-moi/assistante/serie?site=${K}&k=jeton-test`, { waitUntil: "networkidle" });
+await moi.click("[data-creer]");
+await moi.waitForSelector("[data-creer-heures]");
+await moi.click("[data-creer-menu]");
+await moi.setInputFiles("[data-photo-du-plat-du-jour]", { name: "p.jpg", mimeType: "image/jpeg", buffer: await sharp({ create: { width: 800, height: 600, channels: 3, background: "#a0522d" } }).jpeg().toBuffer() });
+await moi.click("[data-voir-mes-stories]");
+await moi.waitForSelector("[data-se-filme]");
+vrai(!(await moi.locator("[data-choisir-mes-clients]").count()), "ou à sa session d'admin : ses heures libres et ses stories, sans rien envoyer à ses clients");
+await moi.screenshot({ path: `${D}/mes-heures-10-proprietaire.png` });
+await moi.close();
+
 await pro("reglages", { metier: "Fleuriste" });
 await k.goto(`${BASE}/autour-de-moi/assistante/serie?site=${K}&k=jeton-test`, { waitUntil: "networkidle" });
 await k.click("[data-creer]");

@@ -1461,6 +1461,8 @@ http
       if (url.pathname === "/auth/v1/user" && (req.headers.authorization || "") === "Bearer faux-admin") {
         return repondre(res, 200, { id: ADMIN_TEST, aud: "authenticated", role: "authenticated", email: "admin@example.invalid", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
       }
+      // (le même, lu par le serveur : `auth.admin.getUserById`)
+      if (url.pathname === `/auth/v1/admin/users/${ADMIN_TEST}`) return repondre(res, 200, { id: ADMIN_TEST, aud: "authenticated", role: "authenticated", email: "admin@example.invalid", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" });
       if (url.pathname.startsWith("/auth/v1/")) return repondre(res, 401, { message: "pas de session" });
       return repondre(res, 404, { message: "inconnu" });
     } catch (e) {
