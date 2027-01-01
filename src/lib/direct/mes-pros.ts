@@ -7,7 +7,7 @@
 import { jourAvant, jourParis } from "@/lib/jour-paris";
 
 export const PLATS_MAX = 4;
-export const PLAT_MAX = 24;
+export const PLAT_MAX = 34;
 export const PRIX_MAX = 8;
 /** Personne ne veut trois messages par jour du même restaurant. */
 export const TABLES_PAR_JOUR = 2;
