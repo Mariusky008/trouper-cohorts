@@ -97,6 +97,9 @@ facilement et vite. On travaille le rendu, pas des fonctions.
 - **Son vrai Mini-moi** : ses rushes sur fond vert, mesurés sur leur première image (chaque rush a son cadre) ; sinon son image.
 - **Ce qui fait la beauté** : la photo sur toute la hauteur de la scène, sans couture ; la lumière jamais sur le devant du comptoir ; une
   vraie fumée simulée (`public/mini/story/vapeur.webp`) ; rien d'important sous les 200 points du haut et les 130 du bas (Instagram).
+- **Le propriétaire de ClikMe** voit la carte en plus de « Mes heures libres », pour l'essayer et la montrer
+  (`serie-pro-fondateur-serveur.ts`) : l'adresse de sa série est celle d'un admin, ou sa session d'admin est ouverte. Ses stories
+  seulement, rien à envoyer à ses clients. Personne d'autre hors des métiers où l'on mange.
 - On n'écrit jamais « fait maison » à sa place : ce mot est réglementé.
 
 Essai : `scripts/navigateur/mini-plat-en-story.mjs`.

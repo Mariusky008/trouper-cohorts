@@ -19,7 +19,7 @@ type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => P
 const VIDE: Plat = { nom: "", prix: "" };
 const REPASSER_MS = 10_000;
 
-export function TableEcran({ rdv, commerce, rushes, appel, erreur, onFermer, onAvis }: { /** ⏰ un métier à rendez-vous : ses heures libres */ rdv: boolean; commerce: string; /** son Mini-moi qui bouge, pour ses stories */ rushes?: PersonnagePublic["rushes"]; appel: Appel; erreur: string; onFermer: () => void; /** personne ne lui a encore dit oui : ses avis */ onAvis: () => void }) {
+export function TableEcran({ rdv, seul, commerce, rushes, appel, erreur, onFermer, onAvis }: { /** ⏰ un métier à rendez-vous : ses heures libres */ rdv: boolean; /** ses stories seulement : rien à envoyer (`menuAussi`) */ seul?: boolean; commerce: string; /** son Mini-moi qui bouge, pour ses stories */ rushes?: PersonnagePublic["rushes"]; appel: Appel; erreur: string; onFermer: () => void; /** personne ne lui a encore dit oui : ses avis */ onAvis: () => void }) {
   const [e, setE] = useState<MesTables | null>(null);
   const [vue, setVue] = useState<"prepare" | "stories" | "qui" | "envoyes">("prepare");
   /** celui qu'il regarde, s'il en a deux ouverts */
@@ -48,10 +48,11 @@ export function TableEcran({ rdv, commerce, rushes, appel, erreur, onFermer, onA
     void appel("tables").then((j) => {
       const m = j?.mesTables as MesTables | undefined;
       if (!m) return;
+      if (seul) return setE({ ...m, tables: [] });
       setE(m);
       if (m.tables.length) setVue("envoyes");
     });
-  }, [appel]);
+  }, [appel, seul]);
   const suivre = vue === "envoyes";
   useEffect(() => {
     if (!suivre) return;
@@ -75,7 +76,7 @@ export function TableEcran({ rdv, commerce, rushes, appel, erreur, onFermer, onA
   );
   if (!e) return <SceneTable nom={nom} lieu={rdv ? "cabinet" : "bar"} pro="" tete={retour(onFermer)} erreur={erreur} />;
 
-  if (vue === "stories") return <MesStories nom={commerce} quand={quands[quand].nom} plat={plat} plats={plats} rushes={rushes} image={e.pro} retour={() => setVue("prepare")} clients={() => setVue("qui")} />;
+  if (vue === "stories") return <MesStories nom={commerce} quand={quands[quand].nom} plat={plat} plats={plats} rushes={rushes} image={e.pro} retour={() => setVue("prepare")} clients={seul ? undefined : () => setVue("qui")} />;
 
   if (vue === "qui")
     return (

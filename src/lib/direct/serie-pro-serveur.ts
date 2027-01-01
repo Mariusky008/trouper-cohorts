@@ -109,7 +109,7 @@ export type PersonnagePublic = Omit<Personnage, "invitation" | "paiement"> & {
   lien?: string;
   essaisRestants: number;
 };
-export type SeriePublique = Omit<Serie, "personnages"> & { personnages: PersonnagePublic[]; coutMois: number; /** (P7) la part du crédit d'IA du mois déjà prise (0 à 1) */ credit: number; /** 📅 l'abonnement est-il allumé (`CLIKME_PRO_ABONNEMENT=1`) */ aboAllume: boolean };
+export type SeriePublique = Omit<Serie, "personnages"> & { personnages: PersonnagePublic[]; coutMois: number; /** (P7) la part du crédit d'IA du mois déjà prise (0 à 1) */ credit: number; /** 📅 l'abonnement est-il allumé (`CLIKME_PRO_ABONNEMENT=1`) */ aboAllume: boolean; /** 🍽️ « Mon menu du jour » en plus de son métier (`serie-pro-fondateur-serveur.ts`) */ menuAussi?: true };
 
 export const lienInvitation = (jeton: string) => `/serie-pro/${jeton}`;
 
