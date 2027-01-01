@@ -18,6 +18,7 @@ import type { SemainePublique } from "@/lib/direct/serie-pro-semaine-serveur";
 import { SemaineEcran } from "./semaine";
 import { AnnonceEcran } from "./annonce";
 import { AvisEcran, CLE_OUVRIR_AVIS } from "./avis";
+import { OngletTroc } from "./troc";
 import { TableEcran } from "./table";
 import { onYMange, surRendezVous } from "@/lib/direct/mes-pros";
 import { Partager } from "./partager";
@@ -61,7 +62,7 @@ type Ecran =
   | { ou: "fabrique" }
   | { ou: "app"; onglet: Onglet; fiche?: string };
 
-type Onglet = "serie" | "creer" | "troupe" | "compte";
+type Onglet = "serie" | "creer" | "troc" | "troupe" | "compte";
 
 /** `depart` : « selfie » quand il arrive de « Créer ma série » (pro.clikme.fr) : son commerce et son métier sont déjà
  * dits, le ton Décalé et la troupe de départ sont posés ; il commence par son selfie. */
@@ -267,6 +268,7 @@ export function MaSerie({ slug, token, nom, metier, depart }: { slug: string; to
               onPerso={() => setEcran({ ou: "ajouter" })}
             />
           )}
+          {ecran.onglet === "troc" && <OngletTroc slug={slug} token={token} nom={serie.commerce.nom} metier={serie.commerce.metier} miniMoi={patronDe(serie)?.image ?? ""} />}
           {ecran.onglet === "troupe" && <OngletTroupe {...commun} choisi={choisi} setChoisi={setChoisi} />}
           {ecran.onglet === "compte" && <Compte {...commun} token={token} slug={slug} />}
           <Barre onglet={ecran.onglet} onOnglet={(onglet) => (setVise(null), setEcran({ ou: "app", onglet }))} />
@@ -977,6 +979,7 @@ function sceneDe(
 ): Omit<ProprietesScene, "serie"> {
   if (onglet === "creer") return { taille: "creer", onAjouter: o.onAjouter, parole: PAROLES_CREER[o.vise ?? "rien"] };
   if (onglet === "troupe") return { taille: "troupe", onAjouter: o.onAjouter, choisi: o.choisi ?? patronDe(serie)?.id, onQui: o.setChoisi };
+  if (onglet === "troc") return { taille: "compte", seulPatron: true, parole: { qui: "patron", texte: "On troque ?" } };
   if (onglet === "compte") return { taille: "compte", seulPatron: true, parole: { qui: "patron", texte: "Tout est en ordre." } };
   return { onAjouter: o.onAjouter };
 }
@@ -1527,6 +1530,9 @@ function Barre({ onglet, onOnglet }: { onglet: Onglet; onOnglet: (o: Onglet) => 
       </button>
       <button type="button" className={`plus${onglet === "creer" ? " on" : ""}`} onClick={() => onOnglet("creer")} data-creer>
         <span>＋</span>Créer
+      </button>
+      <button type="button" className={onglet === "troc" ? "on" : ""} onClick={() => onOnglet("troc")} data-onglet-troc>
+        <span>🔁</span>Troc
       </button>
       <button type="button" className={onglet === "troupe" ? "on" : ""} onClick={() => onOnglet("troupe")} data-onglet-troupe>
         <span>🎭</span>Ma troupe

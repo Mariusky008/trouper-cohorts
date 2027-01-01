@@ -103,6 +103,13 @@ async function sonMiniMoi(supabase: Supabase, site: string, serie: Serie): Promi
   return (await d.ecrire(nom, juste, "image/webp")) ? nom : "";
 }
 
+/** 🔁 Le même, signé, pour l'onglet « Troc » de ses voisins. Vide : il n'a pas encore de Mini-moi. */
+export async function miniMoiDuPro(supabase: Supabase, site: string): Promise<string> {
+  const serie = await lireSerie(supabase, site).catch(() => null);
+  const nom = serie ? await sonMiniMoi(supabase, site, serie).catch(() => "") : "";
+  return nom ? signer(supabase, `${racine(site)}/${nom}`, 86_400).catch(() => "") : "";
+}
+
 async function tableEnvoyee(supabase: Supabase, site: string, t: Table): Promise<TableEnvoyee> {
   const d = `${racine(site)}/${t.id}`;
   const { data } = await supabase.storage.from(SEAU_FIGURINES).list(`${d}/r`, { limit: CLIENTS_MAX });
