@@ -70,7 +70,7 @@ await k.click("[data-creer]");
 await k.click("[data-creer-menu]");
 await k.waitForSelector("[data-photo-du-plat-du-jour]", { state: "attached" });
 await vue(k, "1-prepare-vide");
-vrai(await k.locator("[data-choisir-mes-clients]").isDisabled(), "sans la photo du plat, on ne va pas plus loin");
+vrai(await k.locator("[data-voir-mes-stories]").isDisabled(), "sans la photo du plat, on ne va pas plus loin");
 await k.setInputFiles("[data-photo-du-plat-du-jour]", MAQUETTE ? `${MAQUETTE}/magret.jpg` : await photo(1200, 900, "#a0522d"));
 await k.setInputFiles("[data-photo-du-menu]", MAQUETTE ? `${MAQUETTE}/menu.jpg` : await photo(900, 1200, "#f4ead2"));
 await k.waitForSelector("[data-photo-du-plat]");
@@ -82,6 +82,8 @@ await k.fill("[data-prix-du-plat='1']", "14,50");
 await k.locator("[data-quand]").last().click();
 vrai((await k.inputValue("[data-prix-du-plat='1']")) === "14,50\u00a0€", "« 14,50 » devient « 14,50 € »");
 await vue(k, "2-prepare");
+// (ses stories : `mini-plat-en-story.mjs`)
+await k.click("[data-voir-mes-stories]");
 await k.click("[data-choisir-mes-clients]");
 await vue(k, "3-a-qui");
 await k.click("[data-groupe=tous]");

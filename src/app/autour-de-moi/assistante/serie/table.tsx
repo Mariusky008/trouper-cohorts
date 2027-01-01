@@ -2,22 +2,26 @@
 
 /**
  * 🍽️ CLIKME PRO — « MON MENU DU JOUR » (`docs/univers/mes-pros.md`, maquette https://claude.ai/artifact/14Eo1eMcAahffdSEJ8gbPU) : deux
- * photos (le plat, le menu), les prix, à qui, et c'est envoyé sous une cloche dans le Messages de ses clients. Puis qui vient, et quand.
+ * photos (le plat, le menu), les prix ; son plat en trois stories pour ses réseaux (`story.tsx`) ; ou à qui, et c'est envoyé sous une cloche
+ * dans le Messages de ses clients. Puis qui vient, et quand.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GROUPES, PLATS_MAX, PLAT_MAX, PRIX_MAX, heureEnMots, joursPossibles, nomDuJour, prixEnMots, quandPossibles, type ClientDuPro, type MesTables, type Plat, type TableEnvoyee } from "@/lib/direct/mes-pros";
 import { Trace } from "@/app/m/ecrans";
+import { leSon } from "@/app/m/film";
+import type { PersonnagePublic } from "@/lib/direct/serie-pro-serveur";
 import { MenuDebout, MenuEnGrand, SceneTable } from "@/app/m/table";
 import { reduireSelfie } from "./commun";
 import { HeuresEnvoyees, PreparerHeures, Quand } from "./heures";
+import { MesStories } from "./story";
 
 type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => Promise<Record<string, unknown> | null>;
 const VIDE: Plat = { nom: "", prix: "" };
 const REPASSER_MS = 10_000;
 
-export function TableEcran({ rdv, appel, erreur, onFermer, onAvis }: { /** ⏰ un métier à rendez-vous : ses heures libres */ rdv: boolean; appel: Appel; erreur: string; onFermer: () => void; /** personne ne lui a encore dit oui : ses avis */ onAvis: () => void }) {
+export function TableEcran({ rdv, commerce, rushes, appel, erreur, onFermer, onAvis }: { /** ⏰ un métier à rendez-vous : ses heures libres */ rdv: boolean; commerce: string; /** son Mini-moi qui bouge, pour ses stories */ rushes?: PersonnagePublic["rushes"]; appel: Appel; erreur: string; onFermer: () => void; /** personne ne lui a encore dit oui : ses avis */ onAvis: () => void }) {
   const [e, setE] = useState<MesTables | null>(null);
-  const [vue, setVue] = useState<"prepare" | "qui" | "envoyes">("prepare");
+  const [vue, setVue] = useState<"prepare" | "stories" | "qui" | "envoyes">("prepare");
   /** celui qu'il regarde, s'il en a deux ouverts */
   const [k, setK] = useState(0);
   const [plat, setPlat] = useState("");
@@ -71,13 +75,15 @@ export function TableEcran({ rdv, appel, erreur, onFermer, onAvis }: { /** ⏰ u
   );
   if (!e) return <SceneTable nom={nom} lieu={rdv ? "cabinet" : "bar"} pro="" tete={retour(onFermer)} erreur={erreur} />;
 
+  if (vue === "stories") return <MesStories nom={commerce} quand={quands[quand].nom} plat={plat} plats={plats} rushes={rushes} image={e.pro} retour={() => setVue("prepare")} clients={() => setVue("qui")} />;
+
   if (vue === "qui")
     return (
       <AQui
         clients={e.clients}
         erreur={erreur}
         envoi={envoi}
-        retour={() => setVue("prepare")}
+        retour={() => setVue(rdv ? "prepare" : "stories")}
         avis={onAvis}
         envoyer={async (clients) => {
           setEnvoi(true);
@@ -216,8 +222,8 @@ export function TableEcran({ rdv, appel, erreur, onFermer, onAvis }: { /** ⏰ u
         ) : null}
       </div>
       <div className="tb-pied">
-        <button type="button" className="tb-btn" disabled={!plat} onClick={() => setVue("qui")} data-choisir-mes-clients>
-          Choisir mes clients
+        <button type="button" className="tb-btn" disabled={!plat} onClick={() => (leSon(), setVue("stories"))} data-voir-mes-stories>
+          Voir mes stories
         </button>
       </div>
       <Styles />

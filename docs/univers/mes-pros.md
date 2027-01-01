@@ -79,3 +79,24 @@ Essai : `scripts/navigateur/mini-mes-heures.mjs`.
 **« Y aller avec un ami »** : le plat part dans la conversation, une table pour deux. Jamais pour un métier à rendez-vous.
 
 Essai du menu : `scripts/navigateur/mini-mes-pros.mjs`.
+
+## 9. Mon plat en story (1er janvier 2027)
+
+Les clients d'un restaurant sont sur ses réseaux : son menu du jour devient une **story**. Maquette validée par le propriétaire :
+https://claude.ai/artifact/CmukGequWKarhsJ4EqT4oA. « Le fait de laisser le choix parmi les trois est très sympa. »
+
+**Décidé par lui : aucune réservation**, ni lien, ni heure à choisir dans la story. Notre rôle est une très belle présentation, faite
+facilement et vite. On travaille le rendu, pas des fonctions.
+
+- **Le pro** (`serie/table.tsx`, puis `serie/story.tsx`) : la photo de son plat, le nom, le prix, « Voir mes stories ». Trois stories de
+  9 secondes avec le son : **La cloche**, **Gros plan**, **L'ardoise**. « Mettre en story » ouvre le partage du téléphone, « Enregistrer »
+  garde la vidéo, « Envoyer à mes clients » mène à « À qui ? » (§ 2).
+- **Aucune génération, aucun serveur** : tout est dessiné sur une toile (`serie/story-scene.ts`), 0 € la story, autant qu'il en veut.
+- **La vidéo se filme pendant qu'il regarde**, la première fois : un téléphone n'ouvre le partage que juste après le toucher, le fichier
+  doit déjà être là. Page cachée : on recommence. Téléphone trop lent (moins de 18 images par seconde) : on refait en 720 points.
+- **Son vrai Mini-moi** : ses rushes sur fond vert, mesurés sur leur première image (chaque rush a son cadre) ; sinon son image.
+- **Ce qui fait la beauté** : la photo sur toute la hauteur de la scène, sans couture ; la lumière jamais sur le devant du comptoir ; une
+  vraie fumée simulée (`public/mini/story/vapeur.webp`) ; rien d'important sous les 200 points du haut et les 130 du bas (Instagram).
+- On n'écrit jamais « fait maison » à sa place : ce mot est réglementé.
+
+Essai : `scripts/navigateur/mini-plat-en-story.mjs`.

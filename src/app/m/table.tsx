@@ -9,9 +9,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { Bangers, Nunito, Playfair_Display } from "next/font/google";
 import type { Plat } from "@/lib/direct/mes-pros";
 
-const bd = Bangers({ subsets: ["latin"], weight: "400", variable: "--tb-bd", display: "swap" });
-const texte = Nunito({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--tb-texte", display: "swap" });
-const carte = Playfair_Display({ subsets: ["latin"], weight: "600", variable: "--tb-carte", display: "swap" });
+export const bd = Bangers({ subsets: ["latin"], weight: "400", variable: "--tb-bd", display: "swap" });
+export const texte = Nunito({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--tb-texte", display: "swap" });
+export const carte = Playfair_Display({ subsets: ["latin"], weight: "600", variable: "--tb-carte", display: "swap" });
 
 export type Dit = { qui: "pro" | "client"; texte: string } | null;
 
