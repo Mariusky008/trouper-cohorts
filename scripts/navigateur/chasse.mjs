@@ -38,6 +38,10 @@ try {
     p.on("pageerror", (x) => erreurs.push(String(x)));
     p.setDefaultTimeout(20_000);
     await p.goto(lien, { waitUntil: "domcontentloaded" });
+    if (!i) {
+      await p.waitForFunction(() => Object.keys(document.querySelector("[data-amis]") ?? {}).some((k) => k.startsWith("__reactProps")));
+      await p.click("[data-amis]");
+    }
     // (la page répond seulement une fois React réveillé)
     await p.waitForFunction(() => Object.keys(document.querySelector("#prenom") ?? {}).some((k) => k.startsWith("__reactProps")));
     await p.fill("#prenom", nom);

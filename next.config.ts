@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 import withPWA from "@ducanh2912/next-pwa";
 
 const config: NextConfig = {
@@ -11,6 +12,11 @@ const config: NextConfig = {
   // mémoire en finissant : 5,8 Go au plus. La CI mesure chaque construction (`scripts/construire-mesure.sh`).
   experimental: {
     webpackBuildWorker: true,
+  },
+  // LES COULEURS D'UNE PAGE NOUVELLE PARTENT AVEC ELLE (voir `scripts/styles-toujours-frais.cjs`).
+  webpack(reglage) {
+    reglage.module.rules.push({ enforce: "pre", test: /[\\/]src[\\/]app[\\/]globals\.css$/, use: path.join(process.cwd(), "scripts/styles-toujours-frais.cjs") });
+    return reglage;
   },
   // Force l'inclusion des templates HTML de la lettre dans le bundle serverless :
   // ils sont lus via readFileSync avec un chemin dynamique (couleur/N&B), que le

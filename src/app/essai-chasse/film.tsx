@@ -6,8 +6,10 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Play, Share2 } from "lucide-react";
-import { deMu, F_VOIX, FILM_ENTREE, FILM_SORTIE, moments, montre, rayonA, RAYON, tempsDuFilm, type Lieu, type Pas } from "@/lib/direct/chasse";
+import { deMu, F_VOIX, FILM_ENTREE, FILM_SORTIE, moments, montre, portraitDe, rayonA, RAYON, tempsDuFilm, type Lieu, type Pas } from "@/lib/direct/chasse";
+import { surImage } from "@/lib/direct/chasse-ville";
 import type { Partie } from "./moteur";
+import { VITESSE } from "./seul";
 
 const L = 540;
 const H = 960;
@@ -54,12 +56,19 @@ export function Film({ partie }: { partie: Partie }) {
     await Promise.all(
       [...new Set(jeu.joueurs.map((j) => j.perso))].map(async (p) => {
         const im = new Image();
-        im.src = `/essai-live/${p}.jpg`;
+        im.src = portraitDe(p);
         await im.decode().catch(() => undefined);
         images.set(p, im);
       }),
     );
     const fin = issue.s;
+    const temps = (t: number) => montre(partie.env.ou ? t / VITESSE : t);
+    // (jouée seul, la partie se passe dans la ville dessinée : on la montre)
+    const ville = partie.env.ou ? new Image() : null;
+    if (ville) {
+      ville.src = "/essai-chasse/ville.webp";
+      await ville.decode().catch(() => undefined);
+    }
     const taupe = partie.taupe;
     const faits = partie.tousLesFaits().filter((f) => !f.voix || partie.voix.has(f.voix));
     const { liste, total } = moments(faits, taupe, partie.dureeVoix, fin);
@@ -105,8 +114,8 @@ export function Film({ partie }: { partie: Partie }) {
       g.arc(x, y, r - 4, 0, 7);
       g.clip();
       if (im?.naturalWidth) {
-        const e = (r * 3.1) / im.naturalWidth;
-        g.drawImage(im, x - r * 1.55, y - im.naturalHeight * e * 0.27, im.naturalWidth * e, im.naturalHeight * e);
+        const e = (r * 2.9) / im.naturalWidth;
+        g.drawImage(im, x - r * 1.45, y - im.naturalHeight * e * 0.35, im.naturalWidth * e, im.naturalHeight * e);
       }
       g.restore();
     };
@@ -144,16 +153,22 @@ export function Film({ partie }: { partie: Partie }) {
       g.fillStyle = "#140a20";
       g.fillRect(0, 0, L, H);
       const e = (L * 0.4) / large;
-      const ou = (p: Lieu): [number, number] => [L / 2 + p.x * e, H * 0.42 - p.y * e];
+      const C = 660;
+      const ou = (p: Lieu): [number, number] => {
+        if (!ville) return [L / 2 + p.x * e, H * 0.42 - p.y * e];
+        const i = surImage(p);
+        return [(L - C) / 2 + i.u * C, 60 + i.v * C];
+      };
       const lueur = g.createRadialGradient(L / 2, H * 0.42, 0, L / 2, H * 0.42, L * 0.62);
       lueur.addColorStop(0, "#4b2a1a");
       lueur.addColorStop(1, "#140a20");
       g.fillStyle = lueur;
       g.fillRect(0, 0, L, H);
+      if (ville?.naturalWidth) g.drawImage(ville, (L - C) / 2, 60, C, C);
       g.strokeStyle = "rgba(255,210,63,.7)";
       g.lineWidth = 3;
       g.beginPath();
-      g.arc(L / 2, H * 0.42, rayonA(t) * e, 0, 7);
+      for (let i = 0; i <= 60; i++) g.lineTo(...ou({ x: rayonA(t) * Math.cos((i * Math.PI) / 30), y: rayonA(t) * Math.sin((i * Math.PI) / 30) }));
       g.stroke();
       const ordre = [...partie.bilans].sort(([x]) => (x === jeu.proie ? 1 : -1));
       for (const [id, b] of ordre) {
@@ -172,7 +187,7 @@ export function Film({ partie }: { partie: Partie }) {
         const la = a(b.trace, t);
         if (la) tete(id, ...ou(la), id === jeu.proie ? 40 : 31, couleurDe(id));
       }
-      legende(montre(t), `${nom(jeu.proie)} contre ${jeu.joueurs.length - 1}`);
+      legende(temps(t), `${nom(jeu.proie)} contre ${jeu.joueurs.length - 1}`);
     };
 
     let fini = false;
@@ -188,13 +203,13 @@ export function Film({ partie }: { partie: Partie }) {
         g.fillRect(0, 0, L, H);
         const n = jeu.joueurs.length;
         jeu.joueurs.forEach((j, i) => tete(j.id, L / 2 + (i - (n - 1) / 2) * Math.min(128, (L - 60) / n), H * 0.4, Math.min(62, (L - 70) / n / 2), couleurDe(j.id)));
-        legende(`${n} amis.${taupe ? " L’un d’eux ment." : " Une proie."}`, "La Chasse");
+        legende(`${n} ${ville ? "Mini-moi" : "amis"}.${taupe ? " L’un d’eux ment." : " Une proie."}`, "La Chasse");
       } else if (s > total - FILM_SORTIE) {
         const revele = taupe && s < total - FILM_SORTIE / 2;
         const qui = revele ? taupe : (issue.par ?? jeu.proie);
         portrait(qui, 1.06);
         if (revele) legende(`La taupe, c’était ${nom(taupe)}`);
-        else legende(issue.issue === "attrapee" ? `${nom(issue.par)} a trouvé ${nom(jeu.proie)}` : `${nom(jeu.proie)} leur a échappé`, `en ${montre(fin)}`);
+        else legende(issue.issue === "attrapee" ? `${nom(issue.par)} a trouvé ${nom(jeu.proie)}` : `${nom(jeu.proie)} leur a échappé`, `en ${temps(fin)}`);
       } else {
         const { t, moment: m } = tempsDuFilm(s, liste, total, fin);
         if (!m) plan(t);
@@ -211,7 +226,8 @@ export function Film({ partie }: { partie: Partie }) {
           }
           portrait(m.qui, 1.02 + force * 0.07);
           const x = nom(m.qui);
-          if (m.genre === "voix") legende(m.bas ? `${x}, tout bas` : m.qui === taupe ? `Ce que ${x} leur a dit` : `${x}, à ${montre(m.t)}`, m.qui === taupe && !m.bas ? "Et c’était la taupe" : "");
+          if (m.genre === "dit") legende(m.bas ? `${x}, tout bas` : m.qui === taupe ? `${x} leur dit` : `${x}, à ${temps(m.t)}`, `« ${m.texte} »`);
+          else if (m.genre === "voix") legende(m.bas ? `${x}, tout bas` : m.qui === taupe ? `Ce que ${x} leur a dit` : `${x}, à ${temps(m.t)}`, m.qui === taupe && !m.bas ? "Et c’était la taupe" : "");
           else if (m.genre === "phrase") legende(`${x} leur laisse un mot`, `« ${m.texte} »`);
           else if (m.genre === "accusation") legende(`${x} accuse ${nom(m.texte)}`, m.texte === taupe ? "Et c’était vrai" : `${nom(m.texte)} disait vrai`);
           else legende(`${x} court`, "Et toute la ville l’a vu");
@@ -250,6 +266,10 @@ export function Film({ partie }: { partie: Partie }) {
   return (
     <div className="flex w-full flex-col items-center gap-4">
       <div className="relative w-full max-w-[19rem] overflow-hidden rounded-3xl bg-[#1d1029]">
+        {!joue && !fichier && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={portraitDe(partie.joueur(partie.issue?.par ?? partie.jeu?.proie)?.perso ?? "")} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        )}
         <canvas ref={toile} width={L} height={H} className="block w-full" data-film={joue ? "joue" : fichier ? "pret" : "attend"} />
         {!joue && (
           <button type="button" onClick={() => void lancer()} data-voir-film className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/35 text-[17px] font-extrabold">

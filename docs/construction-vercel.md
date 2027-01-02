@@ -95,3 +95,11 @@ gratuite). Au-dessus, il efface les vieux déploiements tout de suite et peut re
 - **La garde dans la CI** : `node scripts/verifier-traces.mjs`, après la construction. Il écrit le bilan dans le
   résumé (« 📦 Ce que les fonctions emportent ») et échoue si une fonction emporte plus de 30 Mo de `public/` ou sharp
   pour musl.
+
+## Une page en ligne sans ses couleurs (2 janvier 2027)
+
+`/essai-chasse` est partie en ligne avec du texte blanc sur beige : ses classes Tailwind manquaient dans la feuille de style. Le cache de webpack,
+que Vercel garde d'un déploiement à l'autre, ne voit pas changer `globals.css` quand une page nouvelle apporte ses classes, et ressert
+l'ancienne feuille. Reproduit en local : construire, ajouter la page, reconstruire avec le cache. `scripts/styles-toujours-frais.cjs`
+refait cette feuille à chaque construction ; le reste du cache est gardé. Après une mise en ligne, `scripts/verifier-classes-en-ligne.mjs`
+cherche les classes d'un dossier dans la vraie page.
