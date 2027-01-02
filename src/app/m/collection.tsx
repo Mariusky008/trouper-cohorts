@@ -28,7 +28,7 @@ const etages = (c: CarnetPublic): { nom: string; roles: RoleMini[] }[] => [
   ...(superVisible(c) ? [{ nom: "Le Super", roles: SUPER_MINI.map((r) => r.cle) }] : []),
 ];
 /** Les siens d'abord (celui qui joue en tête), puis les autres. */
-const lesSiensDabord = (c: CarnetPublic): RoleMini[] => {
+export const lesSiensDabord = (c: CarnetPublic): RoleMini[] => {
   const tous = etages(c).flatMap((e) => e.roles);
   return [c.role, ...tous.filter((r) => r !== c.role && aLui(c, r)), ...tous.filter((r) => !aLui(c, r))];
 };

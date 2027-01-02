@@ -35,6 +35,7 @@ import { UneDemande } from "./figurant";
 import { useAJour } from "../a-jour";
 import { OngletMinis } from "../crees";
 import { BoutonCollection, Facade, QuiSAssoit, type Facon } from "../collection";
+import { PlaceDuReveil, Reveil, reveilEnRoute } from "../reveil/reveil";
 import { Conversation, LaSurprise, MesConversations, Messages, NouveauMessage, aLire, UneReponse, Preter, SurprisePartie, UnAmi } from "./amis";
 import { AvoirDesCredits, Boutique, pourPrendre, useMesCredits } from "./credits";
 import { enCreditsEtEuros } from "@/lib/direct/mini-film";
@@ -51,7 +52,7 @@ import { createClient } from "@/lib/supabase/client";
 /** (`creer` n'est pas dans le menu : il s'ouvre depuis « Messages ») */
 type Onglet = "creer" | "messages" | "minis" | "moi";
 /** Ce qui est ouvert par-dessus les onglets. */
-type Ouvert = { /** 🔳 son QR code, et ceux qui viennent de le scanner */ quoi: "qr" } | { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
+type Ouvert = { /** ⏰ son réveil (`reveil/`) */ quoi: "reveil" } | { /** 🔳 son QR code, et ceux qui viennent de le scanner */ quoi: "qr" } | { /** 🥇 la place à donner à un ami */ quoi: "place-ami" } | { /** 📅 */ quoi: "abonnement" } | { /** 🍽️ le menu d’un pro */ quoi: "pro"; id: string } | { quoi: "rire"; role: RoleRire } | { quoi: "videos" } | { quoi: "montrer"; moment?: MomentAEnvoyer; matin?: Matin; mot?: string } | { quoi: "matin" } | { quoi: "garde" } | { quoi: "previens" } | { quoi: "scene"; depart: Depart; no: number } | { quoi: "souvenir"; id: string } | { quoi: "inviter" } | { quoi: "cadenas"; role: Cible | null } | { quoi: "billet" } | { quoi: "facons" | "revenir"; role: Cible } | { quoi: "payer"; role: Cible; /** « tous ceux qui manquent » */ tous?: boolean } | { /** 🪙 avoir des crédits */ quoi: "credits"; ilFaut?: number; pour: string; apres: Ouvert } | { quoi: "ouvert"; role: RoleMini } | { quoi: "ami" | "fil" | "demande" | "reponse"; id: string; /** ce qu’il voulait lui envoyer */ brouillon?: string; /** 😄 un Mini-moi du catalogue, à envoyer tout de suite */ emoticone?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 la surprise du matin */ matin?: Matin } | { quoi: "preter" } | { quoi: "raconter"; de: ARaconter } | { quoi: "compte" } | { quoi: "partie"; jeton: string; pour: string[] } | { quoi: "surprise"; x: SurprisePublique } | null;
 const jourEnMots = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cette page (`a-jour.ts`) */ version: string }) {
@@ -355,7 +356,11 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
       const previens = !suite && estInstallee() && aProposer(jeton, true);
       // (🌅 sa première visite du jour : la surprise d'abord, le reste après)
-      if (!suite && !essai && !gestes && doitSeJouer()) {
+      if (!suite && reveilEnRoute(jeton)) {
+        // (⏰ la page s'est rechargée pendant la nuit, ou l'heure est passée : son réveil d'abord)
+        setOnglet("messages");
+        setOuvert({ quoi: "reveil" });
+      } else if (!suite && !essai && !gestes && doitSeJouer()) {
         garderVu();
         setOnglet("messages");
         setOuvert({ quoi: "matin" });
@@ -394,6 +399,12 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
   /** 🌅 L'appli est restée ouverte depuis hier : la surprise du jour l'attend quand il y revient (s'il n'était pas en train de faire autre chose). */
   const libre = ouvert === null && !ecrire && ne;
   useAJour(version, onglet, libre && !attente && !boutique && !quiSurScene && Boolean(c?.roles.length));
+  /** ⏰ Il a touché une notification pendant la nuit : revenu dans Messages, la table de nuit reprend. */
+  useEffect(() => {
+    if (!libre || onglet !== "messages" || !reveilEnRoute(jeton)) return;
+    const t = window.setTimeout(() => setOuvert({ quoi: "reveil" }), 0);
+    return () => window.clearTimeout(t);
+  }, [libre, onglet, jeton]);
   const jourOuvert = useRef("");
   useEffect(() => {
     jourOuvert.current ||= jourParis();
@@ -843,6 +854,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     const r = c.roles.find((x) => x.cle === role);
     return r && { role: r.cle, image: r.image, vie: c.vies.find((v) => v.role === r.cle) };
   };
+  if (ouvert?.quoi === "reveil") return <Reveil c={c} jeton={jeton} avoir={avoir} fermer={versMessages} />;
   if (ouvert?.quoi === "matin" && monMatin) {
     const apres = () => (estInstallee() && aProposer(jeton, true) ? ouvrir({ quoi: "previens" }) : versMessages());
     return (
@@ -1128,7 +1140,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         }}
       />
     );
-  if (onglet === "messages") return <Messages {...deMessages} changer={() => setQuiSAssoit(true)} feuille={quiSAssoitIci} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} />;
+  if (onglet === "messages") return <Messages {...deMessages} places={<PlaceDuReveil c={c} jeton={jeton} ici={moi.cle} ouvrir={() => ouvrir({ quoi: "reveil" })} />} changer={() => setQuiSAssoit(true)} feuille={quiSAssoitIci} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} />;
   if (ouvert?.quoi === "abonnement") return <MonAbonnement jeton={jeton} retour={() => ouvrir({ quoi: "compte" })} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;
