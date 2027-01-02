@@ -169,6 +169,9 @@ voix), lisez d'abord `docs/univers/live.md` : essai puis messagerie, 28 décembr
 **Si vous touchez à « 3 minutes avec quelqu'un »** (la place vide sur le muret de Messages : parler trois minutes à un inconnu à 21 h, derrière les
 Mini-moi, puis un double « oui » secret ; fermé au public, `?minutes=1`), lisez d'abord `docs/univers/trois-minutes.md` : décidé le 2 janvier 2027.
 
+**Si vous touchez au réveil** (« Qui te réveille demain ? » : la place sur le muret de Messages, l'heure, la table de nuit, le pouvoir de chaque
+Mini-moi quand on repousse), lisez d'abord `docs/univers/reveil.md` : décidé le 2 janvier 2027.
+
 **Si vous touchez à « La Chasse »** (le jeu réel et virtuel au GPS : une proie, des chasseurs, une taupe ; l'essai caché
 `/essai-chasse` : seul dans une ville dessinée, ou à quatre amis dehors), lisez d'abord `docs/univers/chasse.md` : décidé le 2 janvier 2027.
 

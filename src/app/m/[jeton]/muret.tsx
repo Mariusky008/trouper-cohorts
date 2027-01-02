@@ -16,8 +16,26 @@ import { Decor, OmbreAssise, Vivant } from "./moi-vivant";
 /** `image` : son Mini-moi assis (vide : il n'en a pas) ; `rond` : la photo d'un commerce. */
 export type Assis = { id: string; nom: string; mot: string; image: string; rond?: boolean; faire: () => void };
 const HAUTEUR = 136;
+/** Assis sur le muret : son image, dans la lumière du décor (`places` s'en sert aussi). */
+export function AssisSurLeMuret({ role, image, hauteur = HAUTEUR * 0.96 }: { /** celui dont on voit le décor */ role: RoleMini; image: string; hauteur?: number }) {
+  return (
+    <span className="pm-vivant" style={{ height: hauteur, filter: decorDe(role).lumiere }}>
+      <Dessous role={role} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={image} alt="" draggable={false} style={{ height: hauteur }} />
+    </span>
+  );
+}
+/** Son ombre sur la pierre, ou le nuage de l'Ange. */
+const Dessous = ({ role }: { role: RoleMini }) =>
+  role === "ange" ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="pm-nuage" src={NUAGE} alt="" style={{ width: HAUTEUR * 1.36, bottom: Math.round(HAUTEUR * -0.03) }} />
+  ) : (
+    <OmbreAssise hauteur={HAUTEUR} />
+  );
 
-export function MuretDesAmis({ role, image, vie, dit, assis, places, inviter, changer }: { /** 🛏️🌙 des places à part, juste après « Moi » (chacune un `button.pm-siege`) */ places?: ReactNode; /** 🎭 « Qui s’assoit ? » */ changer: () => void; role: RoleMini; image: string; vie?: ViePublique; dit: string; assis: Assis[]; inviter: () => void }) {
+export function MuretDesAmis({ role, image, vie, dit, places, assis, inviter, changer }: { /** ⏰ ce qui l'attend, à côté de lui : chacun un `button.pm-siege` */ places?: ReactNode; /** 🎭 « Qui s’assoit ? » */ changer: () => void; role: RoleMini; image: string; vie?: ViePublique; dit: string; assis: Assis[]; inviter: () => void }) {
   const { muret, lumiere } = decorDe(role);
   const surNuage = role === "ange";
   // (ce qui pend sous l'arête : leurs jambes)
@@ -30,8 +48,6 @@ export function MuretDesAmis({ role, image, vie, dit, assis, places, inviter, ch
     if (Math.abs(e.clientX - t.x) > 5) t.oui = true;
     if (t.oui) e.currentTarget.scrollLeft = t.depart - (e.clientX - t.x);
   };
-  // eslint-disable-next-line @next/next/no-img-element
-  const nuage = surNuage ? <img className="pm-nuage" src={NUAGE} alt="" style={{ width: HAUTEUR * 1.36, bottom: Math.round(HAUTEUR * -0.03) }} /> : <OmbreAssise hauteur={HAUTEUR} />;
   return (
     <section className="pm-bord decor pm-mur">
       <style href="pm-mur" precedence="default">
@@ -60,7 +76,7 @@ export function MuretDesAmis({ role, image, vie, dit, assis, places, inviter, ch
         <button type="button" className="pm-siege" onClick={changer} aria-label="Changer de Mini-moi" data-changer-sur-le-muret>
           {dit ? <div className="pm-bulle">{dit}</div> : null}
           <div className="pm-vivant" style={{ height: HAUTEUR, filter: lumiere }}>
-            {nuage}
+            <Dessous role={role} />
             <Vivant image={image} alt="Ton Mini-moi, assis" vie={vie} parle={false} hauteur={HAUTEUR} />
           </div>
           <b>Moi</b>
@@ -72,11 +88,7 @@ export function MuretDesAmis({ role, image, vie, dit, assis, places, inviter, ch
               <span>{a.mot}</span>
             </span>
             {a.image && !a.rond ? (
-              <span className="pm-vivant" style={{ height: HAUTEUR * 0.96, filter: lumiere }}>
-                {nuage}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={a.image} alt="" draggable={false} style={{ height: HAUTEUR * 0.96 }} />
-              </span>
+              <AssisSurLeMuret role={role} image={a.image} />
             ) : (
               <span style={{ marginBottom: pend + 8 }}>{a.image ? <span className="pm-rond photo" style={{ width: 62, height: 62, backgroundImage: `url(${a.image})` }} /> : <Initiale nom={a.nom} taille={62} />}</span>
             )}

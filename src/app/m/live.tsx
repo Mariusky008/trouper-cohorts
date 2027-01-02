@@ -41,14 +41,37 @@ export function memeImage(src: string): string {
   return src;
 }
 /** Trouvé une fois, gardé sur ce téléphone tant que son Mini-moi n'a pas été refait. */
+const cleDesTraits = (src: string, im: HTMLImageElement) => `clikme-traits-${new URL(src, location.href).pathname}-${im.naturalWidth}x${im.naturalHeight}`;
 export async function sesTraits(src: string): Promise<VisageMini> {
   const im = await chargerImage(src);
-  const cle = `clikme-traits-${new URL(src, location.href).pathname}-${im.naturalWidth}x${im.naturalHeight}`;
+  const cle = cleDesTraits(src, im);
   const deja = lireIci(cle);
   if (deja) return traitsRecus(JSON.parse(deja));
   const t = await trouverTraits(im);
   garderIci(cle, JSON.stringify(t));
   return t;
+}
+/** 😴 Lui, les yeux fermés (`reveil/`) ; vide tant que son visage n'a jamais été cherché ici. */
+const endormis = new Map<string, string>();
+export async function quiDort(src: string): Promise<string> {
+  const [chemin] = src.split("?");
+  const la = endormis.get(chemin);
+  if (la) return la;
+  const im = await chargerImage(src);
+  const deja = lireIci(cleDesTraits(src, im));
+  const t = deja ? traitsRecus(JSON.parse(deja)) : null;
+  const c = document.createElement("canvas");
+  const peintre = t ? peindreMini(c, im, t) : null;
+  if (!peintre) return "";
+  peintre.peindre({ ouverture: 0, forme: 0, paupieres: 1, penche: 0.06, hoche: 0.05, souffle: 0 });
+  const petite = document.createElement("canvas");
+  petite.height = Math.min(640, c.height);
+  petite.width = Math.round((c.width * petite.height) / c.height);
+  petite.getContext("2d")!.drawImage(c, 0, 0, petite.width, petite.height);
+  peintre.fermer();
+  const image = petite.toDataURL("image/png");
+  endormis.set(chemin, image);
+  return image;
 }
 /** Ce que l'autre téléphone dit de lui, vérifié : son image est bien celle d'un Mini-moi de cet ami, chez nous. */
 function joueurRecu(recu: string | undefined, ami: string, chezNous: string): Joueur | null {
@@ -65,7 +88,7 @@ function joueurRecu(recu: string | undefined, ami: string, chezNous: string): Jo
 }
 
 /** Peint son Mini-moi qui parle dans cette boîte ; rend son image, à montrer telle quelle, si ce téléphone ne sait pas la peindre. */
-export function useToileQuiParle(tuile: RefObject<HTMLElement | null>, image: string, traits: VisageMini | undefined, bouche: () => Bouche): string {
+export function useToileQuiParle(tuile: RefObject<HTMLElement | null>, image: string, traits: VisageMini | undefined, bouche: () => Bouche, /** ⏰ il ferme les yeux */ dort?: () => boolean): string {
   const [plat, setPlat] = useState("");
   useEffect(() => {
     const d = tuile.current;
@@ -93,7 +116,7 @@ export function useToileQuiParle(tuile: RefObject<HTMLElement | null>, image: st
           peintre!.peindre({
             ouverture: Math.min(1, b.ouverture),
             forme: b.forme,
-            paupieres: t < clin ? 0 : Math.sin(Math.min(1, (t - clin) / 190) * Math.PI),
+            paupieres: dort?.() ? 1 : t < clin ? 0 : Math.sin(Math.min(1, (t - clin) / 190) * Math.PI),
             penche: Math.sin(s * 0.7) * 0.022 + Math.sin(s * 2.3) * 0.03 * elan,
             hoche: Math.sin(s * 0.9) * 0.03 + Math.sin(s * 5.1) * 0.05 * elan,
             souffle: Math.sin(s * 1.75) * 0.005,
@@ -110,14 +133,14 @@ export function useToileQuiParle(tuile: RefObject<HTMLElement | null>, image: st
       peintre?.fermer();
       c.remove();
     };
-  }, [tuile, image, traits, bouche]);
+  }, [tuile, image, traits, bouche, dort]);
   return plat;
 }
 /** Un Mini-moi qui parle, dans son décor. */
-function MiniQuiParle({ j, bouche, nom, fige }: { j: Joueur; bouche: () => Bouche; nom: string; fige?: boolean }) {
+export function MiniQuiParle({ j, bouche, nom, fige, dort }: { j: Joueur; bouche: () => Bouche; nom: string; fige?: boolean; /** ⏰ il ferme les yeux */ dort?: () => boolean }) {
   const tuile = useRef<HTMLDivElement | null>(null);
   const { image, traits } = j;
-  const plat = useToileQuiParle(tuile, image, traits, bouche);
+  const plat = useToileQuiParle(tuile, image, traits, bouche, dort);
   const d = decorDe(j.role);
   return (
     <div ref={tuile} className={fige ? "lv-tuile fige" : "lv-tuile"} style={{ "--lumiere": d.lumiere || "none" } as CSSProperties} role="img" aria-label={nom} data-traits={traits ? "la" : traits === undefined ? "cherche" : "aucun"}>
@@ -510,7 +533,7 @@ export function useLive({ fil, prenom, depart, minis, chezLui, appeler, relire, 
   };
 }
 
-const StylesDuLive = () => (
+export const StylesDuLive = () => (
   <style href="clikme-live" precedence="default">{`
 .pm-points.lv-bouton{background:#ffffff1a;color:#ffffffd9;margin-right:8px}
 .pm-points.lv-bouton svg{stroke-width:1.8}
