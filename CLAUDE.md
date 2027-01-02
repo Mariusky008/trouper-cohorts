@@ -166,6 +166,9 @@ amis » : la cloche, le réveil, l’heure, qui peut m’écrire ; et son plat d
 **Si vous touchez au live entre deux Mini-moi** (le bouton de la conversation, et l'essai `/essai-live` : se parler en direct, la bouche du Mini-moi qui suit la vraie
 voix), lisez d'abord `docs/univers/live.md` : essai puis messagerie, 28 décembre 2026.
 
+**Si vous touchez à « La Chasse »** (le jeu réel et virtuel au GPS : une proie, des chasseurs, une taupe ; l'essai caché
+`/essai-chasse` à quatre amis), lisez d'abord `docs/univers/chasse.md` : décidé le 2 janvier 2027.
+
 **Si vous touchez à la page d'accueil de clikme.fr** (les deux portes « Créer mon Mini-moi » et « Je suis commerçant » vers
 pro.clikme.fr ; l'ancien accueil gardé à `/commercants`), lisez d'abord `docs/accueil.md` : décidée le 20 décembre 2026.
 
