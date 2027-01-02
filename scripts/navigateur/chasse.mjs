@@ -51,6 +51,7 @@ try {
     pages.push(p);
   }
   const chef = pages[0];
+  await chef.waitForSelector("li >> nth=3");
   await chef.waitForSelector("[data-lancer]:not([disabled])");
   vrai((await chef.locator("li").count()) === 4 && !(await pages[1].locator("[data-lancer]").count()), "ils sont quatre, et seul celui qui a invité peut lancer");
   await chef.screenshot({ path: `${D}/chasse-${CAS}-salle.png` });
