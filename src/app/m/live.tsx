@@ -5,7 +5,7 @@
  * bouton d'en haut, « Tu y vas en qui ? », la proposition dans le fil, puis les deux Mini-moi en grand. Leurs voix vont d'un téléphone
  * à l'autre (`essai-live/telephone.ts`) ; la bouche de chacun est peinte sur son image (`mini-bouche.ts`), sans vidéo ni IA.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ouvrirCanal, type Canal } from "@/app/essai-live/liaison";
 import { useTelephone } from "@/app/essai-live/telephone";
@@ -87,11 +87,9 @@ function joueurRecu(recu: string | undefined, ami: string, chezNous: string): Jo
   }
 }
 
-/** Un Mini-moi qui parle, dans son décor. */
-export function MiniQuiParle({ j, bouche, nom, fige, dort }: { j: Joueur; bouche: () => Bouche; nom: string; fige?: boolean; /** ⏰ il ferme les yeux */ dort?: () => boolean }) {
-  const tuile = useRef<HTMLDivElement | null>(null);
+/** Peint son Mini-moi qui parle dans cette boîte ; rend son image, à montrer telle quelle, si ce téléphone ne sait pas la peindre. */
+export function useToileQuiParle(tuile: RefObject<HTMLElement | null>, image: string, traits: VisageMini | undefined, bouche: () => Bouche, /** ⏰ il ferme les yeux */ dort?: () => boolean): string {
   const [plat, setPlat] = useState("");
-  const { image, traits } = j;
   useEffect(() => {
     const d = tuile.current;
     if (!d) return;
@@ -135,7 +133,14 @@ export function MiniQuiParle({ j, bouche, nom, fige, dort }: { j: Joueur; bouche
       peintre?.fermer();
       c.remove();
     };
-  }, [image, traits, bouche, dort]);
+  }, [tuile, image, traits, bouche, dort]);
+  return plat;
+}
+/** Un Mini-moi qui parle, dans son décor. */
+export function MiniQuiParle({ j, bouche, nom, fige, dort }: { j: Joueur; bouche: () => Bouche; nom: string; fige?: boolean; /** ⏰ il ferme les yeux */ dort?: () => boolean }) {
+  const tuile = useRef<HTMLDivElement | null>(null);
+  const { image, traits } = j;
+  const plat = useToileQuiParle(tuile, image, traits, bouche, dort);
   const d = decorDe(j.role);
   return (
     <div ref={tuile} className={fige ? "lv-tuile fige" : "lv-tuile"} style={{ "--lumiere": d.lumiere || "none" } as CSSProperties} role="img" aria-label={nom} data-traits={traits ? "la" : traits === undefined ? "cherche" : "aucun"}>

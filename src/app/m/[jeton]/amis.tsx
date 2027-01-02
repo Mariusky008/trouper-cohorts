@@ -1000,7 +1000,7 @@ export function Conversation({ c, a, avoir, inventer, creer, emoticone, versMini
         </p>
       );
     if (m.quoi === "ciel") return <LigneDuCiel m={m} prenom={a.prenom} />;
-    if (m.quoi === "ami") return <p className="pm-sous">Vous êtes amis</p>;
+    if (m.quoi === "ami") return <p className="pm-sous">{m.trois ? "Vous vous êtes rencontrés à 21 h. Vous êtes amis." : "Vous êtes amis"}</p>;
     if (m.quoi === "demande") {
       const prete = c.pretes.includes(m.role);
       if (m.moi) return <p className="pm-sous">Tu lui as demandé son Mini-moi : {sonRole(m.role)}</p>;

@@ -29,6 +29,7 @@ import { matinRecu, type Matin } from "./mini-matin";
 import { ceQuiChange, fondDuMonde, memeMonde, mondeEnMots, MONDE_OUVERT, mondeRecu, type Change, type CleFond, type Monde, type MondePublic } from "./mini-monde";
 import { motsDeLaPiece, type DroitFichiers, type Piece } from "./mini-pieces";
 import { PIECES_PAR_JOUR, effacerFichier, effacerPiece, ouDeposer, piecePublique, recevoirPiece } from "./mini-pieces-serveur";
+import { jugerTrois } from "./mini-trois-serveur";
 import { motInterdit } from "./mots-interdits";
 import { joindreAilleurs } from "./salons-ouverts";
 import { cadeauEnAttente, cadeauOuvert, cadeauPris, motDuCadeau, offrirEnCredits, offrirSaPlace, verifierCadeau, type Cadeau } from "./mini-cadeau-serveur";
@@ -50,7 +51,7 @@ type MotVu = Mot & { vecue?: { oui?: boolean } };
 type Cote = "elle" | "lui";
 type Envoyee = { e: string; le: string; phrase: string; fond?: CleFond; moment?: Moment; matin?: Matin; role: RoleMini; lue?: boolean; /** jusqu'où il a lu la suite */ vu?: string; /** son lien, pour le renvoyer à son ami */ jeton?: string; /** 🎁 (`mini-cadeau-serveur.ts`) */ cadeau?: Cadeau; /** 🔳 ouverte par son QR code */ qr?: boolean };
 type MesLettres = { envoyees: Envoyee[]; /** appareils et petits ClikMe qu'il ne veut plus lire */ bloques: string[] };
-type Signalement = { id: string; le: string; quoi: "reponse" | "lettre" | "ami" | "mini"; /** 🎨 le Mini-moi signalé, au catalogue */ mini?: string; texte: string; prenom: string; /** qui l'a écrit, qui l'a signalé */ auteur: string; par: string; /** ses photos, vidéos et voix, recopiées ici */ fichiers?: string[] };
+type Signalement = { id: string; le: string; quoi: "reponse" | "lettre" | "ami" | "mini" | /** 🌙 un inconnu, à 21 h (`mini-trois-serveur.ts`) */ "trois"; /** 🎨 le Mini-moi signalé, au catalogue */ mini?: string; texte: string; prenom: string; /** qui l'a écrit, qui l'a signalé */ auteur: string; par: string; /** ses photos, vidéos et voix, recopiées ici */ fichiers?: string[] };
 
 const LETTRES = "mini/_lettres";
 const SIGNALEMENTS = "mini/_signalements";
@@ -761,9 +762,10 @@ export async function lesSignalements(supabase: Supabase): Promise<(Signalement 
   const tous = await Promise.all((data ?? []).filter((f) => f.name.endsWith(".json")).slice(0, 200).map((f) => lireJson<Signalement>(supabase, `${SIGNALEMENTS}/${f.name}`)));
   return Promise.all(tous.filter((x): x is Signalement => Boolean(x.id)).map(async (x) => ({ ...x, adresses: await Promise.all((x.fichiers ?? []).map((f) => signer(supabase, `${SIGNALEMENTS}/${f}`))) })));
 }
-export async function classerSignalement(supabase: Supabase, id: unknown): Promise<void> {
+export async function classerSignalement(supabase: Supabase, id: unknown, /** 🌙 il ne reviendra plus jamais à 21 h */ banni = false): Promise<void> {
   if (!/^\d{4}-\d{2}-\d{2}-[a-z0-9]{10}$/.test(s(id))) return;
   const x = await lireJson<Signalement>(supabase, `${SIGNALEMENTS}/${s(id)}.json`);
+  if (x.quoi === "trois") await jugerTrois(supabase, s(x.auteur), s(x.par), banni);
   for (const f of x.fichiers ?? []) await effacerFichier(supabase, `${SIGNALEMENTS}/${f}`);
   await depotDans(supabase, SIGNALEMENTS).effacer(`${s(id)}.json`);
 }
