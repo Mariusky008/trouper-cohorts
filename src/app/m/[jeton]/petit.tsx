@@ -305,6 +305,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
       setOnglet("messages");
       setEcrire(false);
       setChezLesPros(ou.startsWith("#pro-"));
+      if (ou === "#reveil") return setOuvert({ quoi: "reveil" });
       if (ou === "#amis-qr") return setOuvert({ quoi: "qr" });
       if (ou.startsWith("#pro-")) return void appel("pros").then(() => (setOuvert({ quoi: "pro", id: ou.slice(5) }), window.scrollTo(0, 0)));
       const ami = avec.amis.find((a) => ou === `#fil-${a.id}`);
@@ -350,7 +351,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         return;
       }
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
-      if (/^#(messages|amis-qr|fil-|reponse-|pro-|mini-|creer-mini)/.test(suite)) suivreNotif(suite, j.carnet);
+      if (/^#(messages|amis-qr|reveil|fil-|reponse-|pro-|mini-|creer-mini)/.test(suite)) suivreNotif(suite, j.carnet);
       // (🔄 elle vient de se mettre à jour : le même onglet)
       if (suite === "#onglet-minis" || suite === "#onglet-moi") setOnglet(suite === "#onglet-moi" ? "moi" : "minis");
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
@@ -854,7 +855,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     const r = c.roles.find((x) => x.cle === role);
     return r && { role: r.cle, image: r.image, vie: c.vies.find((v) => v.role === r.cle) };
   };
-  if (ouvert?.quoi === "reveil") return <Reveil c={c} jeton={jeton} avoir={avoir} fermer={versMessages} />;
+  if (ouvert?.quoi === "reveil") return <Reveil c={c} jeton={jeton} appel={appel} avoir={avoir} fermer={versMessages} />;
   if (ouvert?.quoi === "matin" && monMatin) {
     const apres = () => (estInstallee() && aProposer(jeton, true) ? ouvrir({ quoi: "previens" }) : versMessages());
     return (
@@ -1029,7 +1030,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     );
   if (ami && ouvert?.quoi === "fil")
     return (
-      <Conversation key={ami.id} {...deMessages} avoir={(role, f) => (setEssaye({ role, ami: ami.id }), avoir(role, f))} inventer={c.minis ? () => aLaCollection("creer") : undefined} c={c} a={ami} brouillon={ouvert.brouillon} emoticone={ouvert.emoticone} versMinis={(id) => suivreNotif(`#mini-${id}`, c)} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} creer={() => creer(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
+      <Conversation key={ami.id} {...deMessages} versReveil={() => (setOnglet("messages"), ouvrir({ quoi: "reveil" }))} avoir={(role, f) => (setEssaye({ role, ami: ami.id }), avoir(role, f))} inventer={c.minis ? () => aLaCollection("creer") : undefined} c={c} a={ami} brouillon={ouvert.brouillon} emoticone={ouvert.emoticone} versMinis={(id) => suivreNotif(`#mini-${id}`, c)} moment={ouvert.moment} matin={ouvert.matin} quitter={() => void appel("quitter-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} retour={versMessages} voir={(s) => void voirSurprise(s)} preter={(role) => void appel("preter", { role, oui: true })} creer={() => creer(ami.id)} payer={payerLeReste} signaler={() => void appel("signaler-ami", { ami: ami.id }, "Un instant…").then((j) => j && versMessages())} />
     );
   /** « Qui est sur la scène ? » : à l'accueil, et dans l'atelier. */
   const quiEstLa = quiSurScene ? (

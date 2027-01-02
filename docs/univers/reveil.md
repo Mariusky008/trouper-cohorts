@@ -5,7 +5,7 @@ Décidé le 2 janvier 2027. Maquette validée (v3) : https://claude.ai/artifact/
 ## 1. L'idée
 
 On choisit l'heure et LE MINI-MOI qui réveille, parmi tous les siens. Chacun a son caractère et son pouvoir, qui arrive si on repousse.
-Ensuite (lot 2), un ami peut laisser un mot le soir, avec sa vraie voix : il reste scellé jusqu'au réveil.
+Et un ami peut laisser un mot le soir, avec sa vraie voix : il reste scellé jusqu'au réveil.
 
 Trois entrées, sans nouvel onglet : une place sur le muret de Messages (celui qui réveillera dort à côté de lui, l'heure dessous), « Réveiller
 Élodie demain » en tête du « + » d'une conversation, le pouvoir sur la fiche de chaque Mini-moi.
@@ -28,7 +28,8 @@ revient (`reveilEnRoute`, dans `petit.tsx`). Le muret montre l'heure choisie, ja
 3. « Je suis debout » : c'est fini. « Encore 5 minutes » : cinq VRAIES minutes, une sirène, « C'est bon, c'est bon… », puis son pouvoir, une seule fois.
 4. Une heure après l'heure dite, il ne sonne plus pour rien.
 
-Gardé sur le téléphone seulement (`clikme-reveil-<jeton>`). Rien n'appelle le serveur la nuit.
+Gardé sur le téléphone seulement (`clikme-reveil-<jeton>`). Rien n'appelle le serveur la nuit ; à l'heure dite seulement, la page va chercher les
+mots des amis (§ 6).
 
 ## 4. Les pouvoirs (`src/lib/direct/mini-reveil.ts`, `src/app/m/reveil/pouvoirs.ts`)
 
@@ -43,8 +44,26 @@ Ils se jouent sur la simple image de chacun, avec la bouche et les yeux du live 
 
 - **Lot 1, codé** : son réveil, la place sur le muret, les onze pouvoirs. `MuretDesAmis` a maintenant `places` : chaque chose à côté de lui y est un
   `button.pm-siege` (le rendez-vous de 21 h s'y pose aussi).
-- **Lot 2** : réveiller un ami depuis le « + » (texte ou vraie voix, scellé jusqu'au réveil). Mêmes droits que les vocaux. L'heure reste à celui qui dort.
+- **Lot 2, codé** : réveiller un ami (§ 6).
 - **Lot 3** : le pouvoir sur la fiche de l'onglet Mini-moi ; une notification à l'heure, en secours. L'horloge sera dans la base (`pg_cron`), qui
   n'appelle le site que si un réveil est dû : Vercel n'est jamais réveillé chaque minute (le site a déjà été mis en pause pour ça).
 
 Essai : `scripts/navigateur/mini-reveil.mjs`. PAS vérifié : une vraie nuit, sur un vrai iPhone.
+
+## 6. Réveiller un ami (lot 2)
+
+`src/app/m/reveil/ami.tsx` (l'écran et la carte), `src/lib/direct/mini-reveil-serveur.ts`. C'est un message de la conversation (`quoi: "reveil"`).
+
+1. **Le soir**, en tête du « + » : « Réveiller Tom demain ». Un de SES Mini-moi à soi, puis un mot (120 lettres) ou sa vraie voix. Un seul mot en
+   attente par ami : le nouveau remplace l'ancien. « Changer » et « Retirer » tant que l'autre dort.
+2. **Scellé.** Celui qui dort voit « Lina te réveille demain », jamais ce que ça dit : le serveur ne lui donne ni les mots ni la voix (pas seulement
+   caché à l'écran). Elle voit son propre mot. La tête de l'ami se pose sur la place du réveil.
+3. **Le matin**, `mes-reveils` ouvre tous les mots : chaque ami à son tour, avec SON Mini-moi et, pour une voix, la bouche qui la suit. On repousse : le
+   pouvoir est celui du Mini-moi de l'ami. Une page rechargée les redit pendant 20 minutes, tant qu'il n'est pas debout.
+4. **Debout** : trois réponses toutes prêtes par ami (de simples messages), ou « Plus tard ». L'ami voit s'il a repoussé, et qu'il s'est levé.
+5. Il ne règle pas de réveil : au bout de 20 h, le mot s'ouvre tout seul dans la conversation (`SCELLE_MS`).
+
+Les droits sont ceux des vocaux : entre un adulte et un mineur, des mots, pas de voix. Sans réseau le matin, c'est son propre Mini-moi qui réveille.
+Une notification part le soir à celui qui dort (« Lina te réveille demain »).
+
+Essai : `scripts/navigateur/mini-reveil-ami.mjs`.

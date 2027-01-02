@@ -41,6 +41,7 @@ import { useSceneVivante, type MotDeScene } from "../scene-vivante";
 import { ChoisirLaScene, Glisser, useComme } from "./comme";
 import { useLive } from "../live";
 import { MuretDesAmis, type Assis } from "./muret";
+import { useReveillerUnAmi } from "../reveil/ami";
 import { EssaiIci, QuiSAssoit, type Facon } from "../collection";
 import { decorDe } from "@/lib/direct/mini-decors";
 import { PleineScene } from "../pleine";
@@ -276,7 +277,7 @@ const dernierMot = (a: AmiPublic): string => {
   if (d.quoi === "mot" || d.quoi === "emoticone" || d.quoi === "piece" || d.quoi === "film") return `${d.moi ? "Toi : " : ""}${d.texte}`;
   if (d.quoi === "geste" || d.quoi === "ciel" || d.quoi === "partage" || d.quoi === "attention" || d.quoi === "reponse") return d.moi ? d.texte : `${a.prenom} ${d.texte}`;
   if (d.quoi === "demande" && d.role) return d.moi ? "Tu lui as demandé un Mini-moi" : `${a.prenom} veut jouer avec ${tonRole(d.role)}`;
-  if (d.quoi === "live") return d.texte;
+  if (d.quoi === "live" || d.quoi === "reveil") return d.texte;
   if (d.quoi === "scene") return d.moi ? "Ta scène est partie" : "T’a envoyé une scène";
   return d.moi ? "Ta surprise est partie" : "Une surprise";
 };
@@ -784,7 +785,7 @@ function BarreDuMatin({ m, image, nom, barre, oter, donner }: { m: Matin; image:
   return <Barre label={vocal ? "Un mot, ou ta voix" : `Un mot pour ${nom}`} max={MOT_MATIN_MAX} avecUnMot joint={<MatinJoint image={image} oter={oter} />} envoyer={(mot) => partir({ mot })} vocal={typeof vocal === "function" ? (donnees) => partir({ donnees }) : vocal} demanderAge={barre.demanderAge} dire={barre.dire} />;
 }
 
-export function Conversation({ c, a, avoir, inventer, creer, emoticone, versMinis, brouillon, moment, matin, jeton, previens, moi, appel, garder, retour, voir, preter, payer, quitter, signaler, ...ecran }: Commun & { /** 🎭 celui qu’il vient d’essayer ici, à garder */ avoir: (r: RoleMini, f: Facon) => void; /** « En inventer un » */ inventer?: () => void; /** 😄 un Mini-moi du catalogue, à lui envoyer tout de suite */ emoticone?: string; /** l'onglet « Mini-moi », sur celui-là (vide : le catalogue) */ versMinis: (id: string) => void; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** ce qu'il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; /** 🎬 une scène pour lui */ creer: () => void; quitter: () => void; signaler: () => void }) {
+export function Conversation({ versReveil, c, a, avoir, inventer, creer, emoticone, versMinis, brouillon, moment, matin, jeton, previens, moi, appel, garder, retour, voir, preter, payer, quitter, signaler, ...ecran }: Commun & { /** ⏰ « Régler mon réveil » */ versReveil: () => void; /** 🎭 celui qu’il vient d’essayer ici, à garder */ avoir: (r: RoleMini, f: Facon) => void; /** « En inventer un » */ inventer?: () => void; /** 😄 un Mini-moi du catalogue, à lui envoyer tout de suite */ emoticone?: string; /** l'onglet « Mini-moi », sur celui-là (vide : le catalogue) */ versMinis: (id: string) => void; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** ce qu'il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; /** 🎬 une scène pour lui */ creer: () => void; quitter: () => void; signaler: () => void }) {
   const [fil, setFil] = useState<FilPublic | null>(null);
   const [joint, setJoint] = useState(moment);
   const [surprise, setSurprise] = useState(matin);
@@ -883,6 +884,20 @@ export function Conversation({ c, a, avoir, inventer, creer, emoticone, versMini
     signaler,
     quitter,
   });
+  const reveil = useReveillerUnAmi({
+    c,
+    fil,
+    prenom: a.prenom,
+    depart: monMini?.cle ?? moi.role,
+    age: () => demanderAge.current(),
+    envoyer: async (envoi) => {
+      const ok = recu(await appel("reveil", { ami: a.id, envoi }));
+      if (ok) void relire();
+      return ok;
+    },
+    retirer: (message) => void appel("retirer-piece", { ami: a.id, message }).then(recu),
+    regler: versReveil,
+  });
   const pieces = usePieces({
     moi,
     lui: pret ? { role: pret.cle, image: pret.image } : null,
@@ -890,6 +905,7 @@ export function Conversation({ c, a, avoir, inventer, creer, emoticone, versMini
     nom: a.prenom,
     fichiers: fil?.fichiers ?? "non",
     jouer: Boolean(fil),
+    avant: reveil.tiroir,
     plus: [...(live.possible && !live.enLive ? [{ cle: "live", nom: "Se parler en live", trace: "ondes" as const, faire: live.proposer }] : []), ...(fil?.ciel ? [{ cle: "attention", nom: "Une attention", trace: "bisou" as const, faire: () => monde.vers("attention") }] : []), ...(fil?.studio ? [{ cle: "film", nom: "Film à deux", trace: "lire" as const, faire: () => monde.vers("film") }] : []), ...(fil?.studio && derniersMots.length >= SCENE_MIN ? [{ cle: "en-scene", nom: "Transformer en scène", trace: "clap" as const, faire: () => setAJouer(derniersMots) }] : [])],
     envoyer: async (piece) => recu(await appel("piece", { ami: a.id, piece })),
     ouDeposer: async (type) => (await appel("ou-deposer", { ami: a.id, type }))?.depot ?? null,
@@ -947,6 +963,7 @@ export function Conversation({ c, a, avoir, inventer, creer, emoticone, versMini
   const ligne = (m: MessagePublic) => {
     if (m.quoi === "attention") return attentions.carte(m);
     if (m.quoi === "live") return live.ligne(m);
+    if (m.quoi === "reveil") return reveil.carte(m, m.voix ? pieces.une(m.id, m.moi, { quoi: "vocal", adresse: m.voix, duree: m.duree }) : null);
     if (m.quoi === "reponse") return <LigneReponse m={m} prenom={a.prenom} />;
     if (m.quoi === "mot" && aJouer) return <MotAChoisir moi={m.moi} texte={m.texte} choisi={aJouer.includes(m.id)} plein={aJouer.length >= SCENE_MAX} toucher={() => setAJouer(aJouer.includes(m.id) ? aJouer.filter((x) => x !== m.id) : [...aJouer, m.id])} />;
     if (m.quoi === "mot") return <Gardable id={m.id} moi={m.moi} texte={m.texte} de={a.prenom} garder={garder} pouvoirs={surUnMessage(m, gestes.souleves.has(m.id), pouvoir.joue || emo.joue ? null : sesPouvoirs, pouvoir.joue || emo.joue ? [] : attrapeurs)} faire={(p) => (p.startsWith("attrape:") ? void envoyerEmoticone(p.slice(8), m.id) : reagir(p as Pouvoir, "super", m.id))} />;
@@ -1063,7 +1080,7 @@ export function Conversation({ c, a, avoir, inventer, creer, emoticone, versMini
       ))}
       erreur={ecran.erreur || refus || pieces.erreur || (film.rate ? "Le film n’a pas pu se faire. Tes crédits te sont rendus." : "")}
       attente={ecran.attente || pieces.attente}
-      dessus={film.dessus ?? pieces.dessus ?? attentions.dessus ?? (quiSAssoit ? <QuiSAssoit c={c} fermer={() => setQuiSAssoit(false)} choisir={(r) => void asseoir(r)} inventer={inventer} /> : undefined)}
+      dessus={film.dessus ?? pieces.dessus ?? reveil.dessus ?? attentions.dessus ?? (quiSAssoit ? <QuiSAssoit c={c} fermer={() => setQuiSAssoit(false)} choisir={(r) => void asseoir(r)} inventer={inventer} /> : undefined)}
       voix={pieces.voix}
       film={film.haut && !monde.ouvert ? <FilmEnHaut key={film.haut.id} film={film.haut} voir={() => film.voir(film.haut)} /> : undefined}
       monde={monde.la}

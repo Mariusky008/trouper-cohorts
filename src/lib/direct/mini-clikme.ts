@@ -16,6 +16,7 @@ import type { AlbumPublic } from "./mini-album";
 import type { EmoticonePublique } from "./mini-crees";
 import type { DroitCoups, GestePublic, JeuDuMot, MesGestes } from "./mini-gestes";
 import type { LettresPubliques } from "./mini-lettres";
+import type { ReveilPublic } from "./mini-reveil";
 import type { PouvoirsPublics } from "./mini-super";
 import type { VieMini, ViePublique } from "./mini-vivant";
 
@@ -252,10 +253,12 @@ export type AmiPublic = {
   nouveaux: number;
   /** la surprise qui m'attend ; la mienne qu'il vient de voir */
   surprise: string | null;
+  /** ⏰ son mot m'attend pour mon réveil */
+  reveil?: boolean;
   vue: string | null;
 };
 export type SurprisePublique = { jeton: string; /** qui me la fait (vide : c'est la mienne) */ de: string; ami: string; pour: { prenom: string; vue: boolean }[]; le: string; visible: boolean; image: string; texte: string };
-export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: PiecePublique } | ({ quoi: "geste" } & GestePublic) | /** 😄 un Mini-moi inventé (`mini-crees.ts`) ; `null` : effacé, ou pas pour son âge (`ferme`) */ { quoi: "emoticone"; nom: string; /** ✋ le message qu'il attrape */ sur?: string; emoticone: EmoticonePublique | null; ferme?: DroitFichiers; neuf: boolean } | { quoi: "ciel"; change: Change; fond: Monde["fond"]; role?: RoleMini } | { quoi: "film"; film: FilmPublic } | { quoi: "partage"; film: string; mot: MotDuPartage; /** à lui de répondre */ attend: boolean } | /** 🌷 */ ({ quoi: "attention" } & AttentionPublique) | { quoi: "reponse"; attention: CleAttention; oui: boolean; mot: string } | /** 🎙️ */ ({ quoi: "live" } & LivePublic));
+export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: PiecePublique } | ({ quoi: "geste" } & GestePublic) | /** 😄 un Mini-moi inventé (`mini-crees.ts`) ; `null` : effacé, ou pas pour son âge (`ferme`) */ { quoi: "emoticone"; nom: string; /** ✋ le message qu'il attrape */ sur?: string; emoticone: EmoticonePublique | null; ferme?: DroitFichiers; neuf: boolean } | { quoi: "ciel"; change: Change; fond: Monde["fond"]; role?: RoleMini } | { quoi: "film"; film: FilmPublic } | { quoi: "partage"; film: string; mot: MotDuPartage; /** à lui de répondre */ attend: boolean } | /** 🌷 */ ({ quoi: "attention" } & AttentionPublique) | { quoi: "reponse"; attention: CleAttention; oui: boolean; mot: string } | /** 🎙️ */ ({ quoi: "live" } & LivePublic) | /** ⏰ */ ({ quoi: "reveil" } & ReveilPublic));
 /** 🎭 Le Mini-moi qu'un ami montre dans une conversation. */
 export type Montre = { role: RoleMini; image: string };
 export type FilPublic = { ami: string; prenom: string; /** le sien, comme il a choisi de se montrer ici */ lui: Montre | null; /** celui sous lequel il me voit */ mien: RoleMini | null; messages: MessagePublic[]; fichiers: DroitFichiers; /** 🎙️ se parler, pour de vrai */ live: DroitLive; /** 🍅 */ coups: DroitCoups; /** il n'en veut plus avec cet ami */ sansGestes: boolean; /** 🗣️ de quoi jouer le dernier mot (§ 35) */ duMot: JeuDuMot | null; /** 🌤️ leur monde à deux ; `ciel` : il peut le changer */ monde: MondePublic | null; ciel: boolean; /** 🎬 le dernier film (ou celui qui se tourne : seul celui qui l'a demandé le sait) ; `studio` : ce qu'il peut demander */ film: FilmPublic | null; studio: StudioPublic; /** 🎭 personne n'a changé leur ciel depuis un jour : leur petite scène à eux (`mini-jour.ts`) */ jour: SceneDuJour | null; /** 🌷 on connaît sa ville : une attention peut attendre la pluie */ pluie: boolean };

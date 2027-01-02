@@ -2,6 +2,7 @@
  * 🔔 LES BRUITS DU RÉVEIL, fabriqués par le téléphone (aucun fichier, jamais de voix). Il faut un toucher pour ouvrir le son : c'est « Bonne
  * nuit ». Jusqu'au matin, un souffle que personne n'entend garde le son ouvert ; sans lui, l'iPhone le referme.
  */
+import { LecteurDeBouche, type Bouche } from "@/lib/direct/live-bouche";
 import { leSon } from "../film";
 
 let sortie: { c: AudioContext; m: GainNode } | null = null;
@@ -163,4 +164,35 @@ export function roulement(s: number) {
 }
 export function applaudit() {
   for (let i = 0; i < 70; i++) bruit(0.05, 3800 + R(-900, 900), 1500, 0.3 * (1 - i / 80), i * 0.032 + R(0, 0.02));
+}
+
+// ─── la vraie voix d'un ami ───
+export const chargerVoix = (adresse: string): Promise<AudioBuffer | null> =>
+  fetch(adresse)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((o) => leSon().decodeAudioData(o))
+    .catch(() => null);
+/** Il la dit, et sa bouche la suit. `fini` arrive aussi quand on la coupe. */
+export function direUneVoix(son: AudioBuffer): { fini: Promise<void>; bouche: () => Bouche; couper: () => void } | null {
+  const o = pret();
+  if (!o) return null;
+  const [s, a, g] = [o.c.createBufferSource(), o.c.createAnalyser(), o.c.createGain()];
+  a.fftSize = 1024;
+  a.smoothingTimeConstant = 0;
+  g.gain.value = 1.5;
+  s.buffer = son;
+  s.connect(a).connect(g).connect(o.m);
+  const [onde, spectre] = [new Float32Array(a.fftSize), new Float32Array(a.frequencyBinCount)];
+  const lecteur = new LecteurDeBouche();
+  const fini = new Promise<void>((ok) => (s.onended = () => ok()));
+  s.start();
+  return {
+    fini,
+    bouche: () => {
+      a.getFloatTimeDomainData(onde);
+      a.getFloatFrequencyData(spectre);
+      return lecteur.lire(onde, spectre, o.c.sampleRate, performance.now());
+    },
+    couper: () => s.stop(),
+  };
 }
