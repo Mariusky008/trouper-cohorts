@@ -4,18 +4,20 @@
  * ⏰ TON RÉVEIL (`docs/univers/reveil.md`) : une place sur le muret de Messages, l'heure et le Mini-moi qui réveille, puis la table de nuit
  * (l'écran presque noir, gardé allumé) jusqu'à l'heure. « Encore 5 minutes » : cinq vraies minutes, puis son pouvoir (`pouvoirs.ts`).
  *
- * UN SITE NE SONNE PAS QUAND IL EST FERMÉ : l'écran le dit. Tout reste sur le téléphone (rien n'appelle le serveur de la nuit).
+ * UN SITE NE SONNE PAS QUAND IL EST FERMÉ : l'écran le dit. Tout reste sur le téléphone (le serveur ne garde que l'heure, pour prévenir si la page se ferme) ; quand il
+ * sonne, il va chercher les mots que ses amis ont laissés (`ami.tsx`) : c'est LEUR Mini-moi qui parle, avec leur vraie voix.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { costume, estRoleMini, roleMini, type CarnetPublic, type RoleMini } from "@/lib/direct/mini-clikme";
 import { FERMEE, type Bouche } from "@/lib/direct/live-bouche";
 import type { VisageMini } from "@/lib/direct/mini-bouche";
-import { AU_REVEIL, ENCORE_MS, decaler, enHeure, etatDuReveil, heureDe, prochaineFois, quelJour, reveilRecu, type MonReveil } from "@/lib/direct/mini-reveil";
+import { AU_REVEIL, ENCORE_MS, REPONSES_DU_MATIN, decaler, enHeure, etatDuReveil, heureDe, prochaineFois, quelJour, reveilRecu, type MonReveil, type MotDuMatin } from "@/lib/direct/mini-reveil";
 import { aLui, faconDe, lesSiensDabord, type Facon } from "../collection";
 import { EcranMini, Trace, garderIci, lireIci } from "../ecrans";
+import { Tete } from "../messagerie";
 import { MiniQuiParle, StylesDuLive, memeImage, quiDort, sesTraits } from "../live";
 import { AssisSurLeMuret } from "../[jeton]/muret";
-import { carillon, arreterDeSonner, fermerLeSon, note, ouvrirLeSon, sirene, sonOuvert, veiller } from "./bruits";
+import { carillon, arreterDeSonner, chargerVoix, direUneVoix, fermerLeSon, note, ouvrirLeSon, sirene, sonOuvert, veiller } from "./bruits";
 import { jouerLePouvoir } from "./pouvoirs";
 
 const cleDe = (jeton: string) => `clikme-reveil-${jeton}`;
@@ -39,17 +41,27 @@ function useEndormi(image: string, essai?: unknown): string {
   return dort.de === image ? dort.image : image;
 }
 
+/** Ceux dont un mot l'attend. */
+const quiAttend = (c: CarnetPublic) => c.amis.filter((a) => a.reveil);
+const enListe = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} et ${x.at(-1)}` : x[0]);
+
 /** 😴 Sur le muret, à côté de lui : celui qui le réveillera dort déjà. */
 export function PlaceDuReveil({ c, jeton, ici, ouvrir }: { c: CarnetPublic; jeton: string; /** celui dont le muret a le décor */ ici: RoleMini; ouvrir: () => void }) {
   const [r] = useState(() => lire(jeton));
   const regle = Boolean(r.role);
   const image = useEndormi(aLui(c, quiReveille(c, r))?.image ?? "");
+  const mots = quiAttend(c);
   return (
-    <button type="button" className="pm-siege rv-place" onClick={ouvrir} aria-label={regle ? `Ton réveil, ${enHeure(r.heure)}` : "Ton réveil"} data-place-du-reveil={r.heure}>
+    <button type="button" className="pm-siege rv-place" onClick={ouvrir} aria-label={`Ton réveil${regle ? `, ${enHeure(r.heure)}` : ""}${mots.length ? `. Un mot de ${enListe(mots.map((a) => a.prenom))} t’attend` : ""}`} data-place-du-reveil={r.heure}>
       <Styles />
       <em>Z</em>
       <em className="deux">z</em>
       <AssisSurLeMuret role={ici} image={image} />
+      {mots.length ? (
+        <span className="rv-attend" data-mot-attend={mots.length}>
+          <Tete image={mots[0].montre?.image} nom={mots[0].prenom} taille={38} />
+        </span>
+      ) : null}
       <b>{regle ? enHeure(r.heure) : "Réveil"}</b>
     </button>
   );
@@ -58,23 +70,33 @@ export function PlaceDuReveil({ c, jeton, ici, ouvrir }: { c: CarnetPublic; jeto
 type Vue = "regle" | "nuit" | "sonne" | "pouvoir" | "fin";
 const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: string; avoir: (r: RoleMini, f: Facon) => void; fermer: () => void }) {
+type Appel = (action: string, plus?: Record<string, unknown>) => Promise<unknown>;
+
+export function Reveil({ c, jeton, appel, essai: aEssayer, avoir, fermer }: { c: CarnetPublic; jeton: string; appel: Appel; /** de l'onglet Mini-moi : son pouvoir, tout de suite */ essai?: RoleMini; avoir: (r: RoleMini, f: Facon) => void; fermer: () => void }) {
   const [r, setR] = useState(() => lire(jeton));
-  const [vue, setVue] = useState<Vue>(() => (reveilEnRoute(jeton) ? "nuit" : "regle"));
+  const [vue, setVue] = useState<Vue>(() => (aEssayer ? "pouvoir" : reveilEnRoute(jeton) ? "nuit" : "regle"));
   /** le pouvoir joué pour voir, le soir */
-  const [essai, setEssai] = useState(false);
+  const [essai, setEssai] = useState(Boolean(aEssayer));
   const [maintenant, setMaintenant] = useState(() => new Date());
   const garder = useCallback(
     (x: MonReveil) => {
+      // (🔔 la page se ferme pendant la nuit : le serveur a l'heure, et prévient)
+      if (x.quand !== lire(jeton).quand) void appel("regler-reveil", { quand: x.quand });
       garderIci(cleDe(jeton), JSON.stringify(x));
       setR(x);
     },
-    [jeton],
+    [jeton, appel],
   );
 
   // ── qui réveille, et son visage
-  const [vu, setVu] = useState<RoleMini>(() => quiReveille(c, r));
-  const sien = aLui(c, vu);
+  const [vu, setVu] = useState<RoleMini>(() => aEssayer ?? quiReveille(c, r));
+  /** ce que ses amis lui ont laissé (il l'apprend quand ça sonne), et celui qui parle */
+  const [mots, setMots] = useState<MotDuMatin[]>([]);
+  const [k, setK] = useState(0);
+  const attendent = quiAttend(c);
+  const invite = vue === "regle" || (vue === "pouvoir" && essai) ? undefined : mots[k];
+  const role = invite?.role ?? vu;
+  const sien = invite ?? aLui(c, vu);
   const image = memeImage(sien?.image ?? costume(vu));
   const [traits, setTraits] = useState<Record<string, VisageMini>>({});
   const aChercher = Boolean(sien) && !(image in traits);
@@ -99,7 +121,9 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
     setDit((x) => ({ mots, n: x.n + 1 }));
   }, []);
   const [titre, setTitre] = useState("");
+  const saVoix = useRef<(() => Bouche) | null>(null);
   const bouche = useCallback((): Bouche => {
+    if (saVoix.current) return saVoix.current();
     const t = performance.now();
     const { de, a } = parle.current;
     if (t > a) return FERMEE;
@@ -159,8 +183,55 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
 
   // ── il sonne
   const deuxieme = r.encore === true;
+  const demande = useRef(false);
   useEffect(() => {
-    if (vue !== "sonne") return;
+    if (vue !== "sonne" || demande.current) return;
+    demande.current = true;
+    // (sans réseau : son propre Mini-moi le réveille)
+    void appel("mes-reveils").then((x) => setMots((x as { mots?: MotDuMatin[] } | null)?.mots ?? []));
+  }, [vue, appel]);
+  const sesMots = vue === "sonne" && !deuxieme && mots.length > 0;
+  useEffect(() => {
+    if (!sesMots) return;
+    let parti = false;
+    let couper = () => {};
+    const attendre = (ms: number) => new Promise<void>((ok) => window.setTimeout(ok, ms));
+    const voix = mots.map((m) => (m.voix ? chargerVoix(m.voix) : null));
+    void (async () => {
+      // (chacun son tour, et on recommence tant que personne ne se lève)
+      for (let i = 0; !parti; i = (i + 1) % mots.length) {
+        setK(i);
+        setMaintenant(new Date());
+        dire("");
+        carillon();
+        await attendre(2200);
+        const son = await voix[i];
+        if (parti) return;
+        if (son) arreterDeSonner();
+        const v = son && direUneVoix(son);
+        if (v) {
+          couper = v.couper;
+          saVoix.current = v.bouche;
+          await v.fini;
+          saVoix.current = null;
+        } else {
+          dire(mots[i].mot || "Ma voix t’attend dans Messages.");
+          await attendre(3500 + mots[i].mot.length * 60);
+        }
+        if (!parti) await attendre(900);
+      }
+    })();
+    const trop = window.setInterval(() => etatDuReveil(lire(jeton), Date.now()) === "passe" && setVue("nuit"), 30_000);
+    return () => {
+      parti = true;
+      couper();
+      saVoix.current = null;
+      window.clearInterval(trop);
+      arreterDeSonner();
+    };
+  }, [sesMots, mots, dire, jeton]);
+  useEffect(() => {
+    if (vue !== "sonne" || sesMots) return;
     if (deuxieme) sirene();
     else carillon();
     const mots = deuxieme ? ["Cinq minutes, j’ai dit.", "C’est l’heure."] : AU_REVEIL[vu].mots;
@@ -179,7 +250,7 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
       window.clearInterval(trop);
       arreterDeSonner();
     };
-  }, [vue, deuxieme, vu, dire, jeton]);
+  }, [vue, sesMots, deuxieme, vu, dire, jeton]);
 
   // ── son pouvoir
   const boite = useRef<HTMLDivElement | null>(null);
@@ -189,7 +260,7 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
   useEffect(() => {
     if (vue !== "pouvoir") return;
     const fin = new AbortController();
-    void jouerLePouvoir(vu, {
+    void jouerLePouvoir(role, {
       boite: boite.current!,
       zone: zone.current!,
       toile: toile.current!,
@@ -218,7 +289,7 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
     };
     // (le prénom et l'essai ne changent pas pendant qu'il joue)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vue, vu]);
+  }, [vue, role]);
 
   // ── la journée commence
   const sortir = useRef(fermer);
@@ -226,12 +297,19 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
   useEffect(() => {
     if (vue !== "fin") return;
     const t0 = window.setTimeout(() => dire(`Bonne journée, ${c.prenom}.`), 200);
-    const t = window.setTimeout(() => sortir.current(), 3000);
+    // (un ami l'a réveillé : il peut lui répondre)
+    const t = mots.length ? 0 : window.setTimeout(() => sortir.current(), 3000);
     return () => {
       window.clearTimeout(t0);
       window.clearTimeout(t);
     };
-  }, [vue, c.prenom, dire]);
+  }, [vue, c.prenom, dire, mots.length]);
+  const repondre = (texte: string) => {
+    if (texte) void appel("mot", { ami: mots[k].ami, texte });
+    if (k + 1 < mots.length) setK(k + 1);
+    else fermer();
+  };
+  const direAMesAmis = (quoi: "encore" | "debout") => mots.forEach((m) => void appel("dire-reveil", { ami: m.ami, message: m.id, quoi }));
 
   const choisir = (role: RoleMini) => {
     setVu(role);
@@ -251,17 +329,22 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
   const debout = () => {
     arreterDeSonner();
     garder({ ...r, quand: 0, encore: false });
+    direAMesAmis("debout");
+    setK(0);
     setVue("fin");
   };
   const encore = () => {
     arreterDeSonner();
     dire("");
+    direAMesAmis("encore");
+    setK(0);
     garder({ ...r, quand: Date.now() + ENCORE_MS, encore: true });
     setVue("nuit");
   };
   const leurTour = () => {
     garder({ ...r, quand: 0, encore: false });
     setMaintenant(new Date());
+    direAMesAmis("debout");
     setVue("pouvoir");
   };
 
@@ -271,7 +354,7 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
         <div className="pm-dessus rv-nuit" role="dialog" aria-modal="true" aria-label="La nuit" data-reveil="nuit" onPointerDown={() => (ouvrirLeSon(), veiller(true), setMuet(false))}>
           <Styles />
           <time data-l-heure>{heureDe(maintenant)}</time>
-          <p>{r.encore ? "Encore un peu. Cinq minutes, pas six." : `${nomIci(vu)} te réveille à ${enHeure(r.heure)}`}</p>
+          <p>{r.encore ? "Encore un peu. Cinq minutes, pas six." : `${attendent.length ? enListe(attendent.map((a) => a.prenom)) : nomIci(vu)} te ${attendent.length > 1 ? "réveillent" : "réveille"} à ${enHeure(r.heure)}`}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={endormi} alt="" />
           <div>
@@ -288,14 +371,14 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
       </EcranMini>
     );
   const quand = prochaineFois(r.heure, maintenant);
-  const facon = sien ? null : faconDe(c, vu, true);
+  const facon = aLui(c, vu) ? null : faconDe(c, vu, true);
   return (
-    <EcranMini plein decor={vu} dessus={
-      <div className="pm-dessus rv" role="dialog" aria-modal="true" aria-label="Ton réveil" ref={boite} data-reveil={vue} data-reveille-par={vu}>
+    <EcranMini plein decor={role} dessus={
+      <div className="pm-dessus rv" role="dialog" aria-modal="true" aria-label="Ton réveil" ref={boite} data-reveil={vue} data-reveille-par={role} data-de-la-part-de={invite?.prenom}>
         <StylesDuLive />
         <Styles />
-        <div className={sien ? "rv-lui" : "rv-lui pas"} key={vu}>
-          <MiniQuiParle j={{ role: vu, image, traits: sesTraitsIci }} bouche={bouche} dort={dort} nom={roleMini(vu).nom} />
+        <div className={sien ? "rv-lui" : "rv-lui pas"} key={invite?.id ?? vu}>
+          <MiniQuiParle j={{ role, image, traits: sesTraitsIci }} bouche={bouche} dort={dort} nom={roleMini(role).nom} />
         </div>
         <i className="rv-ombre" />
         <div className="rv-zone" ref={zone} />
@@ -321,6 +404,7 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
               </div>
             </div>
             <div className="rv-bas">
+              {attendent.length ? <p className="rv-mot" data-mots-du-soir>{attendent.length > 1 ? `${enListe(attendent.map((a) => a.prenom))} t’ont laissé un mot. Leurs Mini-moi parleront les premiers.` : `${attendent[0].prenom} t’a laissé un mot. Son Mini-moi parlera le premier.`}</p> : null}
               <h2>{roleMini(vu).nom}</h2>
               <p>
                 {perso.c} Si tu repousses, {perso.p}.
@@ -362,16 +446,29 @@ export function Reveil({ c, jeton, avoir, fermer }: { c: CarnetPublic; jeton: st
         ) : (
           <div className="rv-titre" aria-live="polite">
             <b>{heureDe(maintenant)}</b>
-            <span data-titre-du-reveil>{vue === "pouvoir" ? titre : ""}</span>
+            <span data-titre-du-reveil>{vue === "pouvoir" ? titre : invite && vue === "sonne" ? `${invite.prenom} te réveille` : ""}</span>
           </div>
         )}
         {dit.mots ? (
-          <p className="rv-dit" key={dit.n} role="status" data-il-dit>
+          <p className={dit.mots.length > 60 ? "rv-dit long" : "rv-dit"} key={dit.n} role="status" data-il-dit>
             {dit.mots}
           </p>
         ) : null}
         <canvas className="rv-toile" ref={toile} />
         <div className="rv-actions" ref={actions} hidden={vue !== "pouvoir"} />
+        {vue === "fin" && invite ? (
+          <div className="rv-actions" data-repondre-a={invite.ami}>
+            <p>Une réponse pour {invite.prenom} ?</p>
+            {REPONSES_DU_MATIN.map((t, i) => (
+              <button key={t} type="button" className="rv-verre" onClick={() => repondre(t)} data-reponse-du-matin={i}>
+                {t}
+              </button>
+            ))}
+            <button type="button" className="rv-petit" onClick={() => repondre("")} data-plus-tard-la-reponse>
+              Plus tard
+            </button>
+          </div>
+        ) : null}
         {vue === "sonne" ? (
           <div className="rv-actions" onPointerDown={ouvrirLeSon}>
             {deuxieme ? (
@@ -406,7 +503,7 @@ const montrerLaRoue = (e: HTMLInputElement) => {
 };
 const nomIci = (r: RoleMini) => (r === "normal" ? "Ton Mini-moi" : roleMini(r).nom.replace(/^Mon /, "Ton ").replace(/^Moi /, "Toi "));
 
-const Styles = () => (
+export const Styles = () => (
   <style href="clikme-reveil" precedence="default">{`
 .pm-siege.rv-place{min-width:104px}
 .pm-siege.rv-place>b{color:#ffe27a}
@@ -455,6 +552,16 @@ const Styles = () => (
 .rv-choix [aria-checked=true]{box-shadow:0 0 0 4px #ffe27a}
 .rv-dit{position:absolute;z-index:3;left:50%;bottom:calc(190px + env(safe-area-inset-bottom));translate:-50%;margin:0;width:max-content;max-width:min(440px,88%);background:#fff;color:#111;border:3px solid #111;border-radius:22px;padding:12px 20px 10px;font:400 28px/1.1 var(--pm-bd),sans-serif;text-align:center;text-wrap:balance;animation:rv-pop .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes rv-pop{from{transform:scale(.4);opacity:0}}
+.rv-dit.long{font-size:22px}
+.rv[data-reveil=fin] .rv-dit{bottom:calc(330px + env(safe-area-inset-bottom))}
+.rv-attend{position:absolute;z-index:3;right:0;top:8px;border-radius:50%;box-shadow:0 0 0 3px #ffe27a}
+.rv-bas .rv-mot{padding:8px 16px;border-radius:18px;background:#ffe27a;color:#1c1026;font-weight:800;font-size:16px}
+.rv-titre.ami h2{margin:0 44px;font-size:26px;line-height:1.15;text-wrap:balance}
+.rv-ecrire .lv-tuile canvas,.rv-ecrire .lv-tuile img{bottom:4%}
+.rv-barre{align-self:stretch}
+.rv-carte q{flex-basis:100%;quotes:none;font:400 24px/1.15 var(--pm-bd),sans-serif;overflow-wrap:anywhere}
+.rv-carte .pm-vocal small,.rv-carte .pm-vocal span{color:inherit}
+.lv-carte .rv-petite{flex-basis:100%;font-size:15px}
 .rv-plein,.rv-eclat,.rv-brume,.rv-projos{inset:0}.rv-eclat{background:#fff}
 .rv-brume{background:radial-gradient(#0000 30%,#0c1508e6);opacity:0}
 .rv-lampe{inset:-25%;background:radial-gradient(circle at 50% 42%,#ffdc9a30,#0000 18%,#05040bdb 44%);animation:rv-lampe 3.2s ease-in-out infinite alternate}

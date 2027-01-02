@@ -10,7 +10,10 @@ import { PRIX_MINI_CENTIMES, RIRE_MINI, ROLES_MINI, SUPER_MINI, TRIO, costume, c
 import type { CreePublic } from "@/lib/direct/mini-crees";
 import { decorDe } from "@/lib/direct/mini-decors";
 import { enCredits, enEuros } from "@/lib/direct/mini-film";
+import { AU_REVEIL } from "@/lib/direct/mini-reveil";
 import { EcranMini, Trace } from "./ecrans";
+import { Tete } from "./messagerie";
+import { ouvrirLeSon } from "./reveil/bruits";
 import { FeuilleEnBas, PleineScene } from "./pleine";
 import { EnVitrine, enVente, type Rappel } from "./[jeton]/creer";
 
@@ -260,8 +263,9 @@ export function Immeuble({ c, miens, catalogue, credits, neuf, rappel, nav, feui
 const PIECES_CREEES = ["/mini/mondes/tokyo.jpg", "/mini/mondes/plage.jpg", "/mini/mondes/lune.jpg", "/mini/mondes/toit.jpg", "/mini/mondes/espace.jpg", "/mini/decors/showman.jpg"];
 
 /** 🔍 De près : il est chez lui, ou l'on voit ce qu'on aurait. */
-export function DePres({ c, depart, clip, attente, erreur, retour, changer, partout, scene, avoir, autrement, essayer }: { c: CarnetPublic; depart: RoleMini; /** d'où il grandit */ clip: string; attente: string; erreur: string; retour: () => void; /** celui d'à côté */ changer: (r: RoleMini) => void; partout: (r: RoleMini) => void; scene: (r: RoleMini) => void; avoir: (r: RoleMini, f: Facon) => void; /** les façons gratuites */ autrement: (r: RoleMini) => void; essayer: (r: RoleMini) => void }) {
+export function DePres({ c, depart, clip, attente, erreur, retour, changer, partout, scene, avoir, autrement, essayer, pouvoir, reveiller }: { c: CarnetPublic; depart: RoleMini; /** d'où il grandit */ clip: string; attente: string; erreur: string; retour: () => void; /** celui d'à côté */ changer: (r: RoleMini) => void; partout: (r: RoleMini) => void; scene: (r: RoleMini) => void; avoir: (r: RoleMini, f: Facon) => void; /** les façons gratuites */ autrement: (r: RoleMini) => void; essayer: (r: RoleMini) => void; /** ⏰ ce qu'il fait au réveil (`reveil/`), pour voir ; et réveiller un ami avec lui */ pouvoir: (r: RoleMini) => void; reveiller: (r: RoleMini, ami: string) => void }) {
   const [r, setR] = useState(depart);
+  const [aQui, setAQui] = useState(false);
   const outils = useRef<HTMLHeadingElement | null>(null);
   const tous = etages(c).flatMap((e) => e.roles);
   const aller = (pas: 1 | -1) => {
@@ -285,6 +289,20 @@ export function DePres({ c, depart, clip, attente, erreur, retour, changer, part
       {f.mot}
     </button>
   );
+  if (aQui)
+    return (
+      <EcranMini retour={() => setAQui(false)}>
+        <h1>Réveiller qui ?</h1>
+        <div className="pm-amis" style={{ marginTop: 22 }}>
+          {c.amis.map((a) => (
+            <button key={a.id} type="button" onClick={() => reveiller(r, a.id)} data-reveiller-cet-ami={a.id}>
+              <Tete image={a.montre?.image} nom={a.prenom} taille={60} />
+              <span>{a.prenom}</span>
+            </button>
+          ))}
+        </div>
+      </EcranMini>
+    );
   return (
     <div className="pm-de-pres" style={{ "--clip": clip || "inset(0)" } as CSSProperties} data-de-pres={r}>
       <style href="pm-collection" precedence="default">
@@ -310,6 +328,22 @@ export function DePres({ c, depart, clip, attente, erreur, retour, changer, part
           )}
           {fleche(1)}
         </div>
+        <div className="pm-au-reveil" data-pouvoir-au-reveil={r}>
+          <p>
+            <small>Son pouvoir au réveil</small>
+            {AU_REVEIL[r].p[0].toUpperCase() + AU_REVEIL[r].p.slice(1)}.
+          </p>
+          <div>
+            <button type="button" onClick={() => (ouvrirLeSon(), pouvoir(r))} data-essayer-au-reveil>
+              Essayer
+            </button>
+            {o && !essai && c.amis.length ? (
+              <button type="button" onClick={() => (c.amis.length === 1 ? reveiller(r, c.amis[0].id) : setAQui(true))} data-reveiller-avec-lui>
+                Réveiller {c.amis.length === 1 ? c.amis[0].prenom : "un ami"}
+              </button>
+            ) : null}
+          </div>
+        </div>
         {o ? (
           <button type="button" className="pm-cr-btn verre" onClick={() => scene(r)} data-scene-avec-lui>
             Créer une scène avec lui
@@ -329,6 +363,11 @@ export function DePres({ c, depart, clip, attente, erreur, retour, changer, part
 }
 
 const STYLES = `
+.pm-au-reveil{width:100%;padding:12px 14px;border-radius:22px;background:#1d1229c9;border:1px solid #ffffff2e;text-align:center}
+.pm .pm-au-reveil p{margin:0;font-size:17px;font-weight:800;line-height:1.25;text-wrap:balance}
+.pm .pm-au-reveil small{display:block;margin:0;font-size:14px;font-weight:700;color:#ffe27a}
+.pm-au-reveil div{display:flex;gap:8px;margin-top:9px}
+.pm-au-reveil button{flex:1;min-height:44px;border-radius:99px;border:0;background:#ffffff24;color:#fff;font:800 16px var(--pm-texte),sans-serif;cursor:pointer}
 .pm-troupe{height:46px;border-radius:99px;padding:0 6px;display:flex;align-items:center;flex:none;cursor:pointer;color:#fff}
 .pm-troupe .pm-rond{width:34px;height:34px;border:2px solid #ffe6a8;background:linear-gradient(#6d3f8c,#b0567f);margin-right:-12px}
 .pm-troupe .plus{position:relative;width:28px;height:28px;border-radius:50%;background:#ffe27a;color:#1c1026;display:grid;place-items:center;margin-left:4px;box-shadow:0 0 0 2px #1d1229}.pm-troupe .plus svg{stroke-width:3.2}

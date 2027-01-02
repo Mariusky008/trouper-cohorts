@@ -184,6 +184,8 @@ export function usePieces(o: {
   fichiers: DroitFichiers;
   /** (il faut un Mini-moi) */
   jouer: boolean;
+  /** tout en haut du « + » */
+  avant?: Tiroir[];
   plus?: Tiroir[];
   envoyer: (piece: Record<string, unknown>) => Promise<boolean>;
   ouDeposer: (type: string) => Promise<Depot | null>;
@@ -367,6 +369,7 @@ export function usePieces(o: {
   };
 
   const tiroir: Tiroir[] = [
+    ...(o.avant ?? []),
     ...(o.fichiers === "oui" ? [{ cle: "photo", nom: "Photo, vidéo", trace: "image", fichier: (f: File) => void choisir(f) } as const] : o.fichiers === "age" ? [{ cle: "photo", nom: "Photo, vidéo", trace: "image", faire: () => setOuvert({ quoi: "age" }) } as const] : []),
     ...(o.jouer && o.moi ? [{ cle: "scene", nom: "Un dialogue à deux", trace: "avec", faire: () => setOuvert({ quoi: "ecrire" }) } as const] : []),
     ...(o.plus ?? []),

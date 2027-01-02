@@ -348,10 +348,13 @@ async function rest(req, res, url, table) {
     return repondre(res, 200, touchees.map((r) => projeter(r, select)));
   }
   if (req.method === "DELETE") {
+    const partent = lignes(table).filter(garder);
     tables.set(
       table,
       lignes(table).filter((r) => !garder(r)),
     );
+    // (`.delete().select()` : ce qui vient de partir)
+    if (/return=representation/.test(req.headers.prefer ?? "")) return repondre(res, 200, partent);
     return repondre(res, 204, undefined);
   }
   return repondre(res, 405, { message: "méthode" });

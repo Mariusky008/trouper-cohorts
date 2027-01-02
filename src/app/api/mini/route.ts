@@ -22,6 +22,7 @@
  * {ami}, à un ami sans compte {id}, ou par lui {lettre, cle} ; `signaler-ami` {ami}.
  * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role, sur?} (🌟 `sur` : le message, pour un pouvoir du Super Mini-moi) ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
  * (🎙️ `mini-live-serveur.ts`) `live` {ami, faire, message?, secondes?} : `faire` est `proposer`, `accepter`, `refuser`, `annuler` ou `finir`.
+ * (⏰ `mini-reveil-serveur.ts`) `reveil` {ami, envoi: {role, mot ou donnees}} (`retirer-piece` : il change d'avis) ; `mes-reveils` : il sonne, les mots s'ouvrent ; `dire-reveil` {ami, message, quoi} ; `regler-reveil` {quand} (0 : arrêté).
  * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
  * toutes rendent `garde`, son coin.
  * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `youtubeurs` (ceux qu’on propose), `trouver-youtubeur` {lien}, `mes-youtubeurs` {ids} (les siens, trois au plus) ; `video-refusee` {video} (YouTube ne la lit pas ici) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
@@ -51,6 +52,7 @@ import { attentionDansLaLettre, attentionParLAmi, vivreDansLaLettre, offrirSonMi
 import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver } from "@/lib/direct/mini-compte-serveur";
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { envoyerAttention, vivreAttention } from "@/lib/direct/mini-attentions-serveur";
+import { direMonReveil, laisserUnReveil, noterMonReveil, ouvrirMesReveils } from "@/lib/direct/mini-reveil-serveur";
 import { faireLive } from "@/lib/direct/mini-live-serveur";
 import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
 import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
@@ -305,6 +307,17 @@ export async function POST(request: Request) {
     } else if (action === "live") {
       const r = await faireLive(supabase, c, p?.ami, { faire: p?.faire, message: p?.message, secondes: p?.secondes });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "reveil") {
+      const r = await laisserUnReveil(supabase, c, p?.ami, p?.envoi);
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "mes-reveils") {
+      return NextResponse.json({ ok: true, mots: (await Promise.all([ouvrirMesReveils(supabase, c), noterMonReveil(supabase, c, 0)]))[0] });
+    } else if (action === "regler-reveil") {
+      await noterMonReveil(supabase, c, p?.quand);
+      return NextResponse.json({ ok: true });
+    } else if (action === "dire-reveil") {
+      await direMonReveil(supabase, c, p?.ami, p?.message, p?.quoi === "encore" ? "encore" : "debout");
+      return NextResponse.json({ ok: true });
     } else if (action === "vivre-attention") {
       const r = await vivreAttention(supabase, c, p?.ami, p?.message, p?.oui);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });

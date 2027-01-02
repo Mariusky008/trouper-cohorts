@@ -52,7 +52,7 @@ function vueDuDepart(depart = ""): Vue {
   return depart && !depart.startsWith("neuf-") ? { quoi: "mini", id: depart } : { quoi: "collection" };
 }
 /** 🏙️ Ce que `petit.tsx` fait pour l'immeuble : acheter, montrer partout, créer une scène. `devant` : il s'en souvient, pour y revenir. */
-export type Chez = { attente: string; erreur: string; devant: (r: RoleMini | "") => void; partout: (r: RoleMini) => void; scene: (r: RoleMini) => void; avoir: (r: RoleMini, f: Facon) => void; autrement: (r: RoleMini) => void; essayer: (r: RoleMini) => void };
+export type Chez = { attente: string; erreur: string; devant: (r: RoleMini | "") => void; partout: (r: RoleMini) => void; scene: (r: RoleMini) => void; avoir: (r: RoleMini, f: Facon) => void; autrement: (r: RoleMini) => void; essayer: (r: RoleMini) => void; pouvoir: (r: RoleMini) => void; reveiller: (r: RoleMini, ami: string) => void };
 
 export function OngletMinis({ c, chez, jeton, moi, nav, amis, depart, envoyer, rappel, boutique, feuille }: { c: CarnetPublic; chez: Chez; jeton: string; moi: SurScene; nav: ReactNode; amis: AmiPublic[]; /** celui qu'une notification, ou une conversation, montre ; `creer` : il revient d'acheter ses crédits */ depart?: string; /** 💬 il part dans cette conversation */ envoyer: (ami: string, id: string) => void; /** ce qui l'attend : un cadenas, un Mini-moi à ouvrir… */ rappel?: Rappel | null; /** 🪙 ses crédits ouvrent la boutique */ boutique?: () => void; /** la boutique, ouverte par-dessus */ feuille?: ReactNode }) {
   const [tout, setTout] = useState<CataloguePublic | null>(null);
@@ -119,7 +119,7 @@ export function OngletMinis({ c, chez, jeton, moi, nav, amis, depart, envoyer, r
   );
   if (vue.quoi === "role") {
     const { role } = vue;
-    return <DePres c={c} depart={role} clip={clip} attente={attente || chez.attente} erreur={erreur || chez.erreur} retour={aLaCollection} changer={chez.devant} partout={chez.partout} scene={chez.scene} avoir={chez.avoir} autrement={chez.autrement} essayer={chez.essayer} />;
+    return <DePres c={c} depart={role} clip={clip} attente={attente || chez.attente} erreur={erreur || chez.erreur} retour={aLaCollection} changer={chez.devant} partout={chez.partout} scene={chez.scene} avoir={chez.avoir} autrement={chez.autrement} essayer={chez.essayer} pouvoir={chez.pouvoir} reveiller={chez.reveiller} />;
   }
   if (vue.quoi === "collection" && !enAvoir)
     return (
