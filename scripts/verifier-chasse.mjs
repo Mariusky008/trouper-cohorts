@@ -73,5 +73,84 @@ vrai(R.rappels([s({ taupe: "Léa" })], "Léa", ["Léa", "Tom"])[0].startsWith("L
 vrai(R.rappels([s()], "Léa", ["Léa", "Zoé"]).length === 0 && R.rappels([], "Léa", ["Léa", "Kilian"]).length === 0, "rien à dire d'un inconnu");
 vrai(!/exemple/i.test(["essai.tsx", "film.tsx", "moteur.ts"].map((n) => readFileSync(new URL(`../src/app/essai-chasse/${n}`, import.meta.url), "utf8")).join("")), "jamais « exemple » à l'écran");
 
+// ─── jouer seul : la ville dessinée, et des parties entières jouées par les Mini-moi, montre accélérée ───
+{
+  const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { pathToFileURL } = await import("node:url");
+  const la = mkdtempSync(join(tmpdir(), "chasse-"));
+  for (const f of ["lib/direct/chasse", "lib/direct/chasse-ville", "app/essai-chasse/moteur", "app/essai-chasse/secret", "app/essai-chasse/seul", "app/essai-live/liaison"]) {
+    const js = ts.transpileModule(readFileSync(new URL(`../src/${f}.ts`, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+    writeFileSync(join(la, `${f.split("/").pop()}.mjs`), js.replace(/from "([^"]+)"/g, (_, x) => `from "./${x.split("/").pop()}.mjs"`));
+  }
+  const de = (n) => import(pathToFileURL(join(la, `${n}.mjs`)).href);
+  let T = 0;
+  let n = 0;
+  const file = new Map();
+  const poser = (x) => (file.set(++n, x), n);
+  globalThis.window = { setTimeout: (f, ms = 0) => poser({ f, a: T + ms }), setInterval: (f, ms) => poser({ f, a: T + ms, ms }), clearInterval: (i) => file.delete(i), clearTimeout: (i) => file.delete(i) };
+  globalThis.document = { hidden: false, addEventListener() {}, removeEventListener() {} };
+  const avance = (ms) => {
+    const fin = T + ms;
+    for (;;) {
+      let b = null;
+      for (const [i, x] of file) if (x.a <= fin && (!b || x.a < b[1].a)) b = [i, x];
+      if (!b) break;
+      T = Math.max(T, b[1].a);
+      if (b[1].ms) b[1].a += b[1].ms;
+      else file.delete(b[0]);
+      b[1].f();
+    }
+    T = fin;
+  };
+  const V = await de("chasse-ville");
+  const { Seul } = await de("seul");
+  const loin = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  let arrive = true;
+  for (let i = 0; i < 300; i++) {
+    const a = V.dansLaRue({ x: (Math.random() - 0.5) * 520, y: (Math.random() - 0.5) * 520 });
+    const b = V.dansLaRue({ x: (Math.random() - 0.5) * 520, y: (Math.random() - 0.5) * 520 });
+    const ch = V.chemin(a, b);
+    const p = V.enLieu(ch.lieux.at(-1) ?? a);
+    if (loin(p, V.enLieu(b)) > 0.01 || ch.long < loin(V.enLieu(a), V.enLieu(b)) - 0.01) arrive = false;
+  }
+  vrai(arrive, "dans la ville, on arrive toujours où l'on a touché, par les rues");
+  const i = V.surImage({ x: 120, y: -80 });
+  vrai(loin(V.depuisImage(i.u, i.v), { x: 120, y: -80 }) < 0.01, "toucher l'image donne le bon endroit de la ville");
+  const bilan = {};
+  for (const role of ["proie", "taupe", "chasseur"]) {
+    let gagne = 0;
+    for (let k = 0; k < 12; k++) {
+      file.clear();
+      const s = new Seul("jean", {}, role);
+      avance(100);
+      const p = s.moi;
+      if (p.role !== role) rates++;
+      let dernier = -99;
+      for (let j = 0; !p.issue && j < 2200; j++) {
+        s.pas(0.5);
+        avance(100);
+        const t = p.temps();
+        const m = s.monCorps;
+        if (t - dernier < 10) continue;
+        dernier = t;
+        if (role === "proie") {
+          const d = p.coeur || R.villeAllumee(t) ? [...p.autres.values()] : t < R.AVANCE ? [{ x: 0, y: 0 }] : [];
+          if (!m.suite.length || p.coeur || Math.hypot(m.lieu.x, m.lieu.y) > R.rayonA(t + 50) - 6) m.aller(V.fuir(m.lieu, d, R.rayonA(t + 60), Math.random));
+        } else if (!m.suite.length || (role === "chasseur" && p.vueProie)) m.aller(role === "chasseur" && p.vueProie ? V.dansLaRue(p.vueProie) : V.versLe(null, R.rayonA(t), Math.random));
+        if (p.pres) p.attraper();
+      }
+      avance(900);
+      if (!p.issue || p.bilans.size !== 4) rates++;
+      if ((p.issue?.issue === "temps") === (role !== "chasseur")) gagne++;
+      s.fermer();
+    }
+    bilan[role] = gagne;
+  }
+  rmSync(la, { recursive: true, force: true });
+  vrai(Object.values(bilan).every((g) => g <= 11) && Object.values(bilan).some((g) => g > 0), `seul, 36 parties finies sans accroc ; gagnées sur 12 : proie ${bilan.proie}, taupe ${bilan.taupe}, chasseur ${bilan.chasseur}`);
+}
+
 console.log(rates ? `\n${rates} raté(s)` : "\nTout est bon.");
 process.exit(rates ? 1 : 0);

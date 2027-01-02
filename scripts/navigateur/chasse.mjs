@@ -38,6 +38,10 @@ try {
     p.on("pageerror", (x) => erreurs.push(String(x)));
     p.setDefaultTimeout(20_000);
     await p.goto(lien, { waitUntil: "domcontentloaded" });
+    if (!i) {
+      await p.waitForFunction(() => Object.keys(document.querySelector("[data-amis]") ?? {}).some((k) => k.startsWith("__reactProps")));
+      await p.click("[data-amis]");
+    }
     // (la page répond seulement une fois React réveillé)
     await p.waitForFunction(() => Object.keys(document.querySelector("#prenom") ?? {}).some((k) => k.startsWith("__reactProps")));
     await p.fill("#prenom", nom);
@@ -51,6 +55,7 @@ try {
     pages.push(p);
   }
   const chef = pages[0];
+  await chef.waitForSelector("li >> nth=3");
   await chef.waitForSelector("[data-lancer]:not([disabled])");
   vrai((await chef.locator("li").count()) === 4 && !(await pages[1].locator("[data-lancer]").count()), "ils sont quatre, et seul celui qui a invité peut lancer");
   await chef.screenshot({ path: `${D}/chasse-${CAS}-salle.png` });

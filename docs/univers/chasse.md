@@ -40,10 +40,27 @@ La précision du GPS entre des immeubles ; les accords demandés par l'iPhone (m
 micro est ouvert ; la batterie ; l'envoi du film sur iPhone. **Écran verrouillé, la page ne reçoit plus la position** : elle garde l'écran
 allumé quand le téléphone le permet, et le dit.
 
-## 4. Avant d'en faire une fonction
+## 4. Jouer seul, sans sortir (2 janvier 2027)
+
+Son retour : « je n'ai pas 3 amis qui seraient prêts à jouer ». « Jouer seul, maintenant » : une ville vue du ciel, on touche une rue, son
+Mini-moi y va. Trois Mini-moi tenus par le jeu prennent les autres places. Ni micro, ni GPS, ni réseau, 0 $.
+
+- **Les mêmes règles, le même moteur** : chaque Mini-moi est une vraie `Partie` (`seul.ts`) et ne sait que ce que son écran lui montre. Il
+  cherche là où la ville a montré la proie, croit ou non ce qu'on lui dit, accuse après deux mensonges pris sur le fait.
+- Une seconde vaut cinq secondes de partie (`VITESSE`) : trois minutes en tout. L'écran compte le temps de la personne.
+- On ne parle pas, on écrit : « La proie est au nord ! ». La taupe peut aussi parler tout bas à la proie. (jamais de voix de synthèse)
+- À moins de 45 m, on se voit, comme dans la rue. Un rôle après l'autre : proie, chasseur, taupe.
+- La ville : `chasse-ville.ts` (huit avenues, quatre rues en cercle, la caméra de l'image). L'image vient de Blender
+  (`/mnt/project-files/chasse/blender/ville.py`, format carré).
+- Les cinq Mini-moi (Aurélia, Kilian, Élodie, Fabiano, Jean Philippe) servent aussi à la partie entre amis.
+
+## 5. Avant d'en faire une fonction
 
 18 ans et plus avec des inconnus (15-17 ans : entre amis seulement), un avis juridique, signaler et bloquer, l'accord de chacun pour être
 regardé et écouté (un seul refus : la partie n'est pas diffusée), des canaux privés. La partie à douze du samedi et « Regarder une partie » ne sont
 que dans la maquette.
 
 Vérifier : `node scripts/verifier-chasse.mjs`, et à l'écran `node scripts/navigateur/chasse.mjs faux` puis `juste` (quatre téléphones simulés).
+
+Après une mise en ligne : `node scripts/verifier-classes-en-ligne.mjs https://www.clikme.fr/essai-chasse src/app/essai-chasse` (le 2 janvier
+2027, la page est partie sans ses couleurs : `scripts/styles-toujours-frais.cjs`).

@@ -24,21 +24,22 @@ type Mot =
   | { t: "pris" }
   | { t: "phrase"; texte: string }
   | { t: "voix"; id: string; son: string; bas: boolean }
+  | { t: "dit"; texte: string; bas: boolean; cap?: number }
   | { t: "accuse"; qui: string }
   | { t: "verdict"; qui: string; par: string; juste: boolean }
   | { t: "fin"; issue: Issue; s: number; par?: string }
   | { t: "bilan"; trace: Pas[]; faits: Fait[]; taupe: string | null }
   | { t: "film"; id: string; son: string };
-type Recu = { de: string } & ({ k: "la"; prenom: string; perso: string; cle: JsonWebKey; gps: boolean; cache: boolean; joue: boolean } | { k: "p"; p: Paquet });
+export type Recu = { de: string } & ({ k: "la"; prenom: string; perso: string; cle: JsonWebKey; gps: boolean; cache: boolean; joue: boolean } | { k: "p"; p: Paquet } | { k: "seul"; a: string[]; m: Mot });
 export type Vue = Lieu & { le: number; cause: Cause };
 type Garde = { id: string; cle: { publique: JsonWebKey; gardee: JsonWebKey }; prenom: string; perso: string; chef: boolean; jeu: Jeu | null; trace: Pas[]; faits: Fait[]; accusation: Partie["accusation"]; phrases: Partie["phrases"] };
 export type Nouvelle = { id: number; le: number; texte: string; qui?: string; grave?: boolean };
 
 const CLE_SOUVENIRS = "clikme-chasse";
 const nomGarde = (code: string) => `clikme-chasse-${code}`;
-export const souvenirs = (): Souvenir[] => {
+export const souvenirs = (cle = CLE_SOUVENIRS): Souvenir[] => {
   try {
-    const x = JSON.parse(localStorage.getItem(CLE_SOUVENIRS) ?? "[]") as unknown;
+    const x = JSON.parse(localStorage.getItem(cle) ?? "[]") as unknown;
     return Array.isArray(x) ? (x as Souvenir[]) : [];
   } catch {
     return [];
@@ -54,10 +55,26 @@ export const lireGarde = (code: string): Garde | null => {
 export const enPleineChasse = (g: Garde | null): boolean => Boolean(g?.jeu && Date.now() - g.jeu.t0 < R.DUREE * 1000);
 export const PERDU_MS = 25_000;
 
+/** Ce qui entoure une partie : la vraie rue et le canal du direct, ou, quand on joue seul, une ville dessinée et une montre plus rapide. */
+export type Env = {
+  heure: () => number;
+  /** ce qu'on dit et ce qu'on entend, sans canal ni chiffrement : tous les joueurs sont dans cette page */
+  salle?: { dire: (m: Recu) => void; fermer: () => void };
+  /** la position sans GPS */
+  ou?: () => Lieu;
+  /** un Mini-moi tenu par le jeu : ni vibration, ni son, ni souvenir */
+  discret?: boolean;
+  cadence?: number;
+  souvenirs?: string;
+};
+const RUE: Env = { heure: () => Date.now() };
+/** Le centre de la ville dessinée : il ne désigne aucun lieu. */
+const NULLE_PART = { lat: 0, lng: 0 };
+
 export class Partie {
   version = 0;
   /** l'heure du dernier changement : les écrans comptent à partir d'elle */
-  la = Date.now();
+  la = 0;
   presents = new Map<string, Present>();
   jeu: Jeu | null = null;
   ici: (Pas & { le: number }) | null = null;
@@ -70,6 +87,8 @@ export class Partie {
   coeur = false;
   phrases: (Lieu & { texte: string; lue: string[] })[] = [];
   nouvelles: Nouvelle[] = [];
+  /** ce que chacun vient d'écrire */
+  bulles = new Map<string, { texte: string; bas: boolean; cap?: number; le: number }>();
   parle: { qui: string; bas: boolean } | null = null;
   accusation: { par: string; qui: string; le: number; juste?: boolean } | null = null;
   eteintsJusque = 0;
@@ -96,8 +115,9 @@ export class Partie {
   private numero = 0;
   private memorise = false;
 
-  private constructor(readonly code: string, readonly moi: Joueur, private cle: Cle, readonly chef: boolean, readonly ctx: AudioContext) {
+  private constructor(readonly code: string, readonly moi: Joueur, private cle: Cle, readonly chef: boolean, readonly ctx: AudioContext, readonly env: Env = RUE) {
     this.coffre = new Coffre(moi.id, cle);
+    this.la = env.heure();
   }
 
   static async entrer(code: string, qui: { prenom: string; perso: string }, chef: boolean, ctx: AudioContext): Promise<Partie> {
@@ -122,6 +142,23 @@ export class Partie {
     return p;
   }
 
+  /** Jouer seul : les parties de chacun tournent dans cette page, et se parlent par `env.salle`. */
+  static seul(qui: { prenom: string; perso: string }, chef: boolean, ctx: AudioContext, env: Env): Partie {
+    const vide: JsonWebKey = {};
+    return new Partie("seul", { id: crypto.randomUUID(), ...qui, cle: vide }, { publique: vide, privee: null as unknown as CryptoKey, gardee: vide }, chef, ctx, env);
+  }
+  /** (une fois tout le monde dans la salle) */
+  commencer() {
+    this.relie = true;
+    this.suivre();
+    this.presence();
+    this.minuteurs = [window.setInterval(() => this.presence(), 1200), window.setInterval(() => this.battre(), this.env.cadence ?? 500)];
+  }
+  ecouter = (m: Recu) => void this.recevoir(m);
+  private vibrer(m: number | number[]) {
+    if (!this.env.discret) navigator.vibrate?.(m);
+  }
+
   abonner = (f: () => void) => {
     this.ecoutent.add(f);
     return () => void this.ecoutent.delete(f);
@@ -129,10 +166,11 @@ export class Partie {
   lireVersion = () => this.version;
   private dit() {
     this.version++;
-    this.la = Date.now();
+    this.la = this.env.heure();
     this.ecoutent.forEach((f) => f());
   }
   private garder() {
+    if (this.env.salle) return;
     const { id, prenom, perso } = this.moi;
     const g: Garde = { id, prenom, perso, chef: this.chef, cle: { publique: this.cle.publique, gardee: this.cle.gardee }, ...(this.issue ? { jeu: null, trace: [], faits: [], accusation: null, phrases: [] } : { jeu: this.jeu, trace: this.trace, faits: this.faits, accusation: this.accusation, phrases: this.phrases }) };
     try {
@@ -142,12 +180,12 @@ export class Partie {
     }
   }
   private annoncer(texte: string, qui?: string, grave = false) {
-    this.nouvelles = [...this.nouvelles.slice(-3), { id: ++this.numero, le: Date.now(), texte, qui, grave }];
-    if (grave) navigator.vibrate?.([80, 60, 160]);
+    this.nouvelles = [...this.nouvelles.slice(-3), { id: ++this.numero, le: this.env.heure(), texte, qui, grave }];
+    if (grave) this.vibrer([80, 60, 160]);
   }
 
   // ─── qui je suis dans cette partie ───
-  temps = () => (this.jeu ? Math.max(0, (Date.now() - this.jeu.t0) / 1000) : 0);
+  temps = () => (this.jeu ? Math.max(0, (this.env.heure() - this.jeu.t0) / 1000) : 0);
   get role(): "proie" | "taupe" | "chasseur" | null {
     if (!this.jeu) return null;
     return this.jeu.proie === this.moi.id ? "proie" : this.jeu.taupe === this.moi.id ? "taupe" : "chasseur";
@@ -168,10 +206,11 @@ export class Partie {
   private presence = () => {
     // (la partie finie, on ne compte plus parmi ceux qui attendent la suivante)
     if (this.finie || this.issue) return;
-    this.canal?.dire({ de: this.moi.id, k: "la", prenom: this.moi.prenom, perso: this.moi.perso, cle: this.cle.publique, gps: Boolean(this.brute && this.brute.coords.accuracy <= 50), cache: document.hidden, joue: Boolean(this.jeu) });
+    (this.env.salle ?? this.canal)?.dire({ de: this.moi.id, k: "la", prenom: this.moi.prenom, perso: this.moi.perso, cle: this.cle.publique, gps: Boolean(this.brute && this.brute.coords.accuracy <= 50), cache: !this.env.discret && document.hidden, joue: Boolean(this.jeu) });
   };
   private async envoyer(m: Mot, a: readonly (string | null | undefined)[]) {
     const pour = a.flatMap((id) => (id && id !== this.moi.id ? (this.joueur(id) ?? this.presents.get(id) ?? []) : []));
+    if (this.env.salle) return this.env.salle.dire({ de: this.moi.id, k: "seul", a: pour.map((j) => j.id), m });
     if (pour.length) this.canal?.dire({ de: this.moi.id, k: "p", p: await this.coffre.fermer(m, pour) });
   }
   private tous = () => this.jeu?.joueurs.map((j) => j.id) ?? [];
@@ -180,11 +219,15 @@ export class Partie {
     if (r.k === "la") {
       const nouveau = !this.presents.has(r.de);
       const connu = this.joueur(r.de);
-      this.presents.set(r.de, { id: r.de, prenom: String(r.prenom).slice(0, 16), perso: r.perso, cle: connu?.cle ?? r.cle, gps: r.gps, cache: r.cache, vu: Date.now() });
+      this.presents.set(r.de, { id: r.de, prenom: String(r.prenom).slice(0, 16), perso: r.perso, cle: connu?.cle ?? r.cle, gps: r.gps, cache: r.cache, vu: this.env.heure() });
       if (nouveau) this.presence();
       // (il a rechargé sa page, ou le départ s'est perdu : celui qui a lancé le redit)
       if (!r.joue && connu && this.secrets && !this.issue) await this.direDepart(connu.id);
       return this.dit();
+    }
+    if (r.k === "seul") {
+      if (this.env.salle && r.a.includes(this.moi.id)) this.entendre(r.m, r.de);
+      return;
     }
     const cle = this.joueur(r.de)?.cle ?? this.presents.get(r.de)?.cle;
     if (!cle) return;
@@ -195,7 +238,7 @@ export class Partie {
   private entendre(m: Mot, de: string) {
     if (m.t === "debut") {
       if (this.jeu || !m.joueurs.some((j) => j.id === this.moi.id)) return;
-      this.demarrer({ ...m, t0: Date.now() - m.ecoule * 1000 });
+      this.demarrer({ ...m, t0: this.env.heure() - m.ecoule * 1000 });
       return;
     }
     const jeu = this.jeu;
@@ -210,16 +253,16 @@ export class Partie {
     else if (m.t === "fin") {
       if (m.issue === "arret" || deLaProie) this.finir(m);
     } else if (this.issue) return;
-    else if (m.t === "pos") this.autres.set(de, { x: m.x, y: m.y, court: m.court, le: Date.now() });
+    else if (m.t === "pos") this.autres.set(de, { x: m.x, y: m.y, court: m.court, le: this.env.heure() });
     else if (m.t === "vue" && deLaProie) {
-      const neuve = !this.vueProie || Date.now() - this.vueProie.le > 8000 || this.vueProie.cause !== m.cause;
-      this.vueProie = { x: m.x, y: m.y, cause: m.cause, le: Date.now() };
+      const neuve = !this.vueProie || this.env.heure() - this.vueProie.le > 8000 || this.vueProie.cause !== m.cause;
+      this.vueProie = { x: m.x, y: m.y, cause: m.cause, le: this.env.heure() };
       if (neuve) {
         const n = this.nom(de);
-        this.annoncer({ ville: `La ville s’allume. ${n} apparaît.`, court: `${n} court !`, dehors: `${n} est hors du terrain.`, immobile: `${n} ne bouge plus.`, taupe: `La ville montre ${n} pendant une minute.` }[m.cause], de, true);
+        this.annoncer({ ville: `La ville s’allume. ${n} apparaît.`, court: `${n} court !`, dehors: `${n} est hors du terrain.`, immobile: `${n} ne bouge plus.`, taupe: `La ville montre ${n} un long moment.` }[m.cause], de, true);
       }
     } else if (m.t === "pres" && deLaProie) {
-      if (m.oui && !this.pres) navigator.vibrate?.(200);
+      if (m.oui && !this.pres) this.vibrer(200);
       this.pres = m.oui;
     } else if (m.t === "pris" && this.role === "proie") this.verifierPrise(de);
     else if (m.t === "phrase" && deLaProie) this.annoncer(`Par terre, ${this.nom(de)} t’a laissé : « ${m.texte} »`, de, true);
@@ -229,6 +272,9 @@ export class Partie {
       this.voix.set(m.id, deB64(m.son));
       this.file.push({ id: m.id, qui: de, bas: m.bas });
       this.dire();
+    } else if (m.t === "dit") {
+      if (!m.bas && (this.eteints || this.demasquee === de)) return;
+      this.bulles.set(de, { texte: m.texte, bas: m.bas, cap: m.cap, le: this.env.heure() });
     } else if (m.t === "accuse" && !this.accusation) {
       this.accusation = { par: de, qui: m.qui, le: s };
       this.annoncer(m.qui === this.moi.id ? `${this.nom(de)} t’accuse d’être la taupe !` : `${this.nom(de)} accuse ${this.nom(m.qui)} !`, de, true);
@@ -240,15 +286,18 @@ export class Partie {
 
   // ─── le départ ───
   private secrets: { taupe: string | null } | null = null;
-  lancer() {
+  /** `veut` : jouer seul, sans retomber deux fois de suite sur le même rôle. */
+  lancer(veut?: "proie" | "taupe" | "chasseur") {
     const g = this.brute;
     if (!this.chef || this.jeu || !g) return;
     const joueurs: Joueur[] = [this.moi, ...this.ceuxLa()].map(({ id, prenom, perso, cle }) => ({ id, prenom, perso, cle }));
     if (joueurs.length < R.JOUEURS_MIN || joueurs.length > R.JOUEURS_MAX) return;
-    const t = R.tirage(joueurs.map((j) => j.id), () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
+    const tirer = () => R.tirage(joueurs.map((j) => j.id), () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
+    let t = tirer();
+    for (let i = 0; veut && i < 200 && veut !== (t.proie === this.moi.id ? "proie" : t.taupe === this.moi.id ? "taupe" : "chasseur"); i++) t = tirer();
     this.secrets = { taupe: t.taupe };
     const sait = this.moi.id === t.proie || this.moi.id === t.taupe;
-    this.demarrer({ t0: Date.now(), centre: { lat: g.coords.latitude, lng: g.coords.longitude }, joueurs, proie: t.proie, yATaupe: Boolean(t.taupe), taupe: sait ? t.taupe : null });
+    this.demarrer({ t0: this.env.heure(), centre: this.env.ou ? NULLE_PART : { lat: g.coords.latitude, lng: g.coords.longitude }, joueurs, proie: t.proie, yATaupe: Boolean(t.taupe), taupe: sait ? t.taupe : null });
     joueurs.forEach((j) => void this.direDepart(j.id));
   }
   private async direDepart(a: string) {
@@ -257,12 +306,12 @@ export class Partie {
     const sait = a === j.proie || a === this.secrets.taupe;
     await this.envoyer({ t: "debut", ecoule: this.temps(), centre: j.centre, joueurs: j.joueurs, proie: j.proie, yATaupe: j.yATaupe, taupe: sait ? this.secrets.taupe : null }, [a]);
   }
-  ceuxLa = () => [...this.presents.values()].filter((p) => Date.now() - p.vu < 9000);
+  ceuxLa = () => [...this.presents.values()].filter((p) => this.env.heure() - p.vu < 9000);
   private demarrer(j: Jeu) {
     this.jeu = { t0: j.t0, centre: j.centre, joueurs: j.joueurs, proie: j.proie, yATaupe: j.yATaupe, taupe: j.taupe };
     this.trace = [];
     if (this.brute) this.placer(this.brute);
-    navigator.vibrate?.([60, 60, 200]);
+    this.vibrer([60, 60, 200]);
     this.garder();
     this.presence();
     this.dit();
@@ -270,6 +319,17 @@ export class Partie {
 
   // ─── où je suis ───
   private suivre() {
+    const ou = this.env.ou;
+    if (ou) {
+      const ici = () => {
+        const l = ou();
+        this.brute = { timestamp: this.env.heure(), coords: { latitude: l.y / 110_574, longitude: l.x / 111_320, accuracy: 5 } } as GeolocationPosition;
+        if (this.jeu && !this.issue) this.placer(this.brute);
+      };
+      ici();
+      this.minuteurs.push(window.setInterval(ici, 120));
+      return;
+    }
     if (!navigator.geolocation) {
       this.souciGps = "Ce téléphone ne donne pas sa position.";
       return;
@@ -295,7 +355,7 @@ export class Partie {
     if (!this.jeu || g.coords.accuracy > 80) return;
     const l = R.enMetres(this.jeu.centre, { lat: g.coords.latitude, lng: g.coords.longitude });
     const pas: Pas = { ...l, t: Math.round(this.temps() * 10) / 10, p: Math.round(g.coords.accuracy) };
-    this.ici = { ...pas, le: Date.now() };
+    this.ici = { ...pas, le: this.env.heure() };
     const d = this.trace.at(-1);
     if (!d || pas.t - d.t >= 2) this.trace.push(pas);
     if (this.trace.length % 5 === 0) this.garder();
@@ -308,7 +368,7 @@ export class Partie {
     const s = this.temps();
     if (s >= R.DUREE) return this.finir({ issue: "temps", s: R.DUREE }, true);
     const ici = this.ici;
-    const maintenant = Date.now();
+    const maintenant = this.env.heure();
     if (this.accusation && this.accusation.juste === undefined && s - this.accusation.le > 12) {
       this.annoncer("Le téléphone accusé ne répond pas. L’accusation est rendue.");
       this.accusation = null;
@@ -321,7 +381,7 @@ export class Partie {
         void this.envoyer({ t: "pos", x: ici.x, y: ici.y, court: jeCours }, this.tous());
       }
       const vu = jeCours ? "court" : null;
-      if (vu && !this.onMeVoit) navigator.vibrate?.(200);
+      if (vu && !this.onMeVoit) this.vibrer(200);
       this.onMeVoit = vu;
       return this.dit();
     }
@@ -331,7 +391,7 @@ export class Partie {
     const cause: Cause | null =
       s < this.montreJusque ? "taupe" : R.villeAllumee(s) ? "ville" : s < R.AVANCE ? null : jeCours ? "court" : this.dehorsDepuis !== null && s - this.dehorsDepuis > 15 ? "dehors" : R.immobile(this.trace, R.AVANCE) ? "immobile" : null;
     if (cause && cause !== this.onMeVoit) {
-      navigator.vibrate?.([80, 60, 160]);
+      this.vibrer([80, 60, 160]);
       if (cause === "court") this.faits.push({ t: Math.round(s), genre: "course", qui: this.moi.id });
     }
     this.onMeVoit = cause;
@@ -379,6 +439,14 @@ export class Partie {
     this.faits.push({ t: Math.round(this.temps()), genre: "voix", qui: this.moi.id, voix: id, ...(bas ? { bas } : {}) });
     void this.envoyer({ t: "voix", id, son: enB64(son), bas }, bas ? [this.jeu.proie, this.jeu.taupe] : this.chasseurs.map((j) => j.id));
   }
+  /** Écrire au lieu de parler. `cap` : la direction annoncée, que les Mini-moi du jeu comprennent. */
+  ecrire(texte: string, bas: boolean, cap?: number) {
+    if (!this.jeu || this.issue) return;
+    this.bulles.set(this.moi.id, { texte, bas, cap, le: this.env.heure() });
+    this.faits.push({ t: Math.round(this.temps()), genre: "dit", qui: this.moi.id, texte, ...(bas ? { bas } : {}) });
+    void this.envoyer({ t: "dit", texte, bas, cap }, bas ? [this.jeu.proie, this.jeu.taupe] : this.chasseurs.map((j) => j.id));
+    this.dit();
+  }
   accuser(qui: string) {
     if (!this.jeu || this.accusation || this.role === "proie" || this.eteints || qui === this.moi.id) return;
     this.accusation = { par: this.moi.id, qui, le: this.temps() };
@@ -398,7 +466,7 @@ export class Partie {
     if (v.par === this.moi.id) this.faits.push({ t: Math.round(s), genre: "accusation", qui: this.moi.id, texte: v.qui });
     if (v.juste) this.montreJusque = this.role === "proie" ? s + R.MONTREE : 0;
     else this.eteintsJusque = s + R.ETEINTS;
-    this.annoncer(v.juste ? `C’était ${this.nom(v.qui)}, la taupe !` : `Perdu : ${this.nom(v.qui)} disait vrai. Les chasseurs n’ont plus de téléphone pendant deux minutes.`, v.qui, true);
+    this.annoncer(v.juste ? `C’était ${this.nom(v.qui)}, la taupe !` : `Perdu : ${this.nom(v.qui)} disait vrai. Les téléphones des chasseurs s’éteignent un moment.`, v.qui, true);
     this.garder();
     this.dit();
   }
@@ -423,7 +491,7 @@ export class Partie {
     this.onMeVoit = null;
     this.file = [];
     this.arreterGps();
-    navigator.vibrate?.([200, 100, 200, 100, 400]);
+    this.vibrer([200, 100, 200, 100, 400]);
     if (dire) for (const ms of [0, 1500, 5000]) window.setTimeout(() => void this.envoyer({ t: "fin", issue: f.issue, s: f.s, par: f.par }, this.tous()), ms);
     this.garder();
     this.dit();
@@ -465,7 +533,7 @@ export class Partie {
       ...(a?.juste !== undefined ? { accuse: { par: this.nom(a.par), qui: this.nom(a.qui), juste: a.juste } } : {}),
     };
     try {
-      localStorage.setItem(CLE_SOUVENIRS, JSON.stringify([...souvenirs(), s].slice(-30)));
+      localStorage.setItem(this.env.souvenirs ?? CLE_SOUVENIRS, JSON.stringify([...souvenirs(this.env.souvenirs), s].slice(-30)));
     } catch {
       // (mémoire refusée : la prochaine partie ne se souviendra pas)
     }
@@ -479,7 +547,7 @@ export class Partie {
     this.autres.clear();
   }
   private arreterGps() {
-    if (this.suivi !== null) navigator.geolocation.clearWatch(this.suivi);
+    if (this.suivi !== null && !this.env.ou) navigator.geolocation.clearWatch(this.suivi);
     this.suivi = null;
   }
 

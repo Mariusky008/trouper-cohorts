@@ -8,7 +8,7 @@
 export type Lieu = { x: number; y: number };
 export type Pas = Lieu & { t: number; /** la précision annoncée par le GPS */ p?: number };
 export type Cause = "ville" | "court" | "dehors" | "immobile" | "taupe";
-export type Genre = "voix" | "phrase" | "accusation" | "course" | "fin";
+export type Genre = "voix" | "dit" | "phrase" | "accusation" | "course" | "fin";
 export type Fait = { t: number; genre: Genre; qui: string; texte?: string; /** le numéro de la voix enregistrée */ voix?: string; /** dit tout bas à l'autre camp */ bas?: boolean };
 export type Issue = "attrapee" | "temps" | "arret";
 
@@ -62,6 +62,17 @@ export function immobile(trace: readonly Pas[], depuis = 0): boolean {
   return trace.filter((p) => p.t >= debut.t).every((p) => ecart(p, fin) <= 25);
 }
 
+// ─── les Mini-moi de la Chasse ───
+export const PERSOS = [
+  { id: "aurelia", nom: "Aurélia" },
+  { id: "kilian", nom: "Kilian" },
+  { id: "elodie", nom: "Élodie" },
+  { id: "fabiano", nom: "Fabiano" },
+  { id: "jean", nom: "Jean Philippe" },
+] as const;
+export type Perso = (typeof PERSOS)[number]["id"];
+export const portraitDe = (perso: string): string => `/essai-chasse/${PERSOS.some((p) => p.id === perso) ? perso : "kilian"}.jpg`;
+
 /** Le tirage : une proie, et une taupe chez les chasseurs s'ils sont au moins trois (à deux, l'autre saurait tout de suite). */
 export function tirage(ids: readonly string[], hasard: () => number): { proie: string; taupe: string | null } {
   const reste = [...ids];
@@ -104,12 +115,15 @@ export const FILM_SORTIE = 4;
 const MARCHE = 7;
 /** Ce qu'on garde : d'abord ce que la taupe a dit, l'accusation, la phrase par terre, puis les autres voix et les courses. */
 export function moments(faits: readonly Fait[], taupe: string | null, dureeVoix: (id: string) => number, fin: number): { liste: Moment[]; total: number } {
-  const poids = (f: Fait) => (f.genre === "accusation" ? 0 : f.genre === "voix" && f.qui === taupe ? 1 : f.genre === "phrase" ? 2 : f.genre === "voix" ? 3 : 4);
+  const poids = (f: Fait) => (f.genre === "accusation" ? 0 : dite(f) && f.qui === taupe && !f.bas ? 1 : f.genre === "phrase" ? 2 : dite(f) ? 3 : 4);
   const pris: Fait[] = [];
+  const dite = (f: Fait) => f.genre === "voix" || f.genre === "dit";
   const par: Partial<Record<Genre, number>> = {};
   for (const f of faits.filter((x) => x.genre !== "fin" && x.t <= fin).sort((a, b) => poids(a) - poids(b) || a.t - b.t)) {
     const n = par[f.genre] ?? 0;
-    if (pris.length >= 5 || n >= (f.genre === "voix" ? 3 : 1)) continue;
+    if (pris.length >= 5 || n >= (dite(f) ? 2 : 1)) continue;
+    // (deux fois la même phrase de la même personne : une seule dans le film)
+    if (f.texte && pris.some((x) => x.qui === f.qui && x.texte === f.texte)) continue;
     par[f.genre] = n + 1;
     pris.push(f);
   }
