@@ -8,7 +8,8 @@ import { PLUS_LA, baseDesPieces, dire, droitsEntre, ecrireFil, filPublic, lireFi
 import { estRoleMini, type Carnet, type FilPublic } from "./mini-clikme";
 import { dossier, lireCarnet } from "./mini-clikme-serveur";
 import { signer } from "./ma-figurine-serveur";
-import { MOT_REVEIL_MAX, estScelle, type MotDuMatin } from "./mini-reveil";
+import { MOT_REVEIL_MAX, TROP_TARD_MS, estScelle, type MotDuMatin } from "./mini-reveil";
+import { prevenirMini } from "./mini-notif-serveur";
 import { effacerFichier, recevoirPiece } from "./mini-pieces-serveur";
 import { motInterdit } from "./mots-interdits";
 import { court } from "./serie-pro-semaine";
@@ -95,4 +96,24 @@ export async function direMonReveil(supabase: Supabase, c: Carnet, ami: unknown,
   if (!a) return;
   const f = await lireFil(supabase, c.id, a.id);
   await ecrireFil(supabase, c.id, a.id, { ...f, messages: f.messages.map((m) => (estUnReveil(m) && m.id === message && m.de === a.id && m.ouvert ? { ...m, ...(quoi === "encore" ? { encore: true } : { debout: new Date().toISOString() }) } : m)) });
+}
+
+// ─── en secours : la page s'est fermée pendant la nuit (§ 7) ───
+const TABLE = "clik_mini_reveils";
+/** La page sonne à l'heure, et le dit aussitôt (`ouvrirMesReveils`) ; sinon, la notification part une minute après. */
+const SECOURS_MS = 60_000;
+/** Il règle son réveil (`quand`, en millisecondes) ou l'arrête (0). La table n'est pas encore là : le réveil marche quand même. */
+export async function noterMonReveil(supabase: Supabase, c: Carnet, quand: unknown): Promise<void> {
+  const q = Number(quand) || 0;
+  const t = Date.now();
+  if (q > t - SECOURS_MS && q < t + 26 * 3_600_000) await supabase.from(TABLE).upsert({ mini: c.id, quand: new Date(q + SECOURS_MS).toISOString() }, { onConflict: "mini" });
+  else await supabase.from(TABLE).delete().eq("mini", c.id);
+}
+export async function sonnerEnSecours(supabase: Supabase): Promise<number> {
+  // (effacés d'abord : jamais deux fois)
+  const { data } = await supabase.from(TABLE).delete().lte("quand", new Date().toISOString()).select("mini,quand");
+  const dus = ((data ?? []) as { mini: string; quand: string }[]).filter((x) => Date.now() - Date.parse(x.quand) < TROP_TARD_MS);
+  for (let i = 0; i < dus.length; i += 20)
+    await Promise.all(dus.slice(i, i + 20).map((x) => prevenirMini(supabase, x.mini, { titre: "C’est l’heure !", corps: "Ton Mini-moi t’attend pour te lever.", url: "/m#reveil", tag: "reveil", ttl: 1800 }).catch(() => undefined)));
+  return dus.length;
 }

@@ -785,7 +785,7 @@ function BarreDuMatin({ m, image, nom, barre, oter, donner }: { m: Matin; image:
   return <Barre label={vocal ? "Un mot, ou ta voix" : `Un mot pour ${nom}`} max={MOT_MATIN_MAX} avecUnMot joint={<MatinJoint image={image} oter={oter} />} envoyer={(mot) => partir({ mot })} vocal={typeof vocal === "function" ? (donnees) => partir({ donnees }) : vocal} demanderAge={barre.demanderAge} dire={barre.dire} />;
 }
 
-export function Conversation({ versReveil, c, a, avoir, inventer, creer, emoticone, versMinis, brouillon, moment, matin, jeton, previens, moi, appel, garder, retour, voir, preter, payer, quitter, signaler, ...ecran }: Commun & { /** ⏰ « Régler mon réveil » */ versReveil: () => void; /** 🎭 celui qu’il vient d’essayer ici, à garder */ avoir: (r: RoleMini, f: Facon) => void; /** « En inventer un » */ inventer?: () => void; /** 😄 un Mini-moi du catalogue, à lui envoyer tout de suite */ emoticone?: string; /** l'onglet « Mini-moi », sur celui-là (vide : le catalogue) */ versMinis: (id: string) => void; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** ce qu'il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; /** 🎬 une scène pour lui */ creer: () => void; quitter: () => void; signaler: () => void }) {
+export function Conversation({ versReveil, reveiller, c, a, avoir, inventer, creer, emoticone, versMinis, brouillon, moment, matin, jeton, previens, moi, appel, garder, retour, voir, preter, payer, quitter, signaler, ...ecran }: Commun & { /** ⏰ « Régler mon réveil » */ versReveil: () => void; /** ⏰ avec lui, tout de suite */ reveiller?: RoleMini; /** 🎭 celui qu’il vient d’essayer ici, à garder */ avoir: (r: RoleMini, f: Facon) => void; /** « En inventer un » */ inventer?: () => void; /** 😄 un Mini-moi du catalogue, à lui envoyer tout de suite */ emoticone?: string; /** l'onglet « Mini-moi », sur celui-là (vide : le catalogue) */ versMinis: (id: string) => void; /** son Mini-moi lui a été offert : le reste des gestes vient avec les 2,99 € */ payer: () => void; /** ce qu'il voulait lui envoyer */ brouillon?: string; /** 📺 la vidéo du jour qu'il veut lui montrer */ moment?: MomentAEnvoyer; /** 🌅 */ matin?: Matin; c: CarnetPublic; a: AmiPublic; retour: () => void; voir: (jeton: string) => void; preter: (r: RoleMini) => void; /** 🎬 une scène pour lui */ creer: () => void; quitter: () => void; signaler: () => void }) {
   const [fil, setFil] = useState<FilPublic | null>(null);
   const [joint, setJoint] = useState(moment);
   const [surprise, setSurprise] = useState(matin);
@@ -889,6 +889,7 @@ export function Conversation({ versReveil, c, a, avoir, inventer, creer, emotico
     fil,
     prenom: a.prenom,
     depart: monMini?.cle ?? moi.role,
+    avec: reveiller,
     age: () => demanderAge.current(),
     envoyer: async (envoi) => {
       const ok = recu(await appel("reveil", { ami: a.id, envoi }));

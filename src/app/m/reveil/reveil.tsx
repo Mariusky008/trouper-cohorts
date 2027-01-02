@@ -4,7 +4,7 @@
  * ⏰ TON RÉVEIL (`docs/univers/reveil.md`) : une place sur le muret de Messages, l'heure et le Mini-moi qui réveille, puis la table de nuit
  * (l'écran presque noir, gardé allumé) jusqu'à l'heure. « Encore 5 minutes » : cinq vraies minutes, puis son pouvoir (`pouvoirs.ts`).
  *
- * UN SITE NE SONNE PAS QUAND IL EST FERMÉ : l'écran le dit. Tout reste sur le téléphone (rien n'appelle le serveur de la nuit) ; quand il
+ * UN SITE NE SONNE PAS QUAND IL EST FERMÉ : l'écran le dit. Tout reste sur le téléphone (le serveur ne garde que l'heure, pour prévenir si la page se ferme) ; quand il
  * sonne, il va chercher les mots que ses amis ont laissés (`ami.tsx`) : c'est LEUR Mini-moi qui parle, avec leur vraie voix.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -72,22 +72,24 @@ const calme = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 
 type Appel = (action: string, plus?: Record<string, unknown>) => Promise<unknown>;
 
-export function Reveil({ c, jeton, appel, avoir, fermer }: { c: CarnetPublic; jeton: string; appel: Appel; avoir: (r: RoleMini, f: Facon) => void; fermer: () => void }) {
+export function Reveil({ c, jeton, appel, essai: aEssayer, avoir, fermer }: { c: CarnetPublic; jeton: string; appel: Appel; /** de l'onglet Mini-moi : son pouvoir, tout de suite */ essai?: RoleMini; avoir: (r: RoleMini, f: Facon) => void; fermer: () => void }) {
   const [r, setR] = useState(() => lire(jeton));
-  const [vue, setVue] = useState<Vue>(() => (reveilEnRoute(jeton) ? "nuit" : "regle"));
+  const [vue, setVue] = useState<Vue>(() => (aEssayer ? "pouvoir" : reveilEnRoute(jeton) ? "nuit" : "regle"));
   /** le pouvoir joué pour voir, le soir */
-  const [essai, setEssai] = useState(false);
+  const [essai, setEssai] = useState(Boolean(aEssayer));
   const [maintenant, setMaintenant] = useState(() => new Date());
   const garder = useCallback(
     (x: MonReveil) => {
+      // (🔔 la page se ferme pendant la nuit : le serveur a l'heure, et prévient)
+      if (x.quand !== lire(jeton).quand) void appel("regler-reveil", { quand: x.quand });
       garderIci(cleDe(jeton), JSON.stringify(x));
       setR(x);
     },
-    [jeton],
+    [jeton, appel],
   );
 
   // ── qui réveille, et son visage
-  const [vu, setVu] = useState<RoleMini>(() => quiReveille(c, r));
+  const [vu, setVu] = useState<RoleMini>(() => aEssayer ?? quiReveille(c, r));
   /** ce que ses amis lui ont laissé (il l'apprend quand ça sonne), et celui qui parle */
   const [mots, setMots] = useState<MotDuMatin[]>([]);
   const [k, setK] = useState(0);

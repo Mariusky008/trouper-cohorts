@@ -28,7 +28,7 @@ revient (`reveilEnRoute`, dans `petit.tsx`). Le muret montre l'heure choisie, ja
 3. « Je suis debout » : c'est fini. « Encore 5 minutes » : cinq VRAIES minutes, une sirène, « C'est bon, c'est bon… », puis son pouvoir, une seule fois.
 4. Une heure après l'heure dite, il ne sonne plus pour rien.
 
-Gardé sur le téléphone seulement (`clikme-reveil-<jeton>`). Rien n'appelle le serveur la nuit ; à l'heure dite seulement, la page va chercher les
+Gardé sur le téléphone (`clikme-reveil-<jeton>`) ; le serveur ne connaît que l'heure (§ 7). Rien n'appelle le serveur la nuit ; à l'heure dite seulement, la page va chercher les
 mots des amis (§ 6).
 
 ## 4. Les pouvoirs (`src/lib/direct/mini-reveil.ts`, `src/app/m/reveil/pouvoirs.ts`)
@@ -45,8 +45,7 @@ Ils se jouent sur la simple image de chacun, avec la bouche et les yeux du live 
 - **Lot 1, codé** : son réveil, la place sur le muret, les onze pouvoirs. `MuretDesAmis` a maintenant `places` : chaque chose à côté de lui y est un
   `button.pm-siege` (le rendez-vous de 21 h s'y pose aussi).
 - **Lot 2, codé** : réveiller un ami (§ 6).
-- **Lot 3** : le pouvoir sur la fiche de l'onglet Mini-moi ; une notification à l'heure, en secours. L'horloge sera dans la base (`pg_cron`), qui
-  n'appelle le site que si un réveil est dû : Vercel n'est jamais réveillé chaque minute (le site a déjà été mis en pause pour ça).
+- **Lot 3, codé** : le pouvoir sur la fiche de l'onglet Mini-moi, la notification en secours (§ 7).
 
 Essai : `scripts/navigateur/mini-reveil.mjs`. PAS vérifié : une vraie nuit, sur un vrai iPhone.
 
@@ -67,3 +66,13 @@ Les droits sont ceux des vocaux : entre un adulte et un mineur, des mots, pas de
 Une notification part le soir à celui qui dort (« Lina te réveille demain »).
 
 Essai : `scripts/navigateur/mini-reveil-ami.mjs`.
+
+## 7. L'onglet Mini-moi, et la notification en secours (lot 3)
+
+- La fiche de chaque Mini-moi (`DePres`, `collection.tsx`) dit son pouvoir au réveil : « Essayer » le joue tout de suite (même s'il n'est pas
+  encore à soi), « Réveiller un ami » ouvre l'écran du § 6 avec lui.
+- **La page s'est fermée pendant la nuit** : une notification part une minute après l'heure, sur les téléphones qui les ont acceptées. Une ligne par
+  réveil réglé (`clik_mini_reveils`) ; la page qui sonne l'efface. La base compte les minutes et n'appelle `/api/cron/mini-reveils` QUE si un
+  réveil est dû : Vercel n'est jamais réveillé chaque minute (le site a déjà été mis en pause pour ça).
+- **À faire une fois, à la main** : passer `supabase/migrations/20270102140000_clik_mini_reveils.sql` dans Supabase (SQL Editor). Sans elle, tout
+  marche, sauf cette notification.

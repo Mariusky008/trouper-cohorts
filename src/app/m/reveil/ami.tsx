@@ -18,12 +18,14 @@ type MessageReveil = Extract<MessagePublic, { quoi: "reveil" }>;
 type LaBarre = Pick<ComponentProps<typeof Barre>, "vocal" | "demanderAge">;
 const fermee = () => FERMEE;
 
-export function useReveillerUnAmi({ c, fil, prenom, depart, age, envoyer, retirer, regler }: {
+export function useReveillerUnAmi({ c, fil, prenom, depart, avec, age, envoyer, retirer, regler }: {
   c: CarnetPublic;
   fil: FilPublic | null;
   prenom: string;
   /** celui qu'il montre ici */
   depart: RoleMini;
+  /** de l'onglet Mini-moi : « Réveiller un ami avec lui » */
+  avec?: RoleMini;
   /** sa date de naissance manque */
   age: () => void;
   envoyer: (envoi: Record<string, unknown>) => Promise<boolean>;
@@ -31,7 +33,7 @@ export function useReveillerUnAmi({ c, fil, prenom, depart, age, envoyer, retire
   /** « Régler mon réveil » */
   regler: () => void;
 }) {
-  const [ouvert, setOuvert] = useState(false);
+  const [ouvert, setOuvert] = useState(Boolean(avec));
   const fermer = useCallback(() => setOuvert(false), []);
   const scelle = fil?.messages.findLast((m) => m.quoi === "reveil" && m.moi && m.etat === "scelle");
   const possible = Boolean(fil) && c.roles.length > 0;
@@ -42,7 +44,7 @@ export function useReveillerUnAmi({ c, fil, prenom, depart, age, envoyer, retire
         <Ecrire
           c={c}
           prenom={prenom}
-          depart={depart}
+          depart={avec ?? (c.roles.some((r) => r.cle === "demon") ? "demon" : depart)}
           vocal={fil.fichiers === "oui" ? true : fil.fichiers === "age" ? "age" : false}
           demanderAge={() => (setOuvert(false), age())}
           fermer={fermer}
@@ -111,7 +113,7 @@ export function useReveillerUnAmi({ c, fil, prenom, depart, age, envoyer, retire
 }
 
 function Ecrire({ c, prenom, depart, vocal, demanderAge, envoyer, fermer }: { c: CarnetPublic; prenom: string; depart: RoleMini; vocal: boolean | "age"; demanderAge: () => void; envoyer: (envoi: Record<string, unknown>) => Promise<boolean>; fermer: () => void }) {
-  const [role, setRole] = useState(c.roles.some((r) => r.cle === "demon") ? "demon" : depart);
+  const [role, setRole] = useState(depart);
   const image = memeImage(c.roles.find((r) => r.cle === role)?.image ?? "");
   const [traits, setTraits] = useState<Record<string, VisageMini>>({});
   const [souci, setSouci] = useState("");

@@ -71,7 +71,7 @@ const plus = async (p) => {
   // (en local, la pastille de Next est posée dessus)
   await p.evaluate(() => document.querySelector("nextjs-portal")?.remove());
   await p.click("[data-plus]");
-  await p.waitForSelector("[data-chose]");
+  await p.waitForSelector("[data-chose=reveil]");
 };
 await plus(lina);
 vrai(/Réveiller Tom demain/.test(await lina.locator("[data-chose]").first().innerText()), "« Réveiller Tom demain » est le premier choix du « + »");
@@ -177,6 +177,46 @@ for (const [l, h] of [[360, 640], [1264, 800]]) {
   await vue(p, `ecrire-${l}`);
   await p.close();
 }
+// ─── de l'onglet Mini-moi ───
+for (const [l, h] of [[390, 844], [360, 640]]) {
+  const p = await telephone(LINA, l, h);
+  await p.goto(`${BASE}/m/${LINA}#mini-pres-heros`, { waitUntil: "networkidle" });
+  await p.waitForSelector("[data-pouvoir-au-reveil=heros]");
+  vrai(/arrache la couette/.test(await p.innerText("[data-pouvoir-au-reveil]")), `${l} : la fiche dit son pouvoir au réveil`);
+  await p.locator("[data-pouvoir-au-reveil]").scrollIntoViewIfNeeded();
+  await vue(p, `fiche-${l}`);
+  if (l === 390) {
+    await p.click("[data-essayer-au-reveil]");
+    await p.waitForSelector("[data-reveil=pouvoir][data-reveille-par=heros]");
+    for (let i = 0; i < 200 && (await p.locator("[data-reveil=pouvoir]").count()); i++) {
+      await p.evaluate(() => [...document.querySelectorAll("[data-reveil=pouvoir] [data-reveil-bouton]:not(:disabled)")].at(-1)?.click());
+      await p.waitForTimeout(150);
+    }
+    await p.click("[data-quitter-le-reveil]");
+    await p.waitForSelector("[data-pouvoir-au-reveil=heros]");
+    vrai(true, "il joue son pouvoir, puis on revient chez lui");
+    await p.click("[data-reveiller-avec-lui]");
+    await p.waitForSelector("[data-reveiller-cet-ami]");
+    await vue(p, "a-qui");
+    await p.click(`[data-reveiller-cet-ami="${ID.TOM}"]`);
+    await p.waitForSelector("[data-reveiller-un-ami=heros]");
+    vrai(true, "« Réveiller un ami », avec lui : il n'y a plus qu'à écrire");
+  }
+  await p.close();
+}
+
+// ─── la page s'est fermée pendant la nuit ───
+const secours = async () => (await (await fetch(`${BASE}/api/cron/mini-reveils`)).json()).partis;
+await secours();
+await mini(TOM, "regler-reveil", { quand: Date.now() + 3_600_000 });
+vrai((await secours()) === 0, "pas encore l'heure : rien ne part");
+await mini(TOM, "regler-reveil", { quand: Date.now() - 59_500 });
+await new Promise((ok) => setTimeout(ok, 900));
+vrai((await secours()) === 1 && (await secours()) === 0, "une minute après l'heure, une notification, une seule fois");
+await mini(TOM, "regler-reveil", { quand: Date.now() - 59_500 });
+await mini(TOM, "mes-reveils");
+await new Promise((ok) => setTimeout(ok, 900));
+vrai((await secours()) === 0, "la page a sonné : pas de notification en plus");
 vrai((await ia()).length === avant, "tout cela n'a rien coûté");
 vrai(!erreurs.length, `aucune erreur dans la page ${erreurs.slice(0, 4).join(" / ")}`);
 await b.close();
