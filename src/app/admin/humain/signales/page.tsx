@@ -16,6 +16,12 @@ async function classer(f: FormData) {
   await classerSignalement(createAdminClient(), f.get("id"));
   revalidatePath("/admin/humain/signales");
 }
+async function bannir(f: FormData) {
+  "use server";
+  if (!(await isCurrentUserAdmin())) return;
+  await classerSignalement(createAdminClient(), f.get("id"), true);
+  revalidatePath("/admin/humain/signales");
+}
 async function retirer(f: FormData) {
   "use server";
   if (!(await isCurrentUserAdmin())) return;
@@ -49,14 +55,22 @@ export default async function PageSignales() {
             })}
           </div>
           <small style={{ color: "#555" }}>
-            {x.quoi === "lettre" ? `Dit par le Mini-moi envoyé par ${x.prenom}` : x.quoi === "mini" ? `Mini-moi au catalogue, créé par ${x.prenom}` : x.quoi === "ami" ? `Messages de ${x.prenom}, un ami` : `Réponse de ${x.prenom}`} · {quand(x.le)} · auteur {x.auteur.slice(0, 12)}
+            {x.quoi === "trois" ? `${x.prenom}, rencontre de 21 h (aucune voix n’est gardée)` : x.quoi === "lettre" ? `Dit par le Mini-moi envoyé par ${x.prenom}` : x.quoi === "mini" ? `Mini-moi au catalogue, créé par ${x.prenom}` : x.quoi === "ami" ? `Messages de ${x.prenom}, un ami` : `Réponse de ${x.prenom}`} · {quand(x.le)} · auteur {x.auteur.slice(0, 12)}
           </small>
           <form action={classer} style={{ marginTop: 10 }}>
             <input type="hidden" name="id" value={x.id} />
             <button type="submit" style={BOUTON}>
-              C’est vu, l’effacer
+              {x.quoi === "trois" ? "C’est vu : cette personne peut revenir à 21 h" : "C’est vu, l’effacer"}
             </button>
           </form>
+          {x.quoi === "trois" ? (
+            <form action={bannir} style={{ marginTop: 10 }}>
+              <input type="hidden" name="id" value={x.id} />
+              <button type="submit" style={BOUTON}>
+                Lui fermer les rencontres pour toujours
+              </button>
+            </form>
+          ) : null}
           {x.mini ? (
             <form action={retirer} style={{ marginTop: 10 }}>
               <input type="hidden" name="id" value={x.id} />

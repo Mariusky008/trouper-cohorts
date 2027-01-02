@@ -5,7 +5,7 @@
  * bouton d'en haut, « Tu y vas en qui ? », la proposition dans le fil, puis les deux Mini-moi en grand. Leurs voix vont d'un téléphone
  * à l'autre (`essai-live/telephone.ts`) ; la bouche de chacun est peinte sur son image (`mini-bouche.ts`), sans vidéo ni IA.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ouvrirCanal, type Canal } from "@/app/essai-live/liaison";
 import { useTelephone } from "@/app/essai-live/telephone";
@@ -33,7 +33,7 @@ async function chargerImage(src: string): Promise<HTMLImageElement> {
 }
 /** Leur conversation se relit souvent, avec à chaque fois une adresse neuve pour la même image : en live, on garde la première. */
 const premieres = new Map<string, { src: string; le: number }>();
-function memeImage(src: string): string {
+export function memeImage(src: string): string {
   const [chemin] = src.split("?");
   const p = premieres.get(chemin);
   if (p && Date.now() - p.le < 30 * 60_000) return p.src;
@@ -41,7 +41,7 @@ function memeImage(src: string): string {
   return src;
 }
 /** Trouvé une fois, gardé sur ce téléphone tant que son Mini-moi n'a pas été refait. */
-async function sesTraits(src: string): Promise<VisageMini> {
+export async function sesTraits(src: string): Promise<VisageMini> {
   const im = await chargerImage(src);
   const cle = `clikme-traits-${new URL(src, location.href).pathname}-${im.naturalWidth}x${im.naturalHeight}`;
   const deja = lireIci(cle);
@@ -64,11 +64,9 @@ function joueurRecu(recu: string | undefined, ami: string, chezNous: string): Jo
   }
 }
 
-/** Un Mini-moi qui parle, dans son décor. */
-function MiniQuiParle({ j, bouche, nom, fige }: { j: Joueur; bouche: () => Bouche; nom: string; fige?: boolean }) {
-  const tuile = useRef<HTMLDivElement | null>(null);
+/** Peint son Mini-moi qui parle dans cette boîte ; rend son image, à montrer telle quelle, si ce téléphone ne sait pas la peindre. */
+export function useToileQuiParle(tuile: RefObject<HTMLElement | null>, image: string, traits: VisageMini | undefined, bouche: () => Bouche): string {
   const [plat, setPlat] = useState("");
-  const { image, traits } = j;
   useEffect(() => {
     const d = tuile.current;
     if (!d) return;
@@ -112,7 +110,14 @@ function MiniQuiParle({ j, bouche, nom, fige }: { j: Joueur; bouche: () => Bouch
       peintre?.fermer();
       c.remove();
     };
-  }, [image, traits, bouche]);
+  }, [tuile, image, traits, bouche]);
+  return plat;
+}
+/** Un Mini-moi qui parle, dans son décor. */
+function MiniQuiParle({ j, bouche, nom, fige }: { j: Joueur; bouche: () => Bouche; nom: string; fige?: boolean }) {
+  const tuile = useRef<HTMLDivElement | null>(null);
+  const { image, traits } = j;
+  const plat = useToileQuiParle(tuile, image, traits, bouche);
   const d = decorDe(j.role);
   return (
     <div ref={tuile} className={fige ? "lv-tuile fige" : "lv-tuile"} style={{ "--lumiere": d.lumiere || "none" } as CSSProperties} role="img" aria-label={nom} data-traits={traits ? "la" : traits === undefined ? "cherche" : "aucun"}>

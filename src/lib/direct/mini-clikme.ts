@@ -17,6 +17,7 @@ import type { EmoticonePublique } from "./mini-crees";
 import type { DroitCoups, GestePublic, JeuDuMot, MesGestes } from "./mini-gestes";
 import type { LettresPubliques } from "./mini-lettres";
 import type { PouvoirsPublics } from "./mini-super";
+import type { TroisPublic } from "./mini-trois";
 import type { VieMini, ViePublique } from "./mini-vivant";
 
 /** L'interrupteur : allumé le 23 décembre 2026 sur le oui du propriétaire. `false` : `/m/…` répond 404, l'avis redevient celui d'avant. */
@@ -219,6 +220,8 @@ export type Carnet = {
   essaiAlbum?: boolean;
   /** 😆 il essaie les réactions avant tout le monde (`/m/<jeton>?gestes=1`) */
   essaiGestes?: boolean;
+  /** 🌙 il essaie « 3 minutes avec quelqu'un » avant tout le monde (`/m/<jeton>?minutes=1`) */
+  essaiTrois?: boolean;
   /** 🚫 « Plus de gestes ici » : les amis dont il ne veut plus en voir (eux n'en savent rien) */
   sansGestes?: string[];
   /** 🫁 ses Mini-moi filmés, pour vivre dans « Moi » */
@@ -255,7 +258,7 @@ export type AmiPublic = {
   vue: string | null;
 };
 export type SurprisePublique = { jeton: string; /** qui me la fait (vide : c'est la mienne) */ de: string; ami: string; pour: { prenom: string; vue: boolean }[]; le: string; visible: boolean; image: string; texte: string };
-export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: PiecePublique } | ({ quoi: "geste" } & GestePublic) | /** 😄 un Mini-moi inventé (`mini-crees.ts`) ; `null` : effacé, ou pas pour son âge (`ferme`) */ { quoi: "emoticone"; nom: string; /** ✋ le message qu'il attrape */ sur?: string; emoticone: EmoticonePublique | null; ferme?: DroitFichiers; neuf: boolean } | { quoi: "ciel"; change: Change; fond: Monde["fond"]; role?: RoleMini } | { quoi: "film"; film: FilmPublic } | { quoi: "partage"; film: string; mot: MotDuPartage; /** à lui de répondre */ attend: boolean } | /** 🌷 */ ({ quoi: "attention" } & AttentionPublique) | { quoi: "reponse"; attention: CleAttention; oui: boolean; mot: string } | /** 🎙️ */ ({ quoi: "live" } & LivePublic));
+export type MessagePublic = { id: string; moi: boolean; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: SurprisePublique | null } | { quoi: "demande"; role: RoleMini } | { quoi: "ami"; /** 🌙 rencontrés à 21 h */ trois?: true } | { quoi: "piece"; piece: PiecePublique } | ({ quoi: "geste" } & GestePublic) | /** 😄 un Mini-moi inventé (`mini-crees.ts`) ; `null` : effacé, ou pas pour son âge (`ferme`) */ { quoi: "emoticone"; nom: string; /** ✋ le message qu'il attrape */ sur?: string; emoticone: EmoticonePublique | null; ferme?: DroitFichiers; neuf: boolean } | { quoi: "ciel"; change: Change; fond: Monde["fond"]; role?: RoleMini } | { quoi: "film"; film: FilmPublic } | { quoi: "partage"; film: string; mot: MotDuPartage; /** à lui de répondre */ attend: boolean } | /** 🌷 */ ({ quoi: "attention" } & AttentionPublique) | { quoi: "reponse"; attention: CleAttention; oui: boolean; mot: string } | /** 🎙️ */ ({ quoi: "live" } & LivePublic));
 /** 🎭 Le Mini-moi qu'un ami montre dans une conversation. */
 export type Montre = { role: RoleMini; image: string };
 export type FilPublic = { ami: string; prenom: string; /** le sien, comme il a choisi de se montrer ici */ lui: Montre | null; /** celui sous lequel il me voit */ mien: RoleMini | null; messages: MessagePublic[]; fichiers: DroitFichiers; /** 🎙️ se parler, pour de vrai */ live: DroitLive; /** 🍅 */ coups: DroitCoups; /** il n'en veut plus avec cet ami */ sansGestes: boolean; /** 🗣️ de quoi jouer le dernier mot (§ 35) */ duMot: JeuDuMot | null; /** 🌤️ leur monde à deux ; `ciel` : il peut le changer */ monde: MondePublic | null; ciel: boolean; /** 🎬 le dernier film (ou celui qui se tourne : seul celui qui l'a demandé le sait) ; `studio` : ce qu'il peut demander */ film: FilmPublic | null; studio: StudioPublic; /** 🎭 personne n'a changé leur ciel depuis un jour : leur petite scène à eux (`mini-jour.ts`) */ jour: SceneDuJour | null; /** 🌷 on connaît sa ville : une attention peut attendre la pluie */ pluie: boolean };
@@ -320,6 +323,8 @@ export type QrPublic = { qui: string; prenom: string; role: RoleMini; image: str
 export type EtatQr = "amis" | "demande" | "age" | "jeune" | "adulte" | "moi";
 
 export type CarnetPublic = {
+  /** 🌙 la place de 21 h, sur le muret (`null` : pas pour lui) */
+  trois: TroisPublic | null;
   prenom: string;
   ville: string;
   role: RoleMini;

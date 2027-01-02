@@ -402,13 +402,13 @@ type Appel = (action: string, plus?: Record<string, unknown>, mot?: string) => P
 type Commun = { /** 🏙️ le bouton de sa collection */ collection?: ReactNode; collectionSerree?: ReactNode; jeton: string; /** « Préviens-moi », en grand */ previens: () => void; moi: Lui; appel: Appel; erreur: string; attente: string; nav: ReactNode; cote: ReactNode; /** 🔖 donner un message à son Ange gardien */ garder: Garder };
 
 /** Messages (`docs/univers/album.md` § 32) : sur le muret, ceux qui viennent de lui écrire ; dessous, toutes ses conversations. */
-export function Messages({ changer, feuille, c, ecrire, fini, liste, vers, pros, ...x }: Commun & { /** 🎭 « Qui s’assoit ? » */ changer: () => void; feuille?: ReactNode; /** 🍽️ « Mes pros » est ouvert : ceux qui l’attendent sur le muret */ pros?: Assis[]; c: CarnetPublic; /** « Écrire à un ami » est ouvert */ ecrire: boolean; fini: () => void; liste: ReactNode; vers: VersMessages }) {
+export function Messages({ changer, feuille, c, ecrire, fini, liste, vers, pros, places, ...x }: Commun & { /** 🛏️🌙 des places à part sur le muret */ places?: ReactNode; /** 🎭 « Qui s’assoit ? » */ changer: () => void; feuille?: ReactNode; /** 🍽️ « Mes pros » est ouvert : ceux qui l’attendent sur le muret */ pros?: Assis[]; c: CarnetPublic; /** « Écrire à un ami » est ouvert */ ecrire: boolean; fini: () => void; liste: ReactNode; vers: VersMessages }) {
   if (ecrire) return <NouveauMessage {...x} minis={c.roles.map((r) => ({ role: r.cle, image: r.image, vie: c.vies.find((v) => v.role === r.cle) }))} droit={c.lettres.droit} email={c.compte.email} fini={fini} />;
   const lignes = lignesDe(c, vers);
   const assis = pros ?? lignes.filter((l) => l.neuf);
   return (
     <EcranMini nav={x.nav} plein decor={x.moi.role} tchat="liste" titre={<span style={{ flex: 1 }} />} droite={x.collection} dessus={feuille} erreur={x.erreur} attente={x.attente}>
-      <MuretDesAmis {...x.moi} dit={assis.length ? "" : pros ? "On mange où ?" : lignes.length ? "Tout est lu !" : "On écrit à qui ?"} assis={assis} inviter={vers.ecrire} changer={changer} />
+      <MuretDesAmis {...x.moi} dit={assis.length ? "" : pros ? "On mange où ?" : lignes.length ? "Tout est lu !" : "On écrit à qui ?"} assis={assis} places={places} inviter={vers.ecrire} changer={changer} />
       {liste}
     </EcranMini>
   );
@@ -1000,7 +1000,7 @@ export function Conversation({ c, a, avoir, inventer, creer, emoticone, versMini
         </p>
       );
     if (m.quoi === "ciel") return <LigneDuCiel m={m} prenom={a.prenom} />;
-    if (m.quoi === "ami") return <p className="pm-sous">Vous êtes amis</p>;
+    if (m.quoi === "ami") return <p className="pm-sous">{m.trois ? "Vous vous êtes rencontrés à 21 h. Vous êtes amis." : "Vous êtes amis"}</p>;
     if (m.quoi === "demande") {
       const prete = c.pretes.includes(m.role);
       if (m.moi) return <p className="pm-sous">Tu lui as demandé son Mini-moi : {sonRole(m.role)}</p>;

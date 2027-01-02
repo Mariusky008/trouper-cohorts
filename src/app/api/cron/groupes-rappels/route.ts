@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { rappelerLesGroupes } from "@/lib/direct/groupes-serveur";
 import { rappelerLesRendezVous } from "@/lib/direct/groupes-vie-serveur";
+import { rappelerTrois } from "@/lib/direct/mini-trois-serveur";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -23,5 +24,7 @@ export async function GET(request: Request) {
   const a = await rappelerLesGroupes(supabase, o);
   // 📅 (lot G5) les rendez-vous de mes groupes : « 🔔 Le rendez-vous du soir commence dans 10 minutes »
   const b = await rappelerLesRendezVous(supabase, { ...o, fin: debut + 55_000 }).catch(() => ({ rappels: 0, personnes: 0 }));
-  return NextResponse.json({ ok: true, ...a, rappels: a.rappels + b.rappels, personnes: a.personnes + b.personnes, rendezVous: b.rappels });
+  // 🌙 « 3 minutes avec quelqu’un » : à 20 h 55, ceux qui ont gardé leur place
+  const trois = await rappelerTrois(supabase, o.maintenant).catch(() => 0);
+  return NextResponse.json({ ok: true, trois, ...a, rappels: a.rappels + b.rappels, personnes: a.personnes + b.personnes, rendezVous: b.rappels });
 }

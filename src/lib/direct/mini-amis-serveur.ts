@@ -41,7 +41,7 @@ import sharp from "sharp";
 
 type Supabase = ReturnType<typeof createAdminClient>;
 export type Resultat<T> = T | { erreur: string; statut: number };
-type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami" } | { quoi: "piece"; piece: Piece } | { /** 😄 un Mini-moi inventé (`mini-crees-serveur.ts`) */ quoi: "emoticone"; mini: string; nom: string; /** ✋ le message qu'il attrape */ sur?: string } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree; /** 🎭 leurs messages, rejoués */ scene?: SceneDuFilm } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage } | { /** 🌷 (`mini-attentions-serveur.ts`) */ quoi: "attention"; attention: CleAttention; role: RoleMini; mot?: string; trait?: Trait; voix?: { fichier: string; duree: number }; /** 🚶 le Mini-moi avec qui il marche */ cible?: RoleMini; /** l'autre l'a vécue, à quelle heure ; ce qu'il a répondu */ vecue?: string; oui?: boolean } | ({ quoi: "reponse" } & ReponseAttention) | ({ /** 🎙️ (`mini-live-serveur.ts`) */ quoi: "live" } & Omit<LiveRange, "le">));
+type Message = { id: string; de: string; le: string } & ({ quoi: "mot"; texte: string } | { quoi: "scene"; image: string } | { quoi: "surprise"; surprise: string } | { quoi: "demande"; role: RoleMini } | { quoi: "ami"; /** 🌙 (`mini-trois-serveur.ts`) rencontrés à 21 h */ trois?: true } | { quoi: "piece"; piece: Piece } | { /** 😄 un Mini-moi inventé (`mini-crees-serveur.ts`) */ quoi: "emoticone"; mini: string; nom: string; /** ✋ le message qu'il attrape */ sur?: string } | { quoi: "geste"; geste: Geste; role: RoleMini; /** le message auquel il réagit */ sur: string; /** 🍅 lequel de ses Mini-moi l'autre a pris ça avec */ cible?: RoleMini } | { quoi: "ciel"; /** 🌤️ leur monde, en entier */ monde: Monde; /** celui d'avant */ avant: Monde | null; /** 🎭 le Mini-moi qu'il y met */ role?: RoleMini } | { quoi: "film"; /** 🎬 (`mini-film-serveur.ts`) */ film: string; titre: string; secondes: Duree; /** 🎭 leurs messages, rejoués */ scene?: SceneDuFilm } | { /** 📤 montrer ce film ailleurs */ quoi: "partage"; film: string; mot: MotDuPartage } | { /** 🌷 (`mini-attentions-serveur.ts`) */ quoi: "attention"; attention: CleAttention; role: RoleMini; mot?: string; trait?: Trait; voix?: { fichier: string; duree: number }; /** 🚶 le Mini-moi avec qui il marche */ cible?: RoleMini; /** l'autre l'a vécue, à quelle heure ; ce qu'il a répondu */ vecue?: string; oui?: boolean } | ({ quoi: "reponse" } & ReponseAttention) | ({ /** 🎙️ (`mini-live-serveur.ts`) */ quoi: "live" } & Omit<LiveRange, "le">));
 /** 🚫 Ce que « Plus de gestes ici » cache. */
 const estUnGeste = (m: { quoi: Message["quoi"] }) => m.quoi === "geste" || m.quoi === "emoticone";
 /** `attend` : des attentions pas encore arrivées ; l'autre n'en sait rien. */
@@ -164,7 +164,7 @@ export async function reprendreLesMots(supabase: Supabase, a: string, b: string,
 
 export const sontAmis = (c: Carnet, id: string) => Boolean(c.amis?.some((a) => a.id === id));
 /** 🤝 Écrit dans les deux carnets ; rend le sien à jour. */
-export async function devenirAmis(supabase: Supabase, c: Carnet, id: string): Promise<Carnet> {
+export async function devenirAmis(supabase: Supabase, c: Carnet, id: string, /** 🌙 */ trois = false): Promise<Carnet> {
   const autre = c.id === id ? null : await lireCarnet(supabase, id);
   if (!autre) return c;
   const le = new Date().toISOString();
@@ -172,7 +172,7 @@ export async function devenirAmis(supabase: Supabase, c: Carnet, id: string): Pr
   const [moi, lui] = [avec(c, autre), avec(autre, c)];
   if (lui !== autre) {
     await ecrireCarnet(supabase, lui);
-    await dire(supabase, c.id, autre.id, { quoi: "ami" });
+    await dire(supabase, c.id, autre.id, { quoi: "ami", ...(trois ? { trois: true as const } : {}) });
   }
   if (moi !== c) await ecrireCarnet(supabase, moi);
   return moi;
@@ -346,7 +346,7 @@ export async function filPublic(supabase: Supabase, c: Carnet, ami: unknown): Pr
       if (m.quoi === "attention") return attention(m, base);
       if (m.quoi === "reponse") return { ...base, quoi: "reponse", attention: m.attention, oui: m.oui, mot: m.mot };
       if (m.quoi === "live") return { ...base, quoi: "live", ...livePublic(m) };
-      return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami" };
+      return m.quoi === "mot" ? { ...base, quoi: "mot", texte: m.texte } : { ...base, quoi: "ami", trois: m.trois };
     }),
   );
   const mot = f.messages.findLast((m) => m.quoi === "mot");

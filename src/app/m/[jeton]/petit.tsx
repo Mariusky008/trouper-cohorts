@@ -28,6 +28,7 @@ import { estInstallee } from "@/lib/direct/appli-collection";
 import { AVEC_MES_AMIS, enDonnees, partagerLien, type Conversation as Pour } from "../partage";
 import { DEVENIR_AMIS, EcranMini, SurLeSocle, Trace, garderEnRoute, garderIci, garderSurLeTelephone, lireEnRoute, lireIci, type EnRoute } from "../ecrans";
 import { Album, Raconter, type ARaconter } from "./album";
+import { PlaceDuSoir } from "../trois";
 import { MonQr } from "./mon-qr";
 import { MonAbonnement, RegleAbonnement } from "../abonnement";
 import { MonCompte } from "../compte";
@@ -323,10 +324,13 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
     const essai = new URLSearchParams(window.location.search).get("album") === "1";
     // (🧪 `?gestes=1` : les Mini-moi du propriétaire, et leurs crédits offerts)
     const gestes = new URLSearchParams(window.location.search).get("gestes") === "1";
-    if (essai || gestes) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    // (🌙 `?minutes=1` : « 3 minutes avec quelqu'un », fermé au public)
+    const minutes = new URLSearchParams(window.location.search).get("minutes") === "1";
+    if (essai || gestes || minutes) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     void appel("etat").then((j) => {
       if (!j?.carnet) return;
       if (essai) void appel("essayer-album").then((k) => k && setOnglet("moi"));
+      if (minutes) void appel("trois", { faire: "essayer" }).then((k) => k && setOnglet("messages"));
       if (gestes) void appel("essayer-gestes").then((k) => k && setOnglet("messages"));
       garderSurLeTelephone(jeton);
       if (j.carnet.roles.length) void appel("pros");
@@ -349,13 +353,13 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         return;
       }
       // (🔔 depuis une notification, ou l'e-mail « Léo t'a écrit »)
-      if (/^#(messages|amis-qr|fil-|reponse-|pro-|mini-|creer-mini)/.test(suite)) suivreNotif(suite, j.carnet);
+      if (/^#(messages|trois$|amis-qr|fil-|reponse-|pro-|mini-|creer-mini)/.test(suite)) suivreNotif(suite, j.carnet);
       // (🔄 elle vient de se mettre à jour : le même onglet)
       if (suite === "#onglet-minis" || suite === "#onglet-moi") setOnglet(suite === "#onglet-moi" ? "moi" : "minis");
       // (📲 posé sur l'écran d'accueil de son iPhone : c'est maintenant qu'on peut le lui demander)
       const previens = !suite && estInstallee() && aProposer(jeton, true);
       // (🌅 sa première visite du jour : la surprise d'abord, le reste après)
-      if (!suite && !essai && !gestes && doitSeJouer()) {
+      if (!suite && !essai && !gestes && !minutes && doitSeJouer()) {
         garderVu();
         setOnglet("messages");
         setOuvert({ quoi: "matin" });
@@ -1128,7 +1132,7 @@ export function Petit({ jeton, version }: { jeton: string; /** 🔄 celle de cet
         }}
       />
     );
-  if (onglet === "messages") return <Messages {...deMessages} changer={() => setQuiSAssoit(true)} feuille={quiSAssoitIci} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} />;
+  if (onglet === "messages") return <Messages {...deMessages} changer={() => setQuiSAssoit(true)} feuille={quiSAssoitIci} c={c} ecrire={ecrire} fini={() => setEcrire(false)} liste={liste("", true)} vers={vers} pros={prosIci ? prosAssis(prosIci, ouvrirPro) : undefined} places={!prosIci && c.trois ? <PlaceDuSoir jeton={jeton} trois={c.trois} moi={{ cle: moi.cle, image: moi.image }} minis={c.roles} appel={appel} amis={(id) => ouvrir({ quoi: "fil", id })} /> : undefined} />;
   if (ouvert?.quoi === "abonnement") return <MonAbonnement jeton={jeton} retour={() => ouvrir({ quoi: "compte" })} />;
   if (onglet === "moi" || ouvert?.quoi === "compte") {
     const n = c.souvenirs.length;

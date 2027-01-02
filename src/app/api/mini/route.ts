@@ -22,6 +22,7 @@
  * {ami}, à un ami sans compte {id}, ou par lui {lettre, cle} ; `signaler-ami` {ami}.
  * (😆 § 18, `mini-gestes-serveur.ts`) `reagir` {ami, geste, role, sur?} (🌟 `sur` : le message, pour un pouvoir du Super Mini-moi) ; `gestes-ici` {ami, oui} ; `essayer-gestes` (le propriétaire).
  * (🎙️ `mini-live-serveur.ts`) `live` {ami, faire, message?, secondes?} : `faire` est `proposer`, `accepter`, `refuser`, `annuler` ou `finir`.
+ * (🌙 `mini-trois-serveur.ts`) `trois` {faire} : `essayer` (le propriétaire), `garder`, `rendre` ; `chercher` {ratee?} ; `partir` {rencontre?, personne?} ; `repondre` {rencontre, oui} ; `signaler` {rencontre, raison}.
  * (🔖 § 26, `mini-garde-serveur.ts`) `garde` ; `garder` {texte, de?} ou {piece} ; `garde-depot` {type} ; `nommer-garde` {chose, nom} ; `effacer-garde` {chose} :
  * toutes rendent `garde`, son coin.
  * (📺 § 30, `mini-videos-serveur.ts`) `videos` (les vidéos du jour) ; `youtubeurs` (ceux qu’on propose), `trouver-youtubeur` {lien}, `mes-youtubeurs` {ids} (les siens, trois au plus) ; `video-refusee` {video} (YouTube ne la lit pas ici) ; `passions` {passions} : toutes deux rendent `duJour` ; `piece` et `lettre` portent un moment, ou (🌅 § 31) la surprise du matin.
@@ -52,6 +53,7 @@ import { changerProfil, codePourRetrouver, demanderCode, poserEmail, retrouver }
 import { naitre, ouvrirSansAvis } from "@/lib/direct/mini-naissance-serveur";
 import { envoyerAttention, vivreAttention } from "@/lib/direct/mini-attentions-serveur";
 import { faireLive } from "@/lib/direct/mini-live-serveur";
+import { chercher, essayerTrois, garderPlace, repondreTrois, seLever, signalerTrois } from "@/lib/direct/mini-trois-serveur";
 import { MONDE_OUVERT } from "@/lib/direct/mini-monde";
 import { codeBon, utiliserCode, utiliserCodeCredits } from "@/lib/direct/mini-codes-serveur";
 import { placeOfferte, prendrePlaceOfferte } from "@/lib/direct/mini-premiers-serveur";
@@ -305,6 +307,16 @@ export async function POST(request: Request) {
     } else if (action === "live") {
       const r = await faireLive(supabase, c, p?.ami, { faire: p?.faire, message: p?.message, secondes: p?.secondes });
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });
+    } else if (action === "trois" && (p?.faire === "essayer" || p?.faire === "garder" || p?.faire === "rendre")) {
+      if (p.faire === "essayer") c = await essayerTrois(supabase, c);
+      else {
+        const r = await garderPlace(supabase, c, p.faire === "garder");
+        if ("erreur" in r) return non(r.erreur, r.statut);
+      }
+    } else if (action === "trois") {
+      if (p?.faire === "partir") await seLever(supabase, c, p.rencontre, p.personne === true);
+      const r = p?.faire === "chercher" ? await chercher(supabase, c, p.ratee) : p?.faire === "repondre" ? await repondreTrois(supabase, c, p.rencontre, p.oui === true) : p?.faire === "signaler" ? await signalerTrois(supabase, c, p.rencontre, p.raison) : { ok: true as const };
+      return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ...r, ok: true });
     } else if (action === "vivre-attention") {
       const r = await vivreAttention(supabase, c, p?.ami, p?.message, p?.oui);
       return "erreur" in r ? non(r.erreur, r.statut) : NextResponse.json({ ok: true, fil: r.fil });

@@ -4,7 +4,7 @@
  * 🧱 LE MURET DE SES AMIS (`docs/univers/album.md` § 32, maquette https://claude.ai/artifact/2AQFn2jiMLyFJohR4xhRd9, C) : en haut de
  * « Messages », ceux qui viennent de lui écrire, assis à côté de lui, leurs mots dans la bulle. On les fait défiler ; lus, ils s'en vont.
  */
-import { useRef, type PointerEvent } from "react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 import type { RoleMini } from "@/lib/direct/mini-clikme";
 import { NUAGE, decorDe } from "@/lib/direct/mini-decors";
 import { ASSISE, ASSISE_REBORD } from "@/lib/direct/mini-scene";
@@ -17,7 +17,7 @@ import { Decor, OmbreAssise, Vivant } from "./moi-vivant";
 export type Assis = { id: string; nom: string; mot: string; image: string; rond?: boolean; faire: () => void };
 const HAUTEUR = 136;
 
-export function MuretDesAmis({ role, image, vie, dit, assis, inviter, changer }: { /** 🎭 « Qui s’assoit ? » */ changer: () => void; role: RoleMini; image: string; vie?: ViePublique; dit: string; assis: Assis[]; inviter: () => void }) {
+export function MuretDesAmis({ role, image, vie, dit, assis, places, inviter, changer }: { /** 🛏️🌙 des places à part, juste après « Moi » (chacune un `button.pm-siege`) */ places?: ReactNode; /** 🎭 « Qui s’assoit ? » */ changer: () => void; role: RoleMini; image: string; vie?: ViePublique; dit: string; assis: Assis[]; inviter: () => void }) {
   const { muret, lumiere } = decorDe(role);
   const surNuage = role === "ange";
   // (ce qui pend sous l'arête : leurs jambes)
@@ -65,6 +65,7 @@ export function MuretDesAmis({ role, image, vie, dit, assis, inviter, changer }:
           </div>
           <b>Moi</b>
         </button>
+        {places}
         {assis.map((a) => (
           <button key={a.id} type="button" className="pm-siege" onClick={a.faire} data-sur-le-muret={a.id}>
             <span className="pm-bulle">
